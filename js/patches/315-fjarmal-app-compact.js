@@ -22,11 +22,7 @@
     'body.appmode[data-app="fjarmal"] #_app-nav button,body.appmode[data-app="boss"] #_app-nav button' +
       '{min-height:52px!important;padding:4px 3px!important;font-size:11px!important;gap:2px!important;border-radius:10px}',
     'body.appmode[data-app="fjarmal"] #_app-nav button .e,body.appmode[data-app="boss"] #_app-nav button .e{font-size:18px}',
-    'body.appmode[data-app="fjarmal"] .view.active,body.appmode[data-app="boss"] .view.active' +
-      '{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}',
-    'html[data-bstal-banner="on"][data-thm-preset="brunastal"] body.appmode[data-app="fjarmal"] .view.active:not(#view-field):not(#view-counter):not(#view-workshop),' +
-    'html[data-bstal-banner="on"][data-thm-preset="brunastal"] body.appmode[data-app="boss"] .view.active:not(#view-field):not(#view-counter):not(#view-workshop)' +
-      '{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}',
+    // .view padding-bottom: 353 mælir stikuna (Öpp-villa 19). 88 px hér barðist við mælinguna.
 
     // 230 Brunastál: `.view.active:not(#view-field):not(#view-counter):not(#view-workshop)>.main-panel{padding:8px 14px}`
     // The three :not(#id) bump specificity past a plain `#ars-main` rule — copy the
@@ -143,7 +139,24 @@
     // Fra 700px: fjorar i rod og laegri hnappar. Aeeins thettleiki — engin ny hegdun.
     KY + '{overflow-x:auto;-webkit-overflow-scrolling:touch}',
     ARS + '{overflow-x:hidden}',
-    HL + '{overflow-x:auto;-webkit-overflow-scrolling:touch}'
+    HL + '{overflow-x:auto;-webkit-overflow-scrolling:touch}',
+    // 04.12.2026 (Agnar, skjáskot af Kröfum í appi Binna: „raða kröfuyfirlit aðeins betur, þjappa"): kröfuröðin
+    // (166 kym-row) braut upphæðina eina í línu 2 og skildi eftir autt pláss vinstra megin (mælt í 412 px, síðustærð
+    // 60 %: 138 px tóm). Nú: lína 1 = R-númer · aldur · ℹ · upphæð til hægri; lína 2 = Senda | Reikningur | Skýrsla
+    // og svo Senda kröfu · Greitt · ⋯; lína 3 = minnispunkturinn. Aðeins röðun (order) — engin breyting á markupi
+    // 166 né á smellum. ::before er tóm lína sem brýtur röðina á milli upphæðar og skjalatakkanna.
+    // Skjalastrípan var 34 px með overflow:hidden en 261 gefur hverjum takka 50 px → takkarnir klipptust að neðan.
+    KY + '.kym-docs{height:auto!important}',
+    '@container (max-width: 760px){' +
+      KY + '.kym-row{flex-wrap:wrap;column-gap:8px;row-gap:0;padding:8px 10px}' +
+      KY + '.kym-row::before{content:"";order:5;flex:0 0 100%;height:0}' +
+      KY + '.kym-pick,' + KY + '.kym-pick-sp{order:0}' + KY + '.kym-num{order:1;width:auto}' + KY + '.kym-age{order:2}' + KY + '.kym-sky{order:3}' +
+      KY + '.kym-amt{order:4;margin-left:auto;width:auto}' +
+      KY + '.kym-docs{order:6;margin:6px auto 0 0}' +
+      KY + '.kym-drog,' + KY + '.kym-krafa,' + KY + '.kym-paid,' + KY + '.kym-more{order:7;margin-top:6px}' +
+      KY + '.kym-krafa{min-width:0}' +
+      KY + '.kym-note{order:9;flex:1 1 100%;margin:6px 0 0}' +
+    '}'
   ].join('\n');
 
   function mountCss() {

@@ -308,6 +308,7 @@
             <div class="by-sub" style="font-size:12.5px;color:var(--ink3,#5b6472);margin-top:2px">Yfirlit yfir allar sölur með VSK-sundurliðun og útflutningi til CSV fyrir bókhald og skattaskil</div>
           </div>
 
+          <div id="tekjur-beint-bokhald"></div>
           <div class="by-summary" id="by-summary"></div>
 
           <div class="by-filters">
@@ -329,6 +330,18 @@
               <input type="search" id="by-search" class="by-input by-search" placeholder="Salnúmer, viðskiptavinur, vöruheiti, kennitala…">
               <select id="by-payment" class="by-input"><option value="">— Allar greiðslur —</option></select>
               <select id="by-staff" class="by-input"><option value="">— Allir starfsmenn —</option></select>
+              <select id="by-tegund" class="by-input">
+                <option value="">— Allir flokkar —</option>
+                <option value="bud">🏪 Búðarsala</option>
+                <option value="uttekt">🧯 Úttekt slökkvitækja</option>
+                <option value="brunakerfi">🔥 Brunakerfisþjónusta</option>
+                <option value="adrar">❔ Aðrar</option>
+              </select>
+              <select id="by-uppruni" class="by-input" title="Appið sjálft (frá 04.05.2026) eða Stólpi (jan.–apríl 2026, ekki ritstýranlegt hér)">
+                <option value="">— Uppruni: allt —</option>
+                <option value="okkar">🖥️ Frá okkur (appið)</option>
+                <option value="stolpi">📇 Frá Stólpa</option>
+              </select>
               <label style="display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:12px;color:#475569;font-weight:600;text-transform:none;letter-spacing:0;cursor:pointer;user-select:none;background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:6px 10px">
                 <input type="checkbox" id="by-include-drafts" style="cursor:pointer" checked>📝 Sýna drög
               </label>
@@ -397,12 +410,29 @@
   const expanded = new Set();
   let activePreset = 'all';
   let _loadedMode = 'recent';   // 'recent' (newest 400) | 'range' | 'all'
+  let stolpiSolur = [];         // Stólpa-"sýndarsölur" jan.–apríl 2026 (18.12.2026, Agnar: "frá Stólpa … frá okkur")
+  let stolpiVilla = null;
+  // Stólpa-sölurnar eru EKKI í `solur`-töflunni (ekkert id til að skrifa á) — aldrei ritstýranlegar hér.
+  const erStolpi = (s) => !!(s && String(s.id).indexOf('stolpi-') === 0);
+  async function loadStolpiSolur() {
+    try {
+      const r = await fetch('/api/bokhald-stolpi', { credentials: 'same-origin', cache: 'no-store', headers: { accept: 'application/json' } });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j || !Array.isArray(j.solur)) { stolpiVilla = (j && j.error) || ('HTTP ' + r.status); stolpiSolur = []; return; }
+      stolpiVilla = null;
+      stolpiSolur = j.solur.map((s) => ({ ...s, updated_at: null, afslattur: 0 }));
+    } catch (e) {
+      stolpiVilla = String((e && e.message) || e); stolpiSolur = [];
+    }
+  }
   // Re-query the server for whatever period the toolbar currently shows, then
   // re-render. Date presets / custom range → bounded query; „Allt" → full.
   async function reloadForCurrentRange() {
     const { from, to } = getRangeFromInputs();
     const range = (from || to) ? { from, to } : (activePreset === 'all' ? 'all' : undefined);
-    await loadAllSales(range);
+    // 05.12.2026: posatengingar (552) sóttar samhliða svo ✓ birtist í fyrstu teikningu.
+    await Promise.all([loadAllSales(range), loadStolpiSolur(), window.salaPosi && window.salaPosi.hladaTengsl ? window.salaPosi.hladaTengsl().catch(() => null) : null]);
+    allSales = allSales.concat(stolpiSolur);
     populateFilterDropdowns();
     applyFilters();
     renderAll();
@@ -410,6 +440,7 @@
 
   // ----- Data load -----
   async function loadAllSales(range) {
+    if (!getSB() && window.DB && DB.tilbuin) await DB.tilbuin();   // kaldræsing: tengingin opnast á eftir síðunni
     const SB = getSB();
     if (!SB) throw new Error('Supabase not initialized');
     // 2026-07-01: this view used to fetch EVERY sale (+ its linur JSON) on open,
@@ -449,7 +480,7 @@
       SB.from('vorur').select('id,nafn,flokkur'),
       // Pickup status for greitt_sidar / reikningur sales: read verkbeidnir
       // status per parent sale-number so the row can show 🏪 Hjá þér / ✅ Sótt.
-      SB.from('verkbeidnir').select('num,status').like('num', 'R-%-V%'),
+      DB.fetchAll((from, to) => SB.from('verkbeidnir').select('num,status').like('num', 'R-%-V%').order('id').range(from, to)).then(rows => ({ data: rows })),  // >1000 raðir — blaðsíðuflett (04.12.2026)
       // 2026-07-01: also fetch fyrirtaeki — COMPANY sales link customer_id to
       // fyrirtaeki (not vidskiptavinir), so their kt lived nowhere in this view.
       // 2026-07-20: 1.340 fyrirtæki → stök .select() skilaði 1000, svo kt vantaði
@@ -487,7 +518,8 @@
         paid_at: s.paid_at || null,
         paid_method: s.paid_method || '',
         notes: s.athugasemdir || '',
-        vidskiptategund: s.vidskiptategund || ''
+        vidskiptategund: s.vidskiptategund || '',
+        uppruni: 'okkar'
       };
     });
     customerMap = new Map((custRes.data || []).map(c => [c.id, c]));
@@ -539,6 +571,8 @@
     const q = (document.getElementById('by-search')?.value || '').trim().toLowerCase();
     const pay = document.getElementById('by-payment')?.value || '';
     const staff = document.getElementById('by-staff')?.value || '';
+    const tegund = document.getElementById('by-tegund')?.value || '';
+    const uppruni = document.getElementById('by-uppruni')?.value || '';
     const includeDrafts = !!document.getElementById('by-include-drafts')?.checked;
     const fromTs = from ? new Date(from + 'T00:00:00').getTime() : -Infinity;
     const toTs = to ? new Date(to + 'T23:59:59').getTime() : Infinity;
@@ -549,6 +583,15 @@
       if (ts < fromTs || ts > toTs) return false;
       if (pay && s.payment !== pay) return false;
       if (staff && s.staff !== staff) return false;
+      if (uppruni && (s.uppruni || 'okkar') !== uppruni) return false;
+      // Reikninga-tegund (2026-12-18, Agnar): bud/uttekt/brunakerfi beint af
+      // solur.vidskiptategund; "adrar" = allt annað (vatnsudakerfi, stigleidsla,
+      // eða ósett/óflokkað) svo ekkert dettur úr síunni.
+      if (tegund) {
+        const vt = s.vidskiptategund || '';
+        if (tegund === 'adrar') { if (['bud', 'uttekt', 'brunakerfi'].includes(vt)) return false; }
+        else if (vt !== tegund) return false;
+      }
       if (q) {
         const hay = [s.num, s.customer, s.staff, s.notes, getKt(s),
           ...s.lines.map(l => (l.desc||'') + ' ' + (l.ref||''))].join(' ').toLowerCase();
@@ -673,8 +716,12 @@
     for (const s of real) {
       customers.add(s.customer_id || s.customer || '');
     }
-    cards.push({ lbl: 'Heildarsala', val: fmtKr(totalSamtals), cls: 'accent', sub: real.length + (real.length === 1 ? ' sala' : ' sölur') });
-    cards.push({ lbl: 'Án VSK', val: fmtKr(totalEx) });
+    // 17.11.2026 (lota 4, kóðarýni): Bókhald reiknar EFTIR SINNI REGLU (allar færslur hleðslunnar/tímabilsins, m. VSK,
+    // kreditnótur meðtaldar — líka á bakfærðar sölur, faldar úti) og sýnir því aðra tölu en Tekjur í beinni fyrir ofan
+    // (tekjuregla _tekjur.cjs). Reglunni er EKKI breytt hér — spjöldin segja hvað talan er.
+    const nyjust400 = _loadedMode === 'recent' && !getRangeFromInputs().from && !getRangeFromInputs().to;
+    cards.push({ lbl: 'Heildarsala m. VSK', val: fmtKr(totalSamtals), cls: 'accent', sub: 'án VSK ' + fmtKr(totalEx) + ' · ' + real.length + (real.length === 1 ? ' færsla' : ' færslur') + (nyjust400 ? ' · nýjustu 400, ekki tímabil' : ' · valið tímabil') + ' · bókhaldsyfirlit' });
+    cards.push({ lbl: 'Án VSK', val: fmtKr(totalEx), sub: 'sömu færslur · kredit meðtalið, líka á bakfært · ekki tekjuregla flísanna' });
     // VSK by rate
     const sortedRates = [...byRate.keys()].sort((a,b) => b - a);
     for (const rate of sortedRates) {
@@ -685,7 +732,7 @@
     // Drafts card — only when drög are currently shown.
     if (drafts.length) {
       const draftSum = drafts.reduce((a, s) => a + (s.total || 0), 0);
-      cards.push({ lbl: '📝 Drög', val: fmtKr(draftSum), cls: 'warn', sub: drafts.length + (drafts.length === 1 ? ' óklárað' : ' ókláruð') + ' · ekki í tekjum' });
+      cards.push({ lbl: '📝 Drög', val: fmtKr(draftSum), cls: 'warn', sub: drafts.length + (drafts.length === 1 ? ' óklárað' : ' ókláruð') + ' · m. VSK' + (nyjust400 ? ' · af nýjustu 400' : '') + ' · ekki í tekjum' });
     }
     // 3D metallic stat cards (matches Hreyfingarlisti / Kröfu yfirlit).
     const CS = '0 1px 1px rgba(15,23,42,.05),0 8px 16px -8px rgba(15,23,42,.15),0 24px 44px -20px rgba(15,23,42,.3),inset 0 2px 0 rgba(255,255,255,.95),inset 0 -10px 20px -14px rgba(15,23,42,.14)';
@@ -733,12 +780,16 @@
       const draftBadge = s.isDraft
         ? ' <span style="font-size:9px;font-weight:700;background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:99px;vertical-align:middle">DRÖG</span>'
         : '';
+      // 18.12.2026: Stólpa-sölur (jan.–apríl 2026) eru ekki í `solur` — merktar sér og ekki ritstýranlegar (sjá erStolpi).
+      const stolpiBadge = erStolpi(s)
+        ? ' <span title="Úr Stólpa, ekki ritstýranlegt hér" style="font-size:9px;font-weight:700;background:#ede9fe;color:#5b21b6;padding:1px 6px;border-radius:99px;vertical-align:middle">📇 STÓLPI</span>'
+        : '';
       // Reikninga-tegund (2026-08-22, Agnar): tákn + þrír hakreitir (ein í einu) → solur.vidskiptategund.
       const _vt = s.vidskiptategund || '';
-      const _vtIcon = { uttekt: '🧯', brunakerfi: '🔥', bud: '🏪' }[_vt] || '❓';
+      const _vtIcon = { uttekt: '🧯', brunakerfi: '🔥', vatnsudakerfi: '💦', stigleidsla: '🚒', neydarlysing: '💡', bud: '🏪' }[_vt] || '❓';   // 28.11.2026: 💦 Úðaslökkvikerfi (vatnsudakerfi)
       const _vtBox = (val, ic, lbl) => '<label title="' + lbl + '" style="cursor:pointer;display:inline-flex;align-items:center;gap:1px"><input type="checkbox" class="by-vt-box" data-sale-id="' + esc(s.id) + '" value="' + val + '"' + (_vt === val ? ' checked' : '') + '>' + ic + '</label>';
       let h = '<tr class="by-sale-row' + (isOpen ? ' expanded' : '') + '" data-id="' + esc(s.id) + '"' + (s.isDraft ? ' style="background:#fffbeb"' : '') + '>'
-        + '<td class="by-num-cell">' + esc(s.num) + draftBadge + '</td>'
+        + '<td class="by-num-cell">' + esc(s.num) + draftBadge + stolpiBadge + '</td>'
         // 2026-05-12 (#8): For paid greitt_sidar / reikningur sales, show
         // the date of payment (when the customer actually picked up & paid)
         // — not the date the verkbeiðni was created. That way the row
@@ -756,16 +807,23 @@
         + '<td class="num-col">' + fmtNum(s.vsk) + '</td>'
         + '<td class="num-col" style="font-weight:700;">' + fmtNum(s.total) + '</td>'
         + '<td class="by-teg-cell" style="white-space:nowrap"><span class="by-teg-icon" style="margin-right:7px;font-size:15px">' + _vtIcon + '</span>'
-          + '<span style="display:inline-flex;gap:8px;align-items:center;font-size:13px">' + _vtBox('uttekt', '🧯', 'Slökkvitæki') + _vtBox('brunakerfi', '🔥', 'Brunakerfi') + _vtBox('bud', '🏪', 'Almennt / búð (in-store)') + '</span></td>'
-        + '<td class="by-pay-cell"><span class="by-payment-pill ' + payClass(s.payment) + '">' + esc(s.payment || '—') + '</span>'
-        + (
-          // For unpaid greitt_sidar / reikningur, show a tiny pickup-status
-          // chip so the user knows at a glance whether to bill the customer
-          // (✅ Sótt) or wait (🏪 Hjá þér).
-          !s.isDraft && !s.paid_at && (s.payment === 'greitt_sidar' || s.payment === 'reikningur')
-            ? (() => { const ps = pickupStatusFor(s.num); return ps ? '<div style="display:inline-block;margin-left:6px;font-size:11px;color:' + ps.color + ';font-weight:600;white-space:nowrap" title="Pickup status">' + ps.icon + ' ' + esc(ps.label) + '</div>' : ''; })()
-            : ''
-          )
+          + (erStolpi(s)
+            ? '<span style="font-size:11px;color:#94a3b8" title="Flokkur ágiskaður af texta línunnar — ekki ritstýranlegt fyrir Stólpa-sölur">(Stólpi)</span>'
+            : '<span style="display:inline-flex;gap:8px;align-items:center;font-size:13px">' + _vtBox('uttekt', '🧯', 'Slökkvitæki') + _vtBox('brunakerfi', '🔥', 'Brunakerfi') + _vtBox('vatnsudakerfi', '💦', 'Úðaslökkvikerfi (vatnsúðakerfi)') + _vtBox('stigleidsla', '🚒', 'Stigleiðsla') + _vtBox('neydarlysing', '💡', 'Neyðarlýsing') + _vtBox('bud', '🏪', 'Verslun (keypt eða afgreitt á staðnum)') + '</span>')
+          + '</td>'
+        + '<td class="by-pay-cell">' + (erStolpi(s)
+            ? '<span class="by-payment-pill">' + esc(s.stolpi_stada || '—') + '</span>'
+            : '<span class="by-payment-pill ' + payClass(s.payment) + '">' + esc(s.payment || '—') + '</span>'
+              + (window.salaPosi && window.salaPosi.merki ? window.salaPosi.merki(s.id) : '')
+              + (
+                // For unpaid greitt_sidar / reikningur, show a tiny pickup-status
+                // chip so the user knows at a glance whether to bill the customer
+                // (✅ Sótt) or wait (🏪 Hjá þér).
+                !s.isDraft && !s.paid_at && (s.payment === 'greitt_sidar' || s.payment === 'reikningur')
+                  ? (() => { const ps = pickupStatusFor(s.num); return ps ? '<div style="display:inline-block;margin-left:6px;font-size:11px;color:' + ps.color + ';font-weight:600;white-space:nowrap" title="Pickup status">' + ps.icon + ' ' + esc(ps.label) + '</div>' : ''; })()
+                  : ''
+                )
+            )
         + (s.isDraft ? ' <button class="by-edit-draft" data-sale-id="' + esc(s.id) + '" type="button" title="Breyta drögunum (verð, línur, viðskiptavinur)" style="margin-left:6px;padding:3px 9px;background:#fff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:6px;cursor:pointer;font:inherit;font-size:11px;font-weight:700">✏️ Breyta</button>' : '')
         + (s.isDraft ? ' <button class="by-finish-draft" data-sale-id="' + esc(s.id) + '" type="button" style="margin-left:6px;padding:3px 9px;background:#16a34a;color:#fff;border:none;border-radius:6px;cursor:pointer;font:inherit;font-size:11px;font-weight:700">✅ Klára</button>' : '')
         + '</td>'
@@ -831,6 +889,8 @@
           <div class="item"><span class="lbl">Kennitala</span><span class="val">${esc(getKt(sale) || '—')}</span></div>
           <div class="item"><span class="lbl">Starfsmaður</span><span class="val">${esc(sale.staff || '—')}</span></div>
           <div class="item"><span class="lbl">Greiðsluaðferð</span><span class="val">${(() => {
+            // 18.12.2026: Stólpa-sala — ekkert `solur.id` til að skrifa á, svo engin ritstýranleg greiðsla hér.
+            if (erStolpi(sale)) return esc(sale.stolpi_stada || '—') + ' <span style="color:#94a3b8;font-size:11px">(Stólpi, ekki ritstýranlegt)</span>';
             // Inline editable payment method. Switching to "Reikningur" makes
             // the sale show up in Kröfuyfirlit (krafa í heimabanka); the
             // change saves instantly to solur.greitt_med.
@@ -860,21 +920,21 @@
              notes display in a scrollable read-only history block; a small
              input lets the user append a new timestamped entry that survives
              across sessions and is visible to everyone. -->
-        <div class="by-note-box" data-sale-id="${esc(sale.id)}" style="margin:0 0 12px;padding:10px 13px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;">
+        ${erStolpi(sale) ? '' : `<div class="by-note-box" data-sale-id="${esc(sale.id)}" style="margin:0 0 12px;padding:10px 13px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;">
           <div style="font-size:11px;font-weight:700;color:#92400e;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px">📝 Athugasemdir</div>
           ${sale.notes ? `<div class="by-note-history" style="white-space:pre-wrap;font-size:12.5px;color:#334155;line-height:1.45;margin-bottom:7px;max-height:120px;overflow-y:auto;background:#fff;border:1px solid #fef3c7;border-radius:6px;padding:7px 9px;">${esc(sale.notes)}</div>` : ''}
           <div style="display:flex;gap:6px;align-items:stretch">
             <input type="text" class="by-note-input" placeholder="+ Bæta við athugasemd…" style="flex:1;padding:7px 10px;border:1px solid #fcd34d;border-radius:6px;font:inherit;font-size:12.5px;background:#fff;outline:none">
             <button type="button" class="by-note-add" style="padding:7px 13px;background:#f59e0b;color:#fff;border:none;border-radius:6px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;white-space:nowrap">Vista</button>
           </div>
-        </div>
+        </div>`}
         <div style="margin:8px 0 12px;display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="by-reprint-btn" data-sale-id="${esc(sale.id)}" type="button"
+          ${erStolpi(sale) ? '<span style="font-size:12px;color:#94a3b8">Stólpa-sala — sjá upprunalega PDF-skjalið í Drive fyrir kvittun.</span>' : `<button class="by-reprint-btn" data-sale-id="${esc(sale.id)}" type="button"
             style="padding:8px 14px;background:#1a7f4b;color:#fff;border:none;border-radius:7px;
                    font-weight:600;font-size:13px;cursor:pointer">
             🖨 Prenta aftur (kvittun)
-          </button>
-          ${(() => {
+          </button>`}
+          ${erStolpi(sale) ? '' : (() => {
             // Add a "Merkja greitt" button if this sale is invoice/pay-later AND unpaid
             const isInvoice = sale.payment === 'reikningur' || sale.payment === 'greitt_sidar';
             if (!isInvoice || sale.paid_at) return '';
@@ -901,6 +961,7 @@
           </thead>
           <tbody>${lineRows}</tbody>
         </table>
+        ${erStolpi(sale) ? '<div style="margin-top:8px;font-size:11.5px;color:#94a3b8">VSK er ekki þekkt línu fyrir línu úr Stólpa — hver lína sýnir 0%/0 kr. VSK hér, en VSK-talan í röðinni sjálfri (dálkurinn „VSK") er rétt, reiknuð af heildarupphæð reikningsins.</div>' : ''}
       </div>
     `;
   }
@@ -929,6 +990,7 @@
   function populateFilterDropdowns() {
     const pays = new Set(), staffs = new Set();
     for (const s of allSales) {
+      if (erStolpi(s)) continue; // greiðsla er ágiskuð og starfsmaður ókunnur fyrir Stólpa-sölur — ekki í þessum síum
       if (s.payment) pays.add(s.payment);
       if (s.staff) staffs.add(s.staff);
     }
@@ -1030,11 +1092,18 @@
   async function init() {
     if (initialized) return;
     initialized = true;
+    // 512: Tekjur í beinni efst (lota 4, 17.11.2026) — strax, áður en sölurnar hlaðast; samtölurnar hér fyrir neðan
+    // fylgja völdu tímabili, flísarnar ekki.
+    try { if (window.TekjurBeint) window.TekjurBeint.mount(document.getElementById('tekjur-beint-bokhald')); } catch (_) {}
     try {
-      await loadAllSales();
+      // 05.12.2026: posatengingar (552) sóttar samhliða svo ✓ birtist í fyrstu teikningu.
+      // 18.12.2026: Stólpa-sölurnar sóttar samhliða og skeyttar við — bilun þar fellir ekki síðuna (stolpiVilla stendur eftir).
+      await Promise.all([loadAllSales(), loadStolpiSolur(), window.salaPosi && window.salaPosi.hladaTengsl ? window.salaPosi.hladaTengsl().catch(() => null) : null]);
+      allSales = allSales.concat(stolpiSolur);
     } catch (e) {
       const tbody = document.getElementById('by-tbody');
       if (tbody) tbody.innerHTML = '<tr><td colspan="10"><div class="by-empty" style="color:#dc2626;">Villa við að sækja sölur: ' + esc(e.message) + '</div></td></tr>';
+      initialized = false;   // næsta opnun reynir aftur
       return;
     }
     populateFilterDropdowns();
@@ -1045,6 +1114,8 @@
     document.getElementById('by-search')?.addEventListener('input', onChange);
     document.getElementById('by-payment')?.addEventListener('change', onChange);
     document.getElementById('by-staff')?.addEventListener('change', onChange);
+    document.getElementById('by-tegund')?.addEventListener('change', onChange);
+    document.getElementById('by-uppruni')?.addEventListener('change', onChange);
     document.getElementById('by-include-drafts')?.addEventListener('change', onChange);
 
     document.querySelectorAll('#'+VIEW_ID+' .by-preset').forEach(b => {
@@ -1234,8 +1305,11 @@
             const { error } = await SB2.from('solur').update({ vidskiptategund: vval }).eq('id', vsid);
             if (error) throw error;
             if (vsale) vsale.vidskiptategund = vval;
+            // 28.11.2026: reikningsskjalið fylgir — Þjónustugáttin les tegund reiknings AF SKJALINU (gatt.cjs TEG_L), svo
+            // endurflokkun hér sæist annars aldrei þar. Aðeins skjöl með sama R-númeri; mistakist það stendur salan samt.
+            if (vsale && vsale.num) { try { await SB2.from('customer_documents').update({ vidskiptategund: vval }).eq('invoice_number', vsale.num).eq('doc_type', 'reikningur'); } catch (_) {} }
             const ic = tr.querySelector('.by-teg-icon');
-            if (ic) ic.textContent = { uttekt: '🧯', brunakerfi: '🔥', bud: '🏪' }[vval] || '❓';
+            if (ic) ic.textContent = { uttekt: '🧯', brunakerfi: '🔥', vatnsudakerfi: '💦', stigleidsla: '🚒', neydarlysing: '💡', bud: '🏪' }[vval] || '❓';
             if (window.Toast && Toast.show) Toast.show('✓ Tegund uppfærð');
           } catch (err) { alert('Villa við að breyta tegund: ' + (err.message || err)); }
           return;
@@ -1281,6 +1355,10 @@
     view.className = 'view';
     view.innerHTML = buildViewHTML();
     last.parentNode.insertBefore(view, last.nextSibling);
+    // 30.12.2026: init() keyrði aðeins við smell á hnappinn í hliðarstikunni. Endurhleðsla á #bokhald eða App.switchView sýndi
+    // síðuna án þess að sækja neitt og „Hleður sölum…" stóð að eilífu. Vaktin er á klasa þessarar einu sýnar.
+    const opnud = () => { if (!initialized && view.classList.contains('active')) init(); };
+    new MutationObserver(opnud).observe(view, { attributes: true, attributeFilter: ['class'] });
   }
   function ensureNavButton() {
     if (document.querySelector('.vnav-btn[data-bokhalds]')) return;

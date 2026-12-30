@@ -27,8 +27,8 @@ Samt urðu til ótengdar raðir kl. 14:46:56 og 14:54:30.
 `DB.addUnit` aldrei.
 
 ```
-js/patches/73-bulk-add-units.js:131   sb.from('uttaeki').insert(rows)
-js/patches/226-uttekt-reader.js:238   sb.from('uttaeki').insert(rows)
+js/patches/73-bulk-add-units.js:180   sb.from('uttaeki').insert(rows)
+js/patches/226-uttekt-reader.js:284   sb.from('uttaeki').insert(rows)
 ```
 
 Þrír staðir lagaðir af fimm. Villan hélt áfram að framleiða draugatæki í
@@ -138,6 +138,11 @@ löguð af því tímastimplar voru bornir saman við íslenskan klukkutíma.
 | Þögul bilun | `catch(_){}`, `catch(e){}` án `logProblem` |
 | Ópögineruð fyrirspurn | `.select(` án `.range(` á stórri töflu |
 | Skjal vistað á undan sölunni | `upload(` á undan `insert('solur')` |
+| Kreditfærður reikningur talinn ógreiddur | `.is('paid_at', null)` án `DB.anKreditfaerdra` (átti 7 systkini 28.12.2026) |
+| Seint svar lendir á röngu félagi | `await` á eftir vali félags eða kerfis án `if (nr !== _nr) return` (494, 548, 386) |
+| Talning og listi sía ólíkt | teljari sem endurtekur síu listans í stað þess að nota sama fall (153) |
+| Plástur les klasa sem annar plástur býr til | `querySelector('.b4…')` í 500: 403/404/405 keyra ekki í síma |
+| „Ekkert var vistað“ þótt vistað sé | vistun og endurlestur í sama `try` (578) |
 
 Fyrstu þrír flokkarnir hafa hver um sig kostað peninga á reikningi árið 2026.
 
@@ -181,7 +186,7 @@ afganginn — það er ekki höfundarins að ákveða að hann skipti ekki máli
 - **Kóðalagfæring ver aðeins kóðaleiðina.** Gamalt opið flipa-eintak keyrir
   gamla JS-ið áfram þótt `?v=` sé bumpað. Eina vörnin sem enginn sniðgengur er
   í gagnagrunninum sjálfum (`NOT NULL`, `CHECK`, `UNIQUE`, trigger).
-- **Fimm staðir er ekki óvenjulegt í þessu kerfi.** ~330 patch-skrár hafa
+- **Fimm staðir er ekki óvenjulegt í þessu kerfi.** 561 patch-skrá (24.12.2026) hefur
   vaxið yfir mörg ár og sama aðgerðin var oft endurrituð.
 - Skrifaðu nýtt `tools/audit-<nafn>.cjs` þegar mynstrið er þess virði að verja
   — `audit-all.cjs` tekur það sjálfkrafa upp og þá kemur villan aldrei aftur

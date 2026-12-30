@@ -3,7 +3,12 @@
 // Never fill slökk ticks forward from sidasta_ar. Never treat slökk
 // er_i_thjonustu as "has a fire system".
 
-const YEAR_COLS = ['2023', '2024', '2025', '2026'];
+// Árskassarnir fjórir, reiknaðir við hvert kall (sami gluggi og Ar.kassar() í js/is-snid.js): enda á líðandi ári, í desember á næsta
+// ári. Ísland er á UTC allt árið.
+function yearCols() {
+  const d = new Date(), lok = d.getUTCFullYear() + (d.getUTCMonth() === 11 ? 1 : 0);
+  return [3, 2, 1, 0].map((i) => String(lok - i));
+}
 
 function yearSet(arr) {
   const out = {};
@@ -27,7 +32,7 @@ function lastYear(arr) {
 // real document year on THIS fyrirtaeki_id. Missing ar_slokk → all slökk 'no'
 // (never fill from sidasta_ar — that is how Miðgarður '25 and Plaza '26 lied).
 function yearsFromDocs(b, cols) {
-  const years = cols || YEAR_COLS;
+  const years = cols || yearCols();
   const sl = yearSet(b && b.ar_slokk);
   const br = yearSet(b && b.ar_bru);
   return years.map((y) => [sl[y] ? 'ok' : 'no', br[y] ? 'ok' : 'no']);
@@ -61,5 +66,5 @@ function bruInService(map, fid) {
 }
 
 module.exports = {
-  YEAR_COLS, yearSet, lastYear, yearsFromDocs, isUttektInvoiceTeg, pickDocForSite, bruInService,
+  yearCols, yearSet, lastYear, yearsFromDocs, isUttektInvoiceTeg, pickDocForSite, bruInService,
 };

@@ -134,5 +134,5 @@
     setja();
   }, 1200);
 
-  window.BrunaaaetlunTakki = { opna, setja };
+  window.BrunaaaetlunTakki = { opna, setja, opnaRymingar: opnaForm };   // 29.11.2026: opnaRymingar — nýi prófíllinn (500) kallar beint, ekki um falinn takka
 })();

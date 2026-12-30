@@ -5,6 +5,9 @@
 // 10.11.2026: appið er á bak við innskráningu (krefjast_slokk) — skriftan hættir með exit 2 og „HLIÐ LOKAÐ" í stað þess að mæla
 // innskráningarsíðuna (sú gildra skilaði „CLS 0, 0 REST" fyrir öll borð). Að svara hliðinu sjálf eða nota köku er ákvörðun Agnars.
 // Sjá skill allsherjar-uttekt.
+// Viðmið 16.12.2026 (innskráð lota, lifandi build 2d41a8b, skrif fölsuð): hula 4.783 ms tölva / 4.325 ms sími · 83/86 REST í
+// ræsingu · CLS eftir hulu 0 · ársskoðun 53 REST · prófíll 192: 80 REST, CLS 0,30/0,16 · vörur CLS 0,33/0,20 (502 lagað sama dag:
+// staðbundin mæling 0,01/0,03) · 35 DOM-breytingar/s í kyrrstöðu eftir prófílinn. Windows: PW_CHROMIUM=<chrome-headless-shell.exe>.
 // Úttekt: Slökkvitæki í vafra (lifandi síða). AÐEINS LESTUR — öll skrif hleruð og fölsuð, sendBeacon/keepalive óvirk.
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -18,7 +21,9 @@ const API_RE = /supabase\.co|\/api\/|\.netlify\/functions|brunaholf\.netlify\.ap
 const t00 = Date.now();
 const log = (...a) => { const s = `[${((Date.now() - t00) / 1000).toFixed(1)}s] ` + a.join(' '); console.log(s); };
 (async () => {
-  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', proxy: { server: process.env.HTTPS_PROXY, bypass: '192.0.2.2' } });
+  const b = await chromium.launch({
+    ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : require('fs').existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {}),
+    ...(process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY, bypass: '192.0.2.2' } } : {}) });
   const ctxOpt = MODE === 'phone'
     ? { ignoreHTTPSErrors: true, viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2,
         userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-S931B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36' }

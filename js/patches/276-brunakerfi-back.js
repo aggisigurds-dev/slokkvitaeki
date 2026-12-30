@@ -45,9 +45,17 @@
   };
   // ── þekkt lög, efsta fyrst ──────────────────────────────────────────────────
   const LAYERS = [
+    // Skynjarar á teikningu (593) liggur efst — ofan á teikningarglugganum og skoðunarskýrslunni.
+    { find: () => document.getElementById('bk593'), close: el => { try { window.BrunakerfiTeikn.loka(); } catch (_) { el.remove(); } } },
+    // Póstur á heilum skjá (449/560): bakk fer aftur í póstlistann. Falinn skjár (önnur síða virk) telst ekki opinn.
+    { find: () => { const e = document.getElementById('_tp-einn'); return (e && e.offsetParent !== null) || (e && e.getClientRects().length) ? e : null; },
+      close: el => { const b = el.querySelector('[data-tp="til-baka"]'); if (b) b.click(); else el.remove(); } },
     // Forskoðun teikninga (384) liggur ofan á öllu.
     { find: () => document.getElementById('tfs'),
       close: el => { try { window.TeikningaForskodun.loka(); } catch (_) { el.remove(); } } },
+    // Smágluggarnir ofan á teikningunni (24.12.2026): bakk lokaði áður öllum teikningaglugganum undir þeim. Merkjavalmyndin (433) og Herbergi (557).
+    { find: () => document.getElementById('fp-valmynd'), close: el => el.remove() },
+    { find: () => document.getElementById('hb557'), close: el => { const b = el.querySelector('[data-a="loka"]') || el.querySelector('[data-a="haetta"]'); if (b) b.click(); else el.remove(); } },   // aldrei .hb-x: á eldra herbergi er það „Eyða kassa"
     // 3D-sýn innan teikningagluggans (383): bakk lokar henni fyrst, svo glugganum.
     { find: () => document.getElementById('fp-3d'),
       close: el => { const b = el.querySelector('#fp-3d-x'); if (b) b.click(); else el.remove(); } },

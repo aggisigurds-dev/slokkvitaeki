@@ -58,7 +58,7 @@
   // eitt val fyrir allar vélar (regla Agnars 15.10.2026).
   const MINI = 'html[data-bstal-banner="on"][data-bstal-mini="1"][data-thm-preset="'+PRESET+'"] ';
   const MQ   = 'html[data-bstal-mini="1"] ';
-  const METAL_BLACK = 'linear-gradient(145deg,#08080a 0%,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709 100%)';
+  const METAL_BLACK = 'radial-gradient(90% 80% at 12% 0%,rgba(148,163,184,.14) 0%,rgba(15,23,42,0) 60%),linear-gradient(180deg,#121621 0%,#0b0e15 58%,#080a0f 100%)';
   const PLATE_IMG   = 'linear-gradient(180deg,rgba(255,255,255,.9),rgba(20,30,60,.05)),repeating-linear-gradient(108deg,rgba(255,255,255,.5) 0 1px,transparent 1px 4px)';
 
   function styles() {
@@ -72,7 +72,7 @@
       +'}',
 
       /* ── fonts ──────────────────────────────────────────────────────────── */
-      P+'body, '+P+'.view, '+P+'.topbar, '+P+'.vnav-btn, '+P+'#bstal-banner{font-family:"IBM Plex Sans",system-ui,-apple-system,sans-serif}',
+      P+'body, '+P+'.view, '+P+'.topbar, '+P+'.vnav-btn, '+P+'#bstal-banner{font-family:"IBM Plex Sans",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}',
 
       /* ── page backdrop: UNIFORM brushed steel-grey (no dark zone around the
        *    content/products — the fixed banner supplies the black at the top). */
@@ -81,7 +81,7 @@
       P+'.pos-banner{display:none!important}',
 
       /* ── SIDEBAR → near-black brushed metal ─────────────────────────────── */
-      P+'.topbar{background:linear-gradient(180deg,#141519,#0c0d10)!important;border-right:1px solid #050506!important;box-shadow:6px 0 24px -14px #000}',
+      P+'.topbar{background:linear-gradient(180deg,#11151e,#090b10)!important;border-right:1px solid rgba(255,255,255,.07)!important;box-shadow:6px 0 24px -14px #000}',
       P+'.brand{border-bottom:1px solid #060708!important}',
       P+'.brand-logo{width:40px!important;height:40px!important;flex:none!important;border-radius:12px!important;background:#0a0b0d!important;border:1px solid #060708!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 4px 10px -4px #000!important;display:flex!important;align-items:center!important;justify-content:center!important}',
       // top sidebar logo → flame mark with the design's gradient (yellow→orange→red)
@@ -237,7 +237,7 @@
       P+'.view .rf-ava svg{stroke:#fff!important}',
       P+'.view ._rf_modebtn[style*="var(--surface)"],'+P+'.view ._rf_fchip[style*="var(--surface)"]{background:linear-gradient(180deg,#fdfdfe,#e3e7ee)!important;border:1px solid rgba(20,24,34,.14)!important;color:#3a4250!important}',
       /* empty / loading / error states readable on the grey backdrop */
-      P+'.view .loading-state,'+P+'.view .empty-state,'+P+'.view .empty{color:#3a4250!important}',
+      P+'.view .loading-state,'+P+'.view .empty-state,'+P+'.view .empty{background:rgba(255,255,255,.92)!important;color:#1f2530!important;border-radius:10px!important;padding:16px 20px!important}',
       /* hero metallic-blue total card (opt-in: add class .bstal-hero) */
       P+'.view .bstal-hero,'+P+'.view .hero-stat,'+P+'.view .stat-card.total{background:linear-gradient(150deg,#6f97ff 0%,#2f5fe0 34%,#1c3d8c 60%,#0b1838 100%)!important;color:#fff!important;border:none!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 14px 34px -18px rgba(0,0,0,.7)!important}',
       P+'.view .bstal-hero *{color:#fff!important}',
@@ -310,7 +310,7 @@
         +'margin-top:6px;white-space:nowrap;text-shadow:0 2px 6px rgba(0,0,0,.85)}',
       '#bstal-banner .bb-word b{font-weight:500;color:rgba(255,255,255,.7)}',
       /* right cluster: theme-swatch box + recessed LED clock (per bannerexport.html) */
-      '#bstal-banner .bb-rightwrap{position:relative;z-index:5;margin-left:auto;display:flex;align-items:center;gap:12px}',
+      '#bstal-banner .bb-rightwrap{position:relative;z-index:5;margin-left:auto;padding-right:34px;display:flex;align-items:center;gap:12px}',
       '#bstal-banner .bb-clockbox{text-align:right;padding:8px 16px;border-radius:12px;background:#050607;border:1px solid #000;box-shadow:inset 0 2px 10px #000,inset 0 0 30px rgba(255,160,40,.06)}',
       '#bstal-banner .bb-eyebrow{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.22em;color:rgba(255,178,77,.55)}',
       '#bstal-banner .bb-clock{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:28px;font-weight:700;line-height:1.05;color:#ffb24d;font-variant-numeric:tabular-nums;letter-spacing:.5px;text-shadow:0 0 14px rgba(255,160,40,.85);contain:layout style}',

@@ -59,10 +59,15 @@
     });
   }
   // sama regla og 383 pdfSlod: image_url = teikn-mynd?url=<permalink>; .pdf.info (Reykjavík) og .pdf (Hafnarfjörður) → teikn-pdf
+  // &sida=N á image_url = valin síða setts (374). Hún fylgir PDF-slóðinni sem „#sida=N": fer aldrei á þjóninn (sama skjal
+  // og sama skyndiminni) en aðgreinir geymslulyklana og segir lesaranum hvaða síðu á að opna. Áður lásu veggir, skörp
+  // flís og rýmisheiti alltaf síðu 1.
+  const sidaHluti = (slod) => { let n = 1; try { n = parseInt(new URL(slod, location.href).searchParams.get('sida'), 10) || 1; } catch (_) {} return n > 1 ? '#sida=' + n : ''; };
+  const sidaUr = (slod, doc) => Math.min(doc.numPages, Math.max(1, parseInt((/#sida=(\d+)/.exec(slod || '') || [])[1], 10) || 1));
   function pdfSlod(h) {
     try {
       const u = new URL(h.image_url, location.href), inn = u.searchParams.get('url') || '';
-      return /\.pdf(\.info)?$/i.test(new URL(inn).pathname) ? '/.netlify/functions/teikn-pdf?url=' + encodeURIComponent(inn) : '';
+      return /\.pdf(\.info)?$/i.test(new URL(inn).pathname) ? '/.netlify/functions/teikn-pdf?url=' + encodeURIComponent(inn) + sidaHluti(h.image_url) : '';
     } catch (_) { return ''; }
   }
   // Skannað frumrit á skjalasafni Reykjavíkur (.tif.info) → teikn-pdf, sem sækir líka TIF um ORIGINAL-flæðið.
@@ -240,7 +245,7 @@
       const r = await fetch(slod);
       if (!r.ok) throw new Error('Svar ' + r.status);
       const doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(await r.arrayBuffer()) }).promise;
-      const sida = await doc.getPage(1);
+      const sida = await doc.getPage(sidaUr(slod, doc));
       const vp = sida.getViewport({ scale: 1 });
       S.pdf = { sida, b: vp.width, h: vp.height };
       return S.pdf;
@@ -409,7 +414,12 @@
     const tilbuid = !!(S.blad && sv && S.blad.lykill === sv.lykill);
     // ekki reyna aftur í hverjum ramma eftir villu — 30 s bið
     // TIF-frumrit er 10–15 MB: í síma (farsímagögn) sótt fyrst þegar þysjað er inn, í tölvu strax.
-    const biduTif = st.tif && !naer && window.matchMedia && matchMedia('(max-width: 900px)').matches;
+    // 10.12.2026 (558, Agnar: „hræðilega hægt"): „inn" var > 0,45 díll á mynddíl — í síma náðist það við ~1,4× aðdrátt, og
+    // TIF-ið (Bríetartún 9933×7112) eða vigur-PDF + pdf.js sóttust og afkóðuðust á meðan næsta hæð beið (mælt 20 s). Í síma
+    // nú fyrst þegar 6006 px myndin er sjálf farin að stækka í díla (> 1,6 skjádílar á mynddíl), bæði TIF og PDF.
+    const simiN = window.matchMedia && matchMedia('(max-width: 900px)').matches;
+    const djup = (st.cr.width / st.c.width) * (window.devicePixelRatio || 1) > 1.6;
+    const biduTif = simiN && !djup;
     if (!tilbuid && !biduTif && !S.bladBid && !S.bilad[st.slod] && (S.pdf || !S.pdfBid) && Date.now() - (S.villaTimi || 0) > 30000) forteikna(st);
     const lykill = [st.slod, Math.round(st.cr.left), Math.round(st.cr.top), Math.round(st.cr.width), st.c.width,
       st.rymi.x, st.rymi.y, Math.round(st.mr.width), Math.round(st.mr.height), upp, tilbuid, !!(st.h.syn && st.h.syn.a)].join('|');
@@ -425,20 +435,21 @@
     const m = document.getElementById('modal-floorplan');
     const main = m && m.classList.contains('open') ? m.querySelector('#fp-main') : null;
     let e = document.getElementById('fp-saeki');
-    let a = false;
+    let a = false, url = null;
     if (main && window.FloorPlan && !FloorPlan.bgImage) {
       const p = FloorPlan.plans && FloorPlan.plans[FloorPlan.companyId];
       const hs = p && p.haedir, h = hs && window.TeiknBord ? hs[TeiknBord.virk()] : null;
-      a = !!((h && h.image_url) || (p && p.imageUrl));
+      url = (h && h.image_url) || (p && p.imageUrl) || null; a = !!url;
     }
     if (!a) { if (e) e.remove(); return; }
     if (!e || e.parentNode !== main) {
       if (e) e.remove();
       e = document.createElement('div'); e.id = 'fp-saeki';
-      e.style.cssText = 'position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:#1a1814;color:rgba(255,255,255,.78);font:600 14px system-ui,sans-serif;pointer-events:none';
-      e.textContent = 'Sæki teikninguna…';
+      e.style.cssText = 'position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:#1a1814;color:rgba(255,255,255,.78);font:600 14px system-ui,sans-serif;pointer-events:none;padding:0 24px;text-align:center;line-height:1.5';
       main.appendChild(e);
     }
+    const v = FloorPlan.__myndVilla, t = v && v.url === url ? '⚠ ' + v.texti : 'Sæki teikninguna…';   // 24.12.2026: brást → sagt frá
+    if (e.textContent !== t) e.textContent = t;
   }
 
   // 13.10.2026 (afköst í kyrrstöðu): lykkjan keyrði í HVERJUM ramma alla ævi síðunnar, líka með teikningagluggann lokaðan

@@ -55,7 +55,7 @@
     m.innerHTML = '<style>._nu-it:hover,._nu-it:focus-visible{background:rgba(255,255,255,.1)!important;outline:none}</style>' + html;
     document.body.appendChild(m); menu = m;
     var ut = m.querySelector('#_nu-ut'), inn = m.querySelector('#_nu-inn');
-    if (ut) { ut.addEventListener('click', function () { ut.disabled = true; fetch('/api/hub-adgangar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ action: 'logout' }) }).catch(function () {}).then(function () { location.href = '/innskraning.html'; }); }); }
+    if (ut) { ut.addEventListener('click', function () { ut.disabled = true; try { if (window.BordStarfsmadur && BordStarfsmadur.gleymaVali) BordStarfsmadur.gleymaVali(); } catch (_) {} fetch('/api/hub-adgangar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ action: 'logout' }) }).catch(function () {}).then(function () { location.href = '/innskraning.html'; }); }); }
     if (inn) inn.addEventListener('click', function () { location.href = '/innskraning.html?next=' + encodeURIComponent(location.pathname + location.search + location.hash); });
     var fyrsta = m.querySelector('._nu-it'); if (fyrsta) fyrsta.focus();
   }
@@ -75,8 +75,8 @@
     bind();
   }
   // 03.11.2026: loforðið er deilt með 495 (Aðgangsstýring) svo innskráningarstaðan sé sótt EINU sinni við ræsingu.
-  var stadaP = window.__hubNotandiP = fetch('/api/hub-adgangar', { credentials: 'same-origin', cache: 'no-store' })
-    .then(function (r) { return r.json(); });
+  var stadaP = window.__hubNotandiP || (window.__hubNotandiP = fetch('/api/hub-adgangar', { credentials: 'same-origin', cache: 'no-store' })
+    .then(function (r) { return r.json(); }));
   stadaP
     .then(function (st) { S.ok = true; S.authed = !!st.authed; S.user = st.user || null; })
     .catch(function () { /* merkið helst eins og það var */ })

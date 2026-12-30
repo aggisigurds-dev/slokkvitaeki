@@ -550,7 +550,7 @@
     const c = contracts.find(x=>x.id===id) || (document.getElementById('ct-modal') && contracts.find(x=>x.id===parseInt(document.getElementById('ct-modal').dataset.id)));
     if (!c) { alert('Vistaðu fyrst'); return; }
     const w = window.open('', '_blank');
-    if (!w) { alert('Leyfðu popup glugga til að prenta'); return; }
+    if (!w) { alert('Leyfðu sprettiglugga til að prenta'); return; }
     const html = `<!doctype html><html lang="is"><head><meta charset="utf-8"><title>Þjónustusamningur ${esc(c.company_nafn||'')}</title>
 <style>
   body { font-family: 'IBM Plex Sans', system-ui, sans-serif; padding:36px; max-width:680px; margin:0 auto; color:#0f172a; }

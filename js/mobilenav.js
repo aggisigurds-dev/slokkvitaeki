@@ -40,6 +40,8 @@ function isPhoneDevice(){
 // Sími view-mode, or a genuinely narrow viewport. Do NOT use innerWidth alone
 // — that was why the S26 showed the full desktop sidebar (white labels on grey).
 function isMobile(){
+  if (window.innerWidth<=900) return true;
+  if (isPhoneDevice()) return true;
   try {
     var vm = document.documentElement.getAttribute('data-viewmode');
     if (vm === 'mobile') return true;
@@ -47,8 +49,7 @@ function isMobile(){
     // símaþjöppun á breiðu viewporti (taflan límd vinstra megin).
     if (vm === 'desktop' || vm === 'table') return false;
   } catch (e) {}
-  if (isPhoneDevice()) return true;
-  return window.innerWidth<=900;
+  return false;
 }
 
 // ── Hamburger button ────────────────────────────────────────────────────
@@ -151,7 +152,10 @@ function applyTopbarStyles(){
     // (Afgreiðsla overlap on 390px). Inline !important; 314 re-asserts it.
     // __peBannerPad: Stílstjórinn (323) getur mjókkað/falið bannerinn — þá
     // fylgir þessi tala með. Ósett = 86px eins og áður.
-    v.style.setProperty('padding-top', window.__peBannerPad || '86px','important');
+    // Appham: 353 mælir padding-top. Stimplun hér (48 eða 86 px) sló til baka við hverja endurstillingu stikunnar.
+    if (!(document.body && document.body.classList.contains('appmode'))) {
+      v.style.setProperty('padding-top', (window.__peBannerPad || '86px'),'important');
+    }
   });
   _topbarKey = wantKey;
 }

@@ -1,3 +1,7 @@
+import Hlid from './_starfshlid.cjs';
+import Leidretting from './_heimilisfang-leidretting.cjs';
+import Smamynd from './_rvk-smamynd.cjs';
+import Geymdir from './_teikn-listi-geymsla.cjs';
 // teikn-listi — same-origin proxy fyrir teikningaskrá.
 //
 // Vafrinn má EKKI kalla Kjarna-APIð beint: það sendir enga CORS-hausa, svo
@@ -45,8 +49,11 @@ const MAPIS_SVF = {
    * landnr 171132: 314 skjöl, 127 aðaluppdrættir, allt skannað) og PDF-in liggja á skrar.gagnaland.is. Safnið er lykilað á
    * LANDNR eingöngu og staðfangaleit Kjarna þekkir ekki Hveragerði, svo kalla þarf með landnr + svf=8716. */
   8716: { slug: 'hveragerdi', nafn: 'Hveragerði', kort: 'Kortasjá Hveragerðis', postnr: [810], bein: true, kortis: true },
+  /* Árborg (SVFNR 8200, mál #1466): sama kort.is-safn og Hveragerði. Eldri blöðin liggja á loftmyndir.arborg.is, ný á
+   * skrar.gagnaland.is. 801 er dreifbýli Selfoss — staðföng þar utan Árborgar skila einfaldlega engum blöðum. */
+  8200: { slug: 'arborg', nafn: 'Árborg', kort: 'Kortasjá Árborgar', postnr: [800, 801, 802, 820, 825], bein: true, kortis: true },
 };
-const MAPIS_HOSTS = ['teikningar.hafnarfjordur.is', 'teikningar.gardabaer.is', 'gagnasja.kopavogur.is', 'luks.seltjarnarnes.is', 'luks.mos.is', 'teikningar.rnb.is', 'snorri.borgarbyggd.is', 'skrar.gagnaland.is'];
+const MAPIS_HOSTS = ['teikningar.hafnarfjordur.is', 'teikningar.gardabaer.is', 'gagnasja.kopavogur.is', 'luks.seltjarnarnes.is', 'luks.mos.is', 'teikningar.rnb.is', 'snorri.borgarbyggd.is', 'skrar.gagnaland.is', 'loftmyndir.arborg.is'];
 const beinSvf = svf => !!(MAPIS_SVF[svf] && MAPIS_SVF[svf].bein);
 const svfFyrirPostnr = pn => Object.keys(MAPIS_SVF).find(k => (MAPIS_SVF[k].postnr || []).includes(Number(pn))) || null;
 
@@ -118,7 +125,7 @@ async function mapisTeikningar(landnr, svf, heitinr) {
   if (r.status === 403) r = await spyrja(await mapisSeta(sv.slug, true));
   if (!r.ok) return null;
   const t = (await r.text()).trim();
-  if (!t.startsWith('[')) return [];
+  if (!t.startsWith('[')) return !t || t === 'null' || t === '{}' ? [] : null;   // 24.12.2026: villusíða safnsins er bilun (null), ekki „engar teikningar"
   let rows; try { rows = JSON.parse(t); } catch (_) { return null; }
   return rows.map(teikning).filter(Boolean).sort((a, b) => (a.urelt !== b.urelt ? (a.urelt ? 1 : -1) : (b.dags || '').localeCompare(a.dags || '')));
 }
@@ -126,7 +133,8 @@ async function mapisTeikningar(landnr, svf, heitinr) {
 function kortisTeikning(row) {
   const slod = texti(row && row.file_url); if (!slod || !/^https:\/\//i.test(slod)) return null;
   let u; try { u = new URL(slod); } catch (_) { return null; }
-  if (!MAPIS_HOSTS.includes(u.hostname)) return null;
+  // Aðeins blöð sem teikn-pdf getur opnað — söfnin geyma líka ljósmyndir (.jpg) sem færu í villu við opnun.
+  if (!MAPIS_HOSTS.includes(u.hostname) || !/\.(pdf|tiff?)$/i.test(u.pathname)) return null;
   const dags = texti(row.samth_dags), ar = dags ? Number(dags.slice(0, 4)) : 0;
   const lysing = texti(row.lysing), gerd = texti(row.gerd);
   const tegund = { ADALUPPDRATTUR: 'Aðaluppdrættir', RAFMAGNSTEIKNINGAR: 'Raflagnateikningar', BURDARVIRKI: 'Burðarvirki', LAGNATEIKNINGAR: 'Lagnateikningar', LJOSMYNDIR: 'Ljósmyndir', MERKJALYSINGAR: 'Merkjalýsingar', ANNAD: 'Annað' }[row.tegund] || texti(row.tegund);
@@ -145,6 +153,22 @@ async function kortisTeikningar(landnr) {
   return rows.map(kortisTeikning).filter(x => x && !sed.has(x.infoUrl) && sed.add(x.infoUrl))
     .sort((a, b) => (b.dags || '').localeCompare(a.dags || ''));
 }
+// 24.12.2026: Hafnarfjarðarbær lokaði gáttunum yfir jólin. map.is svaraði þá 200 með tómum lista fyrir HVERT hús (Norðurhella 17:
+// 75 blöð → 0) og glugginn sagði „ekki með teikningar í rafrænu safni“. Hús sem á alltaf teikningar er spurt með: sé það líka
+// tómt er safnið sjálft lokað — svarið ber þá safnLokad og geymist stutt, svo teikningarnar birtist um leið og bærinn opnar.
+const VISSUHUS = { 1400: { landnr: 204728, heitinr: 1118607, nafn: 'Hafnarfjörður' }, 1000: { landnr: 114530, heitinr: 1164622, nafn: 'Kópavogur' } };
+const vissa = {};                       // svf → { t, tomt }
+async function safnTomt(svf) {
+  const v = VISSUHUS[svf]; if (!v) return null;
+  if (vissa[svf] && Date.now() - vissa[svf].t < 5 * 60 * 1000) return vissa[svf].tomt ? v.nafn : null;
+  try {
+    const r = await fetch(KJARNI + '?landnr=' + v.landnr + '&heitinr=' + v.heitinr + '&svf=' + svf, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+    const d = r.ok ? await r.json() : null;
+    if (!d || d.error || !Array.isArray(d.results)) return null;   // náðist ekki → ekkert fullyrt
+    vissa[svf] = { t: Date.now(), tomt: d.results.length === 0 };
+    return vissa[svf].tomt ? v.nafn : null;
+  } catch (_) { return null; }
+}
 const lodarTeikningar = (landnr, svf) => (MAPIS_SVF[svf] && MAPIS_SVF[svf].kortis ? kortisTeikningar(landnr) : mapisTeikningar(landnr, svf, 0));
 function mapisSvar(d, landnr, heitinr, svf, dr, lod) {
   return {
@@ -162,14 +186,17 @@ function audgaStadfong(d) {
     if (!x || (x.svf && x.heimild === 'map.is')) continue;
     const svf = svfFyrirPostnr(x.postnr); if (!svf || !beinSvf(svf)) continue;
     const sv = MAPIS_SVF[svf];
-    Object.assign(x, { heimild: 'map.is', heimildNafn: sv.kort || sv.nafn, svf: Number(svf), ytriSlod: x.ytriSlod || (MAPIS + '/' + sv.slug + '/') });
+    // kort.is-sveitarfélög eiga enga kortasjá á map.is (map.is/hveragerdi/ er 404) — tengillinn fer á kort.is.
+    Object.assign(x, { heimild: 'map.is', heimildNafn: sv.kort || sv.nafn, svf: Number(svf), ytriSlod: x.ytriSlod || (sv.kortis ? 'https://kort.is/' + sv.slug : MAPIS + '/' + sv.slug + '/') });
     breytt = true;
   }
   return breytt ? d : null;
 }
 
-export default async (req) => {
+export default async (req, context) => {
+  const geyma = (d) => { const p = Geymdir.vista(svf, landnr, heitinr, d); if (context && typeof context.waitUntil === 'function') context.waitUntil(p); };
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  const _hlid = await Hlid.vefHlid(req); if (_hlid) return _hlid;
 
   const sp = new URL(req.url).searchParams;
   const heimilisfang = (sp.get('heimilisfang') || '').normalize('NFC').trim();
@@ -194,7 +221,9 @@ export default async (req) => {
       if (dr === null) return json({ error: 'Kortasjáin svaraði ekki.' }, 502);
       const headers = { ...cors, 'Content-Type': 'application/json; charset=utf-8' };
       if (dr.length) { headers['Cache-Control'] = 'public, max-age=3600'; headers['Netlify-CDN-Cache-Control'] = 'public, durable, s-maxage=604800, stale-while-revalidate=2592000'; headers['Netlify-Cache-ID'] = 'teikn-listi'; }
-      return new Response(JSON.stringify(mapisSvar(null, landnr, heitinr, svf, dr, lod)), { status: 200, headers });
+      const svar = mapisSvar(null, landnr, heitinr, svf, dr, lod);
+      if (dr.length) geyma(svar);
+      return new Response(JSON.stringify(svar), { status: 200, headers });
     } catch (_) { return json({ error: 'Náði ekki í kortasjána.' }, 502); }
   }
 
@@ -208,6 +237,23 @@ export default async (req) => {
     // Staðfangaleit: staðföng í beinni kortasjá fá svf + heimild hér (Kjarni segir 'óþekkt').
     if (!landnr && r.ok) {
       let d = null; try { d = JSON.parse(txt); } catch (_) {}
+      // 02.12.2026 (Agnar: „engar teikningar … útaf hvernig nafnið er skrifað eða í hvaða orðfalli"): ekkert staðfang
+      // → götuheitið leiðrétt á móti Staðfangaskrá (broddstafir, þágufall, póstnúmer/staður án kommu, innsláttarvillur)
+      // og leitað aftur. „Rauðararstigur 27" → Rauðarárstígur 27. Svarið ber `leidrett` svo glugginn geti sagt frá því.
+      // Lausleit sem fann aðra götu („…, 108 Reykjavík" → Reykjavíkurvegur) telst ekkert.
+      if (d && !d.error && Array.isArray(d.results) && d.results.length && !Leidretting.rettGata(d.results.map((x) => x && x.label), heimilisfang)) d.results = [];
+      if (d && !d.error && Array.isArray(d.results) && !d.results.length) {
+        for (const t of Leidretting.leidrettingar(heimilisfang, 3)) {
+          try {
+            const r2 = await fetch(KJARNI + '?heimilisfang=' + encodeURIComponent(t.texti), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+            const d2 = r2.ok ? await r2.json().catch(() => null) : null;
+            let rs = (d2 && Array.isArray(d2.results)) ? d2.results : [];
+            if (t.postnr) { const iPn = rs.filter((x) => String(x.label || '').includes('(' + t.postnr + ')') || Number(x.postnr) === t.postnr); if (iPn.length) rs = iPn; }
+            if (rs.length) { d.results.push(...rs); if (!d.leidrett) d.leidrett = t.texti; }
+          } catch (_) {}
+        }
+        txt = JSON.stringify(d);
+      }
       const a = audgaStadfong(d);
       if (a) txt = JSON.stringify(a);
     }
@@ -218,9 +264,13 @@ export default async (req) => {
       if (tomt) {
         try {
           const lod = await lodarTeikningar(Number(landnr), Number(svf));
-          if (lod && lod.length) return json(mapisSvar(d, landnr, heitinr, svf, lod, true));
+          if (lod && lod.length) { const svar = mapisSvar(d, landnr, heitinr, svf, lod, true); geyma(svar); return json(svar); }
         } catch (_) { /* svar Kjarna stendur */ }
-      }
+        if (d && !d.error && Array.isArray(d.results)) {
+          const lokad = await safnTomt(Number(svf));
+          if (lokad) { d.safnLokad = lokad; txt = JSON.stringify((await Geymdir.lesa(svf, landnr, heitinr, lokad)) || d); }
+        }
+      } else geyma(d);
     }
     // 13.10.2026 (hraði teikningagluggans): þrjár raðbundnar sóknir (heimilisfang → landnr) tóku 1,7 + 0,6 + 0,8 s í
     // hvert sinn sem gluggi opnaðist á félagi án vistaðrar teikningar. Svar MEÐ niðurstöðum fer í varanlega skyndiminnið
@@ -232,20 +282,24 @@ export default async (req) => {
       // 19.10.2026 (Reykjanesbær): staðfang með heimild 'óþekkt' (sveitarfélag sem leitin þekkir ekki enn) fór í vikulangt
       // varanlegt skyndiminni og hélt „óþekkt" eftir að sveitarfélaginu var bætt við. Slíkt svar geymist nú aðeins klst.
       const othekkt = d && Array.isArray(d.results) && d.results.some((x) => x && x.heimild === 'óþekkt');
-      if (othekkt) {
+      if (d && d.geymt) {
+        headers['Netlify-CDN-Cache-Control'] = 'public, s-maxage=600';   // okkar eintak á meðan safnið er lokað
+      } else if (othekkt) {
         headers['Cache-Control'] = 'public, max-age=600';
         headers['Netlify-CDN-Cache-Control'] = 'public, s-maxage=3600';
       } else if (d && !d.error && Array.isArray(d.results) && d.results.length) {
         headers['Cache-Control'] = 'public, max-age=3600';
         headers['Netlify-CDN-Cache-Control'] = 'public, durable, s-maxage=604800, stale-while-revalidate=2592000';
         headers['Netlify-Cache-ID'] = 'teikn-listi';   // lifir birtingar; hreinsað með merkinu ef úttakið breytist
+      } else if (d && d.safnLokad) {
+        headers['Netlify-CDN-Cache-Control'] = 'public, s-maxage=600';
       } else if (d && !d.error && Array.isArray(d.results)) {
         // Tómt svar ræðst af sniði heimilisfangsins (fullt „…, 112 Reykjavík" finnst ekki; glugginn reynir svo styttra) —
         // geymt í sólarhring, án bakgrunns-endurnýjunar, svo raunveruleg breyting skili sér daginn eftir.
         headers['Netlify-CDN-Cache-Control'] = 'public, durable, s-maxage=86400';
       }
     }
-    return new Response(txt, { status: r.status, headers });
+    return new Response(Smamynd.texti(txt), { status: r.status, headers });   // aldrei FotoWeb-cache-slóð í vafrann
   } catch (_) {
     return json({ error: 'Náði ekki í teikningaskrá.' }, 502);
   }

@@ -20,16 +20,16 @@
   const GRAENN = 'linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%)';
   // hærri sértækni en 398 (`… .page-title__tools button:first-child`) með gervi-auðkennum, og !important á hverja eigind
   const S = 'html body #view-vorur .page-title__tools:not(#_v469a):not(#_v469b):not(#_v469c) ';
-  const takki = (bg, rond) => 'background:' + bg + '!important;background-image:' + bg + '!important;border:1px solid ' + rond + '!important;border-radius:9px!important;color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.6)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.45)!important;font-family:' + SANS + '!important;font-weight:700!important;font-size:12.5px!important;padding:9px 14px!important;cursor:pointer;transition:filter .15s';
+  const takki = (bg, rond) => 'background:' + bg + '!important;background-image:' + bg + '!important;border:1px solid ' + rond + '!important;border-radius:9px!important;color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.6)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.45)!important;font-family:' + SANS + '!important;font-weight:700!important;font-size:12.5px!important;padding:5px 9px!important;cursor:pointer;transition:filter .15s';
   const st = document.createElement('style'); st.id = 'vorur-takkar-469';
   st.textContent = [
     S + '.vorur-teng[data-teng="slokkvitaeki"]{' + takki(BLAR, '#020611') + '}',
     S + '.vorur-teng[data-teng="brunakerfi"]{' + takki(RAUDUR, '#0a0102') + '}',
     // 12:30 (Agnar): slökkvikerfi í dökkan ljósbláan málm (var gull — gullið fór á Vinnuliði)
     S + '.vorur-teng[data-teng="slokkvikerfi"]{' + takki(LJOSBLAR, '#02111a') + '}',
-    S + '#vorur-new{' + takki(GRAENN, 'rgba(52,168,98,.45)') + '}',
-    S + '.vorur-teng:hover,' + S + '#vorur-new:hover{filter:brightness(1.18)}',
-    S + '.vorur-teng:active,' + S + '#vorur-new:active{transform:translateY(1px)}'
+    S.replace('.page-title__tools', '.vorur-actions') + '#vorur-new{' + takki(GRAENN, 'rgba(52,168,98,.45)') + '}',
+    S + '.vorur-teng:hover,' + S.replace('.page-title__tools', '.vorur-actions') + '#vorur-new:hover{filter:brightness(1.18)}',
+    S + '.vorur-teng:active,' + S.replace('.page-title__tools', '.vorur-actions') + '#vorur-new:active{transform:translateY(1px)}'
   ].join('\n');
   (document.head || document.documentElement).appendChild(st);
 
@@ -41,19 +41,95 @@
   // 12:29: fimmti takkinn, Vinnuliðir (410 FLOKKAR.vinnulidir), dökkgull — dekkri en slökkvikerfis-gullið svo þeir þekkist í sundur
   const DOKKGULL = 'linear-gradient(145deg,#0f0a02 0%,#2e2004 22%,#6b4a0c 45%,#9c7420 53%,#3a2806 74%,#0f0a02 100%)';
   st.textContent += '\n' + S + '.vorur-teng[data-teng="vinnulidir"]{' + takki(DOKKGULL, '#120c02') + '}';
+  st.textContent += `
+    #view-vorur .vorur-heading {
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    #view-vorur .vorur-actions,
+    #view-vorur .vorur-toolbar,
+    #view-vorur .vorur-types,
+    #view-vorur .vorur-categories {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    #view-vorur .vorur-heading .page-title__tools {
+      flex: 1 0 100%;
+      justify-content: flex-start;
+      gap: 5px !important;
+      padding-block: 6px;
+      border-block: 1px solid rgba(127, 139, 155, .35);
+    }
+    #view-vorur .page-title__tools::before {
+      content: "Verðlistar";
+      margin-inline-end: 3px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    #view-vorur .vorur-toolbar { margin-bottom: 6px; }
+    #view-vorur .vorur-categories { margin-bottom: 9px; }
+    #view-vorur #vorur-search {
+      flex: 1 1 225px;
+      min-width: 0;
+      min-height: 34px;
+      box-sizing: border-box;
+      padding: 5px 9px;
+      color: #172435;
+      background: #f6f8fb;
+      border: 1px solid #8996a5;
+      border-radius: 6px;
+      font: inherit;
+    }
+    #view-vorur #vorur-birgdir {
+      min-height: 34px !important;
+      padding: 5px 9px !important;
+      border-radius: 6px !important;
+    }
+    #view-vorur .vorur-types .filter-chip,
+    #view-vorur .vorur-categories .filter-chip {
+      min-height: 31px;
+      padding: 5px 8px;
+      border-radius: 5px;
+    }
+    @media (pointer: coarse) {
+      #view-vorur .vorur-heading button,
+      #view-vorur .vorur-types .filter-chip,
+      #view-vorur .vorur-categories .filter-chip,
+      #view-vorur #vorur-search,
+      #view-vorur #vorur-birgdir { min-height: 44px !important; }
+    }
+    /* 03.12.2026 (Agnar, skjáskot af síma): „Allir flokkar" röðin vafðist í allt að 4–5 línur
+       á 390px og ýtti vörukortunum niður fyrir fold. Á þröngum skjá verður röðin EIN lárétt
+       skrunanleg lína í staðinn fyrir að vefjast — .vorur-cat er þegar flex:0 0 auto (vorur.js)
+       svo hvert merki heldur sinni breidd og skrunast, án þess að brotna. */
+    @media (max-width: 600px) {
+      #view-vorur .vorur-categories {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+      }
+      #view-vorur .vorur-categories::-webkit-scrollbar { display: none; }
+    }
+  `;
+
   const AUKA = [
     ['verkstaedi', '🔧 Verkstæði verð', 'Varahlutirnir sem verkstæðið notar — verð, birgðir og ✎ beint á vöruna'],
     ['vinnulidir', '🛠 Vinnuliðir', 'Vinna sem er ekki vara: uppsetning á slökkvitæki, á skilti … — verð ákveðin hér, tengingar síðar']
   ];
   function setja() {
     const rod = document.querySelector('#view-vorur .page-title__tools'); if (!rod) return;
-    const ny = rod.querySelector('#vorur-new');
     AUKA.forEach(([teng, texti, titill]) => {
       if (rod.querySelector('.vorur-teng[data-teng="' + teng + '"]')) return;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'vorur-teng'; b.setAttribute('data-teng', teng);
       b.textContent = texti; b.title = titill;
       b.addEventListener('click', () => { if (window.ThjonustuTengingar && ThjonustuTengingar.opna) ThjonustuTengingar.opna(teng); });
-      if (ny) rod.insertBefore(b, ny); else rod.appendChild(b);
+      rod.appendChild(b);
     });
   }
   function schedule() { if (schedule.q) return; schedule.q = true; requestAnimationFrame(() => { schedule.q = false; try { setja(); } catch (e) { console.error('[469]', e); } }); }

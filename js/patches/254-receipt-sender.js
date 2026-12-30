@@ -42,7 +42,10 @@
 
   // Sent gegnum GMAIL (brunahólf `gmail-send.js`), ekki Resend — sjá hausinn.
   // Sendandi verður að vera pósthólf sem er OAuth-tengt með gmail.send heimild.
-  const GMAIL_SEND_API = 'https://brunaholf.netlify.app/api/gmail-send';
+  // 15.11.2026 (Agnar: „aðeins innskráðir geti sent"): gmail-send svaraði öllum án innskráningar og krefst nú
+  // innskráningar eða tíma-tóka. Vafrinn hér á ekki Brunahólfs-kökuna, svo hann kallar á /api/postur-senda á SAMA
+  // vef: það krefst innskráningar appsins og áframsendir beiðnina óbreytta með tókanum. Svarið kemur óbreytt til baka.
+  const GMAIL_SEND_API = '/api/postur-senda';
   // „Nafn <netfang>" → „netfang" (Gmail þarf að vita hvaða pósthólf sendir).
   function addrOf(s) { const m = String(s || '').match(/<([^>]+)>/); return (m ? m[1] : String(s || '')).trim(); }
   // AÐEINS VIRK PÓSTHÓLF. `reikningar@eldklar.is` var gamla sjálfgefna gildið en
@@ -82,6 +85,19 @@
     });
   }
 
+  // 16.12.2026 (95ee6b8f): þjónninn neitar nákvæmlega sama pósti innan 10 mín (409 TVISENDING). Þá er spurt, og aðeins
+  // „Í lagi" sendir hann aftur. Allar þrjár sendileiðirnar (ritillinn, AppMail, iframe-brúin) fara hér um.
+  async function posturSenda(payload) {
+    const kall = (b) => fetch(GMAIL_SEND_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+    let resp = await kall(payload);
+    let j = await resp.json().catch(() => ({}));
+    if (resp.status === 409 && j.error === 'TVISENDING' && window.confirm(j.message + '\n\nSenda hann AFTUR samt?')) {
+      resp = await kall(Object.assign({}, payload, { senda_aftur: true }));
+      j = await resp.json().catch(() => ({}));
+    }
+    return { resp, j };
+  }
+
   // Textinn úr ritlinum → einfalt HTML (línubil haldast).
   function textToHtml(t) {
     return '<div style="font-family:Arial,sans-serif;font-size:14px;color:#111;line-height:1.5">' +
@@ -117,8 +133,8 @@
 
   // ── Staðlaður texti (má breyta í ritlinum áður en sent er) ────────────────
   function standardText(kind, opts) {
-    const nafn = (opts && opts.nafn) || '';
-    const hi = 'Sæl(l)' + (nafn ? ' ' + nafn : '') + ',';
+    // Ávarpið er alltaf „Góðan daginn," (Agnar 20.11.2026: „Sæl(l)" var ekki flott). `opts.nafn` er ekki lengur notað í ávarpið.
+    const hi = 'Góðan daginn,';
     const sign = '\n\nKær kveðja,\nBrunahólf Slökkvitæki ehf.\nkt. 600508-0400\nsími 565-4080';
     if (kind === 'skyrsla') {
       return hi + '\n\n' +
@@ -178,10 +194,12 @@
                       '<input type="checkbox" class="_rs-att-choice" data-i="' + i + '"' + (c.checked && !c.disabled ? ' checked' : '') + (c.disabled ? ' disabled' : '') + ' style="width:15px;height:15px;cursor:inherit">' +
                       '<span>' + esc(c.label) + (c.disabled ? ' <i style="color:#94a3b8">(ekki til)</i>' : '') + '</span>' +
                     '</label>').join('') +
+                  '<div id="_rs-eigin"></div>' +
                 '</div>'
               : '<div style="font-size:11.5px;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
-                  '<span>📎 Viðhengi: <b>' + esc(o.attachmentName || 'ekkert') + '</b></span>' +
+                  '<span>📎 Viðhengi: <b id="_rs-fast">' + esc(o.attachmentName || 'ekkert') + '</b></span>' +
                   (typeof o.preview === 'function' ? '<button id="_rs-prev" type="button" style="padding:4px 11px;border:1px solid #cbd5e1;background:#fff;border-radius:7px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;color:#0f766e">👁 Skoða PDF</button>' : '') +
+                '<div id="_rs-eigin" style="flex-basis:100%"></div>' +
                 '</div>') +
             '<div id="_rs-err" style="display:none;font-size:12px;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:8px 10px"></div>' +
           '</div>' +
@@ -195,6 +213,10 @@
             to = dlg.querySelector('#_rs-to'), subj = dlg.querySelector('#_rs-subj'),
             bodyEl = dlg.querySelector('#_rs-body'), errEl = dlg.querySelector('#_rs-err'),
             go = dlg.querySelector('#_rs-go');
+      // 30.12.2026 (Agnar: „þar að geta sett inn attachment sjálfur"): eigin skrár bætast við skjölin sem glugginn valdi (601).
+      const eiginEl = dlg.querySelector('#_rs-eigin'), fastEl = dlg.querySelector('#_rs-fast');
+      const eigin = eiginEl && window.EiginVidhengi
+        ? EiginVidhengi.setja(eiginEl, { breyting: n => { if (fastEl && !o.attachmentName) fastEl.textContent = n ? '' : 'ekkert'; } }) : null;
       const done = v => { dlg.remove(); resolve(v); };
       const fail = m => { errEl.textContent = m; errEl.style.display = ''; go.disabled = false; go.textContent = '📧 Senda'; };
       dlg.addEventListener('click', e => { if (e.target === dlg) done(false); });
@@ -255,9 +277,16 @@
           } else if (typeof o.buildAttachments === 'function') {
             atts = await o.buildAttachments();
           }
-          const resp = await fetch(GMAIL_SEND_API, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
+          // Eigin skrár koma EFTIR vörninni hér að ofan: þær mega aldrei fela að reikningurinn teiknaðist ekki.
+          const minar = eigin ? await eigin.tilbuin() : [];
+          if (minar.length) {
+            atts = [].concat(atts || [], minar);
+            const ofStort = EiginVidhengi.ofStort(atts);
+            if (ofStort) { fail(ofStort); return; }
+          }
+          // Lokað („Hætta við", Esc) á meðan skjal var teiknað eða skrá lesin: þá fer ekkert. Áður fór pósturinn samt.
+          if (!dlg.isConnected) return;
+          const { resp, j } = await posturSenda({
               account: addrOf(from),      // hvaða tengt pósthólf sendir
               from: from,                 // „Nafn <netfang>" eins og það birtist
               to: [addr],
@@ -271,11 +300,9 @@
               // varð svarið alltaf nýr póstur. `undefined` fellur út í JSON, svo
               // sendingar án samhengis eru óbreyttar.
               inReplyTo: o.inReplyTo || undefined,
-            }),
           });
-          const j = await resp.json().catch(() => ({}));
           if (!resp.ok || j.error) {
-            try { if (window.logProblem) window.logProblem('send_failed', 'gmail-send HTTP ' + resp.status + ' — ' + (j.error || j.message || 'óþekkt') + (/NOT_CONNECTED/i.test(JSON.stringify(j || {})) ? ' (Google token útrunninn?)' : ''), { fingerprint: 'send_failed' }); } catch (_) {}
+            try { if (window.logProblem && j.error !== 'TVISENDING') window.logProblem('send_failed', 'gmail-send HTTP ' + resp.status + ' — ' + (j.error || j.message || 'óþekkt') + (/NOT_CONNECTED/i.test(JSON.stringify(j || {})) ? ' (Google token útrunninn?)' : ''), { fingerprint: 'send_failed' }); } catch (_) {}
             fail(j.message || j.error || ('Sending mistókst (HTTP ' + resp.status + ')'));
             return;
           }
@@ -296,11 +323,12 @@
     const sb = SB();
     if (!sb) { toast('Engin gagnabankatenging.'); return false; }
     if (!window.UttektInvoicePdf || typeof UttektInvoicePdf.buildInvoiceBlob !== 'function') {
-      toast('Reikningsteikning ekki tilbúin — endurhladdu síðunni.'); return false;
+      toast('Reikningsteikning ekki tilbúin — endurhladdu síðuna.'); return false;
     }
     const r = await sb.from('solur').select('*').eq('id', saleId).single();
     if (r.error || !r.data) { toast('Salan fannst ekki.'); return false; }
     const sale = r.data;
+    if (await leidrettingStodvar(sb, sale)) return false;
     const co = await resolveCustomer(sale);
     const nr = sale.num || '';
     return compose({
@@ -315,6 +343,17 @@
         return [{ filename: 'Reikningur ' + nr + '.pdf', content: await blobToBase64(blob) }];
       },
     });
+  }
+
+  // 16.12.2026 (verkefni 2aa4ef23): leiðrétting á sendum reikningi fer ekki í póst fyrr en sá gamli er kreditfærður
+  // (sami dómur og payday-push, 517) — annars fengi kúnninn tvo reikninga.
+  async function leidrettingStodvar(sb, sale) {
+    const RS = window.ReikningurSolu;
+    if (!RS || !RS.saekjaLeidrettingu || !RS.leidrettirNum(sale)) return false;
+    const d = await RS.saekjaLeidrettingu(sb, sale);
+    if (!d || !d.stodvar) return false;
+    toast('⚠ ' + d.texti);
+    return true;
   }
 
   // ── Skjal úr customer_documents (úttektarskýrsla eða reikningur) ──────────
@@ -374,8 +413,7 @@
     };
     let r, j;
     try {
-      r = await fetch(GMAIL_SEND_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      j = await r.json().catch(() => ({}));
+      ({ resp: r, j } = await posturSenda(body));
     } catch (e) {
       j = { error: 'NETWORK', message: String((e && e.message) || e) };
       return { ok: false, status: 0, json: async () => j };
@@ -384,6 +422,31 @@
     return { ok: ok, status: r.status, json: async () => j };
   }
   window.AppMail = { send: appSend };
+
+  // ── Brú fyrir innfelldar Brunahólfs-síður (15.11.2026) ────────────────────
+  // Appið fellir Brunahólfs-flipa inn í iframe (261-app-profiles.js, ?embed=1). Þar fær gmail-send ekki
+  // Brunahólfs-kökuna (SameSite=Lax milli vefja) og svarar 401, svo síðan (brunaholf js/postur-bru.js) biður
+  // appið að senda: { type:'postur-senda', id, payload }. Appið sendir payload ÓBREYTT á /api/postur-senda
+  // (innskráning appsins krafin) og skilar { type:'postur-senda-svar', id, status, json }.
+  // Aðeins tekið við frá brunaholf.netlify.app OG frá iframe í þessu skjali — engin önnur síða getur notað brúna.
+  const BH_ORIGIN = 'https://brunaholf.netlify.app';
+  window.addEventListener('message', async (e) => {
+    if (e.origin !== BH_ORIGIN) return;
+    const d = e.data || {};
+    if (d.type !== 'postur-senda' || typeof d.id !== 'string' || !d.payload || typeof d.payload !== 'object') return;
+    const fraIframe = Array.prototype.some.call(document.querySelectorAll('iframe'), (f) => f.contentWindow === e.source);
+    if (!fraIframe) return;
+    let status = 0, j = {};
+    try {
+      const svar = await posturSenda(d.payload);
+      status = svar.resp.status;
+      j = svar.j;
+    } catch (err) { j = { error: 'NETWORK', message: String((err && err.message) || err) }; }
+    if ((!status || status >= 400 || j.error) && j.error !== 'TVISENDING' && d.payload.prufa !== true) {
+      try { if (window.logProblem) window.logProblem('send_failed', 'postur-bru HTTP ' + status + ' — ' + (j.error || j.message || 'óþekkt'), { fingerprint: 'send_failed' }); } catch (_) {}
+    }
+    try { e.source.postMessage({ type: 'postur-senda-svar', id: d.id, status: status, json: j }, BH_ORIGIN); } catch (_) {}
+  });
 
   // Teiknar reikning sölu sem base64-PDF viðhengi — fyrir attachmentChoices
   // (t.d. Kröfu yfirlit „📧 Senda"). Skilar null ef ekki hægt.
@@ -402,12 +465,35 @@
     const r = await sb.from('solur').select('*').eq('id', saleId).single();
     if (r.error || !r.data) return null;
     const sale = r.data;
+    if (await leidrettingStodvar(sb, sale)) return null;
     const rnum = String(sale.num || '');
     const coId = sale.customer_id;
+    // 17.11.2026 (517 — reiknings-PDF ræðst af SÖLUNNI): kreditfærður reikningur fer ALDREI í póst sem reikningur, og vistað
+    // afrit er aðeins notað ef það stemmir við söluna (nákvæmt R-númer og kt, ekki leyst af hólmi). Annars er PDF-ið
+    // teiknað úr sölunni sjálfri. Áður: fyrsta viðhengi sem bar R-númerið í nafninu, óháð kt og kreditfærslu.
+    const RS = window.ReikningurSolu || null;
+    if (RS && rnum) {
+      const km = await RS.saekjaKredit(sb, [rnum]).catch(() => ({}));
+      if (km && km[rnum]) {
+        try { if (window.Toast && Toast.show) Toast.show('⚠ ' + rnum + ' var kreditfærður með ' + km[rnum] + ' — PDF-ið fylgir ekki.'); } catch (_) {}
+        return null;
+      }
+    }
     if (coId && rnum && window.CompanyAttachments && CompanyAttachments.list && CompanyAttachments.getPublicUrl) {
       try {
         const have = CompanyAttachments.list(coId) || [];
-        const saved = have.find(a => a && a.kind === 'reikningur' && a.name && a.name.indexOf(rnum) >= 0);
+        let saved = null;
+        if (RS) {
+          const d = await sb.from('customer_documents').select('id,invoice_number,storage_path,amount,is_duplicate,doc_type').eq('invoice_number', rnum).then((x) => (x && x.data) || [], () => []);
+          const v = RS.velja(sale, have, d);
+          // Sendur reikningur: útgefna afritið gildir þótt upphæð víki. 16.12.2026 (d79997c1): ÓSEND sala sem breyttist
+          // eftir að PDF var skrifað (upphæð víkur) fær það aldrei — PDF-ið er þá teiknað úr sölunni.
+          const dom = (v && v.uppruni === 'vidhengi') ? RS.bera(sale, v, {}) : null;
+          const osend = !!(window.SaleEditor && SaleEditor.erIPayday && !SaleEditor.erIPayday(sale));
+          saved = (dom && dom.stemmir && !(osend && RS.urelt(dom))) ? v : null;
+        } else {
+          saved = have.find(a => a && a.kind === 'reikningur' && a.name && a.name.indexOf(rnum) >= 0);
+        }
         if (saved && saved.path) {
           const url = await CompanyAttachments.getPublicUrl(saved.path);
           if (url) {

@@ -11,6 +11,13 @@
  *       keeps stadur_nr. 175 companyForBld may match kt+nr, never hits[0].
  *   (2) DATA: Center Hótel numbers 1–11 are unique on that kt; Heimaleiga
  *       also has an nr. 2 on a different kt.
+ *   (3) SOURCE (30.12.2026): Bílstjóri 444 velur staðinn af spjaldinu (219 data-bs-stadur = fyrirtaeki.id), aldrei
+ *       fyrsta félagið sem ber kennitöluna — annars lenda „Síðast farið“ og „Í vinnslu“ á systurstað.
+ *   (4) DATA (30.12.2026), öll taflan: enginn lifandi staður með kennitölu er án staðarnúmers og ekkert par
+ *       (kennitala, númer) er tvítekið. Númerið eitt er aldrei lykill; staðir án kennitölu eru ekki taldir hér.
+ *
+ * Tómt svar er ÓMÆLT, ekki niðurstaða: án innskráningar skilar RLS engri röð (sjá docs/MAELINGAR.md).
+ * Keyrsla: node --require ./tools/_sb-preload.cjs tools/audit-stadur-nr.cjs   (audit-all gerir þetta sjálft)
  *
  * Read-only, publishable key.
  */
@@ -89,7 +96,12 @@ if (!/pickBest/.test(pos) || !/arr\.length === 1/.test(pos.slice(pos.indexOf('fu
   fail('lookupKt pickBest still guesses arr[0] on a multi-site kt.');
 }
 
-if (!/stadur_nr/.test(ups.split("from('fyrirtaeki')")[1] || '')) {
+// 24.12.2026: súlurnar fóru í fastann LEITARSULUR (34ed5ac6, 16.12.) sem stendur FRAMAN við from('fyrirtaeki'), og vörðurinn
+// las aðeins textann á eftir. Nú er select-ið í forsókninni (leitarListi) lesið og sé þar fasti er gildið hans sótt.
+const forsokn = (ups.match(/from\('fyrirtaeki'\)\s*\.select\(([^)]*)\)/) || [])[1] || '';
+const fasti = /^[A-Za-z_$][\w$]*$/.test(forsokn.trim())
+  ? (ups.match(new RegExp('const ' + forsokn.trim() + '\\s*=\\s*([^;]+);')) || [])[1] || '' : forsokn;
+if (!/stadur_nr/.test(fasti)) {
   fail('114 prefetch select dropped stadur_nr — Companies.list overwrite would strip site numbers.');
 }
 if (!/nr\. /.test(ups)) fail('114 search results no longer show nr.');
@@ -105,6 +117,21 @@ if (!/row\.stadur_nr = maxN \+ 1/.test(rf)) {
 }
 if (!/nf-stadur-nr/.test(ed) || !/stadur_nr:/.test(ed)) {
   fail('14 company editor no longer saves stadur_nr.');
+}
+
+// (3) 444 + 219: staðurinn er lesinn af spjaldinu, kennitalan er aðeins varaleið þegar EINN staður ber hana.
+const bs = fs.readFileSync(path.join(__dirname, '..', 'js/patches/219-bilstjori.js'), 'utf8');
+const hop = fs.readFileSync(path.join(__dirname, '..', 'js/patches/444-bilstjori-taekjahopar.js'), 'utf8');
+if (!/sheet\.dataset\.bsStadur = String\(c\.id\)/.test(bs)) {
+  fail('219 no longer stamps fyrirtaeki.id on the driver sheet (data-bs-stadur) — 444 would fall back to kennitala.');
+}
+const felagFall = hop.slice(hop.indexOf('function felag()'), hop.indexOf('function ars(c)'));
+if (felagFall.length < 60 || !/sheet\.dataset\.bsStadur/.test(felagFall) || /\.find\(/.test(felagFall)) {
+  fail('444 felag() no longer reads the site id from the sheet, or picks the first company on a kennitala.');
+}
+const veljaFall = hop.slice(hop.indexOf('/* veljaFelag:byrjun */'), hop.indexOf('/* veljaFelag:endir */'));
+if (!/hitt\.length === 1 \? hitt\[0\] : null/.test(veljaFall)) {
+  fail('444 veljaFelag no longer requires a UNIQUE kennitala match — a multi-site kt could resolve to a sibling.');
 }
 
 async function pageAll(q) {
@@ -124,6 +151,10 @@ async function pageAll(q) {
 (async () => {
   const center = await pageAll('fyrirtaeki?kennitala=eq.450905-1430&deleted_at=is.null&select=id,nafn,stadur_nr');
   const heim = await pageAll('fyrirtaeki?kennitala=eq.510117-0690&deleted_at=is.null&select=id,nafn,stadur_nr');
+  if (!center.length && !heim.length) {
+    fail('ÓMÆLT — fyrirtaeki skilaði engri röð. Það er tómt svar (líklega engin innskráning: RLS), ekki sönnun um sameiningu. ' +
+      'Keyrðu með --require ./tools/_sb-preload.cjs eða um audit-all.');
+  }
   if (center.length < 8) fail('Center Hótel sites merged or missing.');
   const nums = center.map(c => String(c.stadur_nr)).filter(n => n && n !== 'null');
   const uniq = new Set(nums);
@@ -136,5 +167,24 @@ async function pageAll(q) {
   } else if (!centerHas2) {
     fail('Center Hótel lost nr. 2 (Plaza).');
   }
-  console.log('GREEN: rekstrarfélög identity is kennitala + stadur_nr (Center ' + nums.length + ' unique nrs; nr. 2 exists on more than one kt).');
+  // (4) Öll taflan. Eyddar raðir eru með í tvítakaleitinni (einkvæma vísitalan nær yfir þær og númer er aldrei endurnýtt).
+  const allir = await pageAll('fyrirtaeki?select=id,kennitala,stadur_nr,deleted_at&order=id.asc');
+  if (allir.length < 500) fail('ÓMÆLT — fyrirtaeki skilaði ' + allir.length + ' röðum (átti von á yfir 1.000). Tómt eða hálft svar er ekki niðurstaða.');
+  const d10 = (x) => String(x == null ? '' : x).replace(/\D/g, '');
+  const anNr = allir.filter((r) => !r.deleted_at && d10(r.kennitala).length === 10 && (r.stadur_nr == null || String(r.stadur_nr).trim() === ''));
+  if (anNr.length) {
+    fail(anNr.length + ' lifandi staðir með kennitölu eru án staðarnúmers (fyrirtaeki.id: ' + anNr.slice(0, 15).map((r) => r.id).join(', ') +
+      (anNr.length > 15 ? ' …' : '') + '). Kveikjan trg_stadur_nr_sjalfvirkt á að númera þá; aldrei endurnúmera aðra.');
+  }
+  const sed = new Map(); const tvitok = [];
+  for (const r of allir) {
+    const k = d10(r.kennitala);
+    if (k.length !== 10 || r.stadur_nr == null) continue;
+    const lykill = k + '|' + r.stadur_nr;
+    if (sed.has(lykill)) tvitok.push(sed.get(lykill) + '+' + r.id); else sed.set(lykill, r.id);
+  }
+  if (tvitok.length) fail(tvitok.length + ' pör bera sömu kennitölu OG sama staðarnúmer (fyrirtaeki.id: ' + tvitok.slice(0, 10).join(', ') + ').');
+  const lifandiMedKt = allir.filter((r) => !r.deleted_at && d10(r.kennitala).length === 10).length;
+  console.log('GREEN: rekstrarfélög identity is kennitala + stadur_nr (Center ' + nums.length + ' unique nrs; nr. 2 exists on more than one kt; ' +
+    lifandiMedKt + ' lifandi staðir með kennitölu bera allir númer, ' + sed.size + ' pör (kt, nr) einkvæm).');
 })().catch(e => fail(e.message || String(e)));

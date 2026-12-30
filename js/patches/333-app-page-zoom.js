@@ -50,9 +50,9 @@
   const GRUNNUR = { 'view-thjonustu-verkstaedi': 1.6 };        // 26.09: eldri grunnstækkun (óstillt síða)
   // Byrjunarstærð (Agnar 04.10: „reyna að stilla þetta fyrst svo ég geti bara fínpússað") — aðeins í Tölvusíðu-ham
   // (króm > 1,2). Valið með yfirferð í S26-hermun (42/60/80/100 %): miðgildi leturs ≈ 10–11 dp án útflæðis.
-  // Kröfuyfirlit („nokkuð fínt"), Ársskoðun (eigin Sími-hamur) og Brunahólf-iframe-síður halda gömlu stærðinni.
+  // Kröfuyfirlit („nokkuð fínt") og Ársskoðun (eigin Sími-hamur) halda gömlu stærðinni. Brunahólfs-rammar: BYRJUN_BH.
   const BYRJUN = {
-    company: 0.7, 'm:modal-floorplan': 0.7, 'm:_bks-overlay': 0.75, 'm:_bkc-overlay': 0.75, 'm:p410-bak': 0.8,
+    company: 0.7, 'm:_bks-overlay': 0.75, 'm:_bkc-overlay': 0.75, 'm:p410-bak': 0.8,
     // 05.10.2026 (yfirferð appa): miðgildi leturs ~7 dp á gömlu stærðinni — of smátt
     brunaskra: 0.8, slokkvikerfi: 0.8, rekstrarfelog: 0.8,
     // 06.10.2026 (öpp-prófun): Pósthólfið í Verkefni-appinu var án stærðar — letur ~5 dp, 13 takkar undir 30 px.
@@ -61,19 +61,61 @@
     birgdir: 0.75, aksturslisti: 0.75, vorur: 0.8,
     samthykkja: 1,   // 446 — símasíða, teiknuð fyrir 375 px
     tolvupostar: 1,  // 449 — símasíða, teiknuð fyrir 375 px
+    'tilbuin-verk': 1,  // 515 — símasíða, teiknuð fyrir 375 px
     erindi: 1,       // 449c — símasíða, teiknuð fyrir 375 px
+    // 04.12.2026 (Binni Firestarter): 548 Gera reikning og 549 Úðakerfi/Stigleiðsla — símasíður (container query, einn dálkur < 860 px)
+    'gera-rukkun': 1, 'kerfi-vatnsudakerfi': 0.8, 'kerfi-stigleidsla': 0.8,   // 07.12.2026: sama ársskoðunarsnið og brunaskra (385)
     hreyfingarlisti: 0.85, thjonustuverk: 0.85, sala: 0.85,
-    'thjonustu-verkstaedi': 0.6, kostnadur: 0.75
+    'thjonustu-verkstaedi': 0.6, kostnadur: 0.75,
+    // 14.12.2026: sjö listasíður höfðu enga stærð og sýndust í 42 % (letur ≈ 6 dp) í síma Agnars. Lykillinn er slóðin (hash),
+    // annars auðkenni sýnarinnar — því standa bæði 'fyrirtaeki' og 'companies'. Vistuð stærð hans ræður alltaf yfir þessu.
+    fyrirtaeki: 0.8, companies: 0.8, vidskiptavinir: 0.8, drog: 0.8, soluyfirlit: 0.8, reikningar: 0.8, payrev: 0.8, greidslur: 0.8,
+    leidsogn: 0.75, brunakerfi: 0.8, 'm:_bk-tplpick': 0.7, 'm:_se-dlg': 0.7,
+    'm:bgr-glugga': 1,  // 474 Búnaðargreining: lesgluggi, teiknaður fyrir símabreidd
+    opp: 1,   // 16.12.2026: Öpp-ræsirinn í Tölvusíðu-ham teiknaðist á 42 % (letur ≈ 5 dp)
+    // 14.12.2026: innsláttargluggar forritsins sýndust í zoom 1 (letur ≈ 5 dp). Teikningar og skanna-gluggar eru EKKI hér (hnit á striga/myndavél).
+    'm:modal-nyfyrirtaeki': 0.7, 'm:modal-addunit': 0.7, 'm:modal-newjob': 0.7, 'm:modal-inspect': 0.7, 'm:modal-geymsla': 0.7,
+    'm:modal-lanstaeki-new': 0.7, 'm:modal-lanstaeki-lana': 0.7, 'm:modal-print': 0.7, 'm:modal-birgdir-edit': 0.7, 'm:modal-birgdir-nota': 0.7
   };
+  // 16.12.2026 (verkefni 3c2fe9ce): borðið og Vasinn höfðu enga byrjunarstærð og sýndust í 42 % (letur ≈ 5 dp) þegar
+  // appið var opnað á síma sem ekkert hafði vistað. Aðeins í þessum tveimur öppum; vistuð stærð ræður áfram.
+  const BYRJUN_APP = { binni: { bord: 0.75, vasinn: 1 }, xfirestarters: { vasinn: 1 } };
+  // 16.12.2026 (verkefni c2312e3a, Agnar: „Já, 70 %"): Brunahólfs-síður sem opnast í ramma appsins (f:-lyklar) höfðu enga
+  // byrjunarstærð og sýndust í 40–42 % í síma (vistaðar stærðir Agnars á þeim: 0,55–0,75). Óstilltar byrja nú í 70 % á síma
+  // (sama skilyrði og BYRJUN: króm ≥ 1,2 — á tölvu og á mjóum síma án krómskala standa þær í 100 % og 70 % minnkaði þær).
+  // Vistuð stærð ræður áfram. Snertisíður (touch, t.d. Jarvis) fá krómzoom rammans í 353 og eru undanskildar.
+  const BYRJUN_BH = 0.7;
+  function erBrunaholfsRammi(k) {
+    if (k.indexOf('f:') !== 0) return false;
+    try {
+      const p = window.AppProfiles && AppProfiles.pageByKey(k.slice(2));
+      return !!(p && !p.touch && /^https:\/\/brunaholf\.netlify\.app\//.test(p.url || ''));
+    } catch (_) { return false; }
+  }
   // 06.10.2026 (öpp-prófun, tools/opp-profun.cjs): Ársskoðun á sinn EIGIN Sími-ham (331, html.ars-simi-phone) sem er
   // hannaður fyrir 980 px. Síðustærð ofan á hann þrengir síðuna (60 % → 624 px, 100 % → 374 px) og efri hlutinn (414)
   // og titillinn flæða út. Vistuð 100 % (05.10) gerði síðuna ónothæfa í öllum öppum. Þessar síður halda alltaf
   // upprunalegri stærð (virkt zoom 1) — sleðinn og vistun snerta þær ekki.
   const LAEST = { arsskodun: 'Ársskoðun á eigin símaham (980 px) — stærðin er læst' };
-  const NOFN = { company: 'Fyrirtækjasíða', 'm:modal-floorplan': 'Teikningar', 'm:_bks-overlay': 'Skoðunarskýrsla · brunakerfi', 'm:_bkc-overlay': 'Brunakerfi · vinnuhamur', 'm:p410-bak': 'Verðlistar · Vörur og þjónusta' };
+  const NOFN = { company: 'Fyrirtækjasíða', 'm:modal-floorplan': 'Teikningar', 'm:_bks-overlay': 'Skoðunarskýrsla · brunakerfi', 'm:_bkc-overlay': 'Brunakerfi · vinnuhamur', 'm:p410-bak': 'Verðlistar · Vörur og þjónusta', 'm:bgr-glugga': 'Búnaðargreining' };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const r2 = n => Math.round(n * 100) / 100;
-  const klemma = s => { s = +s; if (!isFinite(s)) s = 1; return r2(Math.min(SMAX, Math.max(SMIN, s))); };
+  const klemmaAbs = s => { s = +s; if (!isFinite(s)) s = 1; return r2(Math.min(SMAX, Math.max(SMIN, s))); };
+  /* LÆGSTA STÆRÐ (út-zoom), 29.11.2026 — Agnar (Teikning í 35 %, „þoli ekki þetta yfir út zoom … vantar að geta fest max út
+     zoom"): gólfið var fast 30 % og klípa út fór þangað í einu vetfangi. Nú er til EIN lægsta stærð fyrir síma og eina fyrir tölvu
+     (vistuð á þjóninum í simi_sidustaerd.golf.{simi,tolva}, sjálfgefið 50 %), valin í Stærð-blaðinu. Sleðinn, −, vistaðar stærðir og
+     klípa út fara aldrei neðar. Stærð sem er þegar undir gólfinu (óstillt síða) minnkar ekki frekar við klípu — gólfið hækkar hana ekki. */
+  const GOLF_SJALFG = 0.75, GOLF_VAL = [0.65, 0.75, 0.85, 1.0];
+  const golfBida = {};     // vistun á leið til þjónsins: { simi:0.6 }
+  function golf() {
+    const fl = flokkur();
+    let v = golfBida[fl];
+    if (v == null) { try { const s = window.AppSettings && AppSettings.get(KEY); v = s && s.golf && s.golf[fl]; } catch (_) {} }
+    v = +v;
+    if (!isFinite(v) || v <= 0) v = GOLF_SJALFG;
+    return r2(Math.min(1, Math.max(SMIN, v)));
+  }
+  const klemma = s => Math.max(golf(), klemmaAbs(s));
 
   /* ── gamla staðbundna talan ─────────────────────────────────────────────── */
   try {
@@ -111,7 +153,13 @@
   // 14.10.2026 (Agnar, The Box › Vörur: „Brunakerfi verð of lítið, virkar ekki að stækka" · „Kemst ekki úr því heldur"):
   // verðlistagluggi 410 er settur í <body> aðeins meðan hann er opinn (engin inline display) — án zooms var letrið
   // örsmátt og app-hausinn lá yfir ✕. Hér fær hann eigin stærð og ramma milli króms eins og hin yfirlögin.
-  const YFIRLOG_OPIN = ['p410-bak'];
+  // 14.12.2026: sniðmátsveljari brunakerfa (147) var örsmár í síma (zoom 1 ≈ 6 dp letur).
+  // 17.12.2026 (Agnar, skjámyndir af „Breyta sölu" í Fjármál-appinu): sölu-ritillinn (142, #_se-dlg) var utan listans, svo hann fékk
+  // hvorki ramma milli króms né eigin stærð: toppurinn (nafn og staða) fór undir app-hausinn og Vista/Loka-takkarnir undir botnstikuna
+  // — ekki hægt að vista. Nú fer hann um sömu leið og hin yfirlögin (stærðin 'm:_se-dlg' í BYRJUN, kortið fyllir rammann í 563).
+  // 17.12.2026 (mælt á 390/412 í Öppum): glugginn Búnaðargreining (474, #bgr-glugga) var líka utan listans — letrið 4,8 px og
+  // takkarnir 11 px háir. Byrjunarstærð 1 = raunstærð símans, sama uppröðun og í vafranum beint (BYRJUN 'm:bgr-glugga').
+  const YFIRLOG_OPIN = ['p410-bak', '_bk-tplpick', '_se-dlg', 'bgr-glugga'];
   function zVisir(el) { const z = parseInt(getComputedStyle(el).zIndex, 10); return isFinite(z) ? z : 0; }
   function gluggi() {
     try {
@@ -215,7 +263,10 @@
     const v = stillingar()[flokkur()][k];
     if (v) return { s: klemma(v.s), uppruni: 'vistad' };
     const c = C();
+    const ba = c >= 1.2 && document.body && BYRJUN_APP[document.body.getAttribute('data-app')];
+    if (ba && ba[k]) return { s: ba[k], uppruni: 'byrjun' };
     if (BYRJUN[k] && c >= 1.2) return { s: BYRJUN[k], uppruni: 'byrjun' };
+    if (c >= 1.2 && erBrunaholfsRammi(k)) return { s: BYRJUN_BH, uppruni: 'byrjun' };
     const e = erGluggi ? 1 : gamla() * (GRUNNUR[viewId] || 1);
     return { s: r2(e / c), uppruni: 'gamalt' };
   }
@@ -224,17 +275,8 @@
   let nu = { k: 'heim', s: 1, uppruni: 'gamalt', el: null, gluggi: false, virkt: 1 };
   let sidustaerd = 1;     // virkt zoom síðunnar (get())
 
-  function vpEl() {
-    let vp = document.querySelector('meta[name="viewport"]');
-    if (!vp) {
-      vp = document.createElement('meta');
-      vp.setAttribute('name', 'viewport');
-      (document.head || document.documentElement).appendChild(vp);
-    }
-    return vp;
-  }
   function syncViewport() {
-    try { const vp = vpEl(); if (vp.getAttribute('content') !== HUB_VP) vp.setAttribute('content', HUB_VP); } catch (_) {}
+    try { if (window.SlokkViewportUnlock && SlokkViewportUnlock.sync) SlokkViewportUnlock.sync(); } catch (_) {}
   }
   function clearCssZoom() {
     const nodes = [document.documentElement];
@@ -258,6 +300,9 @@
     sidustaerd = ve;
     try {
       setVar('--app-page-zoom', String(ve));
+      // Sjálfstæð yfirlög (sölubreyting, nýr viðskiptavinur …) stækka með CSS í 563 — án þess að blikka í lítilli stærð fyrst.
+      setVar('--app-dlg-zoom', String(on && c >= 1.2 ? r2(c * 0.7) : 1));
+      html.toggleAttribute('data-dlg-zoom', on && c >= 1.2);
       if (html.classList.contains('app-page-zoomed') !== (ve !== 1)) html.classList.toggle('app-page-zoomed', ve !== 1);
     } catch (_) {}
 
@@ -344,6 +389,25 @@
     teiknaBlad(false);
   }
 
+  let _gt = null;
+  function setGolf(v) {
+    v = +v; if (!isFinite(v)) return golf();
+    v = r2(Math.min(1, Math.max(SMIN, v)));
+    const fl = flokkur();
+    golfBida[fl] = v;
+    // sé síðan undir nýja gólfinu strax: lyfta henni (vistuð stærð fer ekki í fyrir en hún er endurvistuð)
+    apply();
+    clearTimeout(_gt);
+    _gt = setTimeout(async () => {
+      const g = golfBida[fl];
+      let ok = false;
+      try { ok = !!(window.AppSettings && AppSettings.save && await AppSettings.save({ [KEY]: { golf: { [fl]: g } } })); } catch (_) {}
+      if (ok && golfBida[fl] === g) delete golfBida[fl];
+      teiknaBlad(false);
+    }, 350);
+    return v;
+  }
+
   /* ── stílar ─────────────────────────────────────────────────────────────── */
   const GULL = '#d9b762', MALMUR = 'linear-gradient(180deg,#2d3037 0%,#1b1d22 55%,#141519 100%)';
   const SILFUR = 'linear-gradient(180deg,#fbfcfd 0%,#e3e7ec 52%,#cdd3da 100%)';
@@ -365,15 +429,15 @@
       /* HÆÐ SÝNAR ÞEGAR HÚN ER SMÆKKUÐ (05.10.2026, mynd frá starfsmanni: Brunakerfis skoðun sýndi eitt spjald og autt þar
          fyrir neðan). 230 neglir height:100vh!important á .view.active (hún skrunar sjálf). Sé sýnin smækkuð (zoom < 1 —
          sími í VENJULEGRI breidd, þar er króm-hlutfallið 1 og síðustærðin t.d. 0,7) er 100vh í hennar eigin hnitum aðeins
-         70 % af skjánum: listinn endaði á miðjum skjá. Hæðin er því deilt með zoominu þegar það er undir 1. Yfir 1
-         (Tölvusíðu-hamur, S26) er deilt með 1 — óbreytt. Sérhæfnin (3 auðkenni í :not + 4 klasar + 2 tög) slær 230 út. */
+         70 % af skjánum: listinn endaði á miðjum skjá. Hæðin er því deilt með zoominu. Sérhæfnin (3 auðkenni í :not +
+         4 klasar + 2 tög) slær 230 út.
+         17.11.2026 (Öpp-villa 9, mælt í S26-hermun 980×1940 ×2,38): áður var aðeins deilt undir 1. Yfir 1 varð sýnin hærri
+         en skjárinn — Þjónustuborð í Boss (zoom 1,67) náði niður í 3.240 px á 1.940 px skjá, body skrunaði líka (tvöfalt
+         skrun) og neðsti þriðjungur sýnarinnar sást aldrei. Nú er deilt með zoominu í báðar áttir: sýnin = skjárinn. */
       'html.app-page-zoomed body.appmode .view.active:not(#view-field):not(#view-counter):not(#view-workshop),'
         + 'html.app-page-zoomed[data-viewmode="mobile"] body .view.active:not(#view-field):not(#view-counter):not(#view-workshop){'
-        + 'height:calc(100vh / min(1, var(--app-page-zoom, 1)))!important}',
-      'html.app-page-zoomed body.appmode .view.active{'
-        + 'padding-top:calc(50px / var(--app-page-zoom))!important;'
-        + 'padding-bottom:calc((140px + env(safe-area-inset-bottom,0px)) / var(--app-page-zoom))!important}',
-      'html.app-page-zoomed body.appmode.appmode-nonav .view.active{padding-bottom:calc(24px / var(--app-page-zoom))!important}',
+        + 'height:calc(100vh / var(--app-page-zoom, 1))!important}',
+      // padding-top/bottom á .view: 353 deilir mældri hæð með síðuzoom (Öpp-villa 19).
       /* ── GLUGGAR: eigið zoom + rammi undir app-hausnum / yfir botnstikunni.
          .modal ER bakgrunnurinn (inset:0); border-box svo innihaldið lendi milli króms. ── */
       'body.appmode ._sz-m._sz-m,html[data-viewmode="mobile"] ._sz-m._sz-m{zoom:var(--app-modal-zoom,1)!important}',
@@ -386,6 +450,7 @@
         + 'min-width:38px;height:30px;padding:0 9px;border-radius:8px;border:1px solid #000;background:' + MALMUR + ';color:' + GULL + ';'
         + 'font:700 13px/28px ' + DISP + ';letter-spacing:.02em;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 12px -6px rgba(0,0,0,.6);touch-action:manipulation}',
       '#' + AA_ID + '.synt{display:block}',
+      'body.appmode #' + AA_ID + '{display:none!important}',
 
       /* ── BLAÐIÐ ── */
       P + '{position:fixed;right:8px;top:var(--sz-pnl-top,56px);z-index:2147483601;box-sizing:border-box;'
@@ -408,6 +473,10 @@
       P + ' .sz-for{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:8px 0 0}',
       P + ' .sz-for button{height:32px;border-radius:8px;border:1px solid #000;background:rgba(255,255,255,.07);color:#e7e9ee;font:700 12px ' + MONO + '}',
       P + ' .sz-for button.on{background:' + SILFUR + ';color:#1f2530;box-shadow:inset 0 1px 0 #fff}',
+      P + ' .sz-golf{display:flex;align-items:center;gap:5px;margin:8px 0 0}',
+      P + ' .sz-glbl{flex:none;font:600 10px ' + MONO + ';letter-spacing:.14em;text-transform:uppercase;color:' + GULL + ';margin-right:2px}',
+      P + ' .sz-golf button{flex:1;height:30px;border-radius:8px;border:1px solid #000;background:rgba(255,255,255,.07);color:#e7e9ee;font:700 12px ' + MONO + '}',
+      P + ' .sz-golf button.on{background:' + SILFUR + ';color:#1f2530;box-shadow:inset 0 1px 0 #fff}',
       P + ' .sz-st{display:flex;align-items:center;gap:7px;margin:8px 0 0;font:500 11px/1.35 ' + SANS + ';color:#b9bfc9}',
       P + ' .sz-led{flex:none;width:8px;height:8px;border-radius:50%;background:#59606b}',
       P + ' .sz-led.ok{background:#5bd28a;box-shadow:0 0 6px #5bd28a}',
@@ -511,8 +580,11 @@
         + '<button type="button" data-sz="staerri" aria-label="Stækka">+</button>'
         + '<span class="sz-tala" title="Hlutfall af raunstærð — 100 % = letur eins og í venjulegu síma-appi"><span class="sz-pct"></span><span class="sz-pc">%</span></span></div>'
         + '<div class="sz-for">' + FORSTILLT.map(v => '<button type="button" data-sz-for="' + v + '">' + Math.round(v * 100) + '</button>').join('') + '</div>'
+        + '<div class="sz-golf" title="Sleðinn, − og klípa út fara aldrei undir þessa stærð. Vistað á þjóninum — gildir á öllum tækjum.">'
+        + '<span class="sz-glbl">Lægst</span>' + GOLF_VAL.map(v => '<button type="button" data-sz-golf="' + v + '">' + Math.round(v * 100) + '</button>').join('') + '</div>'
         + '<div class="sz-st"></div>'
         + '<label class="sz-festa"><input type="checkbox" data-sz-festa> Festa þessa stærð sem sjálfgefna fyrir þessa síðu — klípa út breytir henni ekki</label>'
+        + '<div id="_sz-stika"></div>'
         + '<div class="sz-ak"><button type="button" data-sz="upphafl">Upprunaleg</button>'
         + (window.PageEditor && PageEditor.toggle ? '<button type="button" class="sz-dokk" data-sz="utlit">Litir og letur…</button>' : '') + '</div>'
         + '<details class="sz-listi"></details>'
@@ -537,6 +609,10 @@
     const rng = p.querySelector('input[type=range]');
     if (document.activeElement !== rng && +rng.value !== pct) rng.value = String(pct);
     p.querySelectorAll('[data-sz-for]').forEach(b => b.classList.toggle('on', Math.round(+b.dataset.szFor * 100) === pct));
+    { const g = golf(), gp = Math.round(g * 100);
+      if (+rng.min !== gp) rng.min = String(gp);
+      p.querySelectorAll('[data-sz-golf]').forEach(b => b.classList.toggle('on', Math.round(+b.dataset.szGolf * 100) === gp));
+      const mn = p.querySelector('[data-sz="minni"]'); if (mn) mn.disabled = nu.s <= g + 0.001; }
     p.querySelector('.sz-st').innerHTML = stadaHtml();
     const fx = p.querySelector('[data-sz-festa]');
     if (fx) { const fest = nu.uppruni === 'vistad' && !!(((stillingar()[flokkur()] || {})[nu.k] || {}).f); if (fx.checked !== fest) fx.checked = fest; }
@@ -559,6 +635,7 @@
         const b = e.target.closest('button'); if (!b || !p.contains(b)) return;
         e.preventDefault();
         if (b.dataset.szFor) { setS(+b.dataset.szFor); return; }
+        if (b.dataset.szGolf) { setGolf(+b.dataset.szGolf); return; }
         if (b.dataset.szBurt) { endurstilla(b.dataset.szBurt); return; }
         const a = b.dataset.sz;
         if (a === 'loka') loka();
@@ -583,7 +660,7 @@
   document.addEventListener('pointerdown', e => {
     if (!opid) return;
     const t = e.target;
-    if (t.closest && (t.closest('#' + PNL_ID) || t.closest('#' + AA_ID) || t.closest('#_app-style'))) return;
+    if (t.closest && (t.closest('#' + PNL_ID) || t.closest('#' + AA_ID) || t.closest('#_app-style') || t.closest('#_sz-step'))) return;
     loka();
   }, true);
   document.addEventListener('keydown', e => { if (opid && e.key === 'Escape') loka(); });
@@ -636,7 +713,7 @@
     const r = fjarl(e.touches) / (kl.d0 || 1);
     if (!kl.virkur && r > 0.9) return;                 // dauðasvæði; klípa inn fer til vafrans
     kl.virkur = true;
-    const s = klemma(Math.round(kl.s0 * Math.min(1, r) * 20) / 20);
+    const s = Math.max(Math.min(golf(), kl.s0), klemmaAbs(Math.round(kl.s0 * Math.min(1, r) * 20) / 20));   // lægsta stærð (golf)
     if (s === kl.s) return;
     kl.s = s;
     lifandi = { k: kl.k, s };
@@ -727,15 +804,7 @@
   vefja();
   [200, 800, 2000].forEach(ms => setTimeout(vefja, ms));
 
-  try {
-    const mo = new MutationObserver(() => syncViewport());
-    const startMo = () => {
-      const vp = document.querySelector('meta[name="viewport"]');
-      if (vp) mo.observe(vp, { attributes: true, attributeFilter: ['content'] });
-    };
-    if (document.head) startMo();
-    else document.addEventListener('DOMContentLoaded', startMo, { once: true });
-  } catch (_) {}
+  // Viewport-vaktin er í 336. Önnur hér skrifaði til baka um leið og 336.
 
   function boot() { mountCss(); apply(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
@@ -754,10 +823,11 @@
     flokkur,
     stillingar: () => stillingar()[flokkur()],
     opna, loka, vixla,
-    prufa: s => { prufaS = (s == null) ? null : klemma(s); apply(); return prufaS; },
+    prufa: s => { prufaS = (s == null) ? null : klemmaAbs(s); apply(); return prufaS; },   // yfirferð: fer undir gólfið
     // Yfirlag sem opnast/lokast utan Modal (410) kallar hér svo stærðin gildi strax, ekki eftir 700 ms vaktina
     endurmeta: () => { try { apply(); } catch (_) {} },
     MIN: SMIN,
+    golf, setGolf: v => setGolf(v),
     version: '333-sidustaerd'
   };
   window.SlokkHubViewport = HUB_VP;

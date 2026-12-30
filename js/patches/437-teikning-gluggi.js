@@ -8,7 +8,7 @@
  * eru læst á 560 px (app.css). 383 sleppir 560 með width:auto, en þá
  * skreppur spjaldið að innihaldinu. FloorPlan.open setur 92vw/1200px á
  * bakgrunninn — inset:0 hunsaði það. Hér fyllir spjaldið næstum skjáinn
- * og teikningin (#fp-main) fær restina. Tækjaræman byrjar á 168 px; draga má
+ * og teikningin (#fp-main) fær restina. Tækjaræman byrjar á 300 px; draga má
  * vinstri brúnina svo merkin ráðist í fleiri dálka. Sími er óbreyttur.
  *
  * Agnar 02.10.2026: tóm teikning var risastórt Hvítt blað. app.css
@@ -22,7 +22,7 @@
   // 15.10.2026: dregin breidd býr í Vidmot per tækjaflokk (lesaTaeki/setjaTaeki 'teikning.panelBreidd', 472) — eitt gildi fyrir
   // allar vélarnar; var localStorage fp_panel_breidd, flutt einu sinni. Skrifað aðeins við sleppingu (vista=true).
   const LS = 'teikning.panelBreidd';
-  const SJALF = 168;
+  const SJALF = 300;
   const MIN = 148;
   const MAX = 520;
   try { if (window.Vidmot) Vidmot.flytja(LS + '@' + Vidmot.taeki(), 'fp_panel_breidd', v => { const n = parseInt(v, 10); return n >= MIN && n <= MAX ? n : undefined; }); } catch (_) {}
@@ -39,7 +39,7 @@
     '#fp-drop-msg{color:rgba(255,255,255,.82)!important;pointer-events:auto;cursor:pointer}' +
     '#fp-drop-msg .fp-drop-cta{display:inline-block;margin-top:14px;padding:8px 14px;border-radius:9px;background:#c9a54a;color:#14120f;font:700 13px system-ui,sans-serif}' +
     '#modal-floorplan:not(.fp-simi) #fp-main{flex:1 1 auto!important;min-width:0!important;min-height:0!important}' +
-    '#modal-floorplan:not(.fp-simi) #fp-panel{position:relative;width:var(--fp-panel,168px)!important;flex:0 0 var(--fp-panel,168px)!important;max-width:var(--fp-panel,168px)!important}' +
+    '#modal-floorplan:not(.fp-simi) #fp-panel{position:relative;width:var(--fp-panel,300px)!important;flex:0 0 var(--fp-panel,300px)!important;max-width:var(--fp-panel,300px)!important}' +
     '#fp-panel-drag{position:absolute;left:0;top:0;bottom:0;width:10px;cursor:col-resize;z-index:6;touch-action:none}' +
     '#fp-panel-drag::after{content:"";position:absolute;left:3px;top:50%;width:2px;height:42px;margin-top:-21px;border-radius:1px;background:rgba(255,255,255,.38)}' +
     '#fp-panel-drag:hover::after,#modal-floorplan.fp-panel-drag #fp-panel-drag::after{background:#c9a54a}' +
@@ -135,17 +135,17 @@
     setImp(bd, 'max-height', 'none');
     setImp(bd, 'overflow', 'hidden');
     setImp(bd, 'display', 'flex');
-    setImp(bd, 'background', '#1a1814');
+    setImp(bd, 'background', 'var(--fp-v3-workspace, #1a1814)');
     setImp(bd, 'position', 'relative');
-    setImp(hd, 'background', '#1a1814');
+    setImp(hd, 'background', 'var(--fp-v3-header, #1a1814)');
     setImp(hd, 'color', '#f1ede4');
     setImp(ft, 'flex', '0 0 auto');
-    setImp(ft, 'background', '#1a1814');
+    setImp(ft, 'background', 'var(--fp-v3-header, #1a1814)');
     setImp(ft, 'color', '#f1ede4');
     if (!simi) setImp(ft, 'padding', '8px 14px');
 
     const main = m.querySelector('#fp-main');
-    setImp(main, 'background', '#1a1814');
+    setImp(main, 'background', 'var(--fp-v3-workspace, #1a1814)');
     const panel = m.querySelector('#fp-panel');
     setImp(main, 'flex', '1 1 auto');
     setImp(main, 'min-width', '0');
@@ -167,7 +167,7 @@
     if (!panel || panel.querySelector('#fp-panel-drag')) return;
     const h = document.createElement('div');
     h.id = 'fp-panel-drag';
-    h.title = 'Draga til að breyta breidd ræmunnar · tvísmella til að byrja upp á 168 px';
+    h.title = 'Draga til að breyta breidd ræmunnar · tvísmella til að byrja upp á 300 px';
     h.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
       const m = document.getElementById('modal-floorplan');

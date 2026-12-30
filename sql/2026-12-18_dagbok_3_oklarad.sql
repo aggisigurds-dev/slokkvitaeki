@@ -1,0 +1,18 @@
+-- DAGBÓK 3 (18.12.2026): „ókláruð verk" + bakfylling.  Applied to osfdzskyvisifcwyjkuk as migration dagbok_3_oklarad.
+--
+-- dagbok_oklarad(): sex reglur sem MÆLAST í gögnunum (ekki ágiskun). Aðeins Admin (eða service_role) fær raðir — aðrir fá tómt.
+-- Þröskuldar í app_kv 'dagbok_throskuldar' (dagar): verkstaedi_dagar 7 · tilbod_dagar 7 · i_vinnslu_dagar 3 · reikningur_dagar 7 · dagskra_dagar 0.
+-- Mælt 18.12.2026 við gerð: verkstæði 27 · reikningar án kröfu/greiðslu 16 · dagskrá í fortíð 8 · tilboð 4 · í vinnslu 0 (allt stemmdi við beina talningu).
+-- ÓMÆLT (engin gagnalíkan til að mæla það): „skýrsla opnuð en enginn reikningur" — bætist við þegar til er atburður fyrir opnun skýrslu.
+--
+-- Reglurnar:
+--   verkstaedi  verkbeidnir.status in (received, ready) og eldri en N daga
+--   tilbod      tilbod.status in (draft, sent) og eldra en N daga
+--   i_vinnslu   thjonustubeidni.status = i_vinnslu og updated_at eldra en N daga
+--   reikningur  solur final, ekki kredit/falinn/pos, án greiðslu, kröfu (krafa_sent_at/krafa_sendir_at), dk_invoice_id og invoiced_at, eldri en N daga
+--   dagskra     dagskra.date eldri en í dag − N
+-- Fallið sjálft: sjá migration í Supabase (supabase_migrations) — textinn er þar orðrétt; þessi skrá lýsir því.
+--
+-- BAKFYLLING: síðustu 30 dagar úr solur (stofnað, greitt, krafa), verkbeidnir (tekið inn), tilbod og kt_breyting_log (aðeins raunverulegar
+-- breytingar: gömul kt ≠ ný kt — 601 raðir þar sem kt breyttist ekki voru felldar út). Merkt heimild = 'bakfyllt'; notandi „Óþekkt" nema
+-- solur.starfsmadur / tilbod.created_by séu skráð. Afturkalla: delete from dagbok where heimild = 'bakfyllt';

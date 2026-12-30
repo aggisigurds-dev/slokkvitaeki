@@ -49,6 +49,9 @@ Fimm afbrigði sjást, valin eftir því hvers konar staður þetta er:
 
 Fleirtala: `nema tvö sem voru dæmd ónýt`.
 
+**Undantekning (Agnar 16.12.2026):** séu jafn mörg ný tæki af SÖMU tegund sett í staðinn fær tegundin sér setningu —
+`3 léttvatnstæki reyndust ónýt en 3 ný léttvatnstæki sett í staðinn.` — og ónýtu tækin eru þá ekki líka skeytt inn í grunnsetninguna.
+
 ## Endurhleðsla
 
 Sé **allt** endurhlaðið fellur það inn í grunnsetninguna:
@@ -108,8 +111,12 @@ Föst röð, hvað sem á undan gengur:
 
 1. grunnsetning (+ ónýtt innbyggt)
 2. endurhleðslur
-3. ný tæki
+3. ónýtt og nýtt í staðinn (aðeins þegar jafn mörg ónýt og ný af sömu tegund): „3 léttvatnstæki reyndust ónýt en 3 ný
+   léttvatnstæki sett í staðinn." / „Eitt léttvatnstæki reyndist ónýtt en eitt nýtt léttvatnstæki sett í staðinn." (Agnar 16.12.2026,
+   Tannlæknastofan Smárinn; sjálfvirkt í patch 294). Ólíkur fjöldi eða önnur tegund: gamla formið („nema eitt …" + „bætt við").
+3b. ný tæki
 4. reykskynjarar
+4b. V-skilti: „Slökkvitækja V skilti fest upp fyrir ofan slökkvitæki." — sjálfvirkt þegar „V-merking slökkvitæki" er á reikningnum (Agnar 16.12.2026)
 5. stútskipti
 6. **brunaslöngu-vottun — sér lína, alltaf síðust**
 

@@ -71,7 +71,7 @@
     if (!coName && coId == null) return [];
     const units = (window.DB && window.DB.cache && window.DB.cache.units) || [];
     return units.filter(u => {
-      if (u.status === 'urelt') return false;
+      if (taekiUrNotkun(u.status)) return false;
       if (coId != null && u.fyrirtaeki_id != null) return +u.fyrirtaeki_id === +coId;
       return u.client === coName;
     });
@@ -221,11 +221,7 @@
       const takeOutOk = (window.Confirm && Confirm.show) ? await Confirm.show(takeOutMsg) : window.confirm(takeOutMsg);
       if (!takeOutOk) return;
       try {
-        const r = await sb.from('fyrirtaeki').update({ er_i_thjonustu: false }).eq('id', _currentId);
-        if (r.error) throw r.error;
-        const row = (window.Companies && Array.isArray(Companies.list))
-          ? Companies.list.find(x => +x.id === _currentId) : null;
-        if (row) row.er_i_thjonustu = false;
+        if (!(await window.FyrirtaekjaThjonusta.setja(_currentId, false, 'vidsk-detail'))) alert(nafn + ': ' + window.FyrirtaekjaThjonusta.BID);
         if (window.Toast && Toast.show) Toast.show('↩ „' + nafn + '" fært í Allir viðskiptavinir');
         goBack();
       } catch (e) {
@@ -239,7 +235,7 @@
     if (!delOk) return;
 
     try {
-      const r = await sb.from('fyrirtaeki').update({ deleted_at: new Date().toISOString() }).eq('id', _currentId);
+      const r = await sb.from('fyrirtaeki').update({ deleted_at: new Date().toISOString(), status: 'óvirkur' }).eq('id', _currentId);
       if (r.error) throw r.error;
       // Drop it from the in-memory list so the view it returns to is instantly correct.
       if (window.Companies && Array.isArray(Companies.list)) {
@@ -274,16 +270,34 @@
   // alternative the drivers were threatening.
   const LS_TECH = 'visit_tech_name';
 
+  // 16.12.2026 (9c190ea1): sama dagsetningarregla og „Klára heimsókn" á prófílnum (129 SlokkVisitDate.skodun): valinn
+  // framkvæmdarmánuður ræður, mánuður úr fyrri heimsókn ræður engu, næsta skoðun 12 mánuðum síðar. `texti` er sýndur
+  // ÁÐUR en nokkuð er skrifað.
+  function skodunardagar(coId) {
+    const idag = new Date().toISOString().slice(0, 10);
+    const sk = (window.SlokkVisitDate && SlokkVisitDate.skodun) ? SlokkVisitDate.skodun(coId, idag, { nyHeimsokn: true }) : null;
+    const sidast = sk ? sk.sidast : idag;
+    const naest = sk ? sk.naesta : (+idag.slice(0, 4) + 1) + idag.slice(4);
+    const d = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4);
+    let texti = 'Tækin fá dags. ' + d(sidast) + (sidast === idag ? ' (í dag)' : (sk && SlokkVisitDate.get(coId, idag, { nyHeimsokn: true }).sjalf ? ' (skoðunin hófst á síðasta ári)' : ' (valinn framkvæmdarmánuður, ekki dagurinn í dag)')) + ', næsta skoðun ' + d(naest) + '.';
+    if (sk && sk.hafnad === 'fyrri') texti += '\nMánuðurinn sem er skráður er úr fyrri heimsókn og ræður ekki.';
+    else if (sk && sk.hafnad) texti += '\nValinn mánuður er ' + (sk.hafnad === 'framtid' ? 'fram í tímann' : 'meira en 9 mánaða gamall') + ' og ræður ekki.';
+    return { idag, sidast, naest, texti };
+  }
+
   async function completeVisit() {
     if (!_currentId) return;
     const c = getCompany(_currentId);
     if (!c) return;
 
-    const units = getUnitsFor(c.nafn, c.id);
+    if (window.SlokkVisitDate && SlokkVisitDate.tilbuid) await SlokkVisitDate.tilbuid(c.id);   // mánuður síðustu skýrslu (129)
+    // Ónýt tæki og tæki í geymslu fá ekki skoðunardag (sama sía og „Merkja skoðun").
+    const units = getUnitsFor(c.nafn, c.id).filter(u => !['onytt', 'geymsla', 'disposed'].includes(u.status));
     if (units.length === 0) {
-      const ok = confirm('Engin tæki skráð á "' + c.nafn + '". Viltu samt skrá heimsóknina (uppfærir síðasta ár í Fyrirtækjaþjónustu) og opna úttektarskýrslu?');
+      const d0 = skodunardagar(c.id);
+      const ok = confirm('Engin tæki skráð á "' + c.nafn + '". Viltu samt skrá heimsóknina (ársskoðun ' + d0.sidast.slice(0, 4) + ' í Fyrirtækjaþjónustu) og opna úttektarskýrslu?');
       if (!ok) return;
-      await markCompanyVisited(c);
+      await markCompanyVisited(c, +d0.sidast.slice(0, 4));
       openReport(c.id);
       return;
     }
@@ -296,9 +310,13 @@
     if (tech) localStorage.setItem(LS_TECH, tech);
 
     // Confirmation: all-inspected vs pick
-    const msg = 'Skrá ' + units.length + ' tæki sem skoðuð í dag hjá "' + c.nafn + '"?\n\n' +
-                '• Smelltu OK til að merkja ÖLL sem skoðuð (heilsuvinsla)\n' +
-                '• Smelltu Hætta til að fara á fyrirtækjasíðuna og velja tæki';
+    const dagar = skodunardagar(c.id);
+    // Valinn mánuður getur verið liðinn: tæki sem ber þegar NÝRRI skoðun (annan dag en í dag) heldur henni (sama og 165).
+    const merkja = units.filter(u => !(u.last_insp && u.last_insp > dagar.sidast && u.last_insp !== dagar.idag));
+    const halda = units.length - merkja.length;
+    const msg = 'Skrá ' + merkja.length + ' tæki sem skoðuð hjá "' + c.nafn + '"?\n\n' + dagar.texti + (halda ? '\n' + halda + ' tæki bera nýrri skoðun og halda henni.' : '') + '\n\n' +
+                '• Smelltu OK til að merkja ÖLL sem skoðuð\n' +
+                '• Smelltu Hætta til að fara á fyrirtækjasíðuna (velja tæki eða framkvæmdarmánuð)';
     if (!confirm(msg)) {
       // Driver wants per-unit control — bounce them to the legacy company
       // profile where the row dropdowns and Sækja-inn flow live.
@@ -306,20 +324,19 @@
       return;
     }
 
-    const today = new Date().toISOString().slice(0,10);
-    const nextYear = (parseInt(today.slice(0,4))+1) + today.slice(4);
+    const { sidast, naest } = dagar;
     const SB = window.DB && window.DB.sb;
 
     let updated = 0;
     let failed = 0;
 
     // Bulk update in DB if online; otherwise just local cache.
-    if (SB) {
+    if (SB && merkja.length) {
       try {
-        const ids = units.map(u => u.id);
+        const ids = merkja.map(u => u.id);
         const { error } = await SB.from('uttaeki').update({
-          last_insp: today,
-          next_insp: nextYear
+          last_insp: sidast,
+          next_insp: naest
         }).in('id', ids);
         if (error) {
           console.error('[vidsk-detail] bulk update failed:', error);
@@ -336,7 +353,7 @@
         try {
           const histRows = ids.map(uid => ({
             unit_id: uid,
-            date: today,
+            date: sidast,
             tech: tech,
             result: 'pass'
           }));
@@ -348,21 +365,21 @@
           }
         } catch (e) { console.warn('[vidsk-detail] saga insert failed', e); }
       } catch (e) {
-        failed = units.length;
+        failed = merkja.length;
         alert('Vista mistókst: ' + (e.message || e));
         return;
       }
     }
 
     // Update local cache so the page reflects new dates without a refresh.
-    units.forEach(u => {
-      u.last_insp = today;
-      u.next_insp = nextYear;
+    merkja.forEach(u => {
+      u.last_insp = sidast;
+      u.next_insp = naest;
     });
 
     // 21.09.2026 (úttekt): ✓ birtist áður óháð því hvort ársskoðunarmerkið
     // vistaðist. Nú er niðurstaðan lesin og sagt satt frá.
-    const visitedOk = await markCompanyVisited(c);
+    const visitedOk = await markCompanyVisited(c, +sidast.slice(0, 4));
 
     if (window.Toast && window.Toast.show) {
       if (visitedOk === false) {
@@ -388,14 +405,15 @@
   // annarra véla á ÖÐRUM fyrirtækjum. Nú fer aðeins þessi eini reitur upp
   // (þjónninn djúp-sameinar) og niðurstaðan (true/false) skilar sér til kallarans.
   // Skilar undefined þegar ekkert þurfti að vista.
-  async function markCompanyVisited(c) {
+  async function markCompanyVisited(c, ar) {
     if (!window.AppSettings || !window.AppSettings.save) return;
     const arsMap = window.AppSettings.path('arsskodun_customers') || {};
     const existing = arsMap[String(c.id)];
     if (!existing) return; // not an arsskodun customer; nothing to update
-    const curYear = new Date().getFullYear();
+    const arid = ar || new Date().getFullYear();   // ár skoðunardagsins; aldrei lækkað
+    if (+existing.last_year_inspected > arid) return;
     const ok = await window.AppSettings.save({
-      arsskodun_customers: { [String(c.id)]: { last_year_inspected: curYear } }
+      arsskodun_customers: { [String(c.id)]: { last_year_inspected: arid } }
     });
     return ok === true;
   }
@@ -427,54 +445,21 @@
       alert('AppSettings ekki tilbúið');
       return;
     }
-    const STORAGE_KEY = svc === 'ars' ? 'arsskodun_customers' : 'brunakerfi_customers';
-    const map = Object.assign({}, window.AppSettings.path(STORAGE_KEY) || {});
-    const c = getCompany(_currentId);
-    const name = (c && c.nafn) || ('co#' + _currentId);
-
-    if (action === 'add') {
-      const svcLabel = svc === 'ars' ? 'fyrirtækjaþjónustu' : 'brunakerfi';
-      if (!confirm('Skrá "' + name + '" í ' + svcLabel + '?')) return;
-      if (svc === 'ars') {
-        // 2026-05-21: explicit `subscribed: true` so patch 153 knows this is a
-        // real subscription (not a migration leftover with empty equipment).
-        // Fixes "I assigned Hátún 8 but it won't show in Fyrirtæki í þjónustu".
-        map[String(_currentId)] = Object.assign({}, map[String(_currentId)] || {}, {
-          equipment: (map[String(_currentId)] && map[String(_currentId)].equipment) || {},
-          inspect_month: (map[String(_currentId)] && map[String(_currentId)].inspect_month) || 0,
-          last_year_inspected: (map[String(_currentId)] && map[String(_currentId)].last_year_inspected) || 0,
-          subscribed: true
-        });
-      } else {
-        map[String(_currentId)] = Object.assign({}, map[String(_currentId)] || {}, {
-          co_id: +_currentId,
-          inspect_month: (map[String(_currentId)] && map[String(_currentId)].inspect_month) || 0,
-          unit_count: (map[String(_currentId)] && map[String(_currentId)].unit_count) || 0
-        });
-      }
-    } else if (action === 'remove') {
-      const svcLabel = svc === 'ars' ? 'fyrirtækjaþjónustu' : 'brunakerfi';
-      if (!confirm('Fjarlægja "' + name + '" úr ' + svcLabel + '?\n\n(Gögn um búnað haldast — bara samningsmerkið fer.)')) return;
-      // AppSettings.save() deep-merges, so `delete map[id]` doesn't
-      // propagate — the existing key would survive the merge. Set the
-      // value to null instead. Our subscription checks treat null as
-      // "not subscribed" (_hasArs requires .equipment; _hasBru requires
-      // a truthy value).
-      map[String(_currentId)] = null;
-    }
-    const ok = await window.AppSettings.save({ [STORAGE_KEY]: map });
-    if (!ok) { alert('Vista mistókst'); return; }
-    // 2026-06-02: ársþjónusta subscription now ALSO lives on the real
-    // fyrirtaeki.er_i_thjonustu column — a per-row write that can't be
-    // clobbered by another computer's stale save of the whole settings blob.
+    const id = _currentId, add = action === 'add';
+    const c = getCompany(id);
+    const name = (c && c.nafn) || ('co#' + id);
+    const svcLabel = svc === 'ars' ? 'fyrirtækjaþjónustu' : 'brunakerfi';
+    if (!confirm(add ? 'Skrá "' + name + '" í ' + svcLabel + '?'
+      : 'Fjarlægja "' + name + '" úr ' + svcLabel + '?\n\n(Gögn um búnað haldast — bara samningsmerkið fer.)')) return;
     if (svc === 'ars') {
-      try {
-        const sb = window.DB && window.DB.sb;
-        if (sb) await sb.from('fyrirtaeki').update({ er_i_thjonustu: action === 'add' }).eq('id', _currentId);
-        // Speglað á in-memory röðina líka svo re-render (og patch 157 listinn)
-        // sýni breytinguna strax án þess að Companies þurfi að endurhlaðast.
-        if (c) c.er_i_thjonustu = (action === 'add');
-      } catch (e) { console.warn('[vidsk-detail] er_i_thjonustu update failed', e); }
+      // Sama leið og listinn (157) og Ársskoðun (153): merkið á fyrirtaeki + þröng nóta + saga.
+      try { if (!(await window.FyrirtaekjaThjonusta.setja(id, add, 'vidsk-detail'))) alert(name + ': ' + window.FyrirtaekjaThjonusta.BID); }
+      catch (e) { alert('Villa: ' + ((e && e.message) || e)); return; }
+      if (c) c.er_i_thjonustu = add;
+    } else {
+      // AÐEINS færsla þessa félags; null fjarlægir (vistunin sameinar og eyðir aldrei lykli, _hasBru er !!gildi).
+      const ok = await window.AppSettings.save({ brunakerfi_customers: { [String(id)]: add ? { co_id: +id } : null } });
+      if (!ok) { alert('Vista mistókst'); return; }
     }
     render();
   }
@@ -566,10 +551,12 @@
     // kúnnar sem eru í þjónustu (er_i_thjonustu / subscribed / alvöru tæki)
     // sýndust „Ekki skráð" með „+ Skrá í fyrirtækjaþjónustu" takka. Nú sama
     // regla og inService() í patch 153.
-    const hasArs = c.er_i_thjonustu === true || !!(ars && (
+    // 24.12.2026: skýr úrskráning ræður (sama og 157 og 153). Tækin haldast í nótunni, svo án þessa stæði félagið áfram „skráð" hér.
+    const afskrad = !!(ars && (ars.removed_from_service_at || ars.subscribed === false));
+    const hasArs = c.er_i_thjonustu === true || (!afskrad && (!!(ars && (
       ars.subscribed === true ||
       (ars.equipment && Object.values(ars.equipment).some(v => +v > 0))
-    )) || units.length > 0;
+    )) || units.length > 0));
     const hasBru = !!bru;
     const kt = ktDigits(c.kennitala);
     const initial = (c.nafn || '?').trim().charAt(0).toUpperCase();
@@ -584,7 +571,7 @@
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px;flex-wrap:wrap">
           <button id="_vd-back" type="button" style="padding:6px 12px;background:var(--surface);color:var(--ink2);border:1px solid var(--brd2);border-radius:8px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px">‹ Til baka</button>
           ${(hasArs || hasBru) ? `
-          <button id="_vd-complete-visit" type="button" title="Skrá heimsókn: merkir öll virk tæki sem skoðuð í dag og opnar úttektarskýrslu" style="padding:9px 16px;background:var(--grn);color:#fff;border:1px solid var(--grn);border-radius:10px;cursor:pointer;font:inherit;font-size:14px;font-weight:700;display:flex;align-items:center;gap:7px;box-shadow:var(--shadow-sm)">
+          <button id="_vd-complete-visit" type="button" title="Skrá heimsókn: merkir öll virk tæki sem skoðuð (dagsetningin sést áður en þú staðfestir) og opnar úttektarskýrslu" style="padding:9px 16px;background:var(--grn);color:#fff;border:1px solid var(--grn);border-radius:10px;cursor:pointer;font:inherit;font-size:14px;font-weight:700;display:flex;align-items:center;gap:7px;box-shadow:var(--shadow-sm)">
             ✓ Klára heimsókn
           </button>
           ` : ''}
@@ -599,9 +586,9 @@
         <!-- Quick action buttons (when subscribed to either service) -->
         ${(hasArs || hasBru) ? `
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
-          <button id="_vd-action-report" type="button" title="Útektarskýrsla fyrir þessa heimsókn (prentanleg)" style="padding:7px 13px;background:var(--surface);color:var(--ink1);border:1px solid var(--brd2);border-radius:8px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px">📋 Úttektarskýrsla</button>
+          <button id="_vd-action-report" type="button" title="Úttektarskýrsla fyrir þessa heimsókn (prentanleg)" style="padding:7px 13px;background:var(--surface);color:var(--ink1);border:1px solid var(--brd2);border-radius:8px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px">📋 Úttektarskýrsla</button>
           <button id="_vd-action-floorplan" type="button" title="Teikning af staðsetningu tækja" style="padding:7px 13px;background:var(--surface);color:var(--ink1);border:1px solid var(--brd2);border-radius:8px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px">📐 Teikning</button>
-          <button id="_vd-action-fullpage" type="button" title="Full fyrirtækisíða með öllum aðgerðum (Mörg tæki, Bæta við tæki, o.s.frv.)" style="padding:7px 13px;background:var(--surface);color:var(--ink1);border:1px solid var(--brd2);border-radius:8px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px">🏢 Opna fyrirtækisíðu →</button>
+          <button id="_vd-action-fullpage" type="button" title="Full fyrirtækjasíða með öllum aðgerðum (Mörg tæki, Bæta við tæki, o.s.frv.)" style="padding:7px 13px;background:var(--surface);color:var(--ink1);border:1px solid var(--brd2);border-radius:8px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px">🏢 Opna fyrirtækisíðu →</button>
         </div>
         ` : ''}
 
@@ -1065,7 +1052,7 @@
           if (priceInp) { priceInp.focus(); priceInp.select(); }
         });
       } else {
-        alert('Vörulisti ekki tilbúinn — endurhladdu síðunni.');
+        alert('Vörulisti ekki tilbúinn — endurhladdu síðuna.');
       }
     });
 
@@ -1218,6 +1205,7 @@
       sb.from('customer_documents')
         .select('id,doc_type,year,doc_date,customer_name,amount,file_name,drive_file_id,storage_path,source,vidskiptategund')
         .eq('fyrirtaeki_id', coId)
+        .neq('doc_type', 'adfangareikningur')   // reikningar TIL okkar eru ekki skjöl kúnnans
         .order('year', { ascending: false, nullsFirst: false })
         .order('doc_date', { ascending: false, nullsFirst: false })
         .limit(40)

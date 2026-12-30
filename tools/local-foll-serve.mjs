@@ -21,6 +21,7 @@ const ROT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FOLL = path.join(ROT, 'netlify', 'functions');
 const PORT = Number(process.env.PORT) || 5612;
 const LIVE = process.env.LIVE_ROT || 'https://slokkvitaeki.netlify.app';
+const BLOKKA = process.env.BLOKKA ? new RegExp(process.env.BLOKKA, 'i') : null;
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.pdf': 'application/pdf', '.map': 'application/json' };
 
@@ -69,6 +70,13 @@ const server = http.createServer(async (req, res) => {
     const m = /^\/(?:\.netlify\/functions|api)\/([A-Za-z0-9_-]+)\/?$/.exec(url.pathname);
     if (m) {
       const buk = await lesaBuk(req);
+      // BLOKKA (28.12.2026): regluleg segð á fallsheiti. Skrif (ekki GET/HEAD) á slíkt fall fara HVERGI: svarað 503 og skráð.
+      // Fyrir keðjupróf á lifandi gögnum þar sem ekkert má fara út úr húsi:  BLOKKA="payday|sms|email|postur|senda" node tools/local-foll-serve.mjs
+      if (BLOKKA && req.method !== 'GET' && req.method !== 'HEAD' && BLOKKA.test(m[1])) {
+        console.log('[BLOKKAD] ' + req.method + ' ' + m[1] + ' ' + (buk ? buk.toString('utf8').slice(0, 300) : ''));
+        res.statusCode = 503; res.setHeader('content-type', 'application/json');
+        return res.end(JSON.stringify({ ok: false, error: 'Blokkað í prófunarþjóni (BLOKKA): ' + m[1] }));
+      }
       const f = await fall(m[1]);
       if (f) {
         const headers = new Headers();

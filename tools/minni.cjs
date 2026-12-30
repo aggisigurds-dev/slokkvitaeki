@@ -39,6 +39,11 @@
  *                                         docs/MINNISBOK.md (til að committa)
  *   node tools/minni.cjs --skra "<staðreynd>" --topic X [--scope Y] [--detail Z]
  *                                         skrifar NÝJA staðreynd í Supabase
+ *   node tools/minni.cjs --skra "<staðreynd>" --topic taeki --scope kunni --kt <kt félags> [--fid 123] [--base 45]
+ *                                         KÚNNAMINNI: staðreynd um EITT félag. --kt er kennitala
+ *                                         lögaðila (skráð með bandstriki); staður sem er skráður á
+ *                                         einstakling fær --fid í staðinn. --thurrt prentar röðina
+ *                                         án þess að skrifa.
  *
  * ── HVAÐ ÞETTA GERIR ALDREI ───────────────────────────────────────────────
  * Skrifar aldrei yfir staðreynd og eyðir aldrei. Úrelt staðreynd fær
@@ -55,21 +60,56 @@ const path = require('path');
 const rot = path.join(__dirname, '..');
 const BOK = path.join(rot, 'docs', 'MINNISBOK.md');
 
-/* ── Lyklar: sama uppspretta og allt annað í repóinu ────────────────────── */
-function keys() {
-  const cfg = fs.readFileSync(path.join(rot, 'js/config.js'), 'utf8');
-  const url = (cfg.match(/SUPABASE_URL\s*=\s*["']([^"']+)/) || [])[1];
-  const key = (cfg.match(/SUPABASE_KEY\s*=\s*["']([^"']+)/) || [])[1];
-  if (!url || !key) throw new Error('Fann ekki SUPABASE_URL/KEY í js/config.js');
-  return { url, key, h: { apikey: key, Authorization: 'Bearer ' + key, 'content-type': 'application/json' } };
+/* ── Lyklar ──────────────────────────────────────────────────────────────
+   Síðan RLS-lokunina 23.11.2026 hefur anon-lykillinn í js/config.js engin réttindi á charlize_knowledge né
+   v_charlize_active. Mælt 03.12.2026: --ferskt, --skra og --uppfaera svöruðu 401 og bókin hafði ekki verið
+   endurskrifuð síðan 20.11. Tólið auðkennir sig því eins og önnur tól hússins, í þessari röð:
+   SB_JWT · HUB_USER (kaka lotunnar → sb_jwt úr /api/hub-adgangar) · SUPABASE_SERVICE_ROLE_KEY úr luna-bridge/.env.
+   Lyklar eru aldrei prentaðir. Lestur úr git-eintakinu (engin flögg) kallar aldrei á keys(). */
+const APP = 'https://slokkvitaeki.netlify.app';
+const LOKAD = ' — minnið er lokað fyrir anon-lykilinn síðan 23.11.2026. Keyrðu með HUB_USER=<kaka lotunnar> '
+  + '(CLAUDE.md, „Innskráning lotunnar") eða á vél með luna-bridge/.env.';
+
+function thjonustulykill() {
+  const heima = process.env.USERPROFILE || process.env.HOME || '';
+  for (const p of [path.join(heima, 'luna-bridge', '.env'), path.join(rot, '..', 'luna-bridge', '.env')]) {
+    try {
+      const m = fs.readFileSync(p, 'utf8').match(/^SUPABASE_SERVICE_ROLE_KEY\s*=\s*["']?([^"'\r\n]+)/m);
+      if (m) return m[1].trim();
+    } catch (_) { /* skráin er ekki á þessari vél */ }
+  }
+  return null;
 }
+
+let _keysP = null;
+function keys() {
+  if (!_keysP) _keysP = (async () => {
+    const cfg = fs.readFileSync(path.join(rot, 'js/config.js'), 'utf8');
+    const url = (cfg.match(/SUPABASE_URL\s*=\s*["']([^"']+)/) || [])[1];
+    const key = (cfg.match(/SUPABASE_KEY\s*=\s*["']([^"']+)/) || [])[1];
+    if (!url || !key) throw new Error('Fann ekki SUPABASE_URL/KEY í js/config.js');
+    const ut = (apikey, toki, audkenni) => ({ url, key, audkenni,
+      h: { apikey, Authorization: 'Bearer ' + toki, 'content-type': 'application/json' } });
+    if (process.env.SB_JWT) return ut(key, process.env.SB_JWT, 'SB_JWT');
+    if (process.env.HUB_USER) {
+      const r = await fetch(APP + '/api/hub-adgangar', { headers: { Cookie: 'hub_user=' + process.env.HUB_USER }, cache: 'no-store' });
+      const j = r.ok ? await r.json() : null;
+      if (!j || !j.sb_jwt) throw new Error(`Innskráning mistókst: /api/hub-adgangar HTTP ${r.status} — er HUB_USER-kakan útrunnin?`);
+      return ut(key, j.sb_jwt, 'HUB_USER');
+    }
+    const sr = process.env.SUPABASE_SERVICE_ROLE_KEY || thjonustulykill();
+    return sr ? ut(sr, sr, 'luna-bridge') : ut(key, key, 'anon');
+  })();
+  return _keysP;
+}
+const lokad = (status, audkenni) => ((status === 401 || status === 403) && audkenni === 'anon' ? LOKAD : '');
 
 /* Kastar við villu. Skilar ALDREI tómu fylki við bilun — tómt minni lítur út
    eins og „ekkert að vita", sem er hættulegasta lygin í þessu kerfi. */
 async function sbGet(q) {
-  const { url, h } = keys();
+  const { url, h, audkenni } = await keys();
   const r = await fetch(`${url}/rest/v1/${q}`, { headers: h });
-  if (!r.ok) throw new Error(`Supabase ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  if (!r.ok) throw new Error(`Supabase ${r.status}: ${(await r.text()).slice(0, 200)}${lokad(r.status, audkenni)}`);
   return r.json();
 }
 
@@ -81,14 +121,14 @@ async function sbGet(q) {
    efni heitir". Nú er flett 1000 í senn með fastri röð og fjöldinn borinn við talningu þjónsins: vanti raðir er
    KASTAÐ, ekki skrifuð hálf bók. (MAELINGAR kafli 22.) */
 async function saekja() {
-  const { url, h } = keys();
+  const { url, h, audkenni } = await keys();
   const sed = new Set();
   const stadr = [];
   let alls = null;                                  // heildin þegar lesturinn HÓFST
   for (let fra = 0; ; fra += 1000) {
     const r = await fetch(`${url}/rest/v1/v_charlize_active?select=*&order=created_at.desc,id.desc&limit=1000&offset=${fra}`,
       { headers: Object.assign({}, h, { Prefer: 'count=exact' }) });
-    if (!r.ok) throw new Error(`Supabase ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    if (!r.ok) throw new Error(`Supabase ${r.status}: ${(await r.text()).slice(0, 200)}${lokad(r.status, audkenni)}`);
     const m = String(r.headers.get('content-range') || '').match(/\/(\d+)$/);
     if (m && alls == null) alls = +m[1];
     const sida = await r.json();
@@ -114,11 +154,26 @@ async function saekja() {
 }
 
 /* ── Smíða stýribókina sem markdown ────────────────────────────────────── */
+// Netföng utan félaganna tveggja og símanúmer eru hulin í opinberu eintaki; lénið sést svo línan skiljist.
+function hyljaNetfong(t) {
+  return String(t).replace(/[\w.%+-]+@((?:[\w-]+\.)+[a-z]{2,})/gi, (m, len) => /^(?:[\w-]+\.)*(?:brunaholf|eldklar)\.is$/i.test(len) ? m : '…@' + len)
+    .replace(/(?<![\d.\/-])[4-8]\d{2}[- ]\d{4}(?![\d-])/g, '[sími]');
+}
+// Segir staðreyndin að eitthvað SÉ opið? (lykillinn eða innskráningarleysi + les-/skrif-/eyðingaraðgangur)
+function lysirOpnumAdgangi(x) {
+  const t = `${x.fact || ''} ${x.detail || ''}`;
+  return /(\banon\b|anon-lykl|opinber\S* lykl|publishable).{0,120}(les|skrif|breyt|ey[ðd]|delete|insert|update|opi[nð])/i.test(t)
+    || /(les|skrif|breyt|ey[ðd])\S*anleg.{0,60}(\banon\b|anon-lykl|opinber\S* lykl)/i.test(t)
+    || /(án innskráningar|óinnskráð\S*|án auðkenningar).{0,80}(les|skrif|opi[nð]|sæk|skilar|svarar)/i.test(t);
+}
+
 function smida({ stadr: allar, maelt, sott }, val) {
   const hamark = (val && val.hamark) || 40;      // staðreyndir á efni í bókinni; --ferskt --leit tekur allt
   // Kúnnaminnið fer ALDREI í skrána sem er committuð (opinbert repó) — aðeins á skjá með --ferskt.
   const medKunni = !!(val && val.kunni);
-  const stadr = medKunni ? allar : allar.filter(x => x.scope !== 'kunni');
+  // Lýsing á opnum aðgangi (24.12.2026) fer ekki heldur í git-eintakið: skráin er opinber. Hún stendur í töflunni (--ferskt).
+  const stadr = medKunni ? allar : allar.filter(x => x.scope !== 'kunni' && !lysirOpnumAdgangi(x));
+  const nOpid = medKunni ? 0 : allar.filter(x => x.scope !== 'kunni' && lysirOpnumAdgangi(x)).length;
   const nKunni = allar.length - allar.filter(x => x.scope !== 'kunni').length;
   // Hve mörgum sleppir 40-á-efni þakið? Talið hér svo hausinn geti sagt það.
   const fjoldiEfnis = new Map();
@@ -215,6 +270,7 @@ function smida({ stadr: allar, maelt, sott }, val) {
     p(`> **Kúnnaminnið (scope \`kunni\`, ${nKunni} færslur) er EKKI í þessari skrá.** Skráin er committuð í repó sem er`);
     p('> opinbert á GitHub, og kúnnaminnið ber nöfn tengiliða, netföng, símanúmer og aðgengi. Lestu það beint úr töflunni:');
     p('> `node tools/minni.cjs --ferskt --leit "<nafn eða kennitala>"` — eða í hubbnum: Jarvis → Minnið → Kúnnaminni.');
+    if (nOpid) p(`> Sama gildir um ${nOpid} staðreyndir um aðgang að gögnum og netföng utan félaganna: aðeins í töflunni.`);
     p('');
   }
 
@@ -347,7 +403,7 @@ function leita(md, ord, ferskt) {
       console.error('Vantar: --skra "<staðreynd>" --topic <efni>');
       process.exit(1);
     }
-    const { url, h } = keys();
+    const { url, h, audkenni } = await keys();
     const rad = {
       scope: flagg('--scope') || 'slokkvitaeki',
       topic, fact,
@@ -356,12 +412,56 @@ function leita(md, ord, ferskt) {
       confidence: flagg('--confidence') || 'confirmed',
       agent: 'claude-code',
     };
+
+    /* Kúnnaminni (16.11.2026). Áður tók --skra enga kennitölu, svo „--scope kunni" bjó til færslu sem
+       charlize_yfirlit(kt) og v_charlize_kunni fundu aldrei — eina leiðin var handskrifað SQL. Reglurnar
+       eru úr .claude/skills/charlize/references/kunnaminni.md: kennitala lögaðila er lykillinn, og
+       kennitölur einstaklinga fara ekki í töflu sem vefurinn getur lesið. Símanúmer og netföng tengiliða mega standa
+       (Agnar 16.11.2026). */
+    const heil = (nafn) => {
+      const v = flagg(nafn);
+      if (v == null) return null;
+      if (!/^\d+$/.test(v)) { console.error(`${nafn} á að vera heiltala (fékk „${v}")`); process.exit(1); }
+      return parseInt(v, 10);
+    };
+    const kt = flagg('--kt'), fid = heil('--fid'), base = heil('--base');
+    if (kt != null) {
+      const t = String(kt).replace(/\D/g, '');
+      if (t.length !== 10) { console.error('--kt á að vera 10 tölustafir, með eða án bandstriks'); process.exit(1); }
+      // Lögaðili ber 4–7 í fyrsta sæti (dagurinn + 40).
+      if (!/^[4-7]/.test(t)) {
+        console.error('--kt lítur út eins og kennitala EINSTAKLINGS. Hún fer ekki í kúnnaminni.');
+        console.error('Sé staðurinn skráður á einstakling: notaðu --fid <fyrirtaeki.id> í staðinn.');
+        process.exit(1);
+      }
+      rad.kennitala = t.slice(0, 6) + '-' + t.slice(6);
+    }
+    if (fid != null) rad.fyrirtaeki_id = fid;
+    if (base != null) rad.customer_base_id = base;
+    if (rad.scope === 'kunni') {
+      if (!rad.kennitala && rad.fyrirtaeki_id == null) {
+        console.error('Vantar: --kt <kennitala félags> (eða --fid <fyrirtaeki.id>) með --scope kunni.');
+        console.error('Kúnnaminni án lykils finnst aldrei aftur þegar félagið er opnað.');
+        process.exit(1);
+      }
+      const texti = fact + ' ' + (rad.detail || '');
+      if (/(?<!\d)(?:[0-3]\d{5}-?\d{4})(?!\d)/.test(texti)) {
+        console.error('Textinn ber kennitölu einstaklings. Taktu hana út — hlutverk dugar („gjaldkeri", „húsvörður").');
+        process.exit(1);
+      }
+      // Símanúmer og netföng tengiliða MEGA standa í kúnnaminni (Agnar 16.11.2026: „símanúmer tengiliða er fínt líka").
+    }
+    if (arg.includes('--thurrt')) {
+      console.log('ÞURRT — ekkert skrifað. Röðin sem færi inn:');
+      console.log(JSON.stringify(rad, null, 2));
+      return;
+    }
     const r = await fetch(`${url}/rest/v1/charlize_knowledge`, {
       method: 'POST', headers: { ...h, Prefer: 'return=representation' }, body: JSON.stringify(rad),
     });
-    if (!r.ok) { console.error('VILLA', r.status, (await r.text()).slice(0, 300)); process.exit(1); }
+    if (!r.ok) { console.error('VILLA', r.status, (await r.text()).slice(0, 300) + lokad(r.status, audkenni)); process.exit(1); }
     const [ny] = await r.json();
-    console.log(`✅ Skráð (id ${ny.id}) í ${rad.topic}: ${fact}`);
+    console.log(`✅ Skráð (id ${ny.id}) í ${rad.topic}${rad.scope === 'kunni' ? ' · kúnnaminni ' + (rad.kennitala || 'fid ' + rad.fyrirtaeki_id) : ''}: ${fact}`);
     console.log('   Keyrðu `node tools/minni.cjs --uppfaera` til að koma því í git-eintakið.');
     return;
   }
@@ -370,7 +470,7 @@ function leita(md, ord, ferskt) {
     const gogn = await saekja();
     const md = smida(gogn);
     fs.mkdirSync(path.dirname(BOK), { recursive: true });
-    fs.writeFileSync(BOK, md, 'utf8');
+    fs.writeFileSync(BOK, hyljaNetfong(md), 'utf8');
     const n = (md.match(/^- \*\*/gm) || []).length;
     console.log(`✅ docs/MINNISBOK.md skrifuð — ${n} staðreyndir, ${md.length} stafir.`);
     console.log(gogn.maelt ? '   Mælitölur fylgdu með.' : '   ⚠ Mælibókin svaraði EKKI — tölurnar vantar í þetta eintak.');

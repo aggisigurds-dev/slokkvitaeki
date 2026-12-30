@@ -23,7 +23,7 @@
       delConfirm:'Eyða þessu tæki endanlega?', lang:'EN',
       status:'Staða', vidtaki:'Viðtaki',
       laus:'Til ráðstöfunar', verkstadi:'Í verkstæði', utleigt:'Útleigt',
-      dashboard:'Yfirlit', customer:'Viðskiptavinur', phone:'Sími', geymslaSection:'Geymsla — fráteknar eininar' },
+      dashboard:'Yfirlit', customer:'Viðskiptavinur', phone:'Sími', geymslaSection:'Geymsla — fráteknar einingar' },
     en: { edit:'Edit', save:'Save', cancel:'Cancel', del:'Delete',
       serial:'Serial No.', type:'Type', size:'Size', loc:'Location',
       nextInsp:'Next Inspection', pressure:'Pressure (bar)', notes:'Notes',
@@ -220,7 +220,7 @@
     });
 
     // Load revenue
-    DB.sb.from('verkbeidnir').select('verd,status').then(function(r){
+    DB.fetchAll(function(from,to){ return DB.sb.from('verkbeidnir').select('verd,status').order('id').range(from,to); }).then(function(rows){ return { data: rows }; }).then(function(r){  // 1.046+ raðir — blaðsíðuflett gegnum 1000-raða þakið (04.12.2026)
       var el = document.getElementById('_dash_rev');
       if (!el) return;
       var total = (r.data||[]).reduce(function(s,j){ return s+(parseFloat(j.verd)||0); },0);

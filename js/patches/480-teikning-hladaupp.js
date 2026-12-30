@@ -39,7 +39,11 @@
       await sida.render({ canvasContext: x, viewport: vp }).promise;
       return c;
     }
-    const bm = await createImageBitmap(file);
+    // B-6 (25.11.2026): símamyndir (JPEG) geyma snúninginn í EXIF-Orientation — raw-dílarnir eru ósnúnir. Án
+    // imageOrientation:'from-image' kom teikningin á hlið. Vafri sem þekkir ekki valkostinn fær ósnúna mynd (eins og áður).
+    let bm;
+    try { bm = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch (_) { bm = await createImageBitmap(file); }
     const k = Math.min(1, MAX / Math.max(bm.width, bm.height));
     const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bm.width * k)); c.height = Math.max(1, Math.round(bm.height * k));
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bm, 0, 0, c.width, c.height);
@@ -57,7 +61,9 @@
     if (!hs || !hs.length || hs.some(h => /^(blob|data):/.test(String(h.image_url || '')))) return false;
     const gogn = JSON.parse(JSON.stringify(hs)); gogn.forEach(h => { delete h.pdfReynt; });
     const r = await TV.skrifa(cid, { company_id: cid, markers: gogn[0].markers, image_url: gogn[0].image_url || null, haedir: gogn, updated_at: new Date().toISOString() });
-    return !(r && r.error);
+    if (r && r.error) return false;
+    if (TB.skraVistad) TB.skraVistad(cid, gogn);
+    return true;
   }
 
   async function hladaUpp(inp, gamla) {
@@ -110,5 +116,28 @@
     return true;
   }
   if (!tengja()) { const t = setInterval(() => { if (tengja()) clearInterval(t); }, 500); setTimeout(() => clearInterval(t), 60000); }
-  window.TeiknHladaUpp = { hladaUpp, vistaBord };
+
+  /* 26.11.2026 (Agnar: „að ég geti paste screenshots inn í myndagluggann"): sveitarfélög eins og Mosfellsbær skila .TIF af
+   * hýsli sem vafrinn hvorki sækir né les („Náði ekki í myndina"). Þá opnar Agnar teikninguna hjá sveitarfélaginu, tekur
+   * skjáskot og LÍMIR það beint inn þegar teikningaglugginn er opinn — fer um sömu upphleðslu (hladaUpp) og „Hlaða upp".
+   * Aðeins þegar #modal-floorplan er opinn, og aðeins ef úrklippan ber mynd (annars truflar það venjulegt líming). */
+  function limThondlun(e) {
+    const modal = document.getElementById('modal-floorplan');
+    if (!modal || getComputedStyle(modal).display === 'none') return;
+    const mark = e.target && e.target.closest && e.target.closest('input,textarea,[contenteditable="true"]');
+    if (mark) return;                                   // ekki stela límingu úr textareit (t.d. athugasemd)
+    const items = (e.clipboardData && e.clipboardData.items) || [];
+    let file = null;
+    for (let i = 0; i < items.length; i++) { const it = items[i]; if (it.kind === 'file' && /^image\//.test(it.type)) { file = it.getAsFile(); break; } }
+    if (!file) return;
+    e.preventDefault();
+    if (!file.name || file.name === 'image.png') { try { file = new File([file], 'skjaskot-' + Date.now() + '.png', { type: file.type || 'image/png' }); } catch (_) {} }
+    const FP = window.FloorPlan;
+    if (!FP || !FP.companyId) { segja('Opnaðu teikningu á fyrirtæki fyrst, svo límdu skjáskotið.', true); return; }
+    segja('Les skjáskotið inn…');
+    hladaUpp({ files: [file], value: '' }, function () { segja('Gat ekki lesið úrklippuna.', true); });
+  }
+  document.addEventListener('paste', limThondlun, true);
+
+  window.TeiknHladaUpp = { hladaUpp, vistaBord, lim: limThondlun };
 })();

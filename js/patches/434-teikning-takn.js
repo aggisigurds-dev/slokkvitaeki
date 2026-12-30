@@ -370,7 +370,7 @@
    * forskoðun (456), prófílspjöldum (485), Búnaðargreiningu (474) og prenti. Brunakerfið er PUNKTUR í lit flokksins (reykskynjari fjólublár, hitaskynjari
    * bleikur, handboði/bjalla appelsínugulur, stjórnstöð dökkfjólublár) — líka skráð tæki af þeim gerðum á Teikningu; slökkvitæki og slöngur raunsæ tákn;
    * útgangur grænt ÚT-skilti. Merki ber `punktur` (litur) eða `takn` (lykill hér) og má bera `kvardi` (stærðarstuðul). ── */
-  const FLOKKA_LITIR = { sl: '#c93c1d', bs: '#1f5fbf', ut: '#2e7d32', r: '#8e24aa', hb: '#f57c00', hiti: '#e91e63', st: '#4527a0' };
+  const FLOKKA_LITIR = { sl: '#c93c1d', bs: '#1f5fbf', ut: '#2e7d32', r: '#8e24aa', hb: '#f57c00', hiti: '#e91e63', st: '#4527a0', an: '#475569' };
   const PUNKTUR_LYK = { reykskynjari: FLOKKA_LITIR.r, hitaskynjari: FLOKKA_LITIR.hiti, handbodi: FLOKKA_LITIR.hb, bjalla: FLOKKA_LITIR.hb };
   function flokkaMerki(k, tegund) {
     const t = String(tegund || '').toLowerCase().replace('\u2082', '2');
@@ -387,6 +387,13 @@
   function teiknaMerki(ctx, m, mx, my, s, units) {
     if (m && m.kvardi > 0) s = s * m.kvardi;
     if (m && m.punktur) return teiknaPunkt(ctx, m.punktur, mx, my, s);
+    // Eigið tákn (Agnar 26.11.2026: „random ný merki sem vill bæta innan í"): merki sem notandinn bjó til í Táknasafninu
+    // (532) ber sitt eigið glyff + lit beint á merkinu — teiknast rétt þótt id-ið sé ekki í innbyggðu töflunum. 433 setur
+    // m.glyff AÐEINS á sérsmíðuð merki (ekki innbyggð), svo reykskynjari-punktar og raunsæ slökkvitæki haldast óbreytt.
+    if (m && m.glyff && GLYFF.indexOf(m.glyff) >= 0) {
+      const lit = Object.assign({}, LITIR.annad, (m.color || m.bg) ? { bg: m.color || m.bg } : {});
+      return teiknaTakn(ctx, m.glyff, lit, mx, my, s, m && m.rot);
+    }
     const lyk = lykillFyrir(m, units);
     if (raunOn() && PUNKTUR_LYK[lyk]) return teiknaPunkt(ctx, PUNKTUR_LYK[lyk], mx, my, s);
     if (raunOn() && teiknaRaun(ctx, lyk, mx, my, s, m && m.vantar)) return;
@@ -422,8 +429,9 @@
         const css = TeiknMerking.stimpilPx(mk, cr.width);
         if (css && sc > 0) size = css / sc;
       }
-      teiknaMerki(ctx, mk, mx, my, size, units);
-      if (erNytt(mk)) nyttMidi(ctx, mk, mx, my, size);
+      const TT = window.TeiknTakn;
+      (TT && TT.teiknaMerki ? TT.teiknaMerki : teiknaMerki)(ctx, mk, mx, my, size, units);
+      if (erNytt(mk)) (TT && TT.nyttMidi ? TT.nyttMidi : nyttMidi)(ctx, mk, mx, my, size);
     });
   }
 
@@ -864,8 +872,10 @@
     try { F._renderCanvas(); F._renderPanel(); } catch (_) {}
   }
   function tikk() {
-    try { taekiAftur(); } catch (_) {}
     try { vefjaStriga(); } catch (_) {}
+    const gl = document.getElementById('modal-floorplan');
+    if (!gl || (gl.style.display === 'none' && !gl.classList.contains('open'))) return;   // lokaður gluggi: ekkert að gera við hverja DOM-breytingu í appinu
+    try { taekiAftur(); } catch (_) {}
     try { eiTakki(); } catch (_) {}
     try { stillCss(); } catch (_) {}
   }

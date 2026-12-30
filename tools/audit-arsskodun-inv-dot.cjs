@@ -109,14 +109,42 @@ async function pageAll(pathAndQuery) {
   const out = [];
   for (let from = 0; ; from += 1000) {
     const r = await fetch(`${SUPA}/rest/v1/${pathAndQuery}`, {
-      headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Range: `${from}-${from + 999}` }
+      headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Range: `${from}-${from + 999}` },
+      signal: AbortSignal.timeout(10000)
     });
+    const endpoint = pathAndQuery.split('?')[0];
+    if (!r.ok) throw new Error(`${endpoint}: HTTP ${r.status} — úttekt stöðvuð`);
     const b = await r.json();
-    if (!Array.isArray(b) || !b.length) break;
+    if (!Array.isArray(b)) throw new Error(`${endpoint}: óvænt svar — úttekt stöðvuð`);
+    if (!b.length) break;
     out.push(...b);
     if (b.length < 1000) break;
   }
   return out;
+}
+
+// Probe each site/year once, in bounded batches; keep the match per exact pair.
+async function confirmedInvoicePairs(docs) {
+  const sitesByYear = new Map();
+  for (const d of docs) {
+    const site = String(d.fyrirtaeki_id ?? '');
+    const year = String(d.year ?? '');
+    if (!/^\d+$/.test(site) || !/^\d{4}$/.test(year)) continue;
+    if (!sitesByYear.has(year)) sitesByYear.set(year, new Set());
+    sitesByYear.get(year).add(site);
+  }
+
+  const confirmed = new Set();
+  for (const [year, sites] of sitesByYear) {
+    const ids = [...sites];
+    for (let from = 0; from < ids.length; from += 50) {
+      const batch = ids.slice(from, from + 50);
+      const rows = await pageAll('v_uttekt_ar?fyrirtaeki_id=in.(' + batch.join(',') + ')'
+        + '&ar=eq.' + year + '&heimild=eq.reikningur&select=fyrirtaeki_id&order=fyrirtaeki_id');
+      for (const row of rows) confirmed.add(`${row.fyrirtaeki_id}:${year}`);
+    }
+  }
+  return confirmed;
 }
 
 (async () => {
@@ -124,19 +152,25 @@ async function pageAll(pathAndQuery) {
   if (center.length < 8) {
     fail('Center Hótel (450905-1430) has ' + center.length + ' sites — expected ≥8. Do not merge hotels.');
   }
-  const hlad = center.find(c => +c.id === 1750);
   const grandi = center.find(c => +c.id === 197);
   const plaza = center.find(c => +c.id === 193);
-  if (!hlad) fail('Center Hótel Hlaðvarpinn (id 1750) missing — false-flag fixture gone.');
   if (!grandi) fail('Center Hótel Grandi (id 197) missing — sibling invoice fixture gone.');
   if (!plaza) fail('Center Hótel Plaza (id 193) missing — 2026 Drive-invoice fixture gone.');
 
   const docs = await pageAll('customer_documents?doc_type=eq.reikningur&customer_base_id=eq.146&select=year,invoice_number,fyrirtaeki_id,vidskiptategund');
   const years = new Set(['2024', '2025', '2026']);
-  const hladInv = docs.filter(d => +d.fyrirtaeki_id === 1750 && years.has(String(d.year)));
+  // 30.12.2026: Hlaðvarpinn (1750) var föst fixtura og fékk eðlilegan reikning (R-001683), svo vörðurinn varð rauður af venjulegri vinnu.
+  // Nú er prófað á þeim hótelum sem eiga engan eigin reikning hverju sinni; eigi þau öll reikning er sviðsmyndin ekki til (ekki villa).
+  const medReikning = new Set(docs.filter(d => years.has(String(d.year))).map(d => +d.fyrirtaeki_id));
+  const an = center.filter(c => !medReikning.has(+c.id));
   const grandiInv = docs.filter(d => +d.fyrirtaeki_id === 197 && years.has(String(d.year)));
-  if (hladInv.length) {
-    fail('Hlaðvarpinn unexpectedly has site invoices ' + hladInv.map(d => d.year + ':' + d.invoice_number).join(',') + ' — hunt fixture changed.');
+  if (!an.length) console.log('  --  öll hótelin eiga eigin reikning 2024–2026 — engin sviðsmynd til að prófa leka milli staða (ekki villa)');
+  else {
+    const kveikt = await confirmedInvoicePairs(an.flatMap(c => [...years].map(y => ({ fyrirtaeki_id: c.id, year: y }))));
+    const solur = new Set((await pageAll('solur?customer_id=in.(' + an.map(c => c.id).join(',') + ')&status=eq.final&select=customer_id,created_at&order=id')).map(s => s.customer_id + ':' + String(s.created_at).slice(0, 4)));
+    const lekar = [...kveikt].filter(k => !solur.has(k));
+    if (lekar.length) fail('v_uttekt_ar telur reikning á hóteli sem á engan: ' + lekar.join(', ') + ' — reikningur systurhótels lekur milli staða.');
+    console.log('  OK  ' + an.length + ' hótel án eigin reiknings — enginn reikningur lekur frá systurhóteli');
   }
   if (!grandiInv.length) {
     fail('Grandi has no 2024–2026 site invoice — sibling leak would be untestable.');
@@ -163,11 +197,10 @@ async function pageAll(pathAndQuery) {
   if (!driveOnly.length) {
     console.log('  --  engin Drive-ein reikningsröð í gögnunum núna — sviðsmyndin ekki til að prófa (ekki villa)');
   } else {
+    const confirmed = await confirmedInvoicePairs(driveOnly);
     let leaked = 0;
     for (const d of driveOnly) {
-      const inView = await pageAll('v_uttekt_ar?fyrirtaeki_id=eq.' + encodeURIComponent(d.fyrirtaeki_id)
-        + '&ar=eq.' + encodeURIComponent(d.year) + '&heimild=eq.reikningur&select=fyrirtaeki_id');
-      if (inView.length) {
+      if (confirmed.has(`${d.fyrirtaeki_id}:${d.year}`)) {
         leaked++;
         fail('v_uttekt_ar telur Drive-eina reikninginn ' + d.invoice_number + ' (stad ' + d.fyrirtaeki_id
           + ', ' + d.year + ') sem stadfestan — inv-only bla punkturinn er kviknadur aftur.');
@@ -182,5 +215,5 @@ async function pageAll(pathAndQuery) {
   if (!grandiBru.length) {
     fail('Grandi 2026 brunakerfi invoice fixture missing (R-108001) — tegund filter untestable.');
   }
-  console.log('GREEN: Ársskoðun invoice-dot is per fyrirtaeki_id + confirmed inv-only (' + driveOnly.length + ' Drive-only invoices, none confirmed in v_uttekt_ar; Hlaðvarpinn 0 own 24–26, Grandi ' + grandiInv.length + ' sibling; Center sites ' + center.length + ').');
+  console.log('GREEN: Ársskoðun invoice-dot is per fyrirtaeki_id + confirmed inv-only (' + driveOnly.length + ' Drive-only invoices, none confirmed in v_uttekt_ar; án eigin reiknings ' + an.length + ', Grandi ' + grandiInv.length + ' sibling; Center sites ' + center.length + ').');
 })().catch(e => fail(e.message || String(e)));

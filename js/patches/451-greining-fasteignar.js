@@ -631,6 +631,21 @@
       } catch (_) {}
       return { adr: '', villa: 'Landnúmerið ' + nr + ' fannst ekki í Landeignaskrá.' };
     }
+    // 02.12.2026 (Agnar: „engar teikningar … útaf hvernig nafnið er skrifað eða í hvaða orðfalli"): heimilisfangið fer
+    // í fjögur föll (hus-upplysingar, fasteign-opin, bygging-uppl, teikn-listi). Sé götuheitið ekki rétt nefnifall
+    // („Rauðararstigur 27", „Ármúla 32 108 Reykkjavík") er því skipt út fyrir staðfang Landeignaskrár áður en þau keyra.
+    try {
+      const r = await fetch('/.netlify/functions/landnr?greina=1&leit=' + encodeURIComponent(t), { signal: AbortSignal.timeout(9000) });
+      const d = await r.json();
+      const g = (d && d.greining) || null;
+      if (g && g.form !== 'nf' && g.nf) {
+        const nrS = g.husnr != null ? g.husnr + (g.bokst || '') : '';
+        const rows = ((d && d.results) || []).map((x) => { const m = /^(.*?)\s*\((\d{3})\)/.exec(x.label || ''); return m ? { gata: m[1].trim(), pn: m[2] } : null; }).filter(Boolean);
+        const iPn = g.postnr ? rows.filter((x) => +x.pn === +g.postnr) : rows;
+        const x = (iPn.length ? iPn : rows).find((y) => afbr(y.gata) === afbr(g.nf + (nrS ? ' ' + nrS : ''))) || (iPn.length ? iPn : rows)[0];
+        if (x) return { adr: x.gata + ', ' + x.pn, leidrett: t };
+      }
+    } catch (_) {}
     return { adr: t };
   }
 
@@ -1147,7 +1162,7 @@
       ]);
       if (tb.error) throw tb.error;
       const radir = listi.slice(0, 12).map((co, i) => {
-        const tk = (uRadir || []).filter((x) => +x.fyrirtaeki_id === +co.id && String(x.status) !== 'urelt');
+        const tk = (uRadir || []).filter((x) => +x.fyrirtaeki_id === +co.id && !taekiUrNotkun(x.status));
         const sid = tk.map((x) => x.last_insp).filter(Boolean).sort().pop() || null;
         const bord = (tb.data || []).find((x) => +x.company_id === +co.id) || null;
         const st = fl[i] || null;
@@ -1976,6 +1991,16 @@
     });
     return _pdfjsP;
   }
+  // 02.12.2026 (Móberg 8): teikn-pdf segir nú HVAÐ brást (t.d. „Teikningasafn Hafnarfjarðar hleypir ekki netþjóninum okkar
+  // að …") og gefur frumslóðina í `beint`. Áður stóð aðeins „PDF fékkst ekki (502)" — líka um TIF-skannanir.
+  async function pdfVilla(r, slod) {
+    let d = null; try { d = await r.json(); } catch (_) {}
+    const e = new Error((d && d.error) || ('Skjalið fékkst ekki (' + r.status + ')'));
+    e.beint = (d && d.beint) || (erBeintPdf(slod) || erBeintTif(slod) ? slod : '');
+    e.lokad = !!(d && d.lokad);
+    e.bidrod = !!(d && d.bidrod);   // blaðið er í speglunarbiðröð (Skrifstofutölvan sækir það) — reynt aftur sjálfkrafa
+    return e;
+  }
   // Fyrsta síða PDF-teikningar (Kópavogur, Garðabær, Hafnarfjörður — engin smámynd í skránni) í mynd, lengri hlið = px
   function pdfSmamynd(slod, px) {
     const k = slod + '|' + px;
@@ -1983,7 +2008,7 @@
       const p = (async () => {
         await pdfjsHlada();
         const r = await fetch(PDFF + '?url=' + encodeURIComponent(slod), { signal: AbortSignal.timeout(45000) });
-        if (!r.ok) throw new Error('PDF fékkst ekki (' + r.status + ')');
+        if (!r.ok) throw await pdfVilla(r, slod);
         const baeti = new Uint8Array(await r.arrayBuffer());
         if (baeti.length < 5000) { const e = new Error('skemmt'); e.skemmt = baeti.length; throw e; }
         const doc = await window.pdfjsLib.getDocument({ data: baeti }).promise;
@@ -2042,7 +2067,12 @@
       el.setAttribute("data-fsk-byrjad", "1");   // prófin sjá hvaða reitir fóru af stað (aðeins þeir sem sáust)
       const px = +(el.getAttribute('data-px') || 380), tif = el.getAttribute('data-tif');
       (tif ? tifSmamynd(tif, px) : pdfSmamynd(el.getAttribute('data-pdf'), px))
-        .then((u) => { FSK.lokid++; fskSetja(el, u); }, (e) => { FSK.villur++; fskVilla(el, e); })
+        .then((u) => { FSK.lokid++; fskSetja(el, u); }, (e) => {
+          FSK.villur++; fskVilla(el, e);
+          // 02.12.2026: blaðið er í speglunarbiðröð (Hafnarfjörður) → reynt aftur á 8 s fresti, mest 12 sinnum (~1,5 mín)
+          const n = +(el.getAttribute('data-fsk-endur') || 0);
+          if (e && e.bidrod && n < 12) { el.setAttribute('data-fsk-endur', String(n + 1)); setTimeout(() => { if (el.isConnected && !el.querySelector(':scope > img')) { FSK.bid.push(el); fskNaesta(); } }, 8000); }
+        })
         .finally(() => { FSK.virk--; fskNaesta(); });
     }
   }
@@ -2057,7 +2087,7 @@
   }
   function fskVilla(el, e) {
     const b = el.querySelector(':scope > .gr-fsk-bid');
-    if (b) b.textContent = e && e.skemmt ? 'Skemmt hjá sveitarfélagi (' + e.skemmt + ' bæti)' : e && e.ofStor ? 'TIF ' + TeiknTif.mb(e.ofStor) + ' — of stór til að birta, ⬇ sækir' : 'Engin forskoðun — smelltu til að opna';
+    if (b) b.textContent = e && e.skemmt ? 'Skemmt hjá sveitarfélagi (' + e.skemmt + ' bæti)' : e && e.ofStor ? 'TIF ' + TeiknTif.mb(e.ofStor) + ' — of stór til að birta, ⬇ sækir' : e && e.bidrod ? 'Sæki af safninu…' : e && e.lokad ? 'Safnið hleypir okkur ekki að — smelltu' : 'Engin forskoðun — smelltu til að opna';
   }
   // Bein <img> í smámynd sem brást (skjalasafnið niðri) → staðgengill segir það, engin brotin mynd
   document.addEventListener('error', (e) => {
@@ -2068,7 +2098,7 @@
   // Smámynd eins blaðs; skráð í myndasafn spjaldsins (S.fskSafn) svo smellur opni stóru myndina með örvum milli blaða
   function fskFlis(x, heiti, eldri, opt) {
     opt = opt || {};
-    const d = x.d, pdf = erBeintPdf(d.infoUrl);
+    const d = window.RvkSmamynd ? window.RvkSmamynd(x.d) : x.d, pdf = erBeintPdf(d.infoUrl);
     const undir = opt.undir != null ? opt.undir : [dags(d.dags) || 'án dags.', x.titill].filter(Boolean).join(' · ');
     if (d.skemmt) {
       return '<div class="gr-fsk gr-fsk-skemmt" title="' + esc(heiti + ' — skjalið er skemmt hjá sveitarfélaginu (' + (d.baeti || '?') + ' bæti) og opnast ekki') + '"><span class="gr-fsk-mynd"><span class="gr-fsk-bid">Skemmt hjá sveitarfélagi' + (d.baeti ? ' (' + d.baeti + ' bæti)' : '') + '</span></span>' +
@@ -2162,7 +2192,7 @@
       '<span class="gr-lz" role="group" aria-label="Aðdráttur"><button type="button" class="ssp-btn" data-gr-lz="-1" title="Minnka (−)" aria-label="Minnka">−</button><span class="gr-lzt">100 %</span>' +
       '<button type="button" class="ssp-btn" data-gr-lz="1" title="Stækka (+) — líka skrunhjól og tvísmellur" aria-label="Stækka">+</button><button type="button" class="ssp-btn" data-gr-lz="0" title="Passa í glugga (0)">Passa</button></span>' +
       '<button type="button" class="ssp-btn" data-gr-lsafn hidden>Vista í safn</button>' +
-      '<a class="ssp-btn" data-gr-ltp hidden target="_blank" rel="noopener">Skoða í TurboPaint</a>' +
+      '<a class="ssp-btn" data-gr-ltp hidden target="_blank" rel="opener">Skoða í TurboPaint</a>' +
       '<a class="ssp-btn" data-gr-lnidurhal hidden title="Sækja TIF-skrána úr kortasjánni með nafni skjalsins">⬇ Sækja TIF</a>' +
       '<button type="button" class="ssp-btn" data-gr-lfsk hidden title="Opnar forskoðun teikninganna (384): þysja, prenta, sækja í fullum gæðum">Forskoðun</button><button type="button" class="ssp-btn" data-gr-loka>Loka</button></div>' +
       '<div class="gr-lb"><span class="gr-lbid">Sæki mynd…</span><img alt="" hidden draggable="false"><span class="gr-lhr" hidden>Hleð skarpri útgáfu…</span></div>' +
@@ -2239,6 +2269,7 @@
       b.textContent = inni.length ? '✓ Í safni' : 'Vista í safn';
       b.title = inni.length ? 'Í teikningasafni: ' + inni.join(', ') + ' — smelltu til að vista líka á annað svæði' : 'Vista blaðið í teikningasafn fasteignarinnar — á svæði, t.d. „Asparfell 12 · 1. hæð“';
     };
+    const endurTilr = {};   // 02.12.2026: blað í speglunarbiðröð → endurtilraunir per blað
     const syna = (n) => {
       if (n < 0 || n >= fjoldi || n === nr) return;
       nr = n; const it = safn[n], k = ++kall;
@@ -2260,7 +2291,17 @@
         img.onload = () => { if (k === kall) { img.hidden = false; bid.hidden = true; } };
         img.onerror = () => { if (k === kall) bid.textContent = 'Myndin fékkst ekki.'; };
         img.removeAttribute('src'); img.src = src;
-      }, (e) => { if (k === kall) bid.textContent = e && e.ofStor ? (e.message || 'Of stór') + '.' : 'Myndin fékkst ekki (' + ((e && e.message) || e) + ').'; });
+      }, (e) => {
+        if (k !== kall) return;
+        if (e && e.ofStor) { bid.textContent = (e.message || 'Of stór') + '.'; return; }
+        // 02.12.2026: villa teikn-pdf orðrétt + „Opna hjá safninu ↗" (vafrinn á Íslandi nær í frumskjalið þótt þjónninn nái ekki)
+        const beint = e && e.beint && /^https:\/\//i.test(e.beint) ? e.beint : '';
+        bid.innerHTML = esc((e && e.message) || String(e) || 'Myndin fékkst ekki.') +
+          (beint ? '<br><a class="ssp-btn" href="' + esc(beint) + '" target="_blank" rel="noopener" style="margin-top:10px;display:inline-block">Opna hjá safninu ↗</a>' : '');
+        // 02.12.2026: í speglunarbiðröð → reynt aftur á 6 s fresti (mest 15 sinnum ≈ 1,5 mín) meðan sama blað er opið
+        endurTilr[n] = (endurTilr[n] || 0) + 1;
+        if (e && e.bidrod && endurTilr[n] <= 15) setTimeout(() => { if (k === kall && nr === n) { nr = -1; syna(n); } }, 6000);
+      });
     };
     // ── skrunhjól: aðdráttur um bendilinn; síðan sjálf skrunar aldrei meðan skoðarinn er opinn
     o.addEventListener('wheel', (e) => {
@@ -2602,15 +2643,22 @@
     const snid = fl.snid.nyjar[0] || fl.snid.eldri[0] || adal.find((x) => /sni[ðd]/i.test(x.txt) && !(heild && x.d.infoUrl === heild.d.infoUrl));
     const lagnir = sl.flokkar.get('lagnir');
     const udi = lagnir.find((x) => /[úu][ðd]akerf|sprinkl|vatns[úu][ðd]/i.test(blodTexti(x.d))) || lagnir[0];
+    // Úðakerfi/sprinkler fær SÉR línu (Agnar 20.11.2026, Blásalir 22). Áður kom hún aðeins fram ef ENGIN brunavarnablöð
+    // voru til (gamla línan var `if (!bruna.length) …`), svo í húsum með bæði brunavarnir og úðakerfi — t.d. Blásalir 22
+    // (Vatnsúðakerfi (sprinkler), SPR-blöð) — sást úðakerfið aldrei. Nú er það sjálfstæð lína og hámarkið hækkar í 6 svo
+    // það ýtir ekki hinum fimm út.
+    const erUdi = !!(udi && /[úu][ðd]akerf|sprinkl|vatns[úu][ðd]/i.test(blodTexti(udi.d)));
+    const hamark = erUdi ? 6 : 5;
     if (bruna.length) baeta(bruna[0], 'Brunavarnir');
+    if (erUdi) baeta(udi, 'Vatnsúðakerfi (sprinkler)');
     baeta(heild, 'Húsið í heild');
     if (raf) baeta(raf, raf.tafla ? 'Raflagnir — töflur' : 'Raflagnir');
     baeta(utlit, 'Útlit');
     baeta(snid, 'Snið');
-    if (!bruna.length) baeta(udi, /[úu][ðd]akerf|sprinkl/i.test(udi ? blodTexti(udi.d) : '') ? 'Vatnsúðakerfi' : 'Lagnir');
-    // færri en 5 → fyllt úr öðrum flokkum í gagnsemisröð
-    ['yfirlit', 'loft', 'lagnir', 'burdur', 'annad'].forEach((k) => { if (val.length < 5) (sl.flokkar.get(k) || []).some((x) => val.length < 5 && baeta(x, SER_HEITI[k])); });
-    return val.slice(0, 5);
+    if (!bruna.length && !erUdi) baeta(udi, 'Lagnir');
+    // færri en hámark → fyllt úr öðrum flokkum í gagnsemisröð
+    ['yfirlit', 'loft', 'lagnir', 'burdur', 'annad'].forEach((k) => { if (val.length < hamark) (sl.flokkar.get(k) || []).some((x) => val.length < hamark && baeta(x, SER_HEITI[k])); });
+    return val.slice(0, hamark);
   }
   function adrarHtml(g, t, fl, sl) {
     const val = veljaAdrar(g, t, fl, sl);
@@ -2654,7 +2702,7 @@
   }
 
   /* 5f · TÁKN KERFA (sömu tákn og Teikning/TurboPaint — 434 TeiknTakn) með lit eftir stöðu */
-  const KERFI_GLYFF = { slokkvitaeki: 'extinguisher', slongukefli: 'hose', reykskynjarar: 'detector', brunavidvorunarkerfi: 'alarm', vatnsudakerfi: 'hydrant', neydarlysing: 'exit', utljos: 'exit', slokkvikerfi_eldhus: 'extinguisher', rymingaruppdrattur: 'exit' };
+  const KERFI_GLYFF = { slokkvitaeki: 'extinguisher', slongukefli: 'hose', reykskynjarar: 'detector', brunavidvorunarkerfi: 'alarm', vatnsudakerfi: 'hydrant', neydarlysing: 'exit', utljos: 'exit', slokkvikerfi_eldhus: 'extinguisher', rymingaruppdrattur: 'exit', stigleidsla: 'hydrant' };
   const EFNI_GLYFF = { handslokkvitaeki: 'extinguisher', brunaslongur: 'hose', brunavidvorunarkerfi: 'alarm', neydarlysing: 'exit', flottaleidir: 'exit', vatnsudakerfi: 'hydrant' };
   const STADA_LITUR = { til: '#15803d', vantar: '#b42318', ovitad: '#b7791f', skilyrt: '#6b7483', nei: '#6b7483' };
   const STADA_TXT = { til: 'Til staðar', vantar: 'Vantar', ovitad: 'Óvitað', skilyrt: 'Skilyrt', nei: 'Aðeins neitun' };
@@ -2823,7 +2871,7 @@
       flokkaBlod(t.dr, g.bygg).haedir.forEach(({ x, keys }) => {
         const d = x.d; if (!d || d.skemmt || erBeintTif(d.infoUrl)) return;   // TIF kortasjár: enginn texti að lesa (batOrd les vigur-PDF)
         const pdf = /\.pdf(\.info)?$/i.test(String(d.infoUrl || '')) ? d.infoUrl : null;
-        ut.push({ lykill: 's' + d.infoUrl, heiti: haedaHeiti(keys, x.ris), undir: (dags(d.dags) || 'án dags.') + ' · skjalasafn', kind: 'safn', d, pdf, mynd: pdf ? null : (d.stor || myndSlod(d.infoUrl)) });
+        ut.push({ lykill: 's' + d.infoUrl, heiti: haedaHeiti(keys, x.ris), undir: (dags(d.dags) || 'án dags.') + ' · skjalasafn', kind: 'safn', d, pdf, mynd: pdf ? null : ((window.RvkSmamynd ? window.RvkSmamynd(d) : d).stor || myndSlod(d.infoUrl)) });
       });
     }
     return ut.slice(0, 10);
@@ -2961,7 +3009,7 @@
     if (src.pdf) {
       await pdfjsHlada();
       const r = await fetch(PDFF + '?url=' + encodeURIComponent(src.pdf), { signal: AbortSignal.timeout(45000) });
-      if (!r.ok) throw new Error('PDF fékkst ekki (' + r.status + ')');
+      if (!r.ok) throw await pdfVilla(r, src.pdf);
       const baeti = new Uint8Array(await r.arrayBuffer());
       if (baeti.length < 5000) throw new Error('skjalið er skemmt hjá sveitarfélaginu (' + baeti.length + ' bæti)');
       const doc = await window.pdfjsLib.getDocument({ data: baeti }).promise;
@@ -3166,7 +3214,8 @@
     if (bl) return { url: bl.myndir[0].url, merki: 'Designer-3D · ' + kl(bl.t), titill: 'Designer-3D' };
     if (g.loft && g.loft.ok && g.loft.url) return { url: g.loft.url, merki: g.loft.attr + ' · sjálfsótt', titill: 'Loftmynd' };
     const u = nyjastaUtlit(g);
-    if (u && u.d.thumb) return { url: u.d.thumb, stor: myndSlod(u.d.infoUrl), merki: 'Útlit · ' + (dags(u.d.dags) || ''), titill: 'Útlit' };
+    const ud = u && (window.RvkSmamynd ? window.RvkSmamynd(u.d) : u.d);
+    if (ud && ud.thumb) return { url: ud.thumb, stor: myndSlod(u.d.infoUrl), merki: 'Útlit · ' + (dags(u.d.dags) || ''), titill: 'Útlit' };
     return null;
   }
   function skurdurSmatt(h, smella) {
@@ -3296,7 +3345,7 @@
       ((p.d.urelt ? 1 : 0) - (r.d.urelt ? 1 : 0)) || String(r.d.dags || '').localeCompare(String(p.d.dags || '')));
   }
   function valFlis(k) {
-    const { d, x } = k, id = TeiknVal.blKey(d), pdf = erBeintPdf(d.infoUrl), tif = erBeintTif(d.infoUrl);
+    const d = window.RvkSmamynd ? window.RvkSmamynd(k.d) : k.d, x = k.x, id = TeiknVal.blKey(k.d), pdf = erBeintPdf(d.infoUrl), tif = erBeintTif(d.infoUrl);
     const src = d.thumb || (pdf || tif ? FSK_BUID.get(d.infoUrl + '|380') : null);
     const m = src ? ' data-fsk-ath="1"' : (pdf ? ' data-pdf="' + esc(d.infoUrl) + '"' : tif ? ' data-tif="' + esc(d.infoUrl) + '"' : ' data-mynd="' + esc(myndSlod(d.infoUrl)) + '"');
     const greint = x.keys.length ? haedaHeiti(x.keys, x.ris) : x.f.snid ? 'Snið' : x.f.utlit ? 'Útlit' : x.afstada ? 'Afstöðumynd' : '';
@@ -3646,7 +3695,7 @@
     // Þrír flokkar: í notkun · hægt að fá (lykill, innskráning, áskrift, takmarkað) · lokað eða óheimilt. Hver lína er
     // ein röð; smellur opnar hömlurnar og hvað þarf til að laga eða kaupa (details — notandaaðgerð, ekki hopp).
     const FLOKKAR = [
-      ['I notkun eða opið', (x) => x.stada === 'notað' || x.stada === 'virk'],
+      ['Í notkun eða opið', (x) => x.stada === 'notað' || x.stada === 'virk'],
       ['Hægt að fá — lykill, innskráning eða kaup', (x) => /lykil|innskrán|áskrift|takmarkað/.test(x.stada || '')],
       ['Lokað eða óheimilt án leyfis', (x) => /lokað|bannað|skilmál/.test(x.stada || '')],
     ];
@@ -3752,7 +3801,7 @@
   /* ── SMELLIR Í SPJÖLDUNUM ────────────────────────────────────────────────────────────────────────────────── */
   function smellur(e) {
     const tpEl = e.target.closest && e.target.closest('.gr-fsk-tp[data-tp]');
-    if (tpEl) { e.preventDefault(); e.stopPropagation(); window.open(tpEl.getAttribute('data-tp'), '_blank', 'noopener'); return; }
+    if (tpEl) { e.preventDefault(); e.stopPropagation(); if (window.TurboPaintBru) TurboPaintBru.opna(tpEl.getAttribute('data-tp')); else window.open(tpEl.getAttribute('data-tp'), '_blank'); return; }
     const dlEl = e.target.closest && e.target.closest('.gr-fsk-dl[data-nidurhal]');
     if (dlEl) {
       // ⬇ í horni TIF-flísar: skráin sótt um teikn-pdf?nidurhal=1 (sama rót, nafn skjalsins) — opnar ekki skoðarann

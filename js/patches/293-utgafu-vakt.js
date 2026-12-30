@@ -21,15 +21,34 @@
 
    Á ALDREI að endurhlaða sjálfkrafa — notandinn gæti verið í miðri skráningu.
    Borðinn er tillaga, aldrei rof. Hann man líka höfnun (✕) fyrir ÞÁ útgáfu svo
-   hann suði ekki, en birtist aftur þegar enn nýrri útgáfa kemur. */
+   hann suði ekki, en birtist aftur þegar enn nýrri útgáfa kemur.
+
+   EIN UNDANTEKNING (06.12.2026): GLEYMDUR flipi. Mælt: einn falinn flipi á
+   útgáfu 330a9ee (05.11) á skrifstofuvél, opinn á #company/192, sendi 2.150
+   hafnaðar beiðnir (401) á sólarhring til Supabase — og 30.11 voru tveir slíkir
+   með 10.110 villur á viku. Borðinn hér að ofan birtist aldrei því flipinn er
+   FALINN, svo enginn sér hann. Nú endurhleðst flipi sjálfur ef ALLT þetta á við:
+   hann hefur verið falinn samfellt í 2 klst., ný útgáfa er á þjóninum, og enginn
+   hefur skrifað í hann síðustu 10 mín áður en hann faldist (enginn reitur í
+   miðri skráningu). Hash-slóðin helst, svo hann opnast á sama stað. */
 (() => {
   if (window.__utgafuVaktInstalled) return;
   window.__utgafuVaktInstalled = true;
+
+  // 30.12.2026 (Agnar: „þurfa url in að vera alltaf með þessum númerum"): ?_v=<tími> þjónar aðeins sjálfri endurhleðslunni
+  // (ferskt index.html). Þegar síðan er komin er það tekið af slóðinni svo það fylgi ekki bókamerkjum og tenglum.
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.has('_v')) { u.searchParams.delete('_v'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
+  } catch (_) {}
 
   const MINE = (window.BUILD && window.BUILD.commit) || null;
   if (!MINE) return;                       // ekki stimplað (t.d. staðbundin keyrsla) → sleppa
   const HUNSA_KEY = 'utgafa_hunsa_v1';
   let bannerOn = false;
+  /* ÁRAMÓT (30.12.2026): margir pappar lesa ártalið einu sinni við hleðslu. Flipi sem stendur opinn yfir áramót sýnir því og skráir á gamla
+     árið þar til hann er endurhlaðinn, þótt útgáfan sé sú sama. Sami borði og sama regla um gleymdan flipa gilda þá líka. */
+  const ARID = new Date().getFullYear(), nyttAr = () => new Date().getFullYear() !== ARID;
 
   const hunsad = () => { try { return localStorage.getItem(HUNSA_KEY) || ''; } catch (_) { return ''; } };
 
@@ -84,9 +103,9 @@
       'border-radius:12px;padding:11px 14px;box-shadow:0 12px 30px -10px rgba(0,0,0,.55);' +
       'font-family:system-ui,sans-serif;font-size:13.5px;font-weight:600';
     wrap.innerHTML =
-      '<span style="line-height:1.35">🔄 Nýrri útgáfa er komin' +
+      '<span style="line-height:1.35">🔄 ' + (/^ar-/.test(nyr) ? 'Nýtt ár er gengið í garð' : 'Nýrri útgáfa er komin') +
       '<span style="display:block;font-weight:400;font-size:11.5px;opacity:.85">' +
-      'þú keyrir ' + MINE + ' · ný ' + nyr + '</span></span>' +
+      (/^ar-/.test(nyr) ? 'síðan var opnuð ' + ARID + ' · endurhlaða svo skráð sé á ' + nyr.slice(3) : 'þú keyrir ' + MINE + ' · ný ' + nyr) + '</span></span>' +
       '<button type="button" id="_utgafa-nu" style="border:0;background:#fff;color:#1e3a8a;' +
       'border-radius:9px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap">Endurhlaða</button>' +
       '<button type="button" id="_utgafa-ekki" title="Ekki núna" style="border:0;background:transparent;' +
@@ -105,6 +124,7 @@
 
   async function athuga() {
     if (document.hidden || bannerOn) return;
+    if (nyttAr()) { syna('ar-' + new Date().getFullYear()); return; }
     try {
       const r = await fetch('/build.json?_=' + Date.now(), { cache: 'no-store' });
       if (!r.ok) return;                    // eldri deploy án build.json → þegja
@@ -116,11 +136,36 @@
     } catch (_) { /* net niðri → þegja, reynt aftur síðar */ }
   }
 
+  // ── Gleymdur flipi (06.12.2026, sjá haus) ──────────────────────────────────
+  const FALINN_MS = 2 * 3600 * 1000, SKRIF_MS = 10 * 60 * 1000;
+  let falinnFra = document.hidden ? Date.now() : 0, sidastSkrifad = 0;
+  document.addEventListener('visibilitychange', () => { falinnFra = document.hidden ? Date.now() : 0; });
+  ['input', 'keydown', 'change'].forEach(ev => document.addEventListener(ev, e => { if (e.isTrusted) sidastSkrifad = Date.now(); }, true));
+  function iMidriSkraningu() {
+    if (sidastSkrifad && falinnFra && falinnFra - sidastSkrifad < SKRIF_MS) return true;
+    const a = document.activeElement;
+    return !!(a && (a.isContentEditable || /^(TEXTAREA|SELECT)$/.test(a.tagName) ||
+      (a.tagName === 'INPUT' && !/^(button|submit|checkbox|radio|hidden|file|range|color)$/i.test(a.type || ''))) &&
+      String(a.value || a.textContent || '').trim() !== '');
+  }
+  async function gleymdurFlipi() {
+    if (!document.hidden || !falinnFra || Date.now() - falinnFra < FALINN_MS) return;
+    if (iMidriSkraningu()) return;
+    if (nyttAr()) { hreinsaOgEndurhlada(); return; }
+    try {
+      const r = await fetch('/build.json?_=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return;
+      const j = await r.json();
+      if (j && j.commit && j.commit !== MINE && document.hidden) hreinsaOgEndurhlada();
+    } catch (_) { /* net niðri → reynt aftur eftir 10 mín */ }
+  }
+
   setTimeout(athuga, 5000);
   setInterval(athuga, 180000);
+  setInterval(gleymdurFlipi, 600000);
   window.addEventListener('focus', athuga);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) athuga(); });
 
   // Handvirkt: UtgafuVakt.athuga() í console, og .endurhlada() þvingar hreinsun.
-  window.UtgafuVakt = { athuga, endurhlada: hreinsaOgEndurhlada, hreinsa: hreinsaSkyndiminni, minUtgafa: MINE };
+  window.UtgafuVakt = { athuga, endurhlada: hreinsaOgEndurhlada, hreinsa: hreinsaSkyndiminni, minUtgafa: MINE, gleymdurFlipi, iMidriSkraningu };
 })();

@@ -133,7 +133,10 @@
   function dalkCss(cfg) {
     const g = dalkGrid(); if (!g) return '';
     const c = dalkDefaults(cfg);
-    const n = Array.prototype.slice.call(g.children).filter(x => x.nodeType === 1).length || 3;
+    // 24.12.2026: tómir dálkar detta úr grindinni (78, .cw-bord--1/2) og 389 á skiptinguna þá. Reglan hér á alltaf við
+    // FULLT borð — annars sæti „einn dálkur" eftir í blaðinu þegar verk kemur og hinir opnast aftur.
+    const n = g.classList.contains('cw-bord') ? 3
+      : (Array.prototype.slice.call(g.children).filter(x => x.nodeType === 1).length || 3);
     // Rúðunetið hefur ekkert auðkenni og ekkert klasanafn — við hengjum eitt á
     // það sjálf svo við þurfum ekki að giska á :nth-child-slóð niður frá .view.
     g.setAttribute('data-pe-kanban', '1');

@@ -36,6 +36,11 @@
       + 'gap:6px!important;overflow-x:auto!important;overflow-y:hidden!important;'
       + 'height:auto!important;max-height:none!important;'
       + '-webkit-overflow-scrolling:touch}';
+    /* 14.12.2026 (Agnar: „Rekstrarfélög layoutið er bara hræðilegt“): raðirnar á Rekstrarfélögum brotna í stað
+       þess að skruna lárétt — takkar og tölur sáust aðeins til hálfs. */
+    const brot =
+      '{display:flex!important;flex-wrap:wrap!important;align-items:center!important;'
+      + 'gap:6px!important;overflow:visible!important;height:auto!important;max-height:none!important}';
     const fill =
       '{width:100%!important;max-width:none!important;box-sizing:border-box!important}';
     const pan =
@@ -54,22 +59,28 @@
       both(RF + ' .rf-page' + P)
         + '{padding:8px 8px 48px!important;max-width:none!important}',
       both(RF + ' .rf-phead' + P)
-        + '{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;'
-        + 'gap:6px!important;margin-bottom:8px!important;overflow-x:auto!important;'
-        + '-webkit-overflow-scrolling:touch}',
+        + brot.slice(0, -1) + ';margin-bottom:8px!important}',
       both(RF + ' .rf-ptitle' + P)
         + '{font-size:18px!important;line-height:1.15!important}',
+      /* 17.11.2026 (verk a125f4ba, mælt 390 px): titilhólfið ber inline min-width:0 og minnkaði niður í ~90 px —
+         leitarreiturinn lagðist yfir „Rekstrarfélög" („Rekstrarfél…"). Titillinn heldur nú eigin breidd og leitin
+         (min-width 140 px) gefur eftir. */
+      both(RF + ' .rf-phead>div:not(.rf-search)' + P)
+        + '{flex:0 0 auto!important;min-width:auto!important}',
+      /* 17.11.2026 (Öpp-villa 16, mælt í S26-appham): í appinu er efsti hluti sýnarinnar ljósgrár, ekki dökki borðinn sem
+         hvíti titillinn var teiknaður fyrir — „Rekstrarfélög" mældist 2,09:1. Í appham fær titillinn dökkt blek. */
+      A + RF + ' .rf-ptitle' + P + '{color:#141822!important}',
       both(RF + ' .rf-psub' + P)
         + '{display:none!important}',
       both(RF + ' .rf-search' + P)
         + '{margin-left:0!important;width:min(220px,52vw)!important;height:36px!important;'
-        + 'flex:0 1 220px!important;min-width:140px!important}',
+        + 'flex:0 1 220px!important;min-width:112px!important}',   // 17.11.2026: 140 → 112 svo titillinn og leitin rúmist á 360 px
       both(RF + ' .rf-search input' + P)
         + '{font-size:16px!important;min-height:0!important;height:auto!important}',
       both(RF + ' .rf-phead .rf-btn' + P) + ','
         + both(RF + ' .rf-phead>span' + P)
         + '{flex:0 0 auto!important;margin-left:0!important}',
-      both(RF + ' .rf-phead>span' + P) + strip,
+      both(RF + ' .rf-phead>span' + P) + brot.slice(0, -1) + ';flex:1 1 100%!important}',
       both(RF + ' .rf-btn' + P)
         + '{flex:0 0 auto!important;min-height:36px!important;height:36px!important;'
         + 'padding:0 10px!important;font-size:13px!important;white-space:nowrap!important}',
@@ -87,7 +98,7 @@
 
       both(RF + ' .rf-svcbar' + P)
         + '{padding:8px 8px!important;margin-bottom:8px!important}',
-      both(RF + ' .rf-svcrow' + P) + strip,
+      both(RF + ' .rf-svcrow' + P) + brot,
       both(RF + ' .rf-svcbtn' + P) + chip,
       both(RF + ' .rf-bsearch' + P)
         + '{margin-left:0!important;min-width:140px!important;height:36px!important;'
@@ -95,7 +106,7 @@
       both(RF + ' .rf-leg' + P)
         + '{flex:0 0 auto!important;white-space:nowrap!important}',
 
-      both(RF + ' .rf-chiprow' + P) + strip.slice(0, -1) + ';margin-bottom:8px!important}',
+      both(RF + ' .rf-chiprow' + P) + brot.slice(0, -1) + ';margin-bottom:8px!important}',
       both(RF + ' .rf-pill' + P)
         + '{flex:0 0 auto!important;min-height:0!important;padding:3px 8px!important;'
         + 'font-size:11px!important;white-space:nowrap!important}',
@@ -166,12 +177,15 @@
       both(BK + ' [style*="display:flex;gap:8px;flex-wrap:wrap"]' + P) + ','
         + both(BK + ' [style*="display:flex;gap:6px;flex-wrap:wrap"]' + P)
         + strip.slice(0, -1) + ';margin-bottom:8px!important}',
-      both(BK + ' ._bky-filter' + P) + ','
-        + both(BK + ' ._bky-month' + P) + ','
+      // 25.11.2026: thessar threngingar eru fyrir TOFLUNA. Simakortin i 272
+      // (_bky-schip / _bky-sman1 / _bky-sleit) eru undanskilin med :not(...) -
+      // height:36px!important her yfirskrifadi 40/38/44 px snertifletina theirra.
+      both(BK + ' ._bky-filter:not(._bky-schip)' + P) + ','
+        + both(BK + ' ._bky-month:not(._bky-sman1)' + P) + ','
         + both(BK + ' ._bky-viewbtn' + P)
         + '{flex:0 0 auto!important;min-height:36px!important;height:36px!important;'
         + 'padding:0 10px!important;font-size:12px!important;white-space:nowrap!important}',
-      both(BK + ' ._bky-search' + P)
+      both(BK + ' ._bky-search:not(._bky-sleit)' + P)
         + '{flex:0 1 180px!important;min-width:140px!important;min-height:36px!important;'
         + 'height:36px!important;margin-left:0!important;font-size:16px!important}',
       both(BK + ' [style*="overflow-x:auto"]' + P)

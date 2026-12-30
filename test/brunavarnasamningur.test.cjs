@@ -1,0 +1,183 @@
+// Samningur um brunavarnaþjónustu (602) og valglugginn á undan samningsformunum — 30.12.2026.
+// Agnar: „þessi geti tekið yfir flest, en kanski þegar maður ætlar að gera þjónustusamning að komi gluggi með þessum og venjulegum,
+// og svona smá tól sem hjálpar manni að gera þjónustusamninginn, og aðlaga eftir þörfum."
+// Öll nöfn, kennitölur og upphæðir hér eru tilbúin.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const ROT = path.join(__dirname, '..');
+const les = p => fs.readFileSync(path.join(ROT, p), 'utf8');
+const s550 = les('js/patches/550-thjonustusamningar.js');
+const s500 = les('js/patches/500-profill-i.js');
+const s602 = les('js/patches/602-brunavarnasamningur.js');
+
+function hlada() {
+  const hnutur = () => ({ style: {}, appendChild() {}, setAttribute() {} });
+  const document = { getElementById: () => null, createElement: hnutur, addEventListener() {}, head: hnutur(), documentElement: { dataset: {}, appendChild() {} }, body: { classList: { contains: () => false } } };
+  const window = { addEventListener() {}, location: { origin: 'https://example.is' } };
+  const ctx = { window, document, console, setTimeout: () => 0, clearTimeout() {}, Promise, Date, URL };
+  vm.createContext(ctx); vm.runInContext(s602, ctx);
+  hlada.sidasti = window; return window.BrunavarnaSamningur;
+}
+const B = hlada();
+const form = (vidbot) => Object.assign({
+  id: 'Kbvs-1-x', type: 'bvsamn', kind: 'bvs', fid: 1, date: '2027-02-03',
+  customer: { nafn: 'Dæmi ehf.', kennitala: '000000-0000', heimilisfang: 'Prófgata 1, 000 Prófbær', tengilidur: 'Jón Prófsson' },
+  verktaki: { nafn: 'Brunahólf Slökkvitæki ehf.', kennitala: '600508-0400', heimilisfang: 'Helluhrauni 10, 220 Hafnarfirði', undirritar: '' },
+  lidir: { stj: 1, var: 1, rey: 1, han: 1, slt: 1, slo: 1 }, ord: {}, auka: [], inngangur: '', abyrgd_vt: null, abyrgd_vk: null,
+  manudur: null, verd: null, serakvaedi: '', gildir_fra: '2027-02', gildir_til: '', uppsogn: '12 mánuðir'
+}, vidbot || {});
+const an = h => h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/data:[^"')]+/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+test('skjalið ber samþykkta textann og aðeins hakaða liði', () => {
+  const t = an(B.html(form()));
+  for (const x of ['Samningur um brunavarnaþjónustu', '03.02.2027', 'Dæmi ehf.', 'kt. 000000-0000', 'Tengiliður: Jón Prófsson', '1. gr. Þjónusta sem samningurinn nær yfir', 'Brunakerfisþjónusta',
+    'Stjórnborð Spenna, rásir, brunaboð og viðvörunarljós prófuð', 'Handslökkvitæki Yfirferð og vottun, hleðsla þegar þarf', '2. gr. Ábyrgð', '3. gr. Gildistími og uppsögn',
+    'febrúar 2027', '12 mánuðir', 'slokkvitaeki@brunaholf.is', '565-4080', 'Staðfest undirritun með tölvupósti']) assert.ok(t.includes(x), 'vantar: ' + x);
+  for (const x of ['Hitaskynjarar', 'Stigleiðsla', 'Úðakerfi', 'Neyðarlýsing']) assert.ok(!t.includes(x), 'óhakað prentast: ' + x);
+});
+
+test('ábyrgð verktaka fylgir því sem er hakað: engin slökkvitæki → engin setning um aldur slökkvitækja', () => {
+  const med = an(B.html(form())), an1 = an(B.html(form({ lidir: { sti: 1 } })));
+  assert.ok(med.includes('Metur ástand og aldur slökkvitækja')); assert.ok(med.includes('Prófar virkni reykskynjara'));
+  assert.ok(!an1.includes('aldur slökkvitækja')); assert.ok(!an1.includes('virkni reykskynjara')); assert.ok(an1.includes('Skilar skýrslu eftir hverja skoðun.'));
+});
+
+test('eigin texti ræður: orðalag liðar, viðbótarliður, ábyrgð og setningin í 1. gr.', () => {
+  const t = an(B.html(form({ ord: { han: 'Annar hver prófaður' }, auka: [{ fl: 'slk', heiti: 'Prófliður', lysing: 'Eftir samkomulagi' }], abyrgd_vk: ['Aðeins þessi lína.'], inngangur: 'Setning að ósk verkkaupa.' })));
+  assert.ok(t.includes('Handboðar Annar hver prófaður')); assert.ok(t.includes('Prófliður Eftir samkomulagi'));
+  assert.ok(t.includes('Aðeins þessi lína.')); assert.ok(!t.includes('Veitir aðgang að öllum rýmum')); assert.ok(t.includes('Setning að ósk verkkaupa.'));
+});
+
+test('verð, skoðunarmánuður og sérákvæði prentast aðeins þegar þau eru fyllt út', () => {
+  const autt = an(B.html(form()));
+  assert.ok(!/Árlegt verð|Skoðun fer fram|Verð og sérákvæði|null|undefined|NaN/.test(autt), autt);
+  const t = an(B.html(form({ verd: 100000, manudur: 3, serakvaedi: 'Þjónusta á virkum dögum.\n(Heimild: innri tilvísun)' })));
+  assert.ok(/100\.000 kr/.test(t)); assert.ok(t.includes('í mars')); assert.ok(t.includes('Þjónusta á virkum dögum.'));
+  assert.ok(!t.includes('innri tilvísun'), 'innri heimild á aldrei erindi á skjalið');
+  assert.ok(t.includes('3. gr. Verð og sérákvæði') && t.includes('4. gr. Gildistími og uppsögn'), 'greinarnar færast til');
+});
+
+test('texti úr reitum er alltaf óvirkur í skjalinu', () => {
+  const h = B.html(form({ customer: { nafn: '<img src=x onerror=1>', kennitala: '"><b>', heimilisfang: '</script><script>1' }, inngangur: '<script>2</script>', auka: [{ fl: 'brk', heiti: '<i>a', lysing: '<u>b' }] }));
+  assert.ok(!/<img src=x|<script>[12]|<i>a|<u>b|"><b>/.test(h));
+});
+
+test('búnaður lesinn úr brunakerfisskýrslu: aðeins það sem var talið', () => {
+  const r = B.urSkyrslu({ reyklosun: 'ok', bunadur: [{ label: 'Stjórnstöð', iLagi: 1 }, { label: 'Boðbúnaður', iLagi: 0, ekki: 1 }, { label: 'Reykskynjarar', iLagi: 40 }, { label: 'Hitaskynjarar', iLagi: 0, ekki: 0 },
+    { label: 'Handboðar', iLagi: '5' }, { label: 'Bjöllur / Sírenur', iLagi: 9 }, { label: 'Rafhlöður', iLagi: 2 }, { label: 'Skoðun á segullæsingu', iLagi: 3 }, { label: 'Skoðun á stýrieiningum fyrir inn- og útgangsmerki', iLagi: 1 },
+    { label: 'Skoðun á útgangsstýringu fyrir hurðaaflæsingar', iLagi: 1 }, { label: 'Skoðun á reyksogsstöð', iLagi: 1 }, { label: 'Skoðun á stokkaskynjara', iLagi: 1, hidden: true }, { label: 'Skoðun á yfirlitsmynd og þjónustubók', iLagi: 1 }] });
+  assert.deepStrictEqual(Object.keys(r).sort(), ['afl', 'bjo', 'bod', 'han', 'los', 'rey', 'seg', 'sog', 'stj', 'sty', 'var'].sort());
+  assert.deepStrictEqual(Object.keys(B.urSkyrslu(null)), []); assert.deepStrictEqual(Object.keys(B.urSkyrslu({ bunadur: 'x', reyklosun: 'na' })), []);
+});
+
+test('búnaður lesinn úr tækjaskrá eftir tegund', () => {
+  const r = B.urTaekjum([{ type: 'Léttvatn' }, { type: 'CO₂' }, { type: 'ABC Duft' }, { type: 'Brunaslanga' }, { type: 'Reykskynjari' }, { type: 'Eldvarnarteppi' }, { type: 'Óþekkt' }, { type: null }]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(r)), { slt: 3, slo: 1, rsk: 1, tep: 1 });
+});
+
+test('samningaskráin fær rétta merkingu og flokkast á báðar þjónustur', () => {
+  const d = B.skraning(form());
+  assert.strictEqual(d.thjonusta, 'Brunavarnir'); assert.strictEqual(d.umsjon_slokkvitaeki, true); assert.match(d.umsjon_annad, /Brunaviðvörunarkerfi/); assert.match(d.umsjon_annad, /Brunaslöngur/);
+  assert.deepStrictEqual([...B.tegundir(form())].sort(), ['brk', 'slk']); assert.deepStrictEqual([...B.tegundir(form({ lidir: { stj: 1 } }))], ['brk']);
+  assert.strictEqual(B.skraning(form({ lidir: { uda: 1 } })).umsjon_slokkvitaeki, false);
+});
+
+test('valglugginn: ⋯ á prófílnum opnar valið, vistað form opnast beint, gamla formið er óbreytt', () => {
+  assert.match(s550, /window\.ThjSamningur = \{ opna: velja, opnaVenjulegt: opna/);
+  assert.match(s550, /BrunavarnaSamningur\.velja\(/);
+  assert.match(s550, /opna: f => \{ if \(f && f\.fid\) return opna\(f\.fid, k, f\.id\)/, 'vistað form fer aldrei í gegnum valið');
+  const v = s500.slice(s500.indexOf('function valmynd('), s500.indexOf('function smellur('));
+  assert.match(v, /ThjSamningur\.opna\(/);
+});
+
+test('gamla formið skrifar aldrei yfir röð nýja samningsins í samningaskránni', () => {
+  const f = s550.slice(s550.indexOf('async function skraSamning('), s550.indexOf('async function vistaForm('));
+  assert.match(f, /x\.thjonusta !== NYTT_SNID/);
+  const n = s550.slice(s550.indexOf('async function nyttForm('), s550.indexOf('var _rfCache'));
+  assert.match(n, /x\.thjonusta !== NYTT_SNID/);
+});
+
+test('nýi samningurinn uppfærir aðeins sína eigin röð og sendir ekkert sjálfur', () => {
+  const f = s602.slice(s602.indexOf('async function skra('), s602.indexOf('async function vista('));
+  assert.match(f, /\.eq\('id', o\.rodId\)\.eq\('thjonusta', TAFLA\)/);
+  assert.ok(!/email-send|\/api\/|fetch\([^)]*email/.test(s602), '602 sendir ekki sjálft — póstglugginn (SV-07) gerir það');
+});
+
+test('PDF-smiðurinn og forskoðunin keyra aldrei skriftu skjalsins (kaflar hurfu af síðu 2, 30.12.2026) og tóm síða stöðvar PDF', () => {
+  const f = s602.slice(s602.indexOf('async function iRamma('), s602.indexOf('const skjalNafn'));
+  assert.match(f, /fr\.srcdoc = anSkriftu\(txt\)/); assert.match(f, /Síða í samningnum er tóm/);
+  assert.strictEqual((s602.match(/anSkriftu\(html\(smida\(\)\)\)/g) || []).length, 2);
+  assert.strictEqual((B.html(form()).match(/<script>/g) || []).length, 1);
+});
+
+test('texti sem klippist af blaðinu stöðvar PDF, sendingu og prentun', () => {
+  const f = s602.slice(s602.indexOf('async function iRamma('), s602.indexOf('async function pdfAfSkjali('));
+  assert.match(f, /const kl = klippt\(d\); if \(kl\.length\) throw/); assert.match(f, /return iRamma\(txt, letur, pdfAfSkjali\)/);
+  assert.match(s602, /await iRamma\(t, await leturInnfellt\(\)\); h\.printDoc\(t\)/, 'prentun mælir skjalið fyrst');
+});
+
+test('langar línur mega brotna, stutt gildi og netfangið okkar brotna ekki', () => {
+  const h = B.html(form({ manudur: 9, gildir_fra: '2027-09', gildir_til: '2030-09', uppsogn: '3 mánuðir miðað við mánaðamót' })), css = /<style>([\s\S]*?)<\/style>/.exec(h)[1];
+  assert.ok(!/\.gi b\{[^}]*nowrap/.test(css)); assert.ok(!/\.vr b\{[^}]*nowrap/.test(css));
+  assert.ok(h.includes('september\u00a02027\u00a0– september\u00a02030')); assert.ok(h.includes('<b class="fs">slokkvitaeki@brunaholf.is</b>')); assert.ok(h.includes('3 mánuðir miðað við mánaðamót'));
+});
+
+test('stýritákn úr Word og innri heimild inni í línu fara aldrei í skjalið', () => {
+  const h = B.html(form({ serakvaedi: 'Lína eitt\u000blína tvö (Heimild: innri tilvísun)\n(Heimild: annað)\nLína þrjú 🔥' }));
+  assert.ok(!/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(h)); const t = an(h); assert.ok(t.includes('Lína eitt lína tvö')); assert.ok(t.includes('Lína þrjú 🔥')); assert.ok(!/Heimild/.test(t));
+});
+
+// Uppgerður grunnur: samningaskráin í minni og formvistun sem má láta bregðast.
+function grunnur() {
+  const radir = [], hub = [], astand = { bilar: 0 }; let nr = 0;
+  const fra = () => { let op = null, gogn = null; const sia = [], q = {
+    update(d) { op = 'u'; gogn = d; return q; }, insert(d) { op = 'i'; gogn = d; return q; }, eq(k, v) { sia.push([k, v]); return q; }, select() { return q; }, single() { return q.maybeSingle(); },
+    async maybeSingle() { if (op === 'i') { const r = Object.assign({ id: ++nr }, gogn); radir.push(r); return { data: { id: r.id }, error: null }; }
+      const r = radir.find(x => sia.every(s => x[s[0]] === s[1])); if (r) Object.assign(r, gogn); return { data: r ? { id: r.id } : null, error: null }; } }; return q; };
+  const W = hlada.sidasti; W.DB = { sb: { from: fra } }; W.TilbodHub = { vf: { getHub: () => hub.slice() } };
+  W.TilbodAfrit = { annarKunni: (a, b) => a.nafn !== b.nafn && a.kennitala !== b.kennitala };
+  W.ThjSamningur = { adstod: { vistaForm: async f => { if (astand.bilar > 0) { astand.bilar--; return false; } const i = hub.findIndex(x => x.id === f.id); const c = JSON.parse(JSON.stringify(f)); if (i >= 0) hub[i] = c; else hub.unshift(c); return true; } } };
+  return { radir, hub, astand };
+}
+
+test('bregðist formvistunin notar næsta tilraun sömu röð: aldrei tveir virkir samningar', async () => {
+  const B2 = hlada(), G = grunnur(), o = form(); G.astand.bilar = 2; const smida = v => Object.assign(form(v), { id: o.id, rodId: o.rodId || null });
+  await assert.rejects(B2.vista(smida({ undirritadur: true, undirritad_dags: '2027-02-03' }), o)); await assert.rejects(B2.vista(smida({ undirritadur: true, undirritad_dags: '2027-02-03' }), o));
+  await B2.vista(smida({ undirritadur: true, undirritad_dags: '2027-02-03' }), o);
+  assert.deepStrictEqual(G.radir.map(r => [r.id, r.status]), [[1, 'virkur']]); assert.strictEqual(G.hub.length, 1); assert.strictEqual(G.hub[0].rodId, 1);
+  await B2.vista(smida({ undirritadur: false }), o); assert.deepStrictEqual(G.radir.map(r => [r.status, r.signed_at]), [['drög', null]]);
+});
+
+test('vistaður samningur annars staðar er aldrei yfirskrifaður; leiðrétt nafn á sama stað er sami samningurinn', async () => {
+  const B2 = hlada(), G = grunnur(), o = form(); await B2.vista(o, o);
+  const f = Object.assign(form(), { rodId: o.rodId, fid: 2, customer: { nafn: 'Annað ehf.', kennitala: '111111-1111', heimilisfang: '' } }); await B2.vista(f, Object.assign({}, o));
+  assert.deepStrictEqual(G.radir.map(r => r.company_nafn), ['Dæmi ehf.', 'Annað ehf.']); assert.deepStrictEqual(G.hub.map(x => x.customer.nafn).sort(), ['Annað ehf.', 'Dæmi ehf.']);
+  const H = grunnur(), p = form({ undirritadur: true, undirritad_dags: '2027-02-03', customer: { nafn: 'Húsfélagið Próf', kennitala: '', heimilisfang: '' } }); await B2.vista(p, p);
+  const q = Object.assign(JSON.parse(JSON.stringify(p)), { customer: { nafn: 'Húsfélagið Próf 4', kennitala: '', heimilisfang: '' } }); await B2.vista(q, p);
+  assert.deepStrictEqual(H.radir.map(r => [r.company_nafn, r.status]), [['Húsfélagið Próf 4', 'virkur']]); assert.strictEqual(H.hub.length, 1);
+});
+
+test('nýtt félag í opnu formi byrjar nýjan samning, og allt sem vistar, prentar eða sendir bíður eftir því', () => {
+  const f = s602.slice(s602.indexOf('async function skipta('), s602.indexOf("g('_th-print').onclick"));
+  assert.match(f, /const n = await nyttForm\(nyr\)/); assert.match(f, /m\.close\(\); teikna\(n,/);
+  assert.deepStrictEqual((f.match(/n\.\w+ = eldra\.\w+/g) || []), ['n.date = eldra.date', 'n.verktaki = eldra.verktaki'], 'aðeins okkar hlið flyst á milli félaga');
+  assert.match(f, /\.is\('deleted_at', null\)|breyttist\(nu\)/); assert.match(s602, /\.eq\('nafn', nafn\)\.is\('deleted_at', null\)/);
+  assert.match(s602, /let upptekid = false;[\s\S]{0,80}async function medan\(b, fn\) \{\s*if \(upptekid\) return;/);
+  for (const x of [/pdf: async \(\) => \{ if \(!\(await samaFelag\(\)\)\) return;/, /if \(!\(await samaFelag\(\)\)\) return; const f = smida\(\); if \(!gild\(f\)\) return; if \(!f\.fid\)/, /async function vistaNu\(\) \{\s*if \(!\(await samaFelag\(\)\)\) return null;/, /medan\(g\('_th-print'\), async \(\) => \{ if \(!\(await samaFelag\(\)\)\) return;/]) assert.match(s602, x);
+  assert.match(les('js/patches/377-fyrirtaekjaleit.js'), /new CustomEvent\('fl:valinn'/); assert.match(s550, /addEventListener\('fl:valinn'/);
+});
+
+test('samningurinn ber með sér hvaða kort hann á á prófílnum, og er ekki í gildi fyrr en hann er staðfestur (199)', () => {
+  assert.match(s602, /extra: \{ samningsform: f\.id, samn_tegundir: tegundir\(f\)/); const s199 = les('js/patches/199-doc-year-grid.js');
+  assert.match(s199, /s\.a\.samn_tegundir/); assert.match(s199, /items\.every\(bidurSamn\)[^\n]*ÓSTAÐFESTUR/);
+});
+
+test('skráin er hlaðin í index.html á eftir 550', () => {
+  const i = les('index.html'); const a = i.indexOf('/js/patches/550-thjonustusamningar.js'), b = i.indexOf('/js/patches/602-brunavarnasamningur.js');
+  assert.ok(a > 0 && b > a);
+});

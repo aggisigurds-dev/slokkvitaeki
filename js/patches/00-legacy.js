@@ -334,6 +334,15 @@ function setupFireParticles(){
       W = rect.width; H = rect.height;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
+    // 28.12.2026 (afköst): lykkjan las getBoundingClientRect í hverjum ramma, líka þegar Salan var falin — sá lestur þvingar útlit
+    // allrar síðunnar og kostaði 0,5–0,8 s við hverja opnun fyrirtækis (CPU-prófíll). Stærðin kemur nú frá ResizeObserver
+    // (engin þvingun) og lykkjan SEFUR alveg meðan borðinn sést ekki; vaktin vekur hana þegar hann fær stærð aftur.
+    var RO = window.ResizeObserver, sefur = false;
+    if (RO) new RO(function(){
+      if (!banner.isConnected || !banner.offsetWidth) { W = 0; return; }
+      resize();
+      if (sefur && running) { sefur = false; requestAnimationFrame(frame); }
+    }).observe(banner);
     resize();
     function spawn(){
       particles.push({
@@ -355,9 +364,12 @@ function setupFireParticles(){
       // Deyr nú með borðanum og sefur þegar flipinn er falinn.
       if (!banner.isConnected) { running = false; return; }
       if (document.hidden) { setTimeout(frame, 400); return; }
-      var rect = banner.getBoundingClientRect();
-      if(rect.width > 0 && (Math.abs(rect.width - W) > 1 || Math.abs(rect.height - H) > 1)) resize();
-      if(rect.width === 0){ requestAnimationFrame(frame); return; }
+      if (RO) { if (!W) { sefur = true; return; } }
+      else {
+        var rect = banner.getBoundingClientRect();
+        if(rect.width > 0 && (Math.abs(rect.width - W) > 1 || Math.abs(rect.height - H) > 1)) resize();
+        if(rect.width === 0){ requestAnimationFrame(frame); return; }
+      }
       if(particles.length < 50) spawn();
       if(Math.random() < 0.7) spawn();
       ctx.clearRect(0, 0, W, H);
@@ -647,7 +659,7 @@ function promptForBarcodes(saleData, customerInfo){
     // Wire scan buttons — each one scans into its sibling input
     box.querySelectorAll('.bc-scan').forEach(function(btn){
       btn.addEventListener('click',function(){
-        if(typeof window.openQRScanner!=='function'){toast('QR skanni ekki ti\u00f0b\u00fainn','#dc2626');return;}
+        if(typeof window.openQRScanner!=='function'){toast('QR skanni ekki tilb\u00fainn','#dc2626');return;}
         var inp = btn.parentElement.querySelector('.bc-serial');
         if(!inp) return;
         window.openQRScanner(function(scanned){
@@ -831,8 +843,14 @@ function hookGreida(){
               lookup.then(function(name){
                 if(!name) return; // nothing to update
                 // Update verkbeiðnir rows whose num starts with this sale's num
+                // 28.12.2026: skrifaði áður `phone: snap.customer.simi || null` — tómur sími í myndinni NÚLLAÐI símann á
+                // þeim verkum sem voru þegar komin (V1, V2) en ekki á því sem pos.js skrifaði á eftir (V3). Verkstæðið
+                // hópar eftir nafni + síma, svo sama sala birtist á tveimur miðum (mælt R-001685 og R-001686; 4 af 36
+                // tveggja verka sölum á 60 dögum). Síminn er nú aðeins skrifaður þegar hann ER til.
+                var _vbUpd = {customer: name};
+                if (String(snap.customer.simi || '').trim()) _vbUpd.phone = snap.customer.simi;
                 window.DB.sb.from('verkbeidnir')
-                  .update({customer: name, phone: snap.customer.simi || null})
+                  .update(_vbUpd)
                   .like('num', saleNum+'-V%')
                   .then(function(r){
                     if(r && !r.error){
@@ -1016,7 +1034,7 @@ function openAddDeviceModal(cust, onSaved){
         '<input id="_ad_size" type="text" placeholder="6kg" style="width:100%;padding:10px;border:1px solid #334155;border-radius:6px;background:#0f172a;color:#fff;font-size:14px"></div>'+
     '</div>'+
     '<div style="margin-bottom:12px"><label style="display:block;font-size:12px;margin-bottom:4px;opacity:.7">Sta\u00f0setning</label>'+
-      '<input id="_ad_loc" type="text" placeholder="t.d. Eldh\u00fas, kj\u00e1llari" style="width:100%;padding:10px;border:1px solid #334155;border-radius:6px;background:#0f172a;color:#fff;font-size:14px"></div>'+
+      '<input id="_ad_loc" type="text" placeholder="t.d. Eldh\u00fas, kjallari" style="width:100%;padding:10px;border:1px solid #334155;border-radius:6px;background:#0f172a;color:#fff;font-size:14px"></div>'+
     '<div style="display:flex;gap:8px;margin-top:16px">'+
       '<button id="_ad_cancel" style="flex:1;padding:12px;border:1px solid #475569;border-radius:8px;background:transparent;color:#94a3b8;cursor:pointer">H\u00e6tta vi\u00f0</button>'+
       '<button id="_ad_save" style="flex:2;padding:12px;border:none;border-radius:8px;background:#16a34a;color:#fff;font-weight:600;cursor:pointer">Vista t\u00e6ki</button>'+
@@ -1030,7 +1048,7 @@ function openAddDeviceModal(cust, onSaved){
   box.querySelector('#_ad_scan').addEventListener('click', function(e){
     e.preventDefault();
     e.stopPropagation();
-    if(typeof window.openQRScanner!=='function'){toast('QR skanni ekki ti\u00f0b\u00fainn','#dc2626');return;}
+    if(typeof window.openQRScanner!=='function'){toast('QR skanni ekki tilb\u00fainn','#dc2626');return;}
     window.openQRScanner(function(scanned){
       var inp = box.querySelector('#_ad_serial');
       inp.value = (scanned||'').trim();
@@ -1182,6 +1200,7 @@ function openReikModal(){
       .is('paid_at',null)
       .neq('status','drog')
       .order('created_at',{ascending:false}).order('id').range(from, to); })
+      .then(function(rows){ return window.DB.anKreditfaerdra(rows); })
       .then(function(rows){ return { data: rows, error: null }; }, function(e){ return { data: null, error: e }; }),
     window.DB.sb.from('vidskiptavinir').select('id,kennitala,nafn')
   ]).then(function(results){
@@ -1218,7 +1237,7 @@ function openReikModal(){
     holder.querySelectorAll('.mk-credit').forEach(function(btn){
       btn.addEventListener('click', async function(){
         if (!window.CreditInvoice || !window.CreditInvoice.open) {
-          alert('Kreditreikningur er ekki tilbúinn — endurhladdu síðunni.');
+          alert('Kreditreikningur er ekki tilbúinn — endurhladdu síðuna.');
           return;
         }
         var id = btn.dataset.id;
@@ -1672,7 +1691,7 @@ console.log('[patch-master] loaded with all fixes');
       var units = (window.DB&&DB.cache&&DB.cache.units)||[];
       var _today = new Date().toISOString().substring(0,10);
       var _d30 = new Date(Date.now()+30*86400000).toISOString().substring(0,10);
-      var cu = units.filter(function(u){return u.status!=='urelt'&&u.client===companyName;});
+      var cu = units.filter(function(u){return !taekiUrNotkun(u.status)&&u.client===companyName;});
       var isRed=false,isOrange=false,isGreen=false;
       if(cu.length){var od=cu.some(function(u){return u.next_insp&&u.next_insp<_today;});var du=cu.some(function(u){return u.next_insp&&u.next_insp>=_today&&u.next_insp<=_d30;});isRed=od;isOrange=!od&&du;isGreen=!od&&!du;}
       var bg = isRed?'red':isOrange?'orange':isGreen?'green':'gray';
@@ -2360,6 +2379,15 @@ console.log('[patch-master] loaded with all fixes');
 
 /* Quick-Inspect: Mark all company devices as inspected today */
 (function(){
+  // 16.12.2026 (9c190ea1): „Merkja skoðun" setur AÐEINS skoðunardagsetningar á tæki ÞESSA staðar sem eru í notkun.
+  // Áður var skrifað á öll tæki með sama nafni og status:'active' fylgdi — úrelt og ónýt tæki lifnuðu við.
+  async function merkjaSkodud(sb, coId, nafn, dags, naest){
+    var skrifa = function(){ return sb.from('uttaeki').update({last_insp:dags, next_insp:naest}).or('status.is.null,status.not.in.("urelt","onytt","geymsla","disposed")'); };
+    var r = await skrifa().eq('fyrirtaeki_id', coId);
+    if(!r.error && nafn) r = await skrifa().is('fyrirtaeki_id', null).eq('client', nafn);   // eldri tæki án auðkennis
+    return r;
+  }
+  window._merkjaSkodud = merkjaSkodud;
   function addQuickInspect(){
     var main = document.getElementById('companies-main');
     if(!main) return;
@@ -2416,7 +2444,7 @@ console.log('[patch-master] loaded with all fixes');
       var mm = /^(\d{4})-(\d{2})$/.exec(mSel.value);
       if (!mm) return;
       // Halda mánaðar-LABELINU í takt svo reikningurinn segi „Framkvæmd í <mánuði>".
-      tripSet({ skodun_ym: mSel.value, skodun_manudur: MONTHS_IS[+mm[2] - 1] });
+      tripSet({ skodun_ym: mSel.value, skodun_manudur: MONTHS_IS[+mm[2] - 1], skodun_manudur_at: new Date().toISOString() });
     });
 
     // Add quick-inspect button
@@ -2435,14 +2463,14 @@ console.log('[patch-master] loaded with all fixes');
       var today = yr + '-' + mo + '-01';
       var next  = (yr + 1) + '-' + mo + '-01';
       var lbl   = MONTHS_IS[+mo - 1] + ' ' + yr;
-      if(!await Confirm.show('Merkja \u00f6ll t\u00e6ki hj\u00e1 "'+co.nafn+'" sem sko\u00f0u\u00f0 \u00ed '+lbl+'?\n\nS\u00ed\u00f0asta sko\u00f0un: '+today+'\nN\u00e6sta sko\u00f0un: '+next)) return;
+      if(!await Confirm.show('Merkja \u00f6ll t\u00e6ki hj\u00e1 "'+co.nafn+'" sem sko\u00f0u\u00f0 \u00ed '+lbl+'?\n\nS\u00ed\u00f0asta sko\u00f0un: '+today+'\nN\u00e6sta sko\u00f0un: '+next+'\n\n\u00darelt og \u00f3n\u00fdt t\u00e6ki og t\u00e6ki \u00ed geymslu eru ekki snert.')) return;
       btn.disabled = true;
       btn.textContent = '\u23f3 Uppf\u00e6ri...';
       try{
-        var r = await window.DB.sb.from('uttaeki').update({last_insp:today, next_insp:next, status:'active'}).eq('client',co.nafn);
+        var r = await merkjaSkodud(window.DB.sb, coId, co.nafn, today, next);
         if(r.error) throw r.error;
         // Festa mánuðinn á ferðina svo reikningur og úttektarskýrsla segi það sama.
-        tripSet({ skodun_ym: mSel.value, skodun_manudur: MONTHS_IS[+mo - 1] });
+        tripSet({ skodun_ym: mSel.value, skodun_manudur: MONTHS_IS[+mo - 1], skodun_manudur_at: new Date().toISOString() });
         btn.textContent = '\u2705 Uppf\u00e6rt!';
         btn.style.background = '#22c55e';
         // Refresh detail after 1s
@@ -2460,7 +2488,7 @@ console.log('[patch-master] loaded with all fixes');
     // hverja breytingu; MutationObserver-inn hér að neðan setur parið þá
     // aftur inn (varið með ._pm_quick_inspect-tékkinu efst).
     // Fallback: gamli staðurinn við ._vw-topbtn ef stikan finnst ekki.
-    var bulkBar = main.querySelector('.ut-bulk');
+    var bulkBar = main.querySelector('.ut-bulk .ut-bulk-takkar') || main.querySelector('.ut-bulk');
     if (bulkBar) {
       mSel.style.marginLeft = 'auto';   // ýtir parinu í auða plássið hægra megin
       mSel.style.flexShrink = '0';
@@ -2497,7 +2525,7 @@ console.log('[patch-master] loaded with all fixes');
       var d30 = new Date(Date.now()+30*86400000).toISOString().substring(0,10);
       // 6.301 virk tæki — ein .select() skilaði 1000 og útrunnin/vikan/mánuðurinn
       // töldu því aðeins brot. Blaðsíðuflett gegnum 1000-raða þakið.
-      var units = { data: await window.DB.fetchAll(function(from,to){ return window.DB.sb.from('uttaeki').select('id,next_insp,status,client').neq('status','urelt').order('id').range(from,to); }) };
+      var units = { data: await window.DB.fetchAll(function(from,to){ return window.DB.sb.from('uttaeki').select('id,next_insp,status,client').not('status','in','(urelt,onytt)').order('id').range(from,to); }) };
       if(!units.data) return;
       var all = units.data;
       var overdue = all.filter(function(u){return u.next_insp && u.next_insp < today;});
@@ -2708,8 +2736,12 @@ console.log('[patch-master] loaded with all fixes');
 
   function openEditModal(companyId){
     window.DB.sb.from('fyrirtaeki').select('*').eq('id',companyId).single().then(function(r){
-      if(!r.data){alert('Fyrirtaeki ekki fundid');return;}
+      if(!r.data){alert('Fyrirtæki ekki fundið');return;}
       var c=r.data;
+      // 23.11.2026 (mælt á lifandi vef): rétt eftir hleðslu kom .single() stundum sem FYLKI úr minnislagi rest-samnyting (Accept-haus ólæsilegur) — glugginn
+      // opnaðist þá með ÖLLUM reitum tómum. Taka fyrstu röð; finnist engin röð: ekki opna tóman glugga sem gæti verið skrifaður yfir gögn.
+      if(Array.isArray(c)) c=c[0];
+      if(!c||c.id==null){alert('Fyrirtæki ekki fundið');return;}
       var m=document.createElement('div');m.className='_pm_modal';
       // 2026-06-28: HTML-escape every customer field. Previously c.nafn /
       // c.kennitala / c.athugasemdir were concatenated straight into
@@ -2723,9 +2755,9 @@ console.log('[patch-master] loaded with all fixes');
         '<label>S\u00edmi</label><input id="_ed_simi" value="'+_e(c.simi||'')+'">'+
         '<label>Netfang (t\u00f6lvup\u00f3stur)</label><input id="_ed_email" value="'+_e(c.netfang||'')+'">'+
         '<label>Heimilisfang</label><input id="_ed_addr" value="'+_e(c.heimilisfang||'')+'">'+
-        '<label>Tengilid\u00f0ur</label><input id="_ed_contact" value="'+_e(c.tengiliður||'')+'">'+
+        '<label>Tengili\u00f0ur</label><input id="_ed_contact" value="'+_e(c.tengiliður||'')+'">'+
         '<label>Athugasemdir</label><textarea id="_ed_notes">'+_e(c.athugasemdir||'')+'</textarea>'+
-        '<div class="_pm_modal_btns"><button class="_pm_cancel">H\u00e6tta vid</button><button class="_pm_save">Vista</button></div></div>';
+        '<div class="_pm_modal_btns"><button class="_pm_cancel">H\u00e6tta vi\u00f0</button><button class="_pm_save">Vista</button></div></div>';
       document.body.appendChild(m);
       m.querySelector('._pm_cancel').onclick=function(){m.remove();};
       m.onclick=function(e){if(e.target===m)m.remove();};
@@ -2749,6 +2781,8 @@ console.log('[patch-master] loaded with all fixes');
         if(!Object.keys(update).length){ m.remove(); return; }
         window.DB.sb.from('fyrirtaeki').update(update).eq('id',companyId).then(function(res){
           if(res.error){alert('Villa: '+res.error.message);return;}
+          // 527: viðvörun um það sem þarf mannshönd eftir nafn-/heimilisfangs-/kt-breytingu — stöðvar aldrei vistun
+          try{ if(window.AudkenniVidvorun) window.AudkenniVidvorun.eftirVistun(window.DB.sb, companyId, c, Object.assign({}, c, update)); }catch(_){}
           // 2026-07-30 — nafnbreyting VERÐUR að fylgja tækjunum. `uttaeki` á engan
           // staðar-lykil; tækjalisti fyrirtækisins er fundinn með nákvæmum
           // strengjasamanburði (`features.js:104` u.client === c.nafn). Án þessa
@@ -2768,6 +2802,8 @@ console.log('[patch-master] loaded with all fixes');
           else location.reload();
         });
       };
+      // 527: forskoðun á því sem fylgir nafn-/heimilisfangs-/kt-breytingu — þetta er glugginn sem „Breyta“ á fyrirtækjaspjaldinu opnar. Stöðvar aldrei vistun.
+      try{ if(window.AudkenniVidvorun) window.AudkenniVidvorun.festaVidForm({ sb:window.DB.sb, id:companyId, co:c, lesaForm:lesa, ids:{nafn:'_ed_nafn',kt:'_ed_kt',heimilisfang:'_ed_addr'}, eftir:document.getElementById('_ed_addr'), virkur:function(){ return document.body.contains(m); } }); }catch(_){}
     });
   }
   window._pmEditCompany = openEditModal;
@@ -2846,7 +2882,7 @@ console.log('[patch-master] loaded with all fixes');
           e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
           var id = resolveCurrentCompanyId();
           if(id) openEditModal(id);
-          else alert('Veldu fyrirtaeki fyrst');
+          else alert('Veldu fyrirtæki fyrst');
         },true);
       }
     });
@@ -2935,10 +2971,11 @@ console.log('[patch-master] loaded with all fixes');
         // Add status dropdown to the row (small button after status)
         if(!row.querySelector('._pm_status_sel') && cells[statusIdx]){
           var sel = document.createElement('select');
-          sel.className = '_pm_status_sel '+currentStatus;
-          sel.innerHTML = '<option value="active"'+(currentStatus==='active'?' selected':'')+'>Active</option>'+
+          // 16.12.2026 (074f0228): \u201eok"/\u201e\u00cd lagi" eru sama sta\u00f0a og active \u2014 einn valkostur, svo ekkert n\u00fdtt \u201eok" ver\u00f0ur til.
+          var virkt = currentStatus==='active'||currentStatus==='ok'||currentStatus==='\u00ed lagi';
+          sel.className = '_pm_status_sel '+(virkt?'active':currentStatus);
+          sel.innerHTML = '<option value="active"'+(virkt?' selected':'')+'>Virkt</option>'+
             '<option value="geymsla"'+(currentStatus==='geymsla'||currentStatus==='\u00ed geymslu'?' selected':'')+'>\u00cd geymslu</option>'+
-            '<option value="ok"'+(currentStatus==='ok'||currentStatus==='\u00ed lagi'?' selected':'')+'>\u00cd lagi</option>'+
             '<option value="i_vinnslu"'+(currentStatus==='i_vinnslu'?' selected':'')+'>\u00cd vinnslu</option><option value="onytt"'+(currentStatus==='onytt'||currentStatus==='\u00f3n\u00fdtt'?' selected':'')+'>\u00d3n\u00fdtt</option>';
           sel.dataset.serial = serial;
           sel.onchange = function(){
@@ -3016,7 +3053,7 @@ console.log('[patch-master] loaded with all fixes');
         '<div class="sub">'+(d.client||'Enginn eigandi')+' &mdash; '+(d.type||'')+' '+(d.size||'')+'</div>' +
         '<div class="row2">' +
           '<div><label>Ra\u00f0n\u00famer</label><input id="_dv_serial" value="'+(d.serial||'')+'" readonly style="background:#f1f5f9"></div>' +
-          '<div><label>Sta\u00f0a</label><select id="_dv_status"><option value="active"'+(d.status==='active'?' selected':'')+'>Active</option><option value="ok"'+(d.status==='ok'?' selected':'')+'>\u00cd lagi</option><option value="geymsla"'+(d.status==='geymsla'?' selected':'')+'>\u00cd geymslu</option><option value="i_vinnslu"'+(d.status==='i_vinnslu'?' selected':'')+'>\u00cd vinnslu</option><option value="onytt"'+(d.status==='onytt'?' selected':'')+'>\u00d3n\u00fdtt</option></select></div>' +
+          '<div><label>Sta\u00f0a</label><select id="_dv_status"><option value="active"'+(d.status==='active'||d.status==='ok'||d.status==='\u00cd lagi'?' selected':'')+'>Virkt</option><option value="geymsla"'+(d.status==='geymsla'?' selected':'')+'>\u00cd geymslu</option><option value="i_vinnslu"'+(d.status==='i_vinnslu'?' selected':'')+'>\u00cd vinnslu</option><option value="onytt"'+(d.status==='onytt'?' selected':'')+'>\u00d3n\u00fdtt</option></select></div>' +
         '</div>' +
         '<div class="row2">' +
           '<div><label>Tegund</label><input id="_dv_type" value="'+(d.type||'')+'"></div>' +
@@ -3028,7 +3065,7 @@ console.log('[patch-master] loaded with all fixes');
         '</div>' +
         '<div class="row2">' +
           '<div><label>Sta\u00f0setning</label><input id="_dv_location" value="'+(d.location||'')+'"></div>' +
-          '<div><label>\u00derysting</label><input id="_dv_pressure" value="'+(d.pressure||'')+'"></div>' +
+          '<div><label>\u00der\u00fdstingur</label><input id="_dv_pressure" value="'+(d.pressure||'')+'"></div>' +
         '</div>' +
         '<div class="row2">' +
           '<div><label>S\u00ed\u00f0asta sko\u00f0un</label><input id="_dv_lastinsp" type="date" value="'+(d.last_insp||'')+'"></div>' +
@@ -3060,7 +3097,7 @@ console.log('[patch-master] loaded with all fixes');
         });
       };
       m.querySelector('._pm_dev_del').onclick=async function(){
-        if(!await Confirm.show('Eyda taeki '+serial+'?')) return;
+        if(!await Confirm.show('Eyða tæki '+serial+'?')) return;
         window.DB.sb.from('uttaeki').delete().eq('serial',serial).then(function(res){
           if(res.error){alert('Villa: '+res.error.message);return;}
           m.remove();
@@ -3284,7 +3321,7 @@ console.log('[patch-master] loaded with all fixes');
       +'<button class="_pm_b_vinnsla" style="background:#16a34a;color:#fff;border:none">\u2713 \u00cd vinnslu\u2192Virkt</button>'
       +'<button class="_pm_b_print" style="background:#fff;color:#1e40af">\ud83d\udda8 Prenta merki ('+srs.length+')</button>'
       +'<button class="_pm_b_delete" style="background:#fff;color:#dc2626;border:1px solid #fecaca">\ud83d\uddd1 Ey\u00f0a</button>'
-      +'<select id="_pb_act" style="margin-left:8px"><option value="">Sta\u00f0a\u2026</option><option value="ok">\u2192 \u00cd lagi</option><option value="geymsla">\u2192 \u00cd geymslu</option><option value="i_vinnslu">\u2192 \u00cd vinnslu</option><option value="onytt">\u2192 \u00d3n\u00fdtt</option><option value="setdate">\ud83d\udcc5 N\u00e6sta sko\u00f0un = dags.</option></select>'
+      +'<select id="_pb_act" style="margin-left:8px"><option value="">Sta\u00f0a\u2026</option><option value="active">\u2192 \u00cd lagi</option><option value="geymsla">\u2192 \u00cd geymslu</option><option value="i_vinnslu">\u2192 \u00cd vinnslu</option><option value="onytt">\u2192 \u00d3n\u00fdtt</option><option value="setdate">\ud83d\udcc5 N\u00e6sta sko\u00f0un = dags.</option></select>'
       +'<input type="date" id="_pb_date" title="N\u00e6sta sko\u00f0un fyrir valin t\u00e6ki" style="padding:4px 6px;border-radius:4px;border:none;font-size:12px">'
       +'<button class="_pm_b_apply">Uppf\u00e6ra</button>'
       +'<button class="_pm_b_close">\u00d7</button>';
@@ -3394,7 +3431,7 @@ console.log('[patch-master] loaded with all fixes');
         if(!r.data) return;var c=r.data;
         box.style.cssText='display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;margin:0 0 16px;font-size:13px;background:#fff';
         box.className='info-grid _pm_info_enhanced';
-        var fields=[['Kennitala',c.kennitala],['S\u00edmi',c.simi],['Heimilisfang',c.heimilisfang],['Netfang',c.netfang],['Tengilid\u00f0ur',c.tengili\u00f0ur],['Athugasemdir',(c.athugasemdir||'').substring(0,60)]];
+        var fields=[['Kennitala',c.kennitala],['S\u00edmi',c.simi],['Heimilisfang',c.heimilisfang],['Netfang',c.netfang],['Tengili\u00f0ur',c.tengili\u00f0ur],['Athugasemdir',(c.athugasemdir||'').substring(0,60)]];
         box.innerHTML='';
         fields.forEach(function(f,i){
           var d=document.createElement('div');

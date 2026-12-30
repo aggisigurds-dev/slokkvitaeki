@@ -9,6 +9,10 @@
  * Footer summary like a receipt:
  *   Samtals án VSK · VSK 24% · Samtals m/VSK
  *
+ * Liðir og verð (16.12.2026): lesið úr SAMA verðlista og brunakerfisskýrslan og tilboðið
+ * (BrunakerfiSkyrsla.priceItems → app_settings.brunakerfi_verdlisti). PRICELIST hér að neðan er
+ * aðeins varaleið ef patch 273 er ekki hlaðinn.
+ *
  * Header: Slökkvitæki ehf logo + company info.
  * Customer block (verkkaupi): name, kt, address, phone, email, contact —
  * pre-filled when opened from a brunakerfi company card.
@@ -74,6 +78,53 @@
     }
   ];
 
+  // Liðirnir sem formið býður: sameiginlegi verðlistinn, þjónusta og vörur hvor í sínum hópi.
+  function verdskra() {
+    let L = null;
+    try { const BK = window.BrunakerfiSkyrsla; if (BK && BK.priceItems) L = BK.priceItems(); } catch (_) {}
+    if (!Array.isArray(L) || !L.length) return PRICELIST;
+    const lidir = (vara) => L.filter(it => it && String(it.name || '').trim() && (it.teg === 'vara') === vara)
+      .map(it => ({ name: String(it.name).trim(), price: Number(it.price) || 0 }));
+    return [
+      { group: 'Brunaviðvörunarkerfi — Skoðun', items: lidir(false) },
+      { group: 'Brunaviðvörunarkerfi — Vörur', items: lidir(true) }
+    ].filter(g => g.items.length);
+  }
+
+  // Línur formsins. Vistaður liður sem verðlistinn ber ekki lengur (endurnefndur eða tekinn út)
+  // heldur sér í sínum hópi með vistaða verðinu — annars félli hann af skjalinu við næstu vistun.
+  function linur(vistadar) {
+    const saved = (Array.isArray(vistadar) ? vistadar : []).filter(it => it && it.name);
+    const savedByName = {};
+    for (const it of saved) savedByName[it.name] = it;
+    const hopar = verdskra().map(g => ({ group: g.group, items: g.items.slice() }));
+    const ilista = new Set();
+    for (const g of hopar) for (const it of g.items) ilista.add(it.name);
+    for (const it of saved) {
+      if (ilista.has(it.name)) continue;
+      ilista.add(it.name);
+      const heiti = it.group || hopar[0].group;
+      let g = hopar.find(x => x.group === heiti);
+      if (!g) hopar.push(g = { group: heiti, items: [] });
+      g.items.push({ name: it.name, price: Number(it.price) || 0 });
+    }
+    const ut = [];
+    for (const grp of hopar) {
+      for (const it of grp.items) {
+        const s = savedByName[it.name];
+        delete savedByName[it.name];   // sama heiti tvisvar í lista má ekki tvítelja magnið
+        ut.push({
+          group: grp.group,
+          name: it.name,
+          basePrice: it.price,
+          qty: s ? Number(s.qty) || 0 : 0,
+          price: s ? Number(s.price) || it.price : it.price
+        });
+      }
+    }
+    return ut;
+  }
+
   // ── Helpers ─────────────────────────────────────────────────────────────
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
@@ -123,23 +174,7 @@
     }
 
     // Seed the line items (preserve any saved magn/price)
-    const savedByName = {};
-    if (existing && existing.values && Array.isArray(existing.values.items)) {
-      for (const it of existing.values.items) savedByName[it.name] = it;
-    }
-    const lineRows = [];
-    for (const grp of PRICELIST) {
-      for (const it of grp.items) {
-        const saved = savedByName[it.name];
-        lineRows.push({
-          group: grp.group,
-          name: it.name,
-          basePrice: it.price,
-          qty: saved ? Number(saved.qty) || 0 : 0,
-          price: saved ? Number(saved.price) || it.price : it.price
-        });
-      }
-    }
+    const lineRows = linur(existing && existing.values && existing.values.items);
 
     // Customer values
     const v = (existing && existing.values) || {};
@@ -467,7 +502,7 @@
     dlg.querySelector('#_bk-pf-print').addEventListener('click', () => {
       const values = gather();
       const w = window.open('', '_blank');
-      if (!w) { alert('Vafrinn blokkaði nýjan glugga. Leyfðu pop-ups fyrir þessa síðu.'); return; }
+      if (!w) { alert('Vafrinn blokkaði nýjan glugga. Leyfðu sprettiglugga fyrir þessa síðu.'); return; }
       w.document.write(buildPrintHTML(values));
       w.document.close();
     });
@@ -513,7 +548,8 @@
   // ── Public API ───────────────────────────────────────────────────────────
   window.BrunakerfiPriceForm = {
     open,
-    PRICELIST   // exposed so other code can inspect / extend
+    PRICELIST,  // varalistinn
+    linur       // línur formsins (vistaðar línur yfir sameiginlega verðlistann)
   };
   console.log('[patch-150] brunakerfi pricelist form installed — window.BrunakerfiPriceForm.open({co})');
 })();

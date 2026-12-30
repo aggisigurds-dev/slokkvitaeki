@@ -21,7 +21,7 @@
   var MONO = '"JetBrains Mono",ui-monospace,monospace';
   var SANS = '"IBM Plex Sans",system-ui,-apple-system,sans-serif';
   var DISPLAY = '"Playfair Display",Georgia,serif';
-  var METAL = 'linear-gradient(145deg,#08080a 0%,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709 100%)';
+  var METAL = 'radial-gradient(90% 80% at 12% 0%,rgba(148,163,184,.16) 0%,rgba(15,23,42,0) 60%),radial-gradient(70% 70% at 92% 100%,rgba(59,130,246,.08) 0%,transparent 65%),linear-gradient(180deg,#121621 0%,#0b0e15 58%,#080a0f 100%)';
   var METAL_BTN = 'linear-gradient(180deg,#3d4048 0%,#1c1e23 100%)';
   var TABLE_HEAD = 'linear-gradient(180deg,#2b2f37,#15171c)';
   var SILVER = 'linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%)';
@@ -60,7 +60,7 @@
   function rs(sel, css) { out.push(sel + '{' + css + '}'); }   // án !important (gervi-stök o.þ.h.)
 
   /* ══════════════ B31 · Vöruvalslistinn (117) ══════════════ */
-  var VP = 'html body #_vp-dialog';
+  var VP = 'html body div#_vp-dialog';
   r(VP, 'background:rgba(8,10,14,.66)');
   r(VP + ' > div', SHELL + ';width:min(680px,calc(100vw - 24px))');
   r(VP + ' > div > div:first-child', HEAD);
@@ -125,7 +125,7 @@
   r(PK + ' #_pkc-body div[style*="border:1px solid #e2e8f0"] > *:last-child', 'border-bottom:0');
   r(PK + ' #_pkc-body div[style*="border:1px dashed"]', 'border:1px dashed rgba(20,24,34,.22);border-radius:6px;background:transparent;color:#6b7483');
   r(PK + ' #_pkc-body label[style*="#fef2f2"]', 'background:#fbeeee');
-  r(PK + ' #_pkc-body input[type="text"],' + PK + ' #_pkc-body input[type="tel"],' + PK + ' #_pkc-body input[type="number"],' + PK + ' #_pkc-body textarea,' + PK + ' #_pkc-loka input,' + PK + ' #_pkc-loka textarea', INP);
+  r(PK + ' #_pkc-body input[type="text"],' + PK + ' #_pkc-body input[type="tel"],' + PK + ' #_pkc-body input[type="email"],' + PK + ' #_pkc-body input[type="number"],' + PK + ' #_pkc-body textarea,' + PK + ' #_pkc-loka input,' + PK + ' #_pkc-loka textarea', INP);
   r(PK + ' #_pkc-body input[type="number"],' + PK + ' #_pkc-loka input[type="number"],' + PK + ' #_pkc-cust-kt', 'font-family:' + MONO + ';font-weight:700');
   r(PK + ' #_pkc-body input:focus,' + PK + ' #_pkc-body textarea:focus,' + PK + ' #_pkc-loka input:focus,' + PK + ' #_pkc-loka textarea:focus', 'outline:2px solid rgba(20,24,34,.5);outline-offset:-1px;background:#fff');
   r(PK + ' #_pkc-body label[style*="font-size:10px"]', MERKI + ';font-size:9.5px;letter-spacing:.1em;color:#6b7483');

@@ -212,8 +212,8 @@
     const CHIP = 'font:inherit;font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;border:1px solid #cbd5e1;background:#fff;color:#475569;cursor:pointer';
     const tegChips = '<div id="_sch-teg" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">' +
       '<button data-teg="allt" style="' + CHIP + ';background:#0f172a;color:#fff;border-color:#0f172a">Allt (' + rows.length + ')</button>' +
-      '<button data-teg="uttekt" style="' + CHIP + '">🧯 Úttektir (' + nUt + ')</button>' +
-      '<button data-teg="bud" style="' + CHIP + '">🛒 Búð (' + nBud + ')</button>' +
+      '<button data-teg="uttekt" style="' + CHIP + '">🧯 Slökkvitæki (' + nUt + ')</button>' +
+      '<button data-teg="bud" style="' + CHIP + '">🛒 Verslun (' + nBud + ')</button>' +
       (nOv ? '<button data-teg="ovisst" style="' + CHIP + '">❓ Óvíst (' + nOv + ')</button>' : '') +
     '</div>';
     body.innerHTML =
@@ -405,7 +405,12 @@
           .or('customer_kt.eq.' + ktb + ',customer_kt.eq.' + ktDashed(ktb))
           .in('source', ['uttekt', 'brunakerfi']).neq('status', 'void').order('created_at', { ascending: false }).limit(400);   // 05.10.2026: ógilt (R-001076) tók sæti R-001082 — nýjasti gildi reikningurinn
       }
+      // 17.11.2026 (517): kreditfærður reikningur er ekki reikningur ársins — parið fór annars með GAMLA reikninginn
+      // (gömul kt) þótt nýr hefði verið gerður, eða sýndi kreditfærðan sem gildan áður en sá nýi kom.
+      const _kred = (window.ReikningurSolu && ReikningurSolu.saekjaKredit)
+        ? await ReikningurSolu.saekjaKredit(sb, (sr && sr.data || []).map(s => s.num)).catch(() => ({})) : {};
       (sr && sr.data || []).forEach(s => {
+        if (_kred[s.num]) return;
         if (s.source === 'uttekt' && window.VidbotUttekt && VidbotUttekt.erVidbot(s.num, s.krafa_note)) return;   // viðbótarreikningur (488) er ekki aðalreikningur ársins
         const y = String(s.created_at || '').slice(0, 4);
         const k = (s.source || '') + '|' + y;
@@ -445,7 +450,7 @@
     // brunakerfisreikning í 🧯-hólfið — og þaðan í „Senda"-pakkann. Óþekkt tegund reiknings heldur gömlu hegðuninni.
     const passarHolfi = (key, d, erReikningur) => {
       if (!d) return false;
-      if (erReikningur) { const t = String(d.vidskiptategund || '').toLowerCase(); return key === 'brunakerfi' ? (!t || t === 'brunakerfi' || t === 'ovisst') : ['brunakerfi', 'slokkvikerfi', 'bud'].indexOf(t) < 0; }
+      if (erReikningur) { const t = String(d.vidskiptategund || '').toLowerCase(); return key === 'brunakerfi' ? (!t || t === 'brunakerfi' || t === 'ovisst') : ['brunakerfi', 'slokkvikerfi', 'vatnsudakerfi', 'stigleidsla', 'neydarlysing', 'bud'].indexOf(t) < 0; }
       return key === 'brunakerfi' ? d.doc_type === 'brunakerfi' : d.doc_type === 'uttektarskyrsla';
     };
     try {
@@ -498,7 +503,7 @@
     } catch (_) {}
     // Combined-send: hakað val (skýrsla + reikningur) → venjulegi póst-glugginn (254).
     async function sendBundle(kind, year, b) {
-      if (!(window.ReceiptSender && ReceiptSender.compose)) { if (window.Toast && Toast.show) Toast.show('Póstsending ekki tilbúin — endurhladdu síðunni.'); return; }
+      if (!(window.ReceiptSender && ReceiptSender.compose)) { if (window.Toast && Toast.show) Toast.show('Póstsending ekki tilbúin — endurhladdu síðuna.'); return; }
       const isBk = kind === 'brunakerfi';
       const choices = [];
       const rep = b && b.rep;
@@ -689,7 +694,7 @@
       // 📧 Senda útfyllt skjal — PDF-ið er teiknað hér og handað ritlinum sem viðhengi.
       holder.querySelectorAll('._sch-fillmail').forEach(b => b.addEventListener('click', async () => {
         if (!(window.ReceiptSender && ReceiptSender.compose && window.DocTemplates && DocTemplates.buildFilledPdfBase64)) {
-          if (window.Toast && Toast.show) Toast.show('Póstsending ekki tilbúin — endurhladdu síðunni.');
+          if (window.Toast && Toast.show) Toast.show('Póstsending ekki tilbúin — endurhladdu síðuna.');
           return;
         }
         const rec = filled.find(x => String(x.id) === String(b.dataset.v));
@@ -716,7 +721,7 @@
       // 📧 Senda skjal — opnar ritilinn (patch 254) með stöðluðum texta sem má breyta.
       holder.querySelectorAll('._sch-mail').forEach(b => b.addEventListener('click', async () => {
         if (!window.ReceiptSender || !ReceiptSender.sendDoc) {
-          if (window.Toast && Toast.show) Toast.show('Póstsending ekki tilbúin — endurhladdu síðunni.');
+          if (window.Toast && Toast.show) Toast.show('Póstsending ekki tilbúin — endurhladdu síðuna.');
           return;
         }
         let m; try { m = JSON.parse(b.dataset.m || '{}'); } catch (_) { return; }
@@ -774,7 +779,7 @@
     // strax hvort færslan tilheyrir árlegu úttektinni eða lausasölu.
     const vt = s.vidskiptategund === 'uttekt' ? 'uttekt' : (s.vidskiptategund === 'bud' ? 'bud' : 'ovisst');
     const vtBadge = vt === 'uttekt' ? '<span title="Árleg úttekt" style="margin-left:5px">🧯</span>'
-      : vt === 'bud' ? '<span title="Búðarsala / lausasala" style="margin-left:5px">🛒</span>'
+      : vt === 'bud' ? '<span title="Verslun: keypt eða afgreitt á staðnum" style="margin-left:5px">🛒</span>'
       : '<span title="Óvíst — hvorki greint sem úttekt né búð (þarf yfirferð)" style="margin-left:5px">❓</span>';
     return '<tr data-vt="' + vt + '" style="border-bottom:1px solid #f1f5f9' +
       (((isVoid && !s.paid_at) || isDrog) ? ';opacity:.6' : '') + (paired ? ';background:#fafbfc' : '') + '">' +

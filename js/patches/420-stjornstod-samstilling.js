@@ -356,7 +356,7 @@
    *    Lesið úr AppSettings (vikudagskra.by_staff.<nafn>.jobs) — sama heimild og 368/303, svo allar vélar sjá það sama.
    *    Smellur á verk opnar 303-gluggann á grein eigandans; „+" skráir nýtt verk á daginn. ── */
   const DAGAR = ['SUN', 'MÁN', 'ÞRI', 'MIÐ', 'FIM', 'FÖS', 'LAU'];
-  const VD_TEG = [['Árskoðun', '#4f7dff'], ['Brunakerfiskoðun', '#e0493c'], ['Fund', '#9b6bff'], ['Uppsetning', '#f0a53a'], ['Annað', '#3fbf6f']];
+  const VD_TEG = [['Árskoðun', '#4f7dff'], ['Brunakerfiskoðun', '#e0493c'], ['Úðakerfisskoðun', '#4fb6f0'], ['Fund', '#9b6bff'], ['Uppsetning', '#f0a53a'], ['Annað', '#3fbf6f']];   // 29.11.2026: Úðakerfisskoðun (303/540)
   const vdLitur = (t) => (VD_TEG.find((x) => x[0] === t) || [0, '#a89f8c'])[1];
   const AP = (k) => { try { return window.AppSettings && AppSettings.path ? AppSettings.path(k) : undefined; } catch (_) { return undefined; } };
   function starfsfolk() {
@@ -764,6 +764,7 @@
   // Sýnin er virkjuð með klasa (61 patchSwitch) — lesa stöðuna upp á nýtt þegar hún opnast, mest á 30 sek fresti.
   document.addEventListener('view-shown', (e) => { if (e && e.detail && e.detail.name === 'stjornstod') setTimeout(vakta, 0); });
 
-  window.Samstilling = { keyra, keyraAllt, lesaStodu, version: 'v1' };
+  // RADIR og ST flutt út 10.12.2026: lagið „Gögn“ á Yfirsýn (556) notar sömu innsog og sömu stöðu, enga aðra leið.
+  window.Samstilling = { keyra, keyraAllt, lesaStodu, RADIR, ST, version: 'v2' };
 })();
 /* === END STJÓRNSTÖÐ — SAMSTILLING GAGNA === */

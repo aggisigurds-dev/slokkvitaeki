@@ -34,6 +34,18 @@
       ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
+  // 09.12.2026 (Agnar: „Brunaþjónusta virðist enda sem ekki í þjónustu"): er_i_thjonustu segir aðeins til um
+  // slökkvitæki. Staður í annarri þjónustu (brunakerfi, úðakerfi …) sýndist „Í viðskiptum". Lesið úr
+  // v_stadur_stada.thjonustur gegnum CanonStadur (312) — sama heimild og prófíllinn (GAGNALIKAN R6).
+  const _KERFI_STUTT = { brunavidvorunarkerfi: 'Brunakerfi', vatnsudakerfi: 'Úðakerfi', slokkvikerfi_eldhus: 'Eldhúskerfi',
+    stigleidsla: 'Stigleiðsla', neydarlysing: 'Neyðarlýsing', reyklosun: 'Reyklosun', brunathettingar: 'Brunaþéttingar' };
+  function onnurThjonusta(m) {
+    if (!m || m.id == null || !window.CanonStadur || !CanonStadur.thjonusturOf) return '';
+    const t = (CanonStadur.thjonusturOf(m.id) || []).filter(k => k !== 'slokkvitaeki');
+    return t.map(k => _KERFI_STUTT[k] || k).join(' · ');
+  }
+  try { if (window.CanonStadur && CanonStadur.ready) CanonStadur.ready(); } catch (_) {}
+
   function getCompanies() {
     return (window.Companies && Array.isArray(Companies.list)) ? Companies.list : [];
   }
@@ -60,6 +72,53 @@
   let _lastFetchTs = 0;
   const PREFETCH_TTL_MS = 60 * 1000;
 
+  // 16.12.2026 (verk 4a578011): ein sókn á leitarlista fyrirtækja við ræsingu — forsóknin hér og kúnnaleit úr pósti (381)
+  // báðu um sömu raðir. Svarinu er deilt í 30 sek.; ferskt=true (endurnýjun) og misheppnuð sókn sækja aftur.
+  let _listaP = null, _listaT = 0;
+  // 17.12.2026 (verk 4a578011, ein sókn per töflu): listinn ber líka súlurnar sem rekstrarfélagaskráin (175) og VIP-vaktin (513)
+  // sóttu sjálf í sjö litlum kölum við hverja ræsingu — customer_base_id, bokunarnumer, vip og vip_svartimi_min. Þau lesa nú úr
+  // þessu svari (LeitarFyrirtaekiDeilt) í stað þess að spyrja aftur. Ekkert breiðir listann í skilningi 431 (breidurListi leitar
+  // að discount_tier_id og status).
+  const LEITARSULUR = 'id,nafn,simi,kennitala,heimilisfang,netfang,afslattur_pct,athugasemdir,er_i_thjonustu,stadur_nr,banner_note,plan_note,' +
+    'customer_base_id,bokunarnumer,vip,vip_svartimi_min';
+  const LISTI_FERSKT_MS = 30000;
+  function leitarListi(ferskt) {
+    if (!ferskt && _listaP && Date.now() - _listaT < LISTI_FERSKT_MS) return _listaP;
+    const SB = window.DB.sb;
+    const p = DB.fetchAll((from, to) => SB.from('fyrirtaeki')
+      .select(LEITARSULUR)
+      .is('deleted_at', null)
+      .order('nafn')
+      .order('id')
+      .range(from, to));
+    _listaP = p; _listaT = Date.now();
+    p.catch(() => { if (_listaP === p) _listaP = null; });
+    return p;
+  }
+  window.LeitarFyrirtaeki = leitarListi;
+  // Aðeins það sem þegar er í gangi eða yngra en 30 sek. — ræsir ALDREI nýja sókn. null = ekkert til að deila; kallandinn sækir þá
+  // sjálfur eins og áður. Raðirnar eru sömu hlutirnir og í leitarListi (lesa, ekki breyta).
+  window.LeitarFyrirtaekiDeilt = function () {
+    return (_listaP && Date.now() - _listaT < LISTI_FERSKT_MS) ? _listaP : null;
+  };
+  // Raðir sameiginlega listans sem standast `pred`, raðaðar eftir id — eða null þegar ekkert er hægt að deila og kallandinn á að sækja
+  // sjálfur (óbreytt hegðun). `o.sulur`: súlur sem hver röð verður að bera. `o.saekja`: ræsa sókn ef engin er í gangi, en AÐEINS fyrstu
+  // 25 sek. eftir að síðan opnaðist (ræsing: sama sókn og forsóknin hér gerir hvort sem er) — síðar spyr enginn nema þegar listinn er
+  // þegar til. Tómur listi er ekki staðreynd (MAELINGAR: tómt svar) → null.
+  window.LeitarFyrirtaekiSia = async function (pred, o) {
+    o = o || {};
+    try {
+      let p = window.LeitarFyrirtaekiDeilt();
+      if (!p && o.saekja && window.DB && window.DB.sb && (typeof performance === 'undefined' || performance.now() < 25000)) p = leitarListi(false);
+      if (!p) return null;
+      const rows = await p;
+      if (!Array.isArray(rows) || !rows.length) return null;
+      const sulur = o.sulur || [];
+      for (let i = 0; i < sulur.length; i++) if (!(sulur[i] in rows[0])) return null;
+      return rows.filter(r => r && pred(r)).sort((a, b) => a.id - b.id);
+    } catch (_) { return null; }
+  };
+
   function prefetchCustomers(force) {
     const SB = window.DB && window.DB.sb;
     if (!SB) {
@@ -74,12 +133,10 @@
     }
     _prefetchPromise = Promise.all([
       // fyrirtaeki is >1000 rows — page through the Supabase cap, then re-shape
-      // to { data } so the consumer below stays unchanged.
-      DB.fetchAll((from, to) => SB.from('fyrirtaeki')
-        .select('id,nafn,simi,kennitala,heimilisfang,netfang,afslattur_pct,athugasemdir,er_i_thjonustu,stadur_nr,banner_note,plan_note')
-        .is('deleted_at', null)
-        .order('nafn')
-        .range(from, to)).then(rows => ({ data: rows })),
+      // to { data } so the consumer below stays unchanged. Fyrsta sóknin er
+      // deild (leitarListi); endurnýjun sækir alltaf ferskt. .slice(): listinn
+      // má verða Companies.list og þá má enginn annar eiga sama fylkið.
+      leitarListi(!!force || _lastFetchTs > 0).then(rows => ({ data: rows.slice() })),
       SB.from('vidskiptavinir')
         .select('id,nafn,kennitala,simi,farsimi,heimilisfang,netfang,afslattur_pct,athugasemdir')
         .is('deleted_at', null)   // 2026-08-19 (Agnar #9): sömu sía og fyrirtaeki að ofan — eyddir einstaklingar hurfu ekki úr POS-leit
@@ -296,7 +353,14 @@
 
     function showErr(msg) { errEl.textContent = msg; errEl.style.display = ''; }
 
+    // 30.12.2026: Vista er læst á meðan kennitölunni er flett upp og vistað — tvísmellur keyrði allt tvisvar.
+    let _vistar = false;
     dlg.querySelector('#_ups-new-save').addEventListener('click', async () => {
+      if (_vistar) return;
+      _vistar = true;
+      try { await vistaNyjan(); } finally { _vistar = false; }
+    });
+    async function vistaNyjan() {
       const nafn = nafnInp.value.trim();
       const ktClean = ktInp.value.replace(/[^0-9]/g, '');
       const simi = simiInp.value.trim();
@@ -346,12 +410,13 @@
           const existing = _fyRow || _viRow;
           const _existingIsCompany = !!_fyRow;
           if (existing) {
-            const useExisting = await Confirm.show(
+            // 30.12.2026: „já" er nú að STOFNA. Áður var það nei-ið, svo Esc eða smellur utan gluggans stofnaði tvítekinn kúnna.
+            const useExisting = !(await Confirm.show(
               'Þessi kennitala (' + ktClean.slice(0,6) + '-' + ktClean.slice(6) + ') er þegar skráð á:\n\n' +
               '   ' + (existing.nafn || '(óþekkt nafn)') + '\n\n' +
               'Viltu velja þennan viðskiptavin í staðinn fyrir að stofna nýjan?',
-              { okText: 'Velja eldri', cancelText: 'Stofna nýjan samt' }
-            );
+              { okText: 'Stofna nýjan samt', cancelText: 'Velja eldri', varlega: true }
+            ));
             if (useExisting) {
               // Pick the existing customer
               if (window.POS && typeof POS.getState === 'function') {
@@ -470,7 +535,7 @@
       } catch (e) {
         showErr(e.message || String(e));
       }
-    });
+    }
 
     // Enter on any field saves
     [nafnInp, ktInp, simiInp, emailInp, addrInp].forEach(inp => {
@@ -864,6 +929,21 @@
       // (alongside the RSK option) and for free-text name queries.
       if (!matches.length) {
         let html = '';
+        // 17.11.2026 (álagspróf lotu 6): ógild kennitala (röng vartala) fór athugasemdalaust á reikning um „Afgreiðsla án
+        // stofnunar" — mælt í vafra: solur.customer_kt = 420115-0680. Nú: viðvörun efst, og kennitalan fylgir EKKI á reikninginn
+        // (valkosturinn verður „án kennitölu"). Valkosturinn sjálfur stendur alltaf (ósk Agnars 10.11).
+        const ktVartalaOk = (d) => {
+          const w = [3, 2, 7, 6, 5, 4, 3, 2]; let sum = 0;
+          for (let i = 0; i < 8; i++) sum += +d[i] * w[i];
+          let c = 11 - (sum % 11); if (c === 11) c = 0;
+          return c !== 10 && c === +d[8];
+        };
+        const ogildKt = qDigits.length === 10 && qDigits !== '9999999999' && !ktVartalaOk(qDigits);
+        if (ogildKt) {
+          html += '<div class="_ups-ogild-kt" style="padding:10px 14px;background:#fef2f2;color:#b91c1c;font-weight:700;font-size:12.5px;border-bottom:1px solid #fecaca">' +
+            '⚠ ' + qDigits.slice(0, 6) + '-' + qDigits.slice(6) + ' er ekki gild kennitala — vartalan stemmir ekki. Athugaðu töluna.' +
+          '</div>';
+        }
         if (qDigits.length === 10) {
           html += '<div class="_ups-rsk" data-kt="' + qDigits + '" style="padding:11px 14px;cursor:pointer;border-bottom:1px solid #e2e8f0;background:#eff6ff;color:#1e40af;font-weight:600;font-size:13px">' +
             '📋 Leita að ' + qDigits.slice(0,6) + '-' + qDigits.slice(6,10) + ' í þjóðskrá / RSK' +
@@ -880,7 +960,7 @@
           '<span style="color:#15803d;font-weight:800;margin-right:6px">+</span>' + newLabel +
         '</div>';
         // 10.11.2026 (ósk Agnars): „+ Afgreiðsla án stofnunar" — sjá openOstofnun() fyrir ofan. Í boði með fullri kt eða nafni (ekki 7–8 stafa tölu).
-        const ostofnKt = (qDigits.length === 10 && qDigits !== '9999999999') ? qDigits : '';
+        const ostofnKt = (qDigits.length === 10 && qDigits !== '9999999999' && !ogildKt) ? qDigits : '';
         const ostofnNafn = (!ostofnKt && /[A-Za-zÁÐÉÍÓÚÝÞÆÖáðéíóúýþæö]/.test(q)) ? q : '';
         // 10.11.2026 (Agnar: „varst þú ekki búinn að laga venjulegu kennitölu afgreiðsla án stofnunar" — skjáskot: 7 stafa tala fékk bara „Stofna nýjan"):
         // valkosturinn birtist ALLTAF þegar leitin finnur engan. 7 stafa tala er sími (fyllist inn í Sími); aðrar tölur → gluggi án áfyllingar.
@@ -955,9 +1035,12 @@
         // þrjú stig, ekki tvö — fyrirtaeki er annaðhvort í árlegri þjónustu
         // eða bara í viðskiptum, og það er sitthvor síðan (Fyrirtæki í
         // þjónustu vs. Allir viðskiptavinir).
+        const _onnur = (m.source === 'fyrirtaeki' && !m.er_i_thjonustu) ? onnurThjonusta(m) : '';
         const sourceBadge = m.source === 'fyrirtaeki'
           ? (m.er_i_thjonustu
               ? '<span style="font-size:9px;background:#dcfce7;color:#166534;padding:1px 6px;border-radius:99px;font-weight:700;margin-left:6px">🧯 Þjónusta</span>'
+              : _onnur
+              ? '<span style="font-size:9px;background:#dcfce7;color:#166534;padding:1px 6px;border-radius:99px;font-weight:700;margin-left:6px">🔔 Þjónusta · ' + esc(_onnur) + '</span>'
               : '<span style="font-size:9px;background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:99px;font-weight:700;margin-left:6px">🏢 Viðskipti</span>')
           : '<span style="font-size:9px;background:#dbeafe;color:#1e40af;padding:1px 6px;border-radius:99px;font-weight:700;margin-left:6px">👤 Viðsk.</span>';
         const discBadge = m.afslattur_pct > 0
@@ -1050,6 +1133,7 @@
           posState.customer.heimilisfang = '';
           posState.customer.afslattur_pct = 0;
           posState.customer.athugasemdir = '';
+          posState.discount_pct = 0;   // strax: afsláttur fyrri kúnnans má ekki standa þar til uppflettingin svarar
           posState.customer.mode = 'walkin';
           posState.customer.an_stofnunar = '';
         }
@@ -1110,6 +1194,17 @@
     });
   }
 
+  // Kúnni án kennitölu, sama leið og „Án kennitölu"-takkinn: núllstillir fyrri kúnna alveg, svo nafn og sími.
+  window.PosVeljaLausasolu = (nafn, simi) => {
+    injectUnifiedSearch();
+    const b = document.getElementById('_ups-walkin'); if (!b) return false;
+    b.click();
+    [['_ups-walkin-name', nafn], ['_ups-walkin-phone', simi]].forEach(([id, v]) => {
+      const e = document.getElementById(id); if (e && v) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }
+    });
+    return true;
+  };
+  window.PosVeljaKunna = (m, source) => { injectUnifiedSearch(); selectCustomer(m, source); };   // 459: skannaður miði velur kúnnann sömu leið og leitin
   function selectCustomer(m, source) {
     // 2026-05-11: Also write to POS state synchronously so the cart has
     // the customer name immediately. Otherwise pos.js's async kt-lookup
@@ -1168,10 +1263,15 @@
     const notesTextEl = document.getElementById('_ups-sel-notes-text');
 
     if (srcEl) {
+      const _onnur = (source === 'fyrirtaeki' && !m.er_i_thjonustu) ? onnurThjonusta(m) : '';
       if (source === 'fyrirtaeki' && m.er_i_thjonustu) {
         srcEl.style.background = '#dcfce7';
         srcEl.style.color = '#166534';
         srcEl.textContent = '🧯 Í ÞJÓNUSTU';
+      } else if (_onnur) {
+        srcEl.style.background = '#dcfce7';
+        srcEl.style.color = '#166534';
+        srcEl.textContent = '🔔 Í ÞJÓNUSTU · ' + _onnur.toUpperCase();
       } else if (source === 'fyrirtaeki') {
         srcEl.style.background = '#fef3c7';
         srcEl.style.color = '#92400e';

@@ -10,6 +10,21 @@
   function fmtKrVat(n){var w=Number(n)*1.24;return Math.round(w).toLocaleString('is-IS')+' kr m/vsk';}
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 
+  // 16.12.2026 (verk 708f5b69): ný vörumynd fer í myndageymsluna og aðeins slóðin í töfluna — data:-slóð í vorur.mynd var
+  // sótt með hverri ræsingu. Náist geymslan ekki (net, innskráning) er vistað eins og áður; vistun stöðvast aldrei á þessu.
+  async function myndIGeymslu(dataUrl){
+    if(!/^data:image\/(jpeg|png|webp);base64,/.test(dataUrl)) return dataUrl;
+    var ac = typeof AbortController === 'function' ? new AbortController() : null;
+    var t = ac ? setTimeout(function(){ ac.abort(); }, 20000) : null;
+    try {
+      var r = await fetch('/api/vefverslun', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adgerd: 'mynd', gogn: dataUrl }), signal: ac ? ac.signal : undefined });
+      var j = await r.json();
+      if(r.ok && j && /^https:\/\//.test(j.url || '')) return j.url;
+    } catch(_) {} finally { if(t) clearTimeout(t); }
+    return dataUrl;
+  }
+
   async function compressImage(file,maxDim){
     maxDim = maxDim || 800;
     return new Promise(function(res,rej){
@@ -36,6 +51,11 @@
   }
 
   async function loadProducts(){
+    if (window.VorurLesa) {
+      var rows = await VorurLesa.heild();
+      if (rows) _products = rows;
+      return;
+    }
     var r = await DB.sb.from('vorur').select('*').order('flokkur',{ascending:true}).order('nafn',{ascending:true});
     _products = r.data || [];
   }
@@ -95,10 +115,13 @@
       document.head.appendChild(st);
     }
     v.innerHTML = '<div class="thm"><div class="app-page"><main class="app-main">' +
-      '<div class="page-title">' +
+      '<div class="page-title vorur-heading">' +
         '<div class="page-title__lead">' +
           '<span class="page-title__icon">📦</span>' +
           '<div><h1>Vörur og þjónusta</h1><p>Vörulistinn sem Sala notar — verð, birgðir og flokkar</p></div>' +
+        '</div>' +
+        '<div class="vorur-actions">' +
+          '<button id="vorur-new" style="background:linear-gradient(180deg,#209d5c,#178048);color:#fff;border:1px solid rgba(0,0,0,.25);padding:9px 16px;border-radius:9px;font-family:\'Space Grotesk\',system-ui,sans-serif;font-weight:700;cursor:pointer;font-size:13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 10px -4px rgba(0,0,0,.5)">+ Ný vara/þjónusta</button>' +
         '</div>' +
         '<div class="page-title__tools" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
           // Verð-gluggarnir þrír (papp 410). Þeir sýna hvaða þjónustulínu hvert
@@ -107,22 +130,20 @@
           tengiTakki('slokkvitaeki','🧯','Slökkvit. verð') +
           tengiTakki('brunakerfi','🚨','Brunak. verð') +
           tengiTakki('slokkvikerfi','🍳','Slökkvikerfis verð') +
-          '<button id="vorur-new" style="background:linear-gradient(180deg,#209d5c,#178048);color:#fff;border:1px solid rgba(0,0,0,.25);padding:9px 16px;border-radius:9px;font-family:\'Space Grotesk\',system-ui,sans-serif;font-weight:700;cursor:pointer;font-size:13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 10px -4px rgba(0,0,0,.5)">+ Ný vara/þjónusta</button>' +
         '</div>' +
       '</div>' +
-      // Search
-      '<div style="position:relative;margin-bottom:14px">' +
-        '<input id="vorur-search" type="search" placeholder="🔎 Leita eftir nafni, lýsingu eða flokki…" value="'+esc(_searchTerm)+'" ' +
-          'style="width:100%;padding:11px 14px 11px 14px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;font-size:14px;box-sizing:border-box;background:#fff">' +
-      '</div>' +
-      // Tabs — theme filter-chips
-      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">' +
+      '<div class="vorur-toolbar">' +
+        '<div class="vorur-types" role="group" aria-label="Tegund">' +
         tabBtn('allt','Allt · '+counts.allt) +
         tabBtn('vorur','Vörur · '+counts.vorur) +
         tabBtn('thjonusta','Þjónusta · '+counts.thjonusta) +
+        '</div>' +
+        '<input id="vorur-search" type="search" aria-label="Leita í vörulista" placeholder="🔎 Leita eftir nafni, lýsingu eða flokki…" value="'+esc(_searchTerm)+'">' +
+        // Birgðir-hlekkur (18.11.2026, Agnar): birgðastaðan á söluvörum býr á Birgðum
+        // (vorur.birgdir) — héðan er leiðin þangað. Silfur úr Brunastáli, engin emoji.
+        birgdirTakki() +
       '</div>' +
-      // Undirflokkar — ein skrunanleg lína af chippum (sími-fyrst: aldrei margra lína veggur)
-      '<div style="display:flex;gap:6px;align-items:center;overflow-x:auto;white-space:nowrap;padding-bottom:6px;margin-bottom:12px;-webkit-overflow-scrolling:touch;scrollbar-width:thin">' +
+      '<div class="vorur-categories" role="group" aria-label="Flokkar">' +
         catChip('','Allir flokkar', tabRows.length) +
         cats.names.map(function(c){ return catChip(c, c, cats.counts[c]); }).join('') +
       '</div>' +
@@ -140,6 +161,26 @@
       'style="background:#fff;color:#334155;border:1px solid #cbd5e1;padding:9px 13px;border-radius:9px;' +
       'font-family:\'Space Grotesk\',system-ui,sans-serif;font-weight:700;cursor:pointer;font-size:12.5px;' +
       'display:inline-flex;align-items:center;gap:6px">'+takn+' '+label+'</button>';
+  }
+
+  // Hlekkur á Birgðir, hægra megin á flipalínunni. Silfurtakki úr Brunastáli
+  // (ferkantaður, IBM Plex 600, tákn í stroke-SVG) — ekki nýtt útlit.
+  function birgdirTakki(){
+    return '<button id="vorur-birgdir" type="button" title="Opna Birgðir — birgðastaða söluvara" ' +
+      'style="margin-left:auto;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;' +
+      'border-radius:3px;border:1px solid rgba(20,24,34,.18);' +
+      'background:linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%);' +
+      'box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(0,0,0,.1);' +
+      'color:#2b313c;font-family:\'IBM Plex Sans\',system-ui,-apple-system,sans-serif;' +
+      'font-weight:600;font-size:12.5px;cursor:pointer">' +
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5v-9Z"/><path d="m3 7.5 9 4.5 9-4.5"/><path d="M12 12v9"/></svg>' +
+      'Birgðir' +
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" ' +
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:.55">' +
+        '<path d="m9 6 6 6-6 6"/></svg>' +
+    '</button>';
   }
 
   function tabBtn(key,label){
@@ -181,11 +222,11 @@
       return '<div style="margin-bottom:24px">' +
         // SOLID dökk pilla með hvítum texta — rgba-gegnsæið gamla rann saman við
         // gráa hluta bandsins („grey on grey", verkefnalisti 2026-07-11).
-        '<div style="display:inline-flex;align-items:center;gap:10px;margin-bottom:10px;padding:6px 14px;border-radius:99px;background:#14171d;border:1px solid rgba(255,255,255,.22);box-shadow:0 2px 8px -2px rgba(0,0,0,.4)">' +
-          '<span style="font-size:13px;font-weight:800;color:#ffffff;text-transform:uppercase;letter-spacing:0.05em">'+esc(cat)+'</span>' +
-          '<span style="font-size:11px;color:#ffffff;background:rgba(255,255,255,.24);padding:1px 8px;border-radius:10px;font-weight:700">'+byCat[cat].length+'</span>' +
+        '<div class="vorur-flokkahaus" style="display:inline-flex;align-items:center;gap:10px;margin-bottom:10px;padding:6px 14px;border-radius:99px;background:#14171d;border:1px solid rgba(255,255,255,.22);box-shadow:0 2px 8px -2px rgba(0,0,0,.4)">' +
+          '<span class="vorur-flokkanafn" style="font-size:13px;font-weight:800;color:#ffffff;text-transform:uppercase;letter-spacing:0.05em">'+esc(cat)+'</span>' +
+          '<span class="vorur-flokkatala" style="font-size:11px;color:#ffffff;background:rgba(255,255,255,.24);padding:1px 8px;border-radius:10px;font-weight:700">'+byCat[cat].length+'</span>' +
         '</div>' +
-        '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:10px">' +
+        '<div class="vorur-grid-flokkur" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:10px">' +
           byCat[cat].map(renderCard).join('') +
         '</div>' +
       '</div>';
@@ -223,7 +264,7 @@
       // picture"). NB full-rammi (allar hliðar) var reyndur 2026-07-26 en Agnar
       // vildi HÁLFAN ramma → bakkað í vinstri-kant.
       var frame = tc ? ';border-left:3.6px solid '+tc+';box-sizing:border-box' : '';
-      var img = p.mynd ? '<img src="'+esc(p.mynd)+'" style="width:100%;height:72px;object-fit:cover;border-radius:7px;background:#f8fafc'+frame+'">' : '<div style="width:100%;height:72px;background:#f8fafc;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#cbd5e1;font-size:22px'+frame+'">📦</div>';
+      var img = p.mynd ? '<img class="vorur-kort-mynd" src="'+esc(p.mynd)+'" alt="" width="178" height="72" loading="lazy" decoding="async" style="width:100%;height:72px;object-fit:cover;border-radius:7px;background:#f8fafc'+frame+'">' : '<div class="vorur-kort-mynd" style="width:100%;height:72px;background:#f8fafc;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#cbd5e1;font-size:22px'+frame+'">📦</div>';
       var isSvc = p.flokkur === 'Þjónusta';
       var badge = '<span style="display:inline-block;background:'+(isSvc?'#fef3c7':'#dbeafe')+';color:'+(isSvc?'#92400e':'#1e40af')+';font-size:10px;padding:2px 7px;border-radius:12px;font-weight:700;letter-spacing:0.03em">'+esc(p.flokkur||'')+'</span>';
       var stockInfo = !isSvc && p.birgdir!=null ? '<div style="font-size:11px;color:#64748b;margin-top:4px">🏷️ '+p.birgdir+' á lager</div>' : '';
@@ -302,6 +343,11 @@
     });
     var nb = document.getElementById('vorur-new');
     if(nb) nb.addEventListener('click',function(){openEditor(null);});
+    var bb = document.getElementById('vorur-birgdir');
+    if(bb) bb.addEventListener('click',function(){
+      if(window.App && typeof App.switchView === 'function') App.switchView('birgdir');
+      else location.hash = '#birgdir';
+    });
     var search = document.getElementById('vorur-search');
     if(search){
       search.addEventListener('input',function(e){
@@ -395,7 +441,7 @@
     m.id = modalId;
     m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:10000;padding:20px';
     var p = product || {nafn:'',lysing:'',verd_an_vsk:0,vsk_prosenta:24,birgdir:0,flokkur:isSvc?'Þjónusta':'Slökkvitæki',mynd:'',virkt:true};
-    m.innerHTML = '<div style="background:#fff;border-radius:12px;max-width:600px;width:100%;max-height:90vh;overflow-y:auto;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,0.3)">' +
+    m.innerHTML = '<div class="vorur-modal-kassi" style="background:#fff;border-radius:12px;max-width:600px;width:100%;max-height:90vh;overflow-y:auto;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,0.3)">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">' +
         '<h2 style="margin:0;color:#0f172a;font-size:20px">'+(isNew?'Ný vara/þjónusta':'Breyta: '+esc(p.nafn))+'</h2>' +
         '<button id="vorur-close" style="background:none;border:none;font-size:24px;color:#64748b;cursor:pointer;padding:0 6px">×</button>' +
@@ -568,9 +614,17 @@
         if(Math.round(inc) === verdAdurInc && vskPct === (product.vsk_prosenta || 24)) delete data.verd_an_vsk;
       }
       if(!data.nafn){alert('Nafn er skilyrði');return;}
+      // 16.12.2026 (ed8d1469): breytt birgðastaða fer um /api/birgdir svo hún skráist í „Saga" vörunnar.
+      var birgdirSkra = null;
+      if(!isNew && data.birgdir !== undefined && window.Birgdahreyfing){
+        birgdirSkra = { vara_id: product.id, nytt: data.birgdir, fyrir: product.birgdir == null ? null : product.birgdir,
+          stada: product.birgdir, skyring: 'Breytt í Vörum og þjónustu' };
+        delete data.birgdir;
+      }
       var btn = document.getElementById('vorur-save');
       btn.disabled = true; btn.textContent = 'Vista...';
       try {
+        if(data.mynd && data.mynd !== (p.mynd || '')) data.mynd = await myndIGeymslu(data.mynd);
         if(isNew){
           // 03.09.2026: gagnagrunns-vörður fellir innsetningu á nafni sem er á
           // sala.deleted_product_names (sjá vorur_hafna_eyddum). Skrái maður
@@ -606,6 +660,10 @@
         } else {
           var ur = await DB.sb.from('vorur').update(data).eq('id',product.id).select().single();
           if(ur.error) throw ur.error;
+          if(birgdirSkra){
+            var br = await window.Birgdahreyfing.magn(birgdirSkra);
+            if(!br.ok) alert('Aðrar breytingar vistuðust, en birgðastaðan ekki: ' + br.villa);
+          }
         }
         try { if (window.POS && typeof window.POS.invalidateVorur === 'function') window.POS.invalidateVorur(); } catch(_){}
         await refresh();
@@ -671,7 +729,11 @@
     });
   }
 
-  async function refresh(){ await loadProducts(); renderView(); }
+  async function refresh(){
+    if (window.VorurLesa) VorurLesa.ogilda();
+    await loadProducts();
+    renderView();
+  }
 
   // Inject nav button once
   function injectNav(){
@@ -714,7 +776,7 @@
     setInterval(function(){
       var v = document.getElementById('view-vorur');
       if(v && v.classList.contains('active') && !hefurGrid(v)){
-        refresh();
+        loadProducts().then(function(){ renderView(); }).catch(function(){});
       }
     }, 500);
   }

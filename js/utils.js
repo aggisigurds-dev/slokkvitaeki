@@ -73,24 +73,29 @@ var Confirm = {
     opts = opts || {};
     return new Promise(function(resolve) {
       var existing = document.getElementById('_cfm-dialog');
-      if (existing) existing.remove();
+      // 30.12.2026: spurning sem víkur fyrir nýrri sleppir lyklaborðinu en svarar ENGU (hvorki já né nei). Áður svaraði eitt Enter „já" við
+      // báðum. Hún má heldur ekki svara NEI: hjá sumum köllurum þýðir nei „halda áfram" (114 „Stofna nýjan samt", 476).
+      if (existing) { if (typeof existing._loka === 'function') existing._loka(); else existing.remove(); }
       var dlg = document.createElement('div');
       dlg.id = '_cfm-dialog';
       dlg.style.cssText = 'position:fixed;inset:0;z-index:100200;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:16px';
       var okText = opts.okText || 'Já';
       var cancelText = opts.cancelText || 'Hætta við';
-      var color = opts.danger ? '#dc2626' : '#0d6efd';
+      var color = opts.danger ? '#dc2626' : opts.varlega ? '#a43c08' : '#0d6efd';
       var msgHtml = String(msg || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
       dlg.innerHTML =
         '<div style="background:#fff;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,0.3);width:min(420px,calc(100vw - 32px));overflow:hidden">' +
-          '<div style="padding:18px 22px;font-size:14px;line-height:1.5;color:#0f172a">' + msgHtml + '</div>' +
+          '<div style="padding:18px 22px;font-size:14px;line-height:1.5;color:#0f172a">' + msgHtml + (opts.auka ? '<div id="_cfm-auka" style="margin-top:14px"></div>' : '') + '</div>' +
           '<div style="padding:11px 18px;border-top:1px solid #e2e8f0;display:flex;gap:8px;justify-content:flex-end;background:#f8fafc">' +
-            '<button id="_cfm-no" type="button" style="padding:8px 16px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;cursor:pointer;font:inherit;font-size:13px;color:#475569">' + cancelText + '</button>' +
-            '<button id="_cfm-ok" type="button" style="padding:8px 18px;background:' + color + ';color:#fff;border:none;border-radius:7px;cursor:pointer;font:inherit;font-size:13px;font-weight:700">' + okText + '</button>' +
+            '<button id="_cfm-no" type="button" style="min-height:44px;padding:8px 16px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;cursor:pointer;font:inherit;font-size:13px;color:#475569">' + cancelText + '</button>' +
+            '<button id="_cfm-ok" type="button" style="min-height:44px;padding:8px 18px;background:' + color + ';color:#fff;border:none;border-radius:7px;cursor:pointer;font:inherit;font-size:13px;font-weight:700">' + okText + '</button>' +
           '</div>' +
         '</div>';
       document.body.appendChild(dlg);
+      // opts.auka(el) teiknar reit undir textann; opts.athuga() → false stöðvar „já" og spurningin stendur (600, netfang á reikning).
+      if (opts.auka) opts.auka(dlg.querySelector('#_cfm-auka'));
       function done(answer) {
+        if (answer && opts.athuga && !opts.athuga()) return;
         dlg.remove();
         document.removeEventListener('keydown', onKey);
         resolve(!!answer);
@@ -98,9 +103,11 @@ var Confirm = {
       dlg.querySelector('#_cfm-no').addEventListener('click', function(){done(false);});
       dlg.querySelector('#_cfm-ok').addEventListener('click', function(){done(true);});
       dlg.addEventListener('click', function(e){if(e.target===dlg)done(false);});
-      function onKey(e){if(e.key==='Enter'){e.preventDefault();done(true);}else if(e.key==='Escape'){e.preventDefault();done(false);}}
+      // opts.varlega (24.12.2026): fyrir spurningar sem senda eitthvað út. Enter þýðir þá ekki „já" og fókusinn er á „Hætta við", svo tvö Enter í röð senda ekkert.
+      dlg._loka = function(){dlg.remove();document.removeEventListener('keydown', onKey);};
+      function onKey(e){if(dlg.isConnected===false){dlg._loka();return;}if(e.key==='Enter'){if(opts.varlega)return;e.preventDefault();done(true);}else if(e.key==='Escape'){e.preventDefault();done(false);}}
       document.addEventListener('keydown', onKey);
-      setTimeout(function(){var ok=dlg.querySelector('#_cfm-ok');if(ok)ok.focus();},30);
+      setTimeout(function(){var ok=dlg.querySelector(opts.varlega?'#_cfm-no':'#_cfm-ok');if(ok)ok.focus();},30);
     });
   }
 };

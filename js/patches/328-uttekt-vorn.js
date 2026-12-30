@@ -97,8 +97,9 @@
         .eq('doc_type', 'uttektarskyrsla')
         .or('is_duplicate.is.null,is_duplicate.eq.false')
         .limit(1);
+      if (r.error) out.villa = true;
       if (r.data && r.data.length) out.skyrsla = { dags: r.data[0].doc_date, drive: r.data[0].drive_file_id };
-    } catch (_) {} })();
+    } catch (_) { out.villa = true; } })();
     const reikningurP = (async () => { try {
       const r = await s.from('solur')
         .select('num,created_at,samtals,krafa_sent_at,paid_at,krafa_note')
@@ -107,6 +108,9 @@
         .or('hidden.is.null,hidden.eq.false')
         .or('is_credit.is.null,is_credit.eq.false')
         .order('created_at', { ascending: false }).limit(20);
+      // 26.12.2026: synjuð fyrirspurn (t.d. útrunnin innskráning) leit út eins og „enginn reikningur" og vörnin gegn öðrum
+      // reikningi opnaðist. Villa er nú „vitum ekki" og smellurinn spyr.
+      if (r.error) out.villa = true;
       if (r.data && r.data.length) {
         // 28.10.2026 (viðbótarúttekt, 488): aðalreikningur ársins ræður — viðbótin (aðeins ný tæki) má ekki taka sæti hans, því þá
         // hyrfi „Þessi reikningur er GREIDDUR" úr blokkarglugganum (tvígreiðsluvörnin, Stóragerði 20).
@@ -136,6 +140,7 @@
           .or('is_duplicate.is.null,is_duplicate.eq.false')
           .or('stolpi_stada.is.null,stolpi_stada.not.in.(kreditfaert,kreditreikningur)')
           .order('id', { ascending: false }).limit(1);
+        if (d.error) out.villa = true;
         if (d.data && d.data.length) {
           const v = d.data[0];
           out.reikningur = { num: v.invoice_number || ('skjal #' + v.id), dags: v.doc_date || null, samtals: v.amount,
@@ -143,7 +148,7 @@
                              skjal: { id: v.id, drive: v.drive_file_id || null, stolpi: v.stolpi_stada || null } };
         }
       }
-    } catch (_) {} })();
+    } catch (_) { out.villa = true; } })();
     out.kt = await ktP;
     await skyrslaP;
     await reikningurP;
@@ -172,7 +177,12 @@
     const c = { hlutlaust: ['rgba(246,181,69,.14)', '#f6b545'],
                 gult:      ['#fde68a', '#7c4a03'],
                 raudt:     ['#fecaca', '#7f1d1d'],
-                graent:    ['#bbf7d0', '#14532d'] }[tone] || ['rgba(255,255,255,.12)', '#e7ebf2'];
+                graent:    ['#bbf7d0', '#14532d'],
+                // 15.12.2026 (Agnar, skjámynd: „mættu verða bara svona dark green metal eins og fyrir neðan,, þetta
+                // lýtur frekar út eins og það eigi eftir að útbúa bæði" — skýrsla TIL og reikningur gerður litu út eins
+                // og þau vantaði enn): fallback-litur hér er aðeins fyrir utan Brunastál; málmblærinn sjálfur (gradient,
+                // umgjörð) er í 412-skyrsla-samantekt.js á [data-tone="malmur"], sama máni og „Búa til úttektarskýrslu".
+                malmur:    ['#16783f', '#fff'] }[tone] || ['rgba(255,255,255,.12)', '#e7ebf2'];
     // 02.10.2026 (Agnar: efri hlutinn eins og á brunakerfi — plöturnar hvítar með lituðum punkti uppi í horninu):
     // data-tone segir 412 hvaða punkt platan fær, og táknið fremst fer í eigin span (._uv-tk) svo Brunastáls-hausinn
     // geti falið það án þess að snerta textann. Utan Brunastáls lítur pillan út eins og áður.
@@ -185,10 +195,13 @@
   function stripHtml(st, year) {
     if (!st) return pill('⏳ athuga stöðu ' + year + '…', 'hlutlaust');
     const parts = [];
-    // 24.09 (Agnar: „þegar ég bý til úttektarskýrslu getuðu látið merkið verða grænt"):
-    // skýrsla sem er TIL er græn, ekki gul — gult er fyrir reikning sem bíður.
+    if (st.villa && !st.reikningur) return pill('⚠ Náði ekki að athuga skýrslu og reikning ' + year, 'gult');
+    // 24.09 (Agnar: „þegar ég bý til úttektarskýrslu getuðu látið merkið verða grænt"): skýrsla sem er TIL er lituð,
+    // ekki hlutlaus — hlutlaust er fyrir það sem vantar enn.
+    // 15.12.2026 (Agnar): bæði merkin verða „malmur" (dökkgrænn málmblær, sama og búinn-takkinn) um leið og skýrslan
+    // er TIL og reikningur er til — áður litu þau út eins og enn ætti eftir að útbúa þau (grænt/hvítt og gult/rautt).
     parts.push(st.skyrsla
-      ? pill('📄 Úttektarskýrsla ' + year + ' — TIL' + (dmy(st.skyrsla.dags) ? ' (' + dmy(st.skyrsla.dags) + ')' : ''), 'graent')
+      ? pill('📄 Úttektarskýrsla ' + year + ' — TIL' + (dmy(st.skyrsla.dags) ? ' (' + dmy(st.skyrsla.dags) + ')' : ''), 'malmur')
       : pill('📄 Úttektarskýrsla ' + year + ' — vantar', 'hlutlaust'));
     if (st.reikningur) {
       const r = st.reikningur;
@@ -198,14 +211,14 @@
         const sp = r.skjal.stolpi;
         const st2 = sp === 'greitt' ? 'Stólpi · greitt' : sp === 'opid_vid_yfirtoku' ? 'Stólpi · fyrri eig.' : 'skráður';
         parts.push(pill('🧾 Reikningur ' + year + ' — ' + esc(r.num) + (r.samtals != null ? ' · ' + kr(r.samtals) : '') + ' · ' + st2,
-                        sp === 'greitt' ? 'raudt' : 'gult'));
+                        'malmur'));
         return parts.concat(ktPills(st)).join(' ');
       }
       const stada = greitt ? 'GREITT' + (dmy(r.greitt) ? ' ' + dmy(r.greitt) : '')
                   : (r.krafa_sent || pd === 'SENT') ? 'krafa send' + (dmy(r.krafa_sent) ? ' ' + dmy(r.krafa_sent) : '')
                   : 'krafa ekki send';
       parts.push(pill('🧾 Reikningur ' + year + ' — ' + esc(r.num) + ' · ' + kr(r.samtals) + ' · ' + stada,
-                      greitt ? 'raudt' : 'gult'));
+                      'malmur'));
     } else {
       parts.push(pill('🧾 Reikningur ' + year + ' — enginn', 'hlutlaust'));
     }
@@ -391,6 +404,12 @@
       if (!ok) return;
     }
 
+    if ((!st || st.villa) && !(st && st.reikningur)) {
+      const txt = 'NÁÐI EKKI AÐ ATHUGA\n\nEkki tókst að sjá hvort reikningur ' + year + ' er þegar til.\n' +
+        'Algengasta ástæðan er að innskráningin er runnin út. Skráðu þig inn aftur og reyndu svo aftur.\n\nHalda samt áfram?';
+      const ok = window.Confirm && Confirm.show ? await Confirm.show(txt, { danger: true, okText: 'Halda áfram samt' }) : confirm(txt);
+      if (!ok) return;
+    }
     if (!st || !st.reikningur) {                 // ekkert til → leyfa venjulegt flæði
       btn.dataset.uvOk = '1';
       btn.click();
@@ -447,6 +466,7 @@
           units: null, extras: null, computed: null, discount_pct: null, drive: null,
           driveQty: null, skyrslugerd: null, line_disc: null, line_price: null,
           _locked: false, _doneIds: [], _invoice: null,
+          skodun_manudur_at: null, skodun_dagsetning_at: null,   // mánuðurinn sem er geymdur er þá ekki val nýju heimsóknarinnar
         }, keep)));
         localStorage.removeItem('sk_ut_done_' + coId);
         if (window.Toast && Toast.show) Toast.show('🗓 Byrjað á ' + nxt + ' — hökin núllstillt');

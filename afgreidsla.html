@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="is">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light"/>
+<style>html{color-scheme:light}html,body{color-scheme:only light}</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Afgreiðsla — Slökkvitæki ehf.</title>
+<!--
+  afgreidsla.html — AFGREIÐSLA (15.11.2026). Forunnin verk; takkinn FRAMKVÆMIR það sem á honum stendur.
+  Agnar 15.11.2026: „bara ýtt á staðfesta eða senda" — og um gamla kerfið: „óskýrt … ekki nægilegar sannanir eða rök …
+  rennur svo mikið saman. Treysti því ekki." Því: EITT mál í einu, „Hvað gerist þegar þú ýtir" efst, sannanir og
+  athuganir (✓/✗) sýnilegar, og takkinn segir nákvæmlega hvað hann gerir. Tvö tök á takkann (vopna → staðfesta).
+  Gögn: /api/afgreidsla (netlify/functions/afgreidsla.cjs) — aðeins innskráður stjórnandi. Útlit: Brunahólf V2 / Tillaga B
+  frá 17.11.2026 (áður Brunastál C) — sjá athugasemdina efst í <style>.
+  Stöðugt viðmót: spjaldið fær fasta lágmarkshæð, textareiturinn er aldrei endurteiknaður meðan skrifað er.
+  16.11.2026 (Agnar: „heimilaðu mér að geta opnað [skýrslur og reikninga] til að staðfesta, og í afgreiðslu að hafa
+  heildarpunktana til hliðar svo ég geti skippað á milli, eða valið flokka, eða sett athugasemd"): listi allra verka til
+  hliðar (á síma ofan við spjaldið) með flokkasíu, hver heimild með slóð opnar skjalið sjálft (reikningur/skýrsla sem PDF,
+  pósturinn í Gmail, Payday-PDF), og athugasemd á hvert verk (/api/afgreidsla adgerd 'athugasemd', vistuð á röðina).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+/* 17.11.2026 — Afgreiðslan öll í Brunahólf V2 / Tillögu B (Agnar: „mátt alveg taka þessa síðu alveg í gegn með þessu
+   formati", eftir að hann valdi Tillögu B á Design-striganum https://claude.ai/artifact/T3duYbnZX8poZJAmXBvK7M).
+   Hönnunarkerfi: Brunahólf V2 (claude.ai/code/artifact/4eeafa1c-ff33-444b-a6c7-14426661cd82) — navy haus, hvít spjöld
+   með mjúkum skugga á ljósbláum grunni, Poppins, EINN appelsínugulur takki. Bekkjaheitin (silfur/malmur/rautt, plata,
+   stalplata) standa óbreytt svo JS-ið sé ósnert; aðeins útlitið þeirra er nýtt. Spjaldið sjálft: 511 BordAfgreidsla.snid. */
+:root{
+  --navy-950:#02193c;--navy-900:#011f40;--navy-700:#0b2d5f;--on-navy-muted:#c9d3e3;
+  --orange:#ff6702;--orange-hi:#ff8a1f;--orange-lo:#ec5300;--orange-ink:#c2410c;--orange-tint:#ffeee0;
+  --page:#e9f0fa;--surface:#fff;--surface-2:#f3f6fb;--row-hover:#f6f9fd;--line:#d8dee9;--line-soft:#e7ecf3;
+  --ink:#101e43;--ink2:#2e4064;--ink5:#5a6882;--edge:#d8dee9;
+  --sh-card:0 1px 2px rgba(2,25,60,.06),0 8px 24px rgba(2,25,60,.08);--sh-raised:0 2px 4px rgba(2,25,60,.08),0 14px 32px rgba(2,25,60,.14);
+  --glow:0 6px 16px rgba(255,103,2,.35);
+  --sans:Poppins,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:var(--sans);--disp:var(--sans);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+header.sida{background:var(--navy-900);color:#fff;padding:12px 24px;border-bottom:3px solid var(--orange);display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+header.sida h1{margin:0;font:700 22px/1.2 var(--sans);letter-spacing:-.01em}
+header.sida .undir{margin-top:2px;font:600 11.5px/1.3 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--on-navy-muted)}
+header.sida .grow{flex:1 1 auto}
+header.sida .btn{background:transparent;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+header.sida .btn:hover{background:rgba(255,255,255,.08)}
+header.sida .btn[aria-pressed="true"]{background:#fff;color:var(--navy-900);box-shadow:none}
+/* Takkar: hvítir með hárlínu; EINN appelsínugulur (rautt = framkvæma); vopnaður verður navy svo breytingin sjáist. */
+.btn{font:600 14px/1 var(--sans);min-height:40px;padding:0 16px;border:0;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap;
+  background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line),0 1px 2px rgba(2,25,60,.06)}
+.btn:hover{background:var(--row-hover)}
+.btn.malmur{color:var(--ink5)}
+.btn.rautt{min-height:48px;padding:0 24px;font:700 15px/1.2 var(--sans);white-space:normal;text-align:center;color:#fff;background:linear-gradient(180deg,var(--orange-hi),var(--orange) 55%,var(--orange-lo));box-shadow:var(--glow)}
+.btn.rautt:hover{background:var(--orange-lo)}
+.btn.rautt.vopnad{background:var(--navy-700);box-shadow:0 0 0 3px rgba(255,103,2,.45)}
+.btn[disabled]{pointer-events:none;opacity:.45}
+.btn.rautt[disabled]{opacity:1;background:#c9d3e3;box-shadow:none}
+@media (prefers-reduced-motion:no-preference){.btn{transition:transform .16s cubic-bezier(.23,1,.32,1),background-color .16s}.btn:active{transform:scale(.97)}}
+/* Grind: síðan nær 1760 px, listinn 360 px og fylgir skruninu; spjaldið fær restina. */
+main{max-width:1760px;margin:0 auto;padding:20px 24px 40px}
+.stalplata{background:none;border:0;padding:0;box-shadow:none}
+.grind{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media (min-width:960px){.grind{grid-template-columns:360px minmax(0,1fr);align-items:start}.listi{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+.listi{background:var(--surface);border-radius:14px;box-shadow:var(--sh-card);padding:12px}
+.flokkar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.flk{font:500 13px/1 var(--sans);min-height:34px;padding:0 13px;border:0;border-radius:999px;cursor:pointer;background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.flk b{font-weight:700;color:var(--ink5);margin-left:3px;font-variant-numeric:tabular-nums}
+.flk.val{background:var(--navy-700);color:#fff;box-shadow:none}.flk.val b{color:var(--on-navy-muted)}
+ol.atridi{list-style:none;margin:0;padding:0}ol.atridi li+li{border-top:1px solid var(--line-soft)}
+.at{display:flex;align-items:flex-start;gap:10px;width:100%;padding:10px 8px;border:0;border-radius:10px;background:none;text-align:left;cursor:pointer;color:var(--ink);font:400 13.5px/1.4 var(--sans)}
+.at:hover{background:var(--row-hover)}
+.at.val{background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
+.at .plata{flex:none;height:20px;margin-top:1px;font-size:9.5px;padding:0 6px}
+.at .t{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.at .t b{font-weight:700;color:var(--ink)}.at .t .r{color:var(--ink2)}
+.at .mrk{flex:none;font-size:12px;color:var(--ink5)}.at .mrk.x{color:#b91c1c;font-weight:700}
+.at .ald{display:inline-block;margin-top:5px;font:700 11.5px/1 var(--sans);font-variant-numeric:tabular-nums;border-radius:999px;padding:4px 9px;background:var(--surface-2);color:var(--ink2)}
+.at .ald.r{background:#fee2de;color:#b91c1c}.at .ald.y{background:#fde5a4;color:#7a4b00}
+.tomt-l{margin:6px;color:var(--ink5);font-size:13px}
+.plata{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line);
+  font:600 10.5px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);white-space:nowrap}
+/* Spjaldið: hvítt, lyft; haus í ljósum fleti með tegund, aðila og „1 af N". */
+.spjald{background:var(--surface);border-radius:14px;box-shadow:var(--sh-raised);overflow:hidden;min-height:420px;display:flex;flex-direction:column;
+  --body:var(--sans);--mute:var(--ink5);--rule2:var(--line-soft)}
+.spjald>.haus{background:var(--surface-2);border-bottom:1px solid var(--line-soft);min-height:52px;padding:8px 22px;display:flex;align-items:center;gap:12px}
+.spjald>.haus .plata{background:var(--surface)}
+.spjald>.haus .titill{font:400 15px/1.35 var(--sans);color:var(--ink2);flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.spjald>.haus .titill b{font-weight:700;color:var(--ink)}
+.spjald>.haus .tala{font:600 12.5px/1 var(--sans);font-variant-numeric:tabular-nums;color:var(--ink5);white-space:nowrap}
+.innihald{padding:22px 28px 8px;flex:1 1 auto}
+.b-haus{padding:0}
+.b-dalkar{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 48px;margin-top:8px}
+@media (min-width:1280px){.b-dalkar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.b-dalkar>div{min-width:0}
+/* DYR (18.11.2026, Agnar: „þetta á að vera portal, sendir mig þá þangað sem ég get gert eitthvað beint“): takkarnir efst í
+   liðnum opna málið, reikninginn eða félagið í appinu, eða hringja. Fyrsti takkinn er aðalleiðin. Sömu bekkir og 511 teiknar. */
+.baf-dy{margin:16px 0 0;display:flex;flex-direction:column;gap:12px}
+.baf-dyrr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.baf-dyr{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:10px 14px 10px 16px;border-radius:12px;border:1.5px solid #c8d3e6;background:#fff;color:#12284c;font:700 15px/1.25 var(--sans);text-decoration:none;box-shadow:0 1px 2px rgba(18,40,76,.08);-webkit-tap-highlight-color:transparent}
+.baf-dyr:hover{border-color:#12284c;background:#f3f6fb}
+.baf-dyr:focus-visible{outline:3px solid #f08a24;outline-offset:2px}
+.baf-dyr-o{flex:none;font-size:20px;line-height:1;color:#f08a24;font-weight:800}
+.baf-dyr-a{background:#12284c;border-color:#12284c;color:#fff;box-shadow:0 6px 16px rgba(18,40,76,.28)}
+.baf-dyr-a:hover{background:#0b1c38;border-color:#0b1c38}
+.baf-dyr-a .baf-dyr-o{color:#ffb55c}
+.baf-dyr-s{background:#0f7a3d;border-color:#0f7a3d;color:#fff}
+.baf-dyr-s:hover{background:#0b5f2f;border-color:#0b5f2f}
+.baf-dyr-s .baf-dyr-o{color:#d7f5e3}
+.baf-dyr-f{font:600 12.5px var(--sans);color:#5b6b85}
+.baf-dl{border:1px solid #d6deec;border-radius:12px;background:#fff;overflow:hidden}
+.baf-dl-h{padding:10px 14px;background:#f3f6fb;font:700 12.5px var(--sans);letter-spacing:.02em;color:#2e4064;border-bottom:1px solid #d6deec}
+.baf-dl ol{list-style:none;margin:0;padding:0}
+.baf-dl li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:1px;align-items:center;padding:10px 14px;border-bottom:1px solid #e9eef6}
+.baf-dl li:last-child{border-bottom:0}
+.baf-dl-n{grid-column:1;font:700 15px/1.3 var(--sans);color:#12284c;text-decoration:none;overflow-wrap:anywhere}
+a.baf-dl-n:hover{text-decoration:underline}
+.baf-dl-n span{color:#f08a24}
+.baf-dl-x{color:#5b6b85;font-weight:600}
+.baf-dl-a{grid-column:1;font:500 12.5px/1.35 var(--sans);color:#5b6b85;overflow-wrap:anywhere}
+.baf-dl-s{grid-column:2;grid-row:1 / span 2;align-self:center;min-height:40px;display:inline-flex;align-items:center;padding:6px 12px;border-radius:999px;background:#e6f6ec;color:#0b5f2f;font:700 13px var(--sans);text-decoration:none;white-space:nowrap}
+.baf-dl details{border-top:1px solid #e9eef6}
+.baf-dl summary{padding:11px 14px;cursor:pointer;font:700 13.5px var(--sans);color:#12284c}
+@media (max-width:560px){.baf-dyr{flex:1 1 100%}}
+.baf-k,.kafli{margin:20px 0 0}
+.baf-k>h3,.kafli>h3{margin:0 0 10px;font:600 11px/1.3 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink5)}
+.baf-hd{margin-top:0}
+.baf-kick{font:600 12px/1.2 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--ink5)}
+.baf-sp{margin:0;font:700 clamp(21px,1.9vw,30px)/1.2 var(--sans);letter-spacing:-.015em;color:var(--ink);overflow-wrap:anywhere}
+.baf-lk,a.opna{color:var(--orange-ink);font-weight:600;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+.baf-lk:hover,a.opna:hover{color:#9a3412}
+.btn.baf-afr{min-height:36px;font-size:13.5px}
+/* Efnið: póstur, reitir, athuganir. */
+.reitur{display:block;width:100%;background:var(--surface);border:0;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line);padding:11px 13px;font:15px/1.55 var(--sans);color:var(--ink);min-height:180px;resize:vertical}
+.reitur:focus-visible{outline:3px solid rgba(255,103,2,.45);outline-offset:0}
+.reitur.lagur{min-height:64px}
+.ath-fotur{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px}.ath-meta{font:500 12px var(--sans);color:var(--ink5)}
+.skeyti{background:var(--surface-2);border-radius:10px;box-shadow:inset 0 0 0 1px var(--line-soft);padding:14px 16px}
+.skeyti .meta{font:500 12px/1.4 var(--sans);color:var(--ink5);margin-bottom:4px}
+.skeyti .efni{font-weight:700;margin-bottom:6px}
+.skeyti pre{margin:0;white-space:pre-wrap;font:14px/1.6 var(--sans);color:var(--ink2);max-height:260px;overflow:auto}
+.linur{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;font-size:14px;margin:0 0 10px}
+.linur dt{font:600 10.5px/1.9 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink5)}.linur dd{margin:0;overflow-wrap:anywhere}
+ul.ath{margin:0;padding:0;list-style:none}
+ul.ath li{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:14px}
+ul.ath svg{flex:0 0 18px;margin-top:1px}
+/* Gamla spjaldið (ef 511 hleðst ekki): sömu litir. */
+.gerist{font:600 16px/1.45 var(--sans);color:#1e3a8a;background:#ebf0fe;border-radius:10px;padding:12px 14px}
+ul.rok{margin:0;padding:0;list-style:none}
+ul.rok li{padding:7px 0 7px 18px;position:relative;border-top:1px solid var(--line-soft)}ul.rok li:first-child{border-top:0}
+ul.rok li::before{content:"";position:absolute;left:4px;top:15px;width:6px;height:6px;border-radius:50%;background:var(--orange)}
+ul.rok .heimild{display:block;font:12px/1.4 var(--sans);color:var(--ink5);margin-top:2px}
+.fotur{border-top:1px solid var(--line-soft);padding:16px 28px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--surface)}
+.fotur .btn:not(.rautt){min-height:44px}
+.fotur .grow{flex:1 1 auto}
+.skilabod{margin:14px 0 0;padding:11px 14px;border-radius:10px;font-weight:600}
+.skilabod.ok{background:#ddfada;color:#166534}
+.skilabod.villa{background:#fee2de;color:#b91c1c}
+.tomt{padding:48px 22px;text-align:center;color:var(--ink2);background:var(--surface);border-radius:14px;box-shadow:var(--sh-card)}
+.tomt b{display:block;font:700 22px/1.25 var(--sans);color:var(--ink);margin-bottom:6px}
+.saga table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:14px;overflow:hidden;box-shadow:var(--sh-card)}
+.saga th{background:var(--surface-2);color:var(--ink5);font:600 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;text-align:left;padding:12px 12px;border-bottom:1px solid var(--line)}
+.saga td{padding:11px 12px;border-top:1px solid var(--line-soft);font-size:13.5px;vertical-align:top}
+.saga td.mono{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink2)}
+.saga-ath{margin-top:3px;font-size:12.5px;color:var(--ink2)}
+.villa-sida{padding:20px;color:#b91c1c;background:var(--surface);border-radius:14px}
+@media (max-width:959px){.listi{max-height:280px;overflow:auto}}
+@media (pointer:coarse){.flk,.at{min-height:44px}}
+@media (max-width:640px){header.sida{padding:10px 16px}header.sida h1{font-size:20px}main{padding:14px 12px 32px}
+  .innihald{padding:16px 16px 4px}.spjald>.haus{padding:8px 14px}.fotur{padding:14px 16px}
+  .fotur .btn{flex:1 1 100%;min-height:44px}.btn.rautt{order:-1}.fotur .grow{display:none}
+  .fotur .btn[data-a=fyrra],.fotur .btn[data-a=naesta]{flex:1 1 calc(50% - 5px)}
+  .baf-tl li{grid-template-columns:44px 16px minmax(0,1fr);column-gap:8px}.b-haus .baf-sp{font-size:21px}}
+</style>
+</head>
+<body>
+<header class="sida">
+  <div><h1>Afgreiðsla</h1><div class="undir" id="undir">Sæki…</div></div>
+  <span class="grow"></span>
+  <button type="button" class="btn malmur" id="sagaTakki" aria-pressed="false">Saga</button>
+  <a class="btn silfur" href="/#bord">Þjónustuborð</a>
+</header>
+<main>
+  <div class="stalplata"><div id="rot" aria-live="polite"></div></div>
+</main>
+<!-- Tillaga B: sama greining og sömu bútar og Þjónustuborðið teiknar (BordAfgreidsla.snid). Skráin keyrir ekkert við hleðslu. -->
+<script src="/js/patches/511-bord-afgreidsla.js?v=20261119b"></script>
+<script>
+(function () {
+  'use strict';
+  var API = '/api/afgreidsla';
+  // 16.11.2026 (Agnar: „í afgreiðslu að hafa heildarpunktana til hliðar svo ég geti skippað á milli, eða valið flokka, eða
+  // sett athugasemd"): öll verkin í lista til hliðar (síma: ofan við spjaldið), flokkasía, athugasemd á hvert verk, og hver
+  // tilvísun í skýrslu/reikning/póst opnar skjalið sjálft (slod frá þjóninum — aldrei giskuð slóð).
+  var S = { tilbuin: [], saga: [], val: null, flokkur: 'allt', syna: 'spjald', throskuldur: 10000, vopnad: null, busy: false, skilabod: null,
+    athDrog: {}, athBusy: false, athSkilabod: null };
+  var rot = document.getElementById('rot');
+  var B = (window.BordAfgreidsla && window.BordAfgreidsla.snid) || null;   // Tillaga B; vanti skrána teiknast gamla spjaldið
+  if (B && B.css) { var bst = document.createElement('style'); bst.id = 'b-still'; bst.textContent = B.css(); document.head.appendChild(bst); }
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+  var TEG = { tolvupostur: 'Póstur', krafa: 'Krafa', simtal: 'Símtal', verk: 'Verk', adalmal: 'Aðalmál' };
+  var FLOKKAR = ['allt', 'dagsverk', 'tolvupostur', 'krafa', 'simtal', 'verk', 'bokun'];
+  var FLOKKHEITI = { dagsverk: 'Dagsverk', bokun: 'Bókanir' };
+  // SÉRFLOKKAR (19.11.2026). „Bókanir“ (Agnar: „geturðu sett auka ham fyrir svona“ — bókunarpóstar og bókunarsímtöl) og
+  // „Dagsverk“ (Agnar: „svona auka dagsvinnuplatform“ — verk dagsins, hvert með stöðu og dyrum). Liður með flokk úr
+  // SERFLOKKAR (gogn.flokkur á þjóninum) býr í eigin flokki og er EKKI í „Allt“ né tegundaflokkunum, svo hann drukkni
+  // ekki í hinum verkunum og hin verkin ekki í honum. Gildin: [eintala, fleirtala, heiti flokksins].
+  var SERFLOKKAR = { dagsverk: ['dagsverk', 'dagsverk', 'Dagsverk'], bokun: ['bókun', 'bókanir', 'Bókanir'] };
+  var serflokkur = function (v) { return v && Object.prototype.hasOwnProperty.call(SERFLOKKAR, v.flokkur) ? v.flokkur : null; };
+  var erBokun = function (v) { return serflokkur(v) === 'bokun'; };
+  var iFlokki = function (v, k) { var s = serflokkur(v); return Object.prototype.hasOwnProperty.call(SERFLOKKAR, k) ? s === k : !s && (!k || k === 'allt' || v.tegund === k); };
+  var teljaFlokka = function (l) { var t = { allt: 0 }; (l || []).forEach(function (v) { var s = serflokkur(v), k = s || v.tegund; if (!s) t.allt++; t[k] = (t[k] || 0) + 1; }); return t; };
+  var serTexti = function (tel) { return Object.keys(SERFLOKKAR).filter(function (k) { return tel[k]; }).map(function (k) { return ' · ' + tel[k] + ' ' + SERFLOKKAR[k][tel[k] === 1 ? 0 : 1]; }).join(''); };
+
+  var STADA = { framkvaemt: 'Gert', sleppt: 'Sleppt', ekki_thess_virdi: 'Ekki þess virði', urelt: 'Úrelt', villa: 'Villa', i_vinnslu: 'Í vinnslu' };
+  var JA = '<svg width="18" height="18" viewBox="0 0 18 18" aria-label="Í lagi"><circle cx="9" cy="9" r="8" fill="#1b6b2d"/><path d="M5 9.3l2.6 2.6L13 6.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var NEI = '<svg width="18" height="18" viewBox="0 0 18 18" aria-label="Ekki í lagi"><circle cx="9" cy="9" r="8" fill="#a1161a"/><path d="M6 6l6 6M12 6l-6 6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>';
+  var klTxt = function (iso) { var d = new Date(iso); if (isNaN(d)) return ''; var p = function (n) { return String(n).padStart(2, '0'); }; return p(d.getDate()) + '.' + p(d.getMonth() + 1) + ' kl. ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
+  // Slóð frá þjóninum → tengill sem opnast í nýjum flipa. Aðeins http(s) eða slóð á þessum vef.
+  var opnaHtml = function (s) {
+    if (!s || !s.url || !/^(https?:\/\/|\/(?!\/))/.test(String(s.url))) return '';
+    return '<a class="opna" href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.texti || 'Opna') + ' ↗</a>';
+  };
+  // Viðhengi svarsins sem TENGLAR á sama skjal og sendingin sækir (18.11.2026) — Agnar opnar og staðfestir áður en
+  // hann sendir. Viðhengi án slóðar (teiknað í vafra) og eldri þjónn án vidhengi_opna birtast sem nafn eins og áður.
+  var vidhengiHtml = function (p) {
+    var o = p && p.vidhengi_opna;
+    if (!o || !o.length) return esc(((p && p.vidhengi) || []).join(', '));
+    return o.map(function (x) { return opnaHtml({ url: x.url, texti: '📎 ' + (x.nafn || 'skjal') }) || esc(x.nafn || 'skjal'); }).join(' · ');
+  };
+
+  function api(opts) {
+    opts = opts || {};
+    return fetch(API, { method: opts.body ? 'POST' : 'GET', credentials: 'same-origin', headers: opts.body ? { 'Content-Type': 'application/json' } : {}, body: opts.body ? JSON.stringify(opts.body) : undefined })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (r.status === 401 && j && j.need_login) { location.href = '/innskraning.html?next=' + encodeURIComponent(location.pathname + location.search); throw new Error('Innskráning'); }
+          j._status = r.status; return j;
+        });
+      });
+  }
+
+  function hlada() {
+    return api().then(function (j) {
+      if (j._status !== 200) throw new Error(j.error || ('Villa ' + j._status));
+      S.tilbuin = j.tilbuin || []; S.saga = j.saga || []; S.throskuldur = j.throskuldur || S.throskuldur;
+      // 16.11.2026: djúptengill /afgreidsla.html?v=<id> (takkinn „Afgreiða ›" í Einkaritaranum, 506) opnar það verk beint.
+      // Aðeins við fyrstu hleðslu — eftir það ræður val notandans.
+      // 19.11.2026 (rýni): sé verkið í sérflokki (Bókanir, Dagsverk) fann valid() það ekki í „Allt“ og valdi ANNAÐ verk (með rauða
+      // takkanum) — því er skipt í flokk verksins. ?f=dagsverk / ?f=bokun opnar flokkinn beint (tenglarnir á Aðalmálum, 492).
+      if (!S._djup) { S._djup = true; try {
+        var qs = new URLSearchParams(location.search), qv = Number(qs.get('v')), qf = qs.get('f');
+        if (qf && FLOKKAR.indexOf(qf) > -1) S.flokkur = qf;
+        if (qv) { S.val = qv; var qs0 = serflokkur(S.tilbuin.filter(function (x) { return x.id === qv; })[0]); if (qs0) S.flokkur = qs0; }
+      } catch (_) {} }
+      teikna();
+    }).catch(function (e) { if (String(e.message) !== 'Innskráning') rot.innerHTML = '<div class="villa-sida">Náði ekki í verkin: ' + esc(e.message) + '</div>'; });
+  }
+
+  // Síaði listinn og valda verkið (eftir auðkenni — sætið breytist þegar verk hverfur eða flokki er skipt).
+  function sia() { return S.tilbuin.filter(function (v) { return iFlokki(v, S.flokkur); }); }
+  function valid() {
+    var l = sia(), v = null;
+    for (var k = 0; k < l.length; k++) if (l[k].id === S.val) v = l[k];
+    if (!v) { v = l[0] || null; S.val = v ? v.id : null; }
+    return v;
+  }
+  function saeti(v) { var l = sia(); for (var k = 0; k < l.length; k++) if (l[k] === v) return k; return -1; }
+
+  function undirlina() {
+    var tel = teljaFlokka(S.tilbuin), n = tel.allt;
+    document.getElementById('undir').textContent = S.tilbuin.length ? (n + ' tilbúin' + serTexti(tel) + ' · takkinn framkvæmir það sem á honum stendur') : 'Ekkert bíður';
+  }
+
+  function listiHtml() {
+    var tel = teljaFlokka(S.tilbuin);
+    var h = '<div class="flokkar" role="group" aria-label="Flokkar">' + FLOKKAR.filter(function (k) { return k === 'allt' || tel[k] || S.flokkur === k; }).map(function (k) {
+      return '<button type="button" class="flk' + (S.flokkur === k ? ' val' : '') + '" data-f="' + k + '" aria-pressed="' + (S.flokkur === k) + '">' + (k === 'allt' ? 'Allt' : (TEG[k] || FLOKKHEITI[k])) + ' <b>' + (tel[k] || 0) + '</b></button>';
+    }).join('') + '</div>';
+    var l = sia();
+    h += l.length ? '<ol class="atridi">' + l.map(function (v) {
+      var val = v.id === S.val, tt = B ? B.titill(v.titill) : null, bd = B ? B.bid(v) : null;
+      // Tillaga B: aðilinn feitur, restin léttari, biðin sem pilla undir — svo augað renni niður dálk af nöfnum.
+      var tH = tt && tt.adili ? '<b>' + esc(tt.adili) + '</b> <span class="r">' + esc(tt.spurning + (tt.sogn ? ' — ' + tt.sogn : '')) + '</span>' : esc(v.titill);
+      return '<li><button type="button" class="at' + (val ? ' val' : '') + '" data-v="' + v.id + '"' + (val ? ' aria-current="true"' : '') + '>' +
+        '<span class="plata">' + esc(TEG[v.tegund] || v.tegund) + '</span><span class="t">' + tH +
+        (bd ? '<br><span class="ald ' + bd.tonn + '" title="' + esc(bd.texti + (bd.fra ? ' síðan ' + bd.fra : '')) + '">' + esc(bd.texti) + '</span>' : '') + '</span>' +
+        (v.athugasemd ? '<span class="mrk" title="Athugasemd: ' + esc(v.athugasemd) + '">✎</span>' : '') +
+        (v.ok ? '' : '<span class="mrk x" title="Athugun stóðst ekki">✗</span>') + '</button></li>';
+    }).join('') + '</ol>' : '<p class="tomt-l">Ekkert í þessum flokki.</p>';
+    return h;
+  }
+
+  function rokHtml(rok) {
+    if (!rok || !rok.length) return '';
+    return '<section class="kafli"><h3>Af hverju þetta er rétt</h3><ul class="rok">' + rok.map(function (r) {
+      return '<li>' + esc(r.texti) + (r.heimild || r.slod ? '<span class="heimild">' + esc(r.heimild || '') + (r.slod ? ' ' + opnaHtml(r.slod) : '') + '</span>' : '') + '</li>';
+    }).join('') + '</ul></section>';
+  }
+  // Óstaðfest ágiskun (x.agiskun): staðfesta netfangið, eða taka það út og senda án þess (kóðarýni 17.11.2026).
+  function athHtml(a) {
+    if (!a || !a.length) return '';
+    return '<section class="kafli"><h3>Athuganir — keyrðar núna</h3><ul class="ath">' + a.map(function (x) {
+      return '<li>' + (x.ok ? JA : NEI) + '<span>' + esc(x.texti) +
+        (x.agiskun && !x.ok ? '<span class="agisk" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><button type="button" class="btn silfur" data-a="agiskun" data-val="stadfesta" data-netfang="' + esc(x.agiskun) + '">Staðfesta netfangið</button>' +
+          '<button type="button" class="btn silfur" data-a="agiskun" data-val="fjarlaegja" data-netfang="' + esc(x.agiskun) + '">Taka það út og senda án þess</button></span>' : '') + '</span></li>';
+    }).join('') + '</ul></section>';
+  }
+  function athugasemdHtml(v) {
+    var t = v.id in S.athDrog ? S.athDrog[v.id] : (v.athugasemd || '');
+    return '<section class="kafli"><h3>Athugasemd þín</h3><textarea class="reitur lagur" id="athugasemd" spellcheck="true" maxlength="2000" placeholder="Til Tonys og Claude — vistast á verkið, t.d. „bíða til mánaðamóta“ eða „hringja frekar en senda“">' + esc(t) + '</textarea>' +
+      '<div class="ath-fotur"><button type="button" class="btn silfur" data-a="ath-vista"' + (S.athBusy ? ' disabled' : '') + '>' + (S.athBusy ? 'Vista…' : 'Vista athugasemd') + '</button>' +
+      '<span class="ath-meta" role="status">' + (S.athSkilabod ? esc(S.athSkilabod) : v.athugasemd ? 'Vistað ' + esc(klTxt(v.athugasemd_at)) + (v.athugasemd_af ? ' · ' + esc(v.athugasemd_af) : '') : '') + '</span></div></section>';
+  }
+
+  // Tillaga B (17.11.2026): haus með sögn/aðila/spurningu, staðreyndalína yfir allt, svo tveir dálkar á breiðum skjá —
+  // rökin sem tímalína + athuganir vinstra megin; hvað gerist, efnið (handritið í köflum) og athugasemdin hægra megin.
+  function spjaldB(v) {
+    var n = sia().length, i = saeti(v), tt = B.titill(v.titill);
+    var h = '<article class="spjald"><div class="haus hnod"><span class="plata">' + esc(TEG[v.tegund] || v.tegund) + '</span>' +
+      '<span class="titill">' + (tt.adili ? '<b>' + esc(tt.adili) + '</b>' : '') + '</span><span class="tala">' + (i + 1) + ' af ' + n + '</span></div><div class="innihald">';
+    h += '<div class="b-haus">' + B.hausHtml(v) + B.linaHtml(v) + '</div><div class="b-dalkar"><div>' + B.timalinaHtml(v.af_hverju) + athHtml(v.athuganir) + '</div><div>' + B.geristHtml(v.hvad_gerist);
+    if (v.tegund === 'tolvupostur') {
+      if (v.svar_vid) h += '<section class="baf-k"><h3>Skeytið sem þú svarar (það nýjasta í þræðinum)</h3><div class="skeyti"><div class="meta">' +
+        esc(v.svar_vid.fra) + ' · ' + esc(v.svar_vid.dags) + (v.svar_vid.slod ? ' · ' + opnaHtml(v.svar_vid.slod) : '') + '</div><div class="efni">' + esc(v.svar_vid.efni) + '</div><pre>' + esc(v.svar_vid.texti) + '</pre></div></section>';
+      var p = v.post || {};
+      h += '<section class="baf-k"><h3>Svarið — þú mátt breyta því</h3><dl class="linur"><dt>Frá</dt><dd>' + esc(p.account) + '</dd><dt>Til</dt><dd>' + esc((p.to || []).join(', ')) + '</dd>' +
+        ((p.cc || []).length ? '<dt>Afrit</dt><dd>' + esc(p.cc.join(', ')) + '</dd>' : '') + '<dt>Efni</dt><dd>' + esc(p.subject) + '</dd>' +
+        ((p.vidhengi || []).length ? '<dt>Viðhengi</dt><dd>' + vidhengiHtml(p) + '</dd>' : '') + '</dl>' +
+        '<textarea class="reitur" id="texti" spellcheck="true" aria-label="Texti svarsins">' + esc(p.texti) + '</textarea></section>';
+    } else if (v.tegund === 'simtal') {
+      var s = v.simtal || {};
+      if (s.handrit) h += '<section class="baf-k"><h3 class="baf-sr-only">Símtalið</h3>' + B.handritHtml(s.handrit, v.id) + '</section>';
+    } else if (v.tegund === 'verk') {
+      h += '<section class="baf-k"><h3>Verkið</h3><div class="skeyti"><pre>' + esc((v.verk || {}).lysing) + '</pre></div></section>';
+    } else if (v.tegund === 'krafa' && v.krafa) {
+      h += '<section class="baf-k"><h3>Krafan</h3><dl class="linur"><dt>Reikningur</dt><dd>' + esc(v.krafa.r_numer || '') + (v.krafa.slod ? ' · ' + opnaHtml(v.krafa.slod) : '') + '</dd></dl></section>';
+    }
+    h += athugasemdHtml(v) + '</div></div>';
+    if (S.skilabod) h += '<div class="skilabod ' + (S.skilabod.ok ? 'ok' : 'villa') + '" role="status">' + esc(S.skilabod.texti) + '</div>';
+    return h + '</div>' + foturHtml(v, i, n) + '</article>';
+  }
+  function foturHtml(v, i, n) {
+    return '<div class="fotur">' +
+      '<button type="button" class="btn silfur" data-a="fyrra"' + (i <= 0 ? ' disabled' : '') + ' aria-label="Fyrra verk">Fyrra</button>' +
+      '<button type="button" class="btn silfur" data-a="naesta"' + (i >= n - 1 ? ' disabled' : '') + ' aria-label="Næsta verk">Næsta</button>' +
+      '<span class="grow"></span>' +
+      '<button type="button" class="btn silfur" data-a="seinna">Seinna</button>' +
+      '<button type="button" class="btn malmur" data-a="sleppa">Ekki þess virði</button>' +
+      '<button type="button" class="btn rautt' + (S.vopnad === v.id ? ' vopnad' : '') + '" data-a="framkvaema"' + (!v.ok || S.busy ? ' disabled' : '') +
+        ' title="' + esc(v.ok ? v.hvad_gerist : 'Athugun stóðst ekki — sjá að ofan') + '">' +
+        esc(S.busy ? 'Augnablik…' : S.vopnad === v.id ? 'Ýttu aftur til að staðfesta' : v.takki) + '</button>' +
+      '</div>';
+  }
+
+  function spjaldHtml(v) {
+    if (B) return spjaldB(v);
+    var n = sia().length, i = saeti(v);
+    var h = '<article class="spjald"><div class="haus hnod"><span class="plata">' + esc(TEG[v.tegund] || v.tegund) + '</span>' +
+      '<span class="titill">' + esc(v.titill) + '</span><span class="tala">' + (i + 1) + ' af ' + n + '</span></div><div class="innihald">';
+    h += '<section class="kafli"><h3>Hvað gerist þegar þú ýtir</h3><div class="gerist">' + esc(v.hvad_gerist) + '</div></section>';
+    h += rokHtml(v.af_hverju);
+    if (v.tegund === 'tolvupostur') {
+      if (v.svar_vid) h += '<section class="kafli"><h3>Skeytið sem þú svarar (það nýjasta í þræðinum)</h3><div class="skeyti"><div class="meta">' +
+        esc(v.svar_vid.fra) + ' · ' + esc(v.svar_vid.dags) + (v.svar_vid.slod ? ' · ' + opnaHtml(v.svar_vid.slod) : '') + '</div><div class="efni">' + esc(v.svar_vid.efni) + '</div><pre>' + esc(v.svar_vid.texti) + '</pre></div></section>';
+      var p = v.post || {};
+      h += '<section class="kafli"><h3>Svarið — þú mátt breyta því</h3><dl class="linur"><dt>Frá</dt><dd>' + esc(p.account) + '</dd><dt>Til</dt><dd>' + esc((p.to || []).join(', ')) + '</dd>' +
+        ((p.cc || []).length ? '<dt>Afrit</dt><dd>' + esc(p.cc.join(', ')) + '</dd>' : '') + '<dt>Efni</dt><dd>' + esc(p.subject) + '</dd>' +
+        ((p.vidhengi || []).length ? '<dt>Viðhengi</dt><dd>' + vidhengiHtml(p) + '</dd>' : '') + '</dl>' +
+        '<textarea class="reitur" id="texti" spellcheck="true">' + esc(p.texti) + '</textarea></section>';
+    } else if (v.tegund === 'simtal') {
+      var s = v.simtal || {};
+      h += '<section class="kafli"><h3>Símtalið</h3><dl class="linur"><dt>Hverjum</dt><dd>' + esc(s.hverjum) + '</dd>' + (s.simi ? '<dt>Sími</dt><dd><a href="tel:' + esc(String(s.simi).replace(/\s/g, '')) + '">' + esc(s.simi) + '</a></dd>' : '') + '</dl>' +
+        (s.handrit ? '<div class="skeyti"><pre>' + esc(s.handrit) + '</pre></div>' : '') + '</section>';
+    } else if (v.tegund === 'verk') {
+      h += '<section class="kafli"><h3>Verkið</h3><div class="skeyti"><pre>' + esc((v.verk || {}).lysing) + '</pre></div></section>';
+    } else if (v.tegund === 'krafa' && v.krafa) {
+      h += '<section class="kafli"><h3>Krafan</h3><dl class="linur"><dt>Reikningur</dt><dd>' + esc(v.krafa.r_numer || '') + (v.krafa.slod ? ' · ' + opnaHtml(v.krafa.slod) : '') + '</dd></dl></section>';
+    }
+    h += athHtml(v.athuganir);
+    h += athugasemdHtml(v);
+    if (S.skilabod) h += '<div class="skilabod ' + (S.skilabod.ok ? 'ok' : 'villa') + '" role="status">' + esc(S.skilabod.texti) + '</div>';
+    h += '</div><div class="fotur">' +
+      '<button type="button" class="btn silfur" data-a="fyrra"' + (i <= 0 ? ' disabled' : '') + ' aria-label="Fyrra verk">Fyrra</button>' +
+      '<button type="button" class="btn silfur" data-a="naesta"' + (i >= n - 1 ? ' disabled' : '') + ' aria-label="Næsta verk">Næsta</button>' +
+      '<span class="grow"></span>' +
+      '<button type="button" class="btn silfur" data-a="seinna">Seinna</button>' +
+      '<button type="button" class="btn malmur" data-a="sleppa">Ekki þess virði</button>' +
+      '<button type="button" class="btn rautt' + (S.vopnad === v.id ? ' vopnad' : '') + '" data-a="framkvaema"' + (!v.ok || S.busy ? ' disabled' : '') +
+        ' title="' + esc(v.ok ? v.hvad_gerist : 'Athugun stóðst ekki — sjá að ofan') + '">' +
+        esc(S.busy ? 'Augnablik…' : S.vopnad === v.id ? 'Ýttu aftur til að staðfesta' : v.takki) + '</button>' +
+      '</div></article>';
+    return h;
+  }
+
+  function sagaHtml() {
+    if (!S.saga.length) return '<div class="tomt"><b>Engin saga enn</b>Hér birtist allt sem var gert, sleppt eða úrelt — með tíma og niðurstöðu.</div>';
+    return '<div class="saga"><table><thead><tr><th>Hvenær</th><th>Verk</th><th>Staða</th><th>Niðurstaða</th></tr></thead><tbody>' + S.saga.map(function (r) {
+      var kl = r.framkvaemt_at || r.updated_at || '';
+      var nid = r.stada === 'framkvaemt' && r.nidurstada ? (r.nidurstada.to ? 'Sent til ' + [].concat(r.nidurstada.to).join(', ') : r.nidurstada.payday ? 'Payday ' + r.nidurstada.payday : (r.nidurstada.athugasemd || 'Lokið')) : (r.astaeda || '');
+      return '<tr><td class="mono">' + esc(String(kl).slice(0, 16).replace('T', ' ')) + (r.framkvaemt_af ? '<br>' + esc(r.framkvaemt_af) : '') + '</td><td>' + esc(r.titill) +
+        (r.athugasemd ? '<div class="saga-ath">✎ ' + esc(r.athugasemd) + '</div>' : '') +
+        '</td><td><span class="plata">' + esc(STADA[r.stada] || r.stada) + '</span></td><td>' + esc(nid) + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+  }
+
+  // Textareitirnir eru aldrei endurteiknaðir með tapi: gildin lesin rétt fyrir teikningu og sett aftur strax á eftir.
+  function textiNuna() { var t = document.getElementById('texti'); return t ? t.value : undefined; }
+  function teikna() {
+    undirlina();
+    var tx = textiNuna(), fokus = document.activeElement && document.activeElement.id;
+    var btn = document.getElementById('sagaTakki');
+    btn.setAttribute('aria-pressed', S.syna === 'saga' ? 'true' : 'false');
+    btn.textContent = S.syna === 'saga' ? 'Til baka í verkin' : 'Saga';
+    if (S.syna === 'saga') { rot.innerHTML = sagaHtml(); return; }
+    var v = valid();
+    if (!S.tilbuin.length) { rot.innerHTML = '<div class="tomt"><b>Allt afgreitt</b>Ekkert bíður þín. Tony setur ný verk hér þegar þau eru tilbúin og standast athuganirnar.</div>'; return; }
+    rot.innerHTML = '<div class="grind"><aside class="listi" aria-label="Öll verkin">' + listiHtml() + '</aside><div class="adal">' +
+      (v ? spjaldHtml(v) : '<div class="tomt"><b>Ekkert í þessum flokki</b>Veldu annan flokk til vinstri.</div>') + '</div></div>';
+    var t = document.getElementById('texti');
+    if (t && tx != null && v && v.post && tx !== v.post.texti && S._textiId === v.id) t.value = tx;
+    S._textiId = v ? v.id : null;
+    if (fokus) { var f = document.getElementById(fokus); if (f) f.focus({ preventScroll: true }); }
+  }
+  // Breyttur póstur geymist á verkinu áður en farið er af því (vistast á þjóninum við blur).
+  function geymaTexta() { var v = valid(), tx = textiNuna(); if (v && v.tegund === 'tolvupostur' && tx != null && v.post && tx !== v.post.texti) v.post.texti = tx; }
+  function velja(id) { geymaTexta(); S.val = id; S.vopnad = null; S.skilabod = null; S.athSkilabod = null; teikna(); }
+
+  function framkvaema(v) {
+    if (S.vopnad !== v.id) { S.vopnad = v.id; S.skilabod = null; teikna(); setTimeout(function () { if (S.vopnad === v.id) { S.vopnad = null; teikna(); } }, 6000); return; }
+    S.vopnad = null; S.busy = true; var texti = textiNuna(); teikna();
+    api({ body: { id: v.id, adgerd: 'framkvaema', texti: texti } }).then(function (j) {
+      S.busy = false;
+      if (j._status === 200 && j.ok) {
+        var i = saeti(v);
+        S.tilbuin = S.tilbuin.filter(function (x) { return x.id !== v.id; }); if (j.verk) S.saga.unshift(j.verk);
+        var l = sia(); S.val = l.length ? l[Math.min(i, l.length - 1)].id : null;
+        S.skilabod = { ok: true, texti: 'Gert: ' + v.titill + '.' };
+      } else {
+        S.skilabod = { ok: false, texti: (j.error || 'Villa') + (j.urelt ? ' Verkið hefur verið tekið úr röðinni.' : '') };
+        if (j.urelt) { S.tilbuin = S.tilbuin.filter(function (x) { return x.id !== v.id; }); S.val = null; }
+        else if (j.athuganir) v.athuganir = j.athuganir;
+      }
+      teikna();
+    }).catch(function (e) { S.busy = false; S.skilabod = { ok: false, texti: 'Netvilla: ' + e.message }; teikna(); });
+  }
+  function vistaAthugasemd(v) {
+    var el = document.getElementById('athugasemd'); var t = el ? el.value : '';
+    S.athBusy = true; S.athSkilabod = null; teikna();
+    api({ body: { id: v.id, adgerd: 'athugasemd', texti: t } }).then(function (j) {
+      S.athBusy = false;
+      if (j._status === 200 && j.ok) { v.athugasemd = j.athugasemd; v.athugasemd_af = j.athugasemd_af; v.athugasemd_at = j.athugasemd_at; delete S.athDrog[v.id]; S.athSkilabod = j.athugasemd ? 'Vistað ' + klTxt(j.athugasemd_at) + (j.athugasemd_af ? ' · ' + j.athugasemd_af : '') : 'Athugasemdin var hreinsuð'; }
+      else S.athSkilabod = 'Vistaðist ekki: ' + (j.error || ('villa ' + j._status)) + ' — textinn er enn í reitnum';
+      teikna();
+    }).catch(function (e) { S.athBusy = false; S.athSkilabod = 'Netvilla — vistaðist ekki: ' + e.message; teikna(); });
+  }
+
+  rot.addEventListener('click', function (e) {
+    var af = e.target.closest('button[data-baf="afrita"]');
+    if (af) {
+      var va = valid(), tx2 = va && va.simtal && B ? B.handritKafli(va.simtal.handrit, Number(af.getAttribute('data-k')) || 0) : '';
+      if (!tx2 || !navigator.clipboard) { af.textContent = 'Merktu og afritaðu'; return; }
+      navigator.clipboard.writeText(tx2).then(function () { af.textContent = 'Afritað ✓'; setTimeout(function () { af.textContent = 'Afrita texta'; }, 2200); },
+        function () { af.textContent = 'Afritun tókst ekki'; });
+      return;
+    }
+    var f = e.target.closest('button[data-f]');
+    if (f) { geymaTexta(); S.flokkur = f.getAttribute('data-f'); S.vopnad = null; S.skilabod = null; S.athSkilabod = null; teikna(); return; }
+    var at = e.target.closest('button[data-v]');
+    if (at) { velja(Number(at.getAttribute('data-v'))); var ad = document.querySelector('.adal'); if (ad && window.innerWidth < 960) ad.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    var b = e.target.closest('button[data-a]'); if (!b || S.busy) return;
+    var a = b.getAttribute('data-a'), v = valid(), l = sia(), i = saeti(v);
+    if (a === 'fyrra' && i > 0) { velja(l[i - 1].id); return; }
+    if (a === 'naesta' && i < l.length - 1) { velja(l[i + 1].id); return; }
+    if (!v) return;
+    if (a === 'framkvaema') { framkvaema(v); return; }
+    if (a === 'ath-vista') { vistaAthugasemd(v); return; }
+    if (a === 'agiskun') {
+      var nf = b.getAttribute('data-netfang'), val = b.getAttribute('data-val');
+      if (!nf || !window.confirm(val === 'stadfesta' ? 'Staðfesta að ' + nf + ' sé rétt netfang? Staðfestingin er skráð á þig.' : 'Taka ' + nf + ' úr viðtakendum? Pósturinn fer þá án þess.')) return;
+      S.busy = true; S.vopnad = null; teikna();
+      api({ body: { id: v.id, adgerd: 'agiskun', netfang: nf, val: val } }).then(function (j) {
+        S.busy = false;
+        if (j._status === 200 && j.verk) { for (var k in j.verk) v[k] = j.verk[k]; S.skilabod = { ok: true, texti: val === 'stadfesta' ? nf + ' staðfest' : nf + ' tekið út' }; }
+        else S.skilabod = { ok: false, texti: j.error || 'Villa' };
+        teikna();
+      }).catch(function (e) { S.busy = false; S.skilabod = { ok: false, texti: 'Netvilla — óvíst hvort breytingin vistaðist: ' + e.message }; teikna(); });
+      return;
+    }
+    if (a === 'seinna') { api({ body: { id: v.id, adgerd: 'seinna' } }).then(function () { S.skilabod = null; return hlada(); }); return; }
+    if (a === 'sleppa') {
+      var astaeda = window.prompt('Ekki þess virði — kemur aldrei aftur. Ástæða (má sleppa):', v.athugasemd || '');
+      if (astaeda === null) return;
+      api({ body: { id: v.id, adgerd: 'sleppa', varanlegt: true, astaeda: astaeda || 'Ekki þess virði' } }).then(function (j) {
+        if (j._status === 200) { var k = saeti(v); S.tilbuin = S.tilbuin.filter(function (x) { return x.id !== v.id; }); if (j.verk) S.saga.unshift(j.verk); var l2 = sia(); S.val = l2.length ? l2[Math.min(k, l2.length - 1)].id : null; S.skilabod = null; }
+        else S.skilabod = { ok: false, texti: j.error || 'Villa' };
+        teikna();
+      });
+    }
+  });
+  rot.addEventListener('input', function (e) { if (e.target.id === 'athugasemd') { var v = valid(); if (v) S.athDrog[v.id] = e.target.value; } });
+  // Breyttur texti vistast þegar farið er úr reitnum (aldrei endurteiknað meðan skrifað er).
+  rot.addEventListener('focusout', function (e) {
+    if (e.target.id !== 'texti') return; var v = valid(); if (!v || !v.post) return;
+    var t = e.target.value; if (t === v.post.texti) return; v.post.texti = t;
+    api({ body: { id: v.id, adgerd: 'vista', texti: t } }).then(function (j) { if (j._status === 200 && j.verk) { v.athuganir = j.verk.athuganir; v.ok = j.verk.ok; teikna(); } });
+  });
+  document.getElementById('sagaTakki').addEventListener('click', function () { geymaTexta(); S.syna = S.syna === 'saga' ? 'spjald' : 'saga'; teikna(); });
+  hlada();
+})();
+</script>
+</body>
+</html>

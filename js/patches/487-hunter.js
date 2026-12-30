@@ -114,6 +114,7 @@
       V + '.hu2-plata{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:14px;border:1px solid rgba(0,0,0,.55);background-color:#e2e6ec;background-image:' + STAL + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 18px 40px -18px rgba(0,0,0,.6)}',
       V + '.hu2-kpi{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}',
       V + '.hu2-k' + K + '{all:unset;box-sizing:border-box;cursor:pointer;display:flex!important;flex-direction:column;gap:6px;min-width:0;padding:12px 14px 11px!important;border-radius:10px!important;background:#fff!important;box-shadow:' + REIT + '!important;text-align:left;font:inherit!important;color:inherit!important;height:auto!important;width:100%!important;border:0!important}',
+      V + '.hu2-k .hu2-merki{white-space:normal;flex-wrap:wrap;overflow-wrap:anywhere}',
       V + '.hu2-k:hover' + K + '{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(20,24,34,.3),0 3px 8px rgba(10,14,22,.18)!important}',
       V + '.hu2-k.is-on' + K + '{box-shadow:inset 0 0 0 2px #11141c,0 3px 8px rgba(10,14,22,.2)!important}',
       '.hu2-merki{display:flex;align-items:center;gap:7px;font:700 10.5px/1.2 ' + MONO + ';letter-spacing:.14em;text-transform:uppercase;color:#3a4250;white-space:nowrap}',
@@ -562,16 +563,17 @@
     const fraOkkur = m.folder === 'SENT' || /@(eldklar|brunaholf)\.is$/i.test(m.sender_email || '');
     const skil = /^(mailer-daemon|postmaster)/i.test(m.sender_email || '');
     const sjalfv = /(sjálfvirkt svar|automatic reply|auto-?reply|out of office|í fríi|fjarverandi|liggur niðri)/i.test(m.subject || '');
+    const bh = m.account === 'slokkvitaeki@brunaholf.is';   // þráður á Outlook-hólfinu — appið sendir ekki þaðan
     const chip = skil ? '<span class="hu2-chip raud">Skil</span>' : fraOkkur ? '<span class="hu2-chip dokk">Frá okkur</span>' : sjalfv ? '<span class="hu2-chip">Sjálfvirkt</span>' : DAGATAL_RX.test(m.subject || '') ? '<span class="hu2-chip">Dagatal</span>' : '<span class="hu2-chip">Frá þeim</span>';
     const nafn = fraOkkur ? (m.sender_name && !/slökkvitæki|brunahólf/i.test(m.sender_name) ? m.sender_name : 'Slökkvitæki ehf') : (m.sender_name || m.sender_email || '');
     const texti = String(m.body_preview || m.snippet || '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
     const opid = !!S.opnirPostar[m.id];
     return '<article class="hu2-msg' + (sjalfv ? ' dauf' : '') + (opid ? ' opid' : '') + '" data-mid="' + m.id + '">' +
-      '<div class="h">' + chip + '<span class="n">' + esc(nafn) + '</span><span class="dt">' + esc(fmtDT(m.received_at)) + '</span></div>' +
+      '<div class="h">' + chip + (bh ? '<span class="hu2-chip" title="Þráður á slökkvitaeki@brunaholf.is (Outlook) — svaraðu þaðan">brunaholf</span>' : '') + '<span class="n">' + esc(nafn) + '</span><span class="dt">' + esc(fmtDT(m.received_at)) + '</span></div>' +
       '<span class="s">' + esc(m.subject || '(ekkert efni)') + '</span>' +
       (texti ? '<p class="b">' + esc(texti) + '</p>' : '') +
       '<div class="f">' + (texti.length > 180 ? '<button type="button" class="hu2-silfur" data-act="post-meira" data-mid="' + m.id + '">' + (opid ? 'Minna' : 'Meira') + '</button>' : '') +
-        (!fraOkkur && !skil && !sjalfv && m.sender_email ? '<button type="button" class="hu2-malm" data-act="post-svara" data-mid="' + m.id + '">' + IK.postur + 'Svara í þræði</button>' : '') + '</div>' +
+        (!fraOkkur && !skil && !sjalfv && !bh && m.sender_email ? '<button type="button" class="hu2-malm" data-act="post-svara" data-mid="' + m.id + '">' + IK.postur + 'Svara í þræði</button>' : '') + '</div>' +
     '</article>';
   }
   async function hladaPost(id) {
@@ -579,14 +581,14 @@
     const a = adili(id); if (!a || !sb) return;
     if (S.postHl[id]) return; S.postHl[id] = true;
     try {
-      const ors = ['sender_email.eq.' + a.netfang, 'to_addresses.ilike.%' + a.netfang + '%', 'body_preview.ilike.%' + a.netfang + '%'];
-      if (a.thread_ids && a.thread_ids.length) ors.push('thread_id.in.(' + a.thread_ids.map(t => '"' + t + '"').join(',') + ')');
-      let q = sb.from('email_digest').select('id,message_id,folder,account,sender_name,sender_email,to_addresses,subject,snippet,body_preview,received_at,thread_id')
-        .eq('account', 'eldklar@eldklar.is').or(ors.join(',')).order('received_at', { ascending: false }).limit(60);
-      const fra = a.fyrst_sent_at || a.created_at; if (fra) q = q.gte('received_at', new Date(new Date(fra).getTime() - 86400000).toISOString());
-      const r = await q;
+      // email_digest er RLS-læst á anon fyrir slökkvitaeki@brunaholf.is; hunter_samskipti (SECURITY DEFINER)
+      // skilar póstum BEGGJA hólfa fyrir þennan aðila — netfang/þráður, og lén fyrir herferd='Samningar'. Sjá migration hunter_samskipti.
+      const r = await sb.rpc('hunter_samskipti', { p_adili_id: id });
       if (r.error) throw r.error;
-      S.post[id] = (r.data || []).filter(m => !(m.folder === 'SENT' && a.netfang && !String(m.to_addresses || '').toLowerCase().includes(a.netfang) && !(a.thread_ids || []).includes(m.thread_id)));
+      const FRI = ['gmail.com', 'googlemail.com', 'hotmail.com', 'outlook.com', 'live.com', 'msn.com', 'yahoo.com', 'icloud.com', 'me.com', 'simnet.is', 'internet.is', 'visir.is'];
+      const samn = a.herferd === 'Samningar' && a.len && FRI.indexOf(a.len) < 0;
+      const tilOkkar = m => { const t = String(m.to_addresses || '').toLowerCase(); return (a.netfang && t.includes(a.netfang)) || (samn && a.len && t.includes('@' + a.len)) || (a.thread_ids || []).includes(m.thread_id); };
+      S.post[id] = (r.data || []).filter(m => !(m.folder === 'SENT' && !tilOkkar(m)));
     } catch (e) { S.post[id] = []; toast('Náði ekki í póstana: ' + ((e && e.message) || e), true); }
     finally { S.postHl[id] = false; }
     if (S.opinn === id) teiknaSpjald();
@@ -789,7 +791,7 @@
     lokaBak();
     const okkar = (S.post[a.id] || []).find(m => m.folder === 'SENT' && m.message_id);
     const efni = valk.efni || (a.herferd && a.herferd !== 'Samstarf' ? a.herferd : 'Brunavarnir — ' + a.nafn);
-    const avarp = a.tengilidur ? 'Sæl/l ' + a.tengilidur.split(/\s+og\s+/)[0] + ',' : 'Góðan dag,';
+    const avarp = 'Góðan daginn,';
     const texti = valk.texti || (a.stada === 'rangt'
       ? avarp + '\n\nVið sendum ykkur erindi ' + fmtD(a.fyrst_sent_at) + ' sem skilaði sér ekki. Við hjá Brunahólfi Slökkvitæki ehf. sjáum um reglubundna yfirferð slökkvitækja, brunaslangna og annarra brunavarna og langar að kanna hvort þið væruð opin fyrir tilboði í þjónustuna.\n\nKær kveðja,\nBrunahólf Slökkvitæki ehf.\nsími 565-4080 · slokkvitaeki@brunaholf.is'
       : avarp + '\n\nVið sendum ykkur línu ' + fmtD(a.fyrst_sent_at) + ' um reglubundna yfirferð brunavarna og langar að heyra hvort erindið hafi borist og hvort einhver tími henti til að taka stutt spjall.\n\nKær kveðja,\nBrunahólf Slökkvitæki ehf.\nsími 565-4080 · slokkvitaeki@brunaholf.is');

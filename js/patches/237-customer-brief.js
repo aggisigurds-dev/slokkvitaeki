@@ -90,9 +90,9 @@
     const fid = (co.id != null && /^\d+$/.test(String(co.id))) ? co.id : null;
     const aFelag = (q) => (fid != null ? q.eq('fyrirtaeki_id', fid) : q.eq('client', co.nafn));
     const [ucountRes, ulastRes, uoverdueRes, salesRes] = await Promise.all([
-      aFelag(SB.from('uttaeki').select('id', { count: 'exact', head: true })),
-      aFelag(SB.from('uttaeki').select('last_insp,next_insp')).order('last_insp', { ascending: false, nullsFirst: false }).limit(1),
-      aFelag(SB.from('uttaeki').select('id', { count: 'exact', head: true })).lte('next_insp', today),
+      aFelag(SB.from('uttaeki').select('id', { count: 'exact', head: true }).not('status','in','(urelt,onytt)')),
+      aFelag(SB.from('uttaeki').select('last_insp,next_insp').not('status','in','(urelt,onytt)')).order('last_insp', { ascending: false, nullsFirst: false }).limit(1),
+      aFelag(SB.from('uttaeki').select('id', { count: 'exact', head: true }).not('status','in','(urelt,onytt)')).lte('next_insp', today),
       salesQ,
     ]);
 
@@ -259,6 +259,8 @@ html[data-cb-hidden="1"] .cb-dot{display:none}
     pop.querySelector('[data-co-open]').addEventListener('click', e => {
       e.preventDefault();
       closePopup();
+      // Öpp-villa 4: í appi án 'companies' sló fókuslásinn switchView til baka.
+      if (typeof window._openCompanySafe === 'function' && window.App && window.Companies) { window._openCompanySafe(+coId); return; }
       if (window.App && App.switchView) App.switchView('companies');
       setTimeout(() => { try { if (window.Companies && Companies.openDetail) Companies.openDetail(+coId); } catch (_) {} }, 60);
     });
@@ -314,16 +316,20 @@ html[data-cb-hidden="1"] .cb-dot{display:none}
   // ── auto-decorate [data-co-id] elements with a colored dot — only if quickFlag
   function decorate(el) {
     if (!el || el.dataset.cbDecorated) return;
-    const coId = el.getAttribute('data-co-id');
+    const coId = el.getAttribute('data-co-id') || el.getAttribute('data-felag-id');   // data-felag-id: raðir fyrirtækjalistans (companieslist.js)
     if (!coId || !/^\d+$/.test(coId)) return;
     if (el.tagName === 'BUTTON' || el.tagName === 'A') return;
     el.dataset.cbDecorated = '1';
+    // Einn punktur á stað: reitur inni í röð sama fyrirtækis fær engan eigin (lagðist ofan á kennitöluna í Þjónustu-töflunni, 30.12.2026).
+    if (el.parentElement && el.parentElement.closest('[data-co-id="' + coId + '"],[data-felag-id="' + coId + '"]')) return;
 
     const flag = quickFlag(coId);
     if (!flag) return; // No dot for healthy rows — only highlight what needs attention.
 
-    let host = el.querySelector('h1,h2,h3,h4,h5,strong,.nm,.title,._cb-host');
-    if (!host) host = el;
+    let host = el.querySelector('h1,h2,h3,h4,h5,strong,.nm,.title,._cb-host,td ._co');
+    // <button> beint í <tr> lendir utan töflunnar: þá fer punkturinn í fyrsta reit með texta.
+    if (!host) host = el.tagName === 'TR' ? Array.from(el.cells).find(c => c.textContent.trim()) : el;
+    if (!host) return;
     if (host.querySelector(':scope > .cb-dot')) return;
 
     const dot = document.createElement('button');
@@ -340,7 +346,7 @@ html[data-cb-hidden="1"] .cb-dot{display:none}
 
   // Re-decorate when AppSettings changes (urgent message added/cleared elsewhere)
   function refreshFlags() {
-    document.querySelectorAll('[data-co-id][data-cb-decorated]').forEach(el => {
+    document.querySelectorAll('[data-co-id][data-cb-decorated],[data-felag-id][data-cb-decorated]').forEach(el => {
       const dot = el.querySelector(':scope > .cb-dot, :scope * > .cb-dot');
       if (dot) dot.remove();
       delete el.dataset.cbDecorated;
@@ -349,7 +355,7 @@ html[data-cb-hidden="1"] .cb-dot{display:none}
   }
 
   function scan(root) {
-    (root || document).querySelectorAll('[data-co-id]:not([data-cb-decorated])').forEach(decorate);
+    (root || document).querySelectorAll('[data-co-id]:not([data-cb-decorated]),[data-felag-id]:not([data-cb-decorated])').forEach(decorate);
   }
 
   let _scanTimer = 0;

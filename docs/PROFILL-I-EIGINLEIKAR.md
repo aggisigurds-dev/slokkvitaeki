@@ -20,7 +20,9 @@
 | Búnaðargreining, Teikning, Hreyfingaryfirlit, Brunaáætlun, Rýmingaráætlun, Greining fasteignar | 474/405/370/464/451 | — | — | ✓ umboð: Búnaðargreining + Hreyfingar í glugga; Opna teikningu / Nánari greining / Greining fasteignar / Rýmingaráætlun / Brunaáætlun í Teikningar-flipa |
 | Samskipti (286): teljarar, Svara, Nýr póstur, Póstsaga, Meira, strip, flísar, nýjasti póstur, mikilvægt | 286/359/405 | `postur` | mikilvægt-merki, svör (póstleiðin) | ✓ óbreytt kort **(ekki þrískipt — sjá „Ekki gert")** |
 | Kerfi og þjónusta (flokkar, Opna) | 450 | `kerfi_*` | — | ✓ flipar „Brunakerfisþjónusta" og „Aðrar þjónustur" |
+| Fylgimyndir á hverri þjónustu: mat (Í lagi / Athugasemd) og texti við mynd, „Staðfestingarskýrsla“ og „Athugasemdaskýrsla“ (PDF) | 590 (teiknað neðst á spjaldið af `rodHtml` í 450 og efst í flipann Neyðarlýsing, `.ne-fm` í 591: sömu myndir, ekki afrit) | — | `company_attachments[fid]` á þjóni (viðhengi 111, `kind: 'annad'` + `kerfi` + `fylgi: 'mynd'\|'myndstadfesting'\|'athugasemdir'`; á mynd `mat: 'ok'\|'ath'` og `ath` um `CompanyAttachments.setFylgi`) · fatinn `samningar` | ✓ sömu spjöld; myndir fara aldrei í ár-dálka skýrslna/reikninga (111 sleppir öllu með `kerfi`) og skjalið fer hvorki í póst né gátt |
 | Byggingarupplýsingar (Uppfæra, Greining fasteignar) | 468/451 | `fasteign_greining` | — | ✓ flipinn „Byggingarupplýsingar" |
+| Glósur: skjöl (ritill, gátlisti, myndir, línur/rúður) og töflur (formúlur), sjálfvirk vistun + Vista | 594 | `fyrirtaeki_glosur`, fatan `glosur` | sama (útgáfuvörn: samtímabreyting verður að „(mitt eintak)“) | ✓ flipinn „Glósur“ (27.12.2026) |
 | ＋ Nýr staður, + Bæta við tæki | features/404 | — | `fyrirtaeki`/`uttaeki` | ✓ flipinn „Aðrar þjónustur" |
 | Hleðsluspá | 467 | `uttaeki`, skjöl | — | ✓ flipinn „Slökkvitækjaþjónusta" (sami hnútur) |
 | Úttekt og skýrsla/reikningur (tækjalisti, Merkja skoðun, úttektartexti, Búa til skýrslu, verð, Klára heimsókn) | 404/412/ctc | `uttaeki`, `verkbeidnir` | allt sem fyrr | ✓ flipinn „Slökkvitækjaþjónusta" (sami hnútur) |
@@ -111,3 +113,47 @@ Lifandi síðan sjálf var EKKI smellprófuð (krefst innskráningar); allt hér
 Staðfest óbreytt: rofinn af ⇒ gamli prófíllinn; 7 flipar rétt; Samskipti (Póstsaga/Samtal/Svara opnar `_rp-modal`); 375 px og
 980 px viewmode=mobile án láréttrar skrunar; engar JS-villur.
 „Næst 14/01/2027" úr hönnunarskjámyndinni finnst EKKI í `uttaeki.next_insp` fyrir 443 (lægsta = 01/12/2026) — glugginn sýnir 01/12/2026.
+
+## 8. Hönnun A í Brunastáli (19.11.2026), sem Agnar valdi („Ju smidadu þetta“)
+
+Hönnunin er á Design-strigaborðinu „Fyrirtækjaprófíll J“, artboard `Hugmynd-A.dc.html`. Áfram er þetta eingöngu framsetning: ekkert er skrifað og allt er lesið úr DOM gamla prófílsins.
+
+| Hluti | Heimild (DOM) |
+|---|---|
+| Haus: brunakerfismerki (rautt ef árleg skoðun er fram yfir) | 274 `._sks-tab[data-flipi="bru"] ._sks-tu` („skoðað DD/MM/YYYY“). Dagar fram yfir = í dag − (síðast + 1 ár) |
+| `#p2-kpi` Slökkvitæki: fjöldi og súla eftir tegund og stærð | 404 `.ut-row .ut-t` (slöngur og reykskynjarar taldir sér) |
+| Slöngur / reyk | sömu línur. Ef 0 er staðan tekin úr þjónustulista 450 (kefli, reykskynjarar). Ef kt450 nefnir „N reykskynjarar“ (á teikningu) er sú tala sýnd |
+| Brunakerfi | eins og haus-merkið. Kassinn birtist aðeins ef kerfið er skráð |
+| Síðasta úttekt | 403 `.b403-hreyf .b403-skjal-lina.hreyf` (fyrsta Úttekt með upphæð), „Greitt“ = `.s-greitt` eða textinn |
+| Viðskipti {í fyrra} | sömu línur, árið í fyrra, skipt Slt/Bk eftir `.teg`. „alls“ er `.b403-hint` sem passar við `^[\d.]+ kr$` |
+| Skjöl | 403 `.b403-skyring` (Komin / Í vinnslu / Vantar + „· N skjöl“) |
+| Samskipti | 286, eins og fyrr. Grænn rammi = ekkert ósvarað, gulur = „Svar bíður“ |
+| Gluggi: Húsið | prófílborðinn (`h`), annars 468 `[data-bs="buk"]` `data-html` `.ssp-lina` |
+| Á staðnum | teikningar = fjöldi `._bupp-teikn`. Búnaðargr. = 477 `[data-bgm="undir"]`. Séruppdr. = summa `fjoldi` í `._serupp[data-sig]`. Notkun = 450 `.ssp-plata[title="Notkunarflokkur"]` |
+| Stór mynd (2 raðir) + Búnaðargreining + **Teikningar** (rauður) | Teikningar kemur í stað Hreyfinga. Hreyfingaryfirlit er í ⋯ (`._hy-takki`) |
+| Athugasemd | 2 línur undir dálkunum þremur, inni í glugganum. „Allir reitir“ opnar gamla borðann |
+
+Prófað staðbundið 19.11.2026 (skrif hleruð) á 192, 443, 117 og 186. Tölurnar stemma við gamla prófílinn (38 tæki 31/5/2, úttekt 189.054, 2025 565.754 = 114.452 + 451.302, skjöl 13/18). Engar JS-villur komu upp og allir takkar eru til. Á síma (375 px) er engin lárétt skrun og kassarnir raðast í tvo dálka. Án `?prof=2` er prófíllinn óbreyttur.
+
+## 9. Sjálfgefið fyrir alla (19.11.2026)
+
+Agnar sagði 19.11.2026: „keyra þessa breytingu á allt“ … „allir sem eru skráðir inn sem viðskiptavinur“.
+- `erKveikt()` er nú satt nema slóðin beri `?prof=1`. ⋯ → „Skipta yfir í gamla útlitið“ setur `?prof=1`, og það helst á meðan flett er í appinu. Ekkert er geymt í vafranum.
+- Brunakerfi (147) og Ársskoðun (153) opna `_openCompanySafe` og fá því nýja prófílinn sjálfkrafa.
+- Allir viðskiptavinir, gagnagæðaborðinn og leiðsögnin (157/159/161) kölluðu á `VidskDetail.show` (viðskiptavinasíðuna, 158). Patch 500 beinir því falli á `_openCompanySafe`. Upprunalega fallið er geymt og opnast úr ⋯ → „Viðskiptavinasíða (eldri)“, því þar eru áskriftartakkarnir (Fyrirtækjaþjónusta/Brunakerfi). Engu var eytt.
+- Prófað staðbundið á 11 handahófskenndum félögum, þar af 2 utan þjónustu: engar JS-villur, allir 7 flipar og lárétt skrun 0. Líka prófað: Allir viðskiptavinir → röð → „Opna kúnna-síðu“ → nýi prófíllinn → ⋯ → eldri síða.
+
+## 8. Skrá í þjónustu (28.11.2026, ósk Agnars: „skráð í þjónustu inn á company profile brunakerfis og síðan rest undir aðrar þjónustur")
+
+Allt í `js/patches/450-kerfi-thjonusta.js`; skiptingin eftir flipa er CSS á `#companies-main[data-p2tab]` (500) — enginn hnútur fluttur, ræman áfram ÓSÍUÐ í DOM því 500 les hana til að telja „Aðrar þjónustur". Gamli prófíllinn (`?prof=1`, enginn `data-p2tab`) er óbreyttur.
+
+| Flipi | Hvað sést | Skráning |
+|---|---|---|
+| Brunakerfisþjónusta | aðeins röðin „Brunaviðvörunarkerfi" (sést alltaf, líka án kröfu), spjaldið opið sjálfgefið, samtala aðeins fyrir hana | haus: **+ Skrá í brunakerfisþjónustu** → `AppSettings.brunakerfi_customers[fid] = { unit_count: 0, inspect_month: 0, co_id }` (sama snið og „+ Bæta við fyrirtæki" í 147, EITT félag í vistun, lesið til baka) og `stadur_kerfi` Brunaviðvörunarkerfi = já + okkar |
+| Aðrar þjónustur | öll kerfi nema Brunaviðvörunarkerfi (Slökkvitæki neðst — enginn reitur týnist), opið sjálfgefið | á hverri röð **+ Skrá í þjónustu hjá okkur** (`til_stadar=ja`, `thjonustuadili=okkar`) / **Taka úr þjónustu** (aðeins þjónustuaðili núllaður) |
+
+- **Taka úr** í hausnum birtist aðeins á ósnertri nýskráningu (engar einingar, mánuður né athugasemdir) — færsla með gögnum er fjarlægð á Brunakerfi-yfirlitinu (147), svo ekkert tapast.
+- **Gildra (153:562–564):** virk brunakerfisáskrift trompar afskráningu úr slökkvitækjaþjónustu. Skrái maður félag sem var tekið úr þjónustu setur það það aftur á Ársskoðunarlistann — hausinn spyr (confirm) áður.
+- Prófað staðbundið (`profun-thjonn.cjs`: skrár úr greininni + `/api/*` áframsent) gegn lifandi gögnum á Downtown Reykjavík Apartments (#490) með HLERUÐUM skrifum (`AppSettings.save`, `Flokkun.vistaKerfi`, öll önnur POST á supabase blokkuð): sendar hleðslur eins og 147 býr til, haus/röð/samtala uppfærast, Taka úr snýr við, `?prof=1` óbreytt, 375 px án láréttrar skrunar. Raunskrif í framleiðslugrunn voru EKKI prófuð.
+
+**30.12.2026 (Agnar):** samningstakkarnir (550) undir nafninu eru farnir í ⋯-valmyndina („Samningur · staða · þjónusta“). Röðin haus → spjöld → húsið → samskipti → flipar er föst með `order … !important` í 500.

@@ -128,9 +128,17 @@
   function readCart() {
     const lines = Array.from(document.querySelectorAll('#pos-lines > div'));
     const items = [];
+    // 28.12.2026: hausröðin („EININGARV. M/VSK · AFSL% …") taldist sem lína, svo „Karfan (4)" stóð yfir þremur línum,
+    // og magnið er í innsláttarreit sem innerText sér ekki (alltaf 1). Röð án stjórntækja er ekki lína, og heiti og
+    // magn koma úr stöðu Sölunnar þegar hún er til.
+    let stada = [];
+    try { stada = (window.POS && POS.getState && POS.getState().lines) || []; } catch (_) { stada = []; }
+    let nr = -1;
     for (const line of lines) {
       const txt = (line.innerText || line.textContent || '').replace(/\s+/g, ' ').trim();
       if (!txt) continue;
+      if (typeof line.querySelector === 'function' && !line.querySelector('input,button')) continue;
+      nr++;
       // Parse: "🔧 Áfylling 2kg ABC Duft 1 × 4.194 kr − 1 + 5.200 kr ×"
       // Or:    "🛒 Slökkvitæki 6kg ABC Duft 1 × 9.000 kr − 1 + 11.160 kr ×"
       const isProduct = /^🛒/.test(txt);
@@ -145,7 +153,9 @@
       // Name = everything before the first " 1 × " or " N × "
       const nameM = rest.match(/^(.+?)\s+\d+\s*×/);
       const name = (nameM ? nameM[1] : rest).trim();
-      items.push({ isProduct, name, qty, total, raw: txt });
+      const sl = stada[nr];
+      if (sl && sl.desc) items.push({ isProduct: sl.type ? sl.type === 'product' : isProduct, name: String(sl.desc), qty: parseInt(sl.qty, 10) || 1, total, raw: txt });
+      else items.push({ isProduct, name, qty, total, raw: txt });
     }
     // 2026-07-08 (afsláttar-úttekt): take the grand total straight from the
     // POS state (post-discount, m. vsk) instead of scraping — the 2026-06-22
@@ -213,6 +223,44 @@
   // --- Modal ---
   function close() { document.getElementById(MODAL_ID)?.remove(); }
 
+  // 30.12.2026 (Agnar: „hafðu kanski frekar að það fari bara frekar í kröfuyfirlit"): sala á reikning sendir EKKERT sjálf. Krafan bíður ósend í
+  // Kröfu yfirliti og fer þaðan þegar hann sendir hana (áður, frá 07.12.2026, fór hún í Payday um leið og salan vistaðist). Hér er kúnni og upphæð
+  // sýnd og netfang reikningsins slegið inn ÁÐUR en R-númer er tekið. Kennitalan er lesin eins og checkout() í pos.js velur hana.
+  function krofuSpurning() {
+    const cart = readCart();
+    let st = {};
+    try { st = (window.POS && POS.getState && POS.getState().customer) || {}; } catch (_) {}
+    const tolur = x => String(x || '').replace(/[^0-9]/g, '');
+    const gild = x => tolur(x).length === 10 && tolur(x) !== '9999999999';
+    const urNafni = (String(st.nafn || '').match(/\d{6}[- ]?\d{4}/) || [''])[0];
+    const kt = tolur(gild(st.kt) ? st.kt : (st.co_id && gild(cart.customer.kt)) ? cart.customer.kt : gild(urNafni) ? urNafni : '');
+    const hver = 'Viðskiptavinur: ' + (cart.customer.nafn || 'nafn vantar') + '\n';
+    const upphaed = 'Upphæð: ' + (cart.grandTotal || 'óþekkt') + ' m. vsk\n\n';
+    if (!kt && !st.co_id) {
+      return {
+        texti: 'Engin kennitala er á viðskiptavininum. Ekki er hægt að senda kröfuna fyrr en hún er skráð.\n\n' + hver + upphaed +
+          'Salan vistast og bíður ósend í Kröfu yfirliti. Hættu við ef þú vilt velja viðskiptavin fyrst.',
+        okText: 'Klára sölu', anKrofu: true
+      };
+    }
+    return {
+      texti: 'Reikningurinn fer í Kröfu yfirlit og bíður þar. Ekkert er sent fyrr en þú sendir hann þaðan.\n\n' + hver +
+        'Kennitala: ' + (kt ? kt.slice(0, 6) + '-' + kt.slice(6) : 'fannst ekki, athugaðu viðskiptavininn') + '\n' + upphaed.trimEnd(),
+      okText: 'Klára sölu', hver: { id: st.co_id || null, kt }
+    };
+  }
+  async function stadfestaKrofu() {
+    const q = krofuSpurning();
+    window._pendingKrafaNetfang = null;
+    // 30.12.2026 (Agnar): netfang reikningsins er slegið inn hér, um leið og sett er í reikning (600).
+    if (!q.anKrofu && window.KrafaNetfang && window.Confirm && Confirm.show) {
+      const s = await KrafaNetfang.spyrja(q.texti, { okText: q.okText, cancelText: 'Hætta við', varlega: true }, q.hver);
+      if (s.ja) window._pendingKrafaNetfang = s.netfang;
+      return s.ja;
+    }
+    return (window.Confirm && Confirm.show) ? !!(await Confirm.show(q.texti, { okText: q.okText, cancelText: 'Hætta við', varlega: true })) : window.confirm(q.texti);
+  }
+
   function showDialog(originalBtn) {
     const cart = readCart();
     if (cart.items.length === 0) {
@@ -274,6 +322,7 @@
                 <span class="scd-icon">📋</span>
                 <span>Setja í reikning</span>
                 <small style="display:block;font-size:11px;color:#64748b;margin-top:2px">Krafa í banka 10 dagar</small>
+                <small style="display:block;font-size:11px;color:#b45309">Bíður í Kröfu yfirliti</small>
               </button>
               <button class="scd-method" data-method="greitt_sidar" type="button">
                 <span class="scd-icon">⏳</span>
@@ -290,7 +339,7 @@
             </label>
             <label class="scd-check">
               <input type="checkbox" id="scd-refill-label" ${(!window.AppSettings || window.AppSettings.path('prentun.default_print_qr_label') !== false) ? 'checked' : ''}>
-              <span>🏷️ Prenta QR-merki fyrir tæki í áfyllingu (24 × 100 mm)</span>
+              <span>Prenta miða, einn á hvert tæki (opnast þegar salan er vistuð)</span>
             </label>
           </div>
           <div class="scd-section">
@@ -303,7 +352,7 @@
           <div class="scd-section">
             <div class="scd-section-title">Karfan (${cart.items.length})</div>
             <div class="scd-cart">
-              ${cart.items.map(i => `<div class="scd-cart-line"><span class="name">${esc((i.qty > 1 ? i.qty + '× ' : '') + i.name)}</span><span class="price">${esc(i.total)}</span></div>`).join('')}
+              ${cart.items.map(i => `<div class="scd-cart-line"><span class="name">${esc(linuHeiti(i))}</span><span class="price">${esc(i.total)}</span></div>`).join('')}
             </div>
           </div>
         </div>
@@ -327,9 +376,24 @@
       if (ok) close(); else { b.disabled = false; b.textContent = 'Geyma sem drög'; }   // misheppnist: glugginn og karfan standa óbreytt
     });
 
+    let krafaSpurd = false;   // ein spurning í einu; eftir „já" er salan á leiðinni og annar smellur gerir ekkert
     modal.querySelectorAll('.scd-method').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const method = btn.dataset.method;
+        if (method !== 'reikningur') window._pendingKrafaNetfang = null;
+        if (method === 'reikningur') {
+          if (krafaSpurd) return;
+          krafaSpurd = true;
+          let ja = false;
+          try { ja = await stadfestaKrofu(); } finally { krafaSpurd = ja; }
+          if (!ja) return;   // greiðsluglugginn og karfan standa óbreytt
+          if (!modal.isConnected) {   // bakktakkinn (276) lokaði greiðsluglugganum á meðan spurt var
+            if (window.Toast && Toast.show) Toast.show('Greiðsluglugginn var lokaður. Engin sala var vistuð og ekkert sent.');
+            return;
+          }
+          // Glugginn stendur á meðan R-númerið er sótt. Seinni smellur tvísmells lenti á „Senda tilboð" undir já-takkanum og opnaði tilboðspóst.
+          modal.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); }, true);
+        }
         const doReceipt = modal.querySelector('#scd-receipt').checked;
         const doBarcodes = false; // strikamerki checkbox removed (54×17mm format retired)
         const doRefillLabel = modal.querySelector('#scd-refill-label')?.checked;
@@ -342,8 +406,16 @@
     });
 
     document.addEventListener('keydown', function escH(e) {
+      if (e.key === 'Escape' && document.getElementById('_cfm-dialog')) return;   // Esc svarar spurningunni, ekki glugganum undir henni
       if (e.key === 'Escape') { close(); document.removeEventListener('keydown', escH); }
     });
+  }
+
+  // Grammavara („CO₂ 100 gr."): magnið er þyngd í EINN kút, ekki fjöldi kúta (sjá 597).
+  function linuHeiti(i) {
+    const ein = window.Kutar ? Kutar.grammVara(i.name) : 0;
+    if (!ein) return (i.qty > 1 ? i.qty + '× ' : '') + i.name;
+    return i.name + ' · 1 kútur, ' + (i.qty > 1 ? Kutar.kgTexti(i.qty * ein) : 'óvigtaður');
   }
 
   async function proceed(originalBtn, method, doReceipt, doBarcodes, doRefillLabel, cart) {
@@ -371,19 +443,15 @@
 
     if (doReceipt) printReceipt(cart, method);
     if (doBarcodes) printBarcodes(cart);
-    if (doRefillLabel && window.QrLabelCustomer && typeof QrLabelCustomer.open === 'function') {
-      // 2026-05-19: count refill lines so the dialog pre-fills Fjöldi miða.
-      // Any service line whose name contains Hleðsla/Áfylling counts as a
-      // refill tæki; multiplied by qty so 2× Hleðsla CO₂ → 2 labels.
-      const refillCount = (cart.items || []).reduce((s, l) => {
-        const name = String(l.name || '');
-        if (l.isProduct) return s;
-        if (!/hleðsla|áfylling|yfirferð|skoðun/i.test(name)) return s;
-        return s + (parseInt(l.qty, 10) || 1);
-      }, 0);
-      // Open the existing 24×100mm QR-label dialog with the customer prefilled.
-      setTimeout(() => QrLabelCustomer.open(cart.customer, refillCount || 1), 100);
-    }
+    // 29.12.2026: miðarnir komu áður hér, ÁÐUR en salan var vistuð, með S-númer sem ekkert tæki átti og fjölda sem var
+    // áætlaður úr körfunni. Nú opnar pos.js þá eftir vistun, úr tækjunum sjálfum (597 Kutar.eftirSolu).
+    // Fjöldinn er til vara: tæki sem fá ekkert verk (eða „Sleppa að búa til verkbeiðnir“) prentast áfram á gamla miðann.
+    window._pendingMidar = !doRefillLabel ? 0 : (cart.items || []).reduce((s, l) => {
+      const name = String(l.name || '');
+      if (l.isProduct) return s;
+      if (/(co[2₂]|kols[ýy]ra).*100\s*gr|100\s*gr.*(co[2₂]|kols[ýy]ra)/i.test(name)) return s + 1;   // grammalína er EINN kútur
+      return /hleðsla|áfylling|yfirferð|skoðun/i.test(name) && !/gjald/i.test(name) ? s + (parseInt(l.qty, 10) || 1) : s;
+    }, 0) || 1;
     close();
     // Allow the original click to go through this time
     originalBtn.dataset.scdProceed = '1';
@@ -580,6 +648,7 @@
     // needs to drive the print routines without going through a real sale.
     printReceipt,
     printBarcodes,
+    krofuSpurning,
     version: 'v2'
   };
 })();

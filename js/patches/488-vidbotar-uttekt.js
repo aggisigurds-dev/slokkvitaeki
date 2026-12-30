@@ -239,7 +239,7 @@
   }
 
   function sjalfgildi(trip) {
-    const D = window.SlokkVisitDefaults || { akstur: 3600, driveQty: 1, skyrslugerd: 5600 };
+    const D = window.SlokkVisitDefaults || { akstur: 3600, driveQty: 1, skyrslugerd: 4600 };
     return {
       akstur: trip.drive != null ? +trip.drive : D.akstur,
       skyrslugerd: trip.skyrslugerd != null ? +trip.skyrslugerd : D.skyrslugerd
@@ -347,7 +347,12 @@
   }
 
   // ── 4. Uppfærsla kassans ─────────────────────────────────────────────────────
+  // 30.11.2026: mælt í app_problems — 10.110 „permission denied for table solur" á 7 dögum, allt úr TVEIMUR gleymdum
+  // flipum á gamalli útgáfu (óinnskráðir eftir 23.11). Lykkjan reyndi aftur endalaust og skráði sömu villuna í hvert sinn.
+  // Nú: hver villutexti er skráður EINU SINNI á lotu, og við heimildarvillu er hætt alveg (endurhleðsla ræsir aftur).
+  let _haett = false; const _skradVilla = {};
   async function uppfaera() {
+    if (_haett) return;
     if (_bus) { _aftur = true; return; }
     _bus = true;
     try {
@@ -371,7 +376,9 @@
       ST.sig = sig;
       teikna(coId, data, rk);
     } catch (e) {
-      skra('vidbot_uppfaersla_brast', String((e && e.message) || e).slice(0, 150));
+      const bod = String((e && e.message) || e).slice(0, 150);
+      if (!_skradVilla[bod]) { _skradVilla[bod] = 1; skra('vidbot_uppfaersla_brast', bod); }
+      if (/permission denied|not authorized|JWT|\b401\b|\b403\b/i.test(bod)) { _haett = true; fjarlaeg(); }
     } finally {
       _bus = false;
       if (_aftur) { _aftur = false; sidar(); }
@@ -502,7 +509,7 @@
     const annadVidbot = 'Viðbótarúttekt: ' + rk.taeki.length + ' ný tæki (' + Object.keys(_tm).map(l => _tm[l] + ' ' + l).join(', ') + ') bættust við eftir reikning ' + data.latest.num + ' og eru með í skýrslunni.';
     window.CIR_VIDBOT = { coId, until: Date.now() + 15 * 60 * 1000, sala: sala.num, month: ST.manudur || null, year: new Date().getFullYear(), annad: annadVidbot };
     let opnadist = true;
-    try { if (!window.CompanyInspectionReport) throw new Error('CompanyInspectionReport vantar'); await CompanyInspectionReport.open(coId); }
+    try { await nySkyrsla(coId); }
     catch (e) { opnadist = false; skra('vidbot_skyrsla_brast', 'co ' + coId + ' ' + sala.num + ': ' + String((e && e.message) || e).slice(0, 100)); opnaAftur(coId, sala, 'Skýrslan opnaðist ekki: ' + (e.message || e)); }
     toast('✓ Viðbótarreikningur ' + sala.num + ' búinn til (ósendur) — beðið eftir nýju skýrslunni');
     ST.busy = false; ST.open = false; ST.akstur = false; ST.skyrsla = false; ST.sig = '';
@@ -519,7 +526,7 @@
   function opnaAftur(coId, sala, astaeda) {
     if (confirm('Viðbótarreikningur ' + sala.num + ' er búinn til. ' + astaeda + '\n\nNý skýrsla verður að vera vistuð áður en krafan fer út (kerfið stöðvar hana annars).\n\nOpna skýrsluna núna?')) {
       window.CIR_VIDBOT = { coId, until: Date.now() + 15 * 60 * 1000, sala: sala.num, month: ST.manudur || (window.CIR_VIDBOT && window.CIR_VIDBOT.month) || null, year: new Date().getFullYear(), annad: (window.CIR_VIDBOT && window.CIR_VIDBOT.annad) || null };
-      try { CompanyInspectionReport.open(coId); } catch (e) { skra('vidbot_skyrsla_brast', 'co ' + coId + ' ' + sala.num + ' (aftur): ' + String((e && e.message) || e).slice(0, 80)); }
+      try { nySkyrsla(coId).catch(e => skra('vidbot_skyrsla_brast', 'co ' + coId + ' ' + sala.num + ' (aftur): ' + String((e && e.message) || e).slice(0, 80))); } catch (e) { skra('vidbot_skyrsla_brast', 'co ' + coId + ' ' + sala.num + ' (aftur): ' + String((e && e.message) || e).slice(0, 80)); }
       bidaSkyrslu(coId, sala);
     }
   }
@@ -537,6 +544,14 @@
       if (!all.length || (r.data || []).length >= 1000) return;
       await VisitWorkflowReikn.afritEftirUttekt(coId, { units: all, servicedIds: all.map(u => u.id) }, sala.num);
     } catch (e) { skra('vidbot_afrit_brast', 'co ' + coId + ' ' + sala.num + ': ' + String((e && e.message) || e).slice(0, 100)); }
+  }
+
+  // 17.11.2026 (Agnar: „svo það sé ekki alltaf vesen"): ný skýrsla verður til um EINA leið — 516 SkyrslaSolu.endurnyja,
+  // sú sama og ritillinn (142), endurgerð (165) og sendiskjárinn (166) nota. CIR_VIDBOT er sett á undan og gildir áfram.
+  async function nySkyrsla(coId) {
+    if (window.SkyrslaSolu && SkyrslaSolu.endurnyja) return SkyrslaSolu.endurnyja(coId, { astaeda: 'vidbot' });
+    if (!window.CompanyInspectionReport) throw new Error('CompanyInspectionReport vantar');
+    return CompanyInspectionReport.open(coId);
   }
 
   async function bidaSkyrslu(coId, sala) {

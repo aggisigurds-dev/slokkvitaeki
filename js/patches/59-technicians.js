@@ -72,6 +72,7 @@
     const main = document.querySelector('#view-taeknimenn #tm-main');
     if (!main) return;
     main.innerHTML = '<div style="padding:30px;text-align:center;color:#94a3b8">Hleður...</div>';
+    if (!getSB() && window.DB && DB.tilbuin) await DB.tilbuin();   // kaldræsing
     const SB = getSB(); if (!SB) return;
     const safe = async p => { try { return await p; } catch (e) { return { data:[], error:e }; } };
     const [tRes, cRes] = await Promise.all([

@@ -31,7 +31,15 @@
   const ID = '_op-styri';
   const STYLE_ID = 'opp-styribord-354';
   const LS_INST = 'slokk_installed_apps_v1';
-  const BUILTIN = ['fjarmal', 'verkefni', 'brunaholf', 'brunakerfi', 'bilstjori', 'boss', 'jarvis'];
+  // Innbyggt = APPS án custom (261). Fastur listi vantaði skyrslustod, threedwork, verkstjorar
+  // og meðhöndlaði þau sem notenda-búin (rangt manifest í „Athuga öpp").
+  function isBuiltin(key) {
+    try {
+      if (window.AppProfiles && typeof AppProfiles.isBuiltin === 'function') return !!AppProfiles.isBuiltin(key);
+    } catch (_) {}
+    return !(key && key.charAt(0) === 'x');
+  }
+  const HERMIR = [['simi', 'Sími'], ['simiL', 'Sími á hlið'], ['tafla', 'Spjaldtölva'], ['taflaL', 'Spjaldtölva á hlið'], ['s26', 'S26']];
   const KROM = [['auto', 'Sjálfvirkt'], ['1', '1,0'], ['1.5', '1,5'], ['2', '2,0'], ['2.5', '2,5'], ['3', '3,0']];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const state = { checks: {}, related: null, relatedErr: null, busy: false, msg: '' };
@@ -95,7 +103,7 @@
       const b = card.querySelector('._op-open[data-app]'); if (!b) return;
       const key = b.getAttribute('data-app');
       const nm = card.querySelector('.op-nm');
-      const custom = BUILTIN.indexOf(key) < 0;
+      const custom = !isBuiltin(key);
       out.push({
         key, name: nm ? nm.textContent.trim() : key, custom,
         manifest: custom ? ('/api/app-manifest?key=' + encodeURIComponent(key)) : ('/manifest-' + key + '.json'),
@@ -239,6 +247,8 @@
     '#view-opp #' + ID + ' .st-mini[data-open]{color:#b3261e !important}',
     /* B48 sími: titill fær heila línu, takkarnir deila næstu; Króm-röðin kemst í eina línu á 375 */
     '@media (max-width:600px){#view-opp #' + ID + ' .st-t{flex:1 1 100%}#view-opp #' + ID + ' .st-h .op-btn{flex:1 1 0;justify-content:center;min-width:0}#view-opp #' + ID + ' .st-seg button{min-width:38px;padding:0 8px}}',
+    '#view-opp #' + ID + ' .st-hv{display:inline-flex;align-items:center;gap:8px;font-family:' + MONO + ';font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#4a515c}',
+    '#view-opp #' + ID + ' .st-hv select{min-height:44px;max-width:240px;padding:0 10px;border:1px solid rgba(20,24,34,.35);border-radius:8px;background:#fff;color:#141822;font-family:' + SANS + ';font-size:14px;font-weight:600;letter-spacing:0;text-transform:none}',
     '#view-opp #' + ID + ' .st-msg{font-size:12.5px;color:#2a2f37;margin-top:10px;white-space:pre-wrap;word-break:break-word}',
     '#view-opp #' + ID + ' .op-btn{min-height:40px;padding:0 13px;font-size:13px}'
   ].join('\n');
@@ -267,9 +277,27 @@
     const kromSeg = '<div class="st-seg">' + KROM.map(([v, l]) => '<button type="button" data-krom="' + v + '" class="' + (String(v) === kromSel || (kromSel !== 'auto' && +v === +kromSel) ? 'on' : '') + '">' + l + '</button>').join('') + '</div>';
     // 04.10.2026: síðustærð er stillt fyrir HVERJA síðu (333) — litaspjaldið í app-hausnum → Stærð, eða S26-ramminn á tölvunni.
     const vist = (window.AppPageZoom && AppPageZoom.stillingar) ? Object.keys(AppPageZoom.stillingar()).length : 0;
-    const zoomSeg = '<div class="st-note">Hver síða á sína stærð, vistaða á þjóninn (sími og tölva hvor í sínu hólfi). '
-      + 'Í appinu: <b>litaspjaldið í hausnum → Stærð</b>. Á tölvunni: <b>' + IK.simi + ' S26</b> við hvert app opnar það í S26-ramma '
-      + 'sem sýnir nákvæmlega það sem síminn sýnir — það sem þú stillir þar gildir í símanum. Vistaðar síður hér: <b>' + vist + '</b>.</div>';
+    let stikaNu = 'botn';
+    try { stikaNu = (JSON.parse(localStorage.getItem('slokk_stika_v1') || '{}').stadur) || 'botn'; } catch (_) {}
+    const STIKA = [['botn', 'Neðst'], ['efst', 'Efst'], ['vinstri', 'Vinstri'], ['haegri', 'Hægri']];
+    const stikaSeg = '<div class="st-sec">Botnstika (á þessu tæki)</div><div class="st-seg">'
+      + STIKA.map(([v, l]) => '<button type="button" data-stika="' + v + '" class="' + (stikaNu === v ? 'on' : '') + '">' + l + '</button>').join('')
+      + '</div><div class="st-note">Neðst eða efst. Vinstri og hægri setja flipana í dálk (hentugt á breiðum skjá). Röð flipa er stillt í <b>Stærð</b> inni í appinu og geymist á þessu tæki.</div>';
+    let pillaOn = false;
+    try { pillaOn = !!(window.ZoomStika531 && ZoomStika531.isPillaOn && ZoomStika531.isPillaOn()); } catch (_) {}
+    let curZ = 100;
+    try { if (window.AppPageZoom && AppPageZoom.getS) curZ = Math.round(AppPageZoom.getS() * 100); } catch (_) {}
+    const zoomSeg = '<div class="st-seg" style="margin-bottom:6px">'
+      + '<button type="button" data-oppzoom="-5">− 5%</button>'
+      + '<button type="button" data-oppzoom="opna" class="on">' + curZ + '% · Stilla</button>'
+      + '<button type="button" data-oppzoom="5">+ 5%</button>'
+      + '<button type="button" data-oppzoom="100">100%</button>'
+      + '</div>'
+      + '<div class="st-seg" style="margin-bottom:6px">'
+      + '<button type="button" data-zspilla="off" class="' + (!pillaOn ? 'on' : '') + '">Fljótandi pilla: Af</button>'
+      + '<button type="button" data-zspilla="on" class="' + (pillaOn ? 'on' : '') + '">Fljótandi pilla: Á</button>'
+      + '</div>'
+      + '<div class="st-note">Stilltu zoom hér eða í app-hausnum (<b>Stærð</b>). Fljótandi 100%-pillan efst er slökkt sjálfgefið svo hún hylji ekki takka á síðum. Vistaðar síður hér: <b>' + vist + '</b>.</div>';
     const rows = apps().map(a => {
       const [cls, txt] = installedStatus(a, d);
       const c = state.checks[a.key];
@@ -279,15 +307,28 @@
         '<div class="stat"><span class="st-' + cls + '">' + esc(txt) + '</span>' + (c ? '<br><span class="' + (c.ok ? 'st-ok' : 'st-bad') + '">' + esc(c.text) + '</span>' : '') + '</div>' +
         '</div>';
     }).join('');
+    // 28.11.2026 (Agnar: „opna bara alla síðuna í emulator … og get bent claude á hvar þarf að laga"): hermirinn fremst.
+    // Ramminn er 320, „Benda Claude á" er 540. Slóðin ber devframe= svo 320 skipti um ham þegar skipt er um tæki.
+    const hv = state.hermirHvad || '';
+    let abOpnar = 0;
+    try { const o = (window.AppSettings && AppSettings.get('hermir_abendingar')) || {}; abOpnar = Object.keys(o).filter(k => o[k] && (o[k].stada || 'opin') === 'opin').length; } catch (_) {}
+    const hermir = '<div class="st-sec">Hermir · síðan eins og hún birtist í síma og spjaldtölvu</div>' +
+      '<div class="st-row"><label class="st-hv"><span>Hvað</span><select data-hermir-hvad aria-label="Hvað á að opna í herminum">' +
+      '<option value="">Allt kerfið</option>' + apps().map(a => '<option value="' + esc(a.key) + '"' + (hv === a.key ? ' selected' : '') + '>App: ' + esc(a.name) + '</option>').join('') +
+      '</select></label><div class="st-seg">' + HERMIR.map(([k, l]) => '<button type="button" data-hermir="' + k + '">' + l + '</button>').join('') + '</div></div>' +
+      '<div class="st-note">Veldu tæki. Síðan opnast í ramma í réttri stærð og þú notar hana eins og í tækinu. Takkinn <b>Benda Claude á</b> efst í rammanum: ' +
+      'smelltu á það sem á að laga og skrifaðu hvað er að. Ábendingarnar vistast á þjóninn og Claude-lota les þær þaðan. Opnar ábendingar núna: <b>' + abOpnar + '</b>.</div>';
     const relLine = state.related
       ? (state.related.length ? '' : '<div class="st-msg">Chrome skráir ekkert innbyggt app uppsett á þessu tæki (getInstalledRelatedApps).</div>')
       : (state.relatedErr ? '<div class="st-msg">Staðfesting uppsetninga: ' + esc(state.relatedErr) + '</div>' : '');
     return '<div class="st-h"><div class="st-t"><small>Öpp · tæki og útgáfa</small><strong>Stýriborð</strong></div>' +
       '<button type="button" class="op-btn" data-act="check"' + (state.busy ? ' disabled' : '') + '>' + IK.leita + 'Athuga öpp</button>' +
       '<button type="button" class="op-btn" data-act="copy">' + IK.afrita + 'Afrita greiningu</button></div>' +
+      hermir +
       '<div class="st-sec">Tæki og útgáfa</div><div class="st-chips">' + chips + '</div>' + note +
       '<div class="st-sec">Króm-stærð (haus · valmynd · botnstika · zoom-stika)</div>' + kromSeg +
       '<div class="st-sec">Síðustærð (hver síða)</div>' + zoomSeg +
+      stikaSeg +
       '<div class="st-sec">Öpp á þessu tæki</div><div class="st-apps">' + (rows || '<div class="st-msg">Engin öpp fundust á síðunni.</div>') + '</div>' + relLine +
       '<div class="st-sec">Aðgerðir</div><div class="st-row">' +
       '<button type="button" class="op-btn" data-act="reload">' + IK.endur + 'Endurhlaða</button>' +
@@ -300,18 +341,53 @@
       const b = e.target.closest('button'); if (!b || !p.contains(b)) return;
       e.preventDefault();
       if (b.dataset.krom != null) { try { window.AppKrom && AppKrom.set(b.dataset.krom === 'auto' ? 'auto' : +b.dataset.krom); } catch (_) {} render(); return; }
+      if (b.dataset.zspilla != null) {
+        const on = b.dataset.zspilla === 'on';
+        try {
+          if (window.ZoomStika531 && ZoomStika531.setPillaOn) ZoomStika531.setPillaOn(on);
+          else if (window.Vidmot) Vidmot.setjaTaeki('zoom.pilla', on ? 'on' : 'off');
+        } catch (_) {}
+        render(); return;
+      }
+      if (b.dataset.oppzoom != null) {
+        const v = b.dataset.oppzoom;
+        try {
+          const z = window.AppPageZoom;
+          if (v === 'opna' && z && z.opna) { z.opna(); return; }
+          if (z && z.getS && z.setS) {
+            const cur = z.getS();
+            const next = v === '100' ? 1 : Math.max(0.65, Math.min(1.5, Math.round((cur + (+v) / 100) * 20) / 20));
+            z.setS(next);
+          }
+        } catch (_) {}
+        render(); return;
+      }
+      if (b.dataset.hermir) {
+        const dev = b.dataset.hermir, k = state.hermirHvad || '';
+        const nm = k ? ((apps().find(x => x.key === k) || {}).name || k) : 'Allt kerfið';
+        const u = new URL(location.origin + '/');
+        if (k) u.searchParams.set('app', k);
+        u.searchParams.set('devframe', dev);
+        try { if (window.SlokkDevFrame) SlokkDevFrame.open(dev, { url: u.toString(), title: nm }); else { state.msg = 'Hermirinn er ekki hlaðinn. Endurhlaðið síðuna.'; render(); } } catch (_) {}
+        return;
+      }
       if (b.dataset.s26) {
         const k = b.dataset.s26, nm = (apps().find(x => x.key === k) || {}).name || k;
         try { if (window.SlokkDevFrame) { SlokkDevFrame.open('s26', { url: location.origin + '/?app=' + encodeURIComponent(k) + '&devframe=s26', title: nm + ' · S26' }); return; } } catch (_) {}
         return;
       }
       if (b.dataset.open) { location.href = location.origin + '/app/' + b.dataset.open + '/'; return; }
-      if (b.dataset.inst) { location.href = location.origin + '/app/' + b.dataset.inst + '/?install=1'; return; }
+      if (b.dataset.inst) {
+        try { if (window.SlokkUppsetning && SlokkUppsetning.opna) { SlokkUppsetning.opna(b.dataset.inst); return; } } catch (_) {}
+        location.href = location.origin + '/app/' + b.dataset.inst + '/?install=1'; return;
+      }
       if (b.dataset.act === 'check') { checkAll(); return; }
       if (b.dataset.act === 'copy') { afrita(); return; }
       if (b.dataset.act === 'reload') { location.reload(); return; }
       if (b.dataset.act === 'clear') { hreinsa(); return; }
     });
+    // Valið „Hvað" í herminum lifir í breytu: spjaldið er endurteiknað með innerHTML.
+    p.addEventListener('change', e => { const s = e.target.closest && e.target.closest('[data-hermir-hvad]'); if (s) state.hermirHvad = s.value; });
   }
 
   function panel() { return document.getElementById(ID); }
@@ -325,7 +401,7 @@
     mountCss();
     const p = document.createElement('div');
     p.id = ID; p.className = 'op-card';
-    const sub = main.querySelector('.op-sub');
+    const sub = main.querySelector('.op-vett') || main.querySelector('.op-sub');
     if (sub && sub.parentNode === main) sub.insertAdjacentElement('afterend', p); else main.insertAdjacentElement('afterbegin', p);
     wire(p);
     render();

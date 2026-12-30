@@ -69,21 +69,21 @@
   function runTest(kind) {
     if (kind === 'receipt') {
       if (!window.SalaCheckout || typeof window.SalaCheckout.printReceipt !== 'function') {
-        alert('Prentunarkerfið ekki tilbúið — endurhladdu síðunni.'); return;
+        alert('Prentunarkerfið ekki tilbúið — endurhladdu síðuna.'); return;
       }
       window.SalaCheckout.printReceipt(MOCK_CART, 'kort');
       return;
     }
     if (kind === 'barcode') {
       if (!window.SalaCheckout || typeof window.SalaCheckout.printBarcodes !== 'function') {
-        alert('Prentunarkerfið ekki tilbúið — endurhladdu síðunni.'); return;
+        alert('Prentunarkerfið ekki tilbúið — endurhladdu síðuna.'); return;
       }
       window.SalaCheckout.printBarcodes(MOCK_CART);
       return;
     }
     if (kind === 'qrlabel') {
       if (!window.QrLabelCustomer || typeof window.QrLabelCustomer.open !== 'function') {
-        alert('QR-merki kerfi ekki tilbúið — endurhladdu síðunni.'); return;
+        alert('QR-merki kerfi ekki tilbúið — endurhladdu síðuna.'); return;
       }
       window.QrLabelCustomer.open({
         nafn: MOCK_CART.customer.nafn,

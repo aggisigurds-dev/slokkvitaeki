@@ -43,7 +43,7 @@ async function pageAll(pq) {
 }
 
 (async () => {
-  const all = await pageAll('solur?select=id,num,customer_nafn,customer_id,samtals,greitt_med,status,paid_at,krafa_sent_at,invoiced_at,dk_invoice_id,is_credit,credit_of,created_at&order=id');
+  const all = await pageAll('solur?select=id,num,customer_nafn,customer_id,samtals,greitt_med,status,paid_at,krafa_sent_at,invoiced_at,dk_invoice_id,is_credit,credit_of,created_at,athugasemdir&order=id');
 
   const kreditud = new Set(all.filter(s => s.is_credit && s.credit_of != null).map(s => String(s.credit_of)));
   const lifandi = all.filter(s => !s.is_credit && !kreditud.has(String(s.id)) && s.status !== 'void' && (+s.samtals) > 0);
@@ -51,7 +51,13 @@ async function pageAll(pq) {
   const aldur = s => Math.floor((Date.now() - new Date(s.created_at)) / 86400000);
 
   const gamlar = lifandi.filter(s => s.greitt_med === 'reikningur' && osent(s) && aldur(s) > MORK_DAGAR);
-  const osyn = lifandi.filter(s => s.greitt_med !== 'reikningur' && osent(s) && FELAG.test(s.customer_nafn || ''));
+  // 05.12.2026 (Agnar: „Greitt síðar er líklegast ósótt á verkstæði/afgreiðslu"): mælt sama dag — 25 af 81
+  // greitt_sidar-drögum áttu tæki enn á verkstæðinu (verkbeiðni received/ready/inprogress) og 3 voru færð í úttekt.
+  // Það er ekki óinnheimt, það bíður afhendingar. Þær teljast ekki lengur „sjást hvergi".
+  const vb = await pageAll('verkbeidnir?select=num,status&num=like.R-*-V*&status=in.(received,ready,inprogress)');
+  const aVerkstaedi = new Set(vb.map(v => String(v.num).replace(/-V\d+$/, '')));
+  const bidur = s => aVerkstaedi.has(String(s.num)) || /FÆRT Í ÚTTEKT/i.test(s.athugasemdir || '');
+  const osyn = lifandi.filter(s => s.greitt_med !== 'reikningur' && osent(s) && FELAG.test(s.customer_nafn || '') && !bidur(s));
 
   const lina = s => '   id ' + String(s.id).padEnd(6) + String(s.num || '—').padEnd(11) +
     String(s.created_at).slice(0, 10) + '  ' + String(s.customer_nafn || '—').slice(0, 28).padEnd(28) +

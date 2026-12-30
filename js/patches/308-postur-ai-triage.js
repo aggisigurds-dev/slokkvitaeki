@@ -73,7 +73,7 @@
     const s = document.createElement('style');
     s.id = 'pat-css';
     s.textContent = `
-      #pat-launch { position:fixed; right:18px; bottom:18px; z-index:100070;
+      #pat-launch { position:fixed; right:12px; bottom:46px; z-index:100070;
         background:linear-gradient(180deg,#3b3f47,#191b20); color:#f1f5f9; border:1px solid #0a0b0d;
         border-radius:12px; padding:10px 14px; font:700 13px system-ui; cursor:pointer;
         box-shadow:0 10px 26px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12); display:flex; align-items:center; gap:7px; }
@@ -357,19 +357,34 @@
   }
 
   function ensureLauncher() {
-    if (document.getElementById('pat-launch')) return;
     injectCSS();
     injectLauncherCSS();
-    const b = document.createElement('button');
+    const wrapEl = document.querySelector('.bb-rightwrap');
+    const wrap = (wrapEl && wrapEl.offsetParent !== null &&
+                  getComputedStyle(wrapEl).display !== 'none') ? wrapEl : null;
+
+    let b = document.getElementById('pat-launch');
+    if (b) {
+      if (wrap && b.parentElement !== wrap) {
+        const badgeCount = document.getElementById('pat-launch-badge')?.textContent || '0';
+        const badgeShow = document.getElementById('pat-launch-badge')?.style.display || 'none';
+        b.className = 'pat-launch-icon';
+        b.title = 'AI-flokka póst';
+        b.setAttribute('aria-label', 'AI-flokka póst');
+        b.innerHTML = '📮<span class="pat-badge" id="pat-launch-badge" style="display:' + badgeShow + '">' + badgeCount + '</span>';
+        const clock = wrap.querySelector('.bb-clockbox');
+        if (clock) wrap.insertBefore(b, clock); else wrap.appendChild(b);
+      }
+      return;
+    }
+
+    b = document.createElement('button');
     b.id = 'pat-launch';
     b.addEventListener('click', open);
 
     // Borðaröndin er FALIN á síma (314:189 og css/mobile.css:201) — hún er til
     // en display:none. Að athuga aðeins tilvist setti takkann á ósýnilegan stað
     // 28.8.2026 og hann hvarf úr símanum. Athuga því SÝNILEIKA.
-    const wrapEl = document.querySelector('.bb-rightwrap');
-    const wrap = (wrapEl && wrapEl.offsetParent !== null &&
-                  getComputedStyle(wrapEl).display !== 'none') ? wrapEl : null;
     if (wrap) {
       b.className = 'pat-launch-icon';
       b.title = 'AI-flokka póst';
@@ -380,9 +395,24 @@
       return;
     }
 
-    // Varaleið: gamli fljótandi takkinn.
+    // Varaleið: gamli fljótandi takkinn (færist í borða um leið og .bb-rightwrap birtist).
     b.innerHTML = '🤖 <span>AI-flokka póst</span><span class="pat-badge" id="pat-launch-badge" style="display:none">0</span>';
     document.body.appendChild(b);
+  }
+  function watchBannerMount() {
+    [400, 1200, 2600].forEach((ms) => setTimeout(ensureLauncher, ms));
+    if (typeof MutationObserver === 'function' && document.body) {
+      const obs = new MutationObserver(() => {
+        const w = document.querySelector('.bb-rightwrap');
+        const b = document.getElementById('pat-launch');
+        if (w && w.offsetParent !== null && (!b || b.parentElement !== w)) {
+          ensureLauncher();
+          if (document.getElementById('pat-launch')?.parentElement === w) obs.disconnect();
+        }
+      });
+      obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'data-bstal-banner'] });
+      setTimeout(() => obs.disconnect(), 12000);
+    }
   }
   function updateBadge() {
     const el = document.getElementById('pat-launch-badge'); if (!el) return;
@@ -399,7 +429,7 @@
     } catch (_) {}
   }
 
-  function boot() { ensureLauncher(); setTimeout(badgeOnLoad, 2500); }
+  function boot() { ensureLauncher(); watchBannerMount(); setTimeout(badgeOnLoad, 2500); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 

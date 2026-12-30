@@ -20,26 +20,50 @@
   if (window.__skodunMidarInstalled) return;
   window.__skodunMidarInstalled = true;
 
-  const VIEWS = ['view-slokkvikerfi', 'view-brunaskra'];
+  const VIEWS = ['view-slokkvikerfi', 'view-brunaskra', 'view-kerfi-vatnsudakerfi', 'view-kerfi-stigleidsla'];
+  // 549 (07.12.2026, Agnar: „Helst bara copy paste med ödrum filterum“): Úðakerfis- og Stigleiðsluþjónusta fá útlitið á ÖLLUM breiddum
+  const ALLTAF = ['view-kerfi-vatnsudakerfi', 'view-kerfi-stigleidsla'];
   const MONO = '"JetBrains Mono",ui-monospace,monospace';
   const SANS = '"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif';
   const DISPLAY = '"Playfair Display",Georgia,serif';
   const STRIPE = 'repeating-linear-gradient(108deg,rgba(255,255,255,.05) 0 1px,transparent 1px 5px),';
-  const METAL = 'linear-gradient(145deg,#08080a 0%,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709 100%)';
+  const METAL = 'radial-gradient(90% 80% at 12% 0%,rgba(148,163,184,.16) 0%,rgba(15,23,42,0) 60%),radial-gradient(70% 70% at 92% 100%,rgba(59,130,246,.08) 0%,transparent 65%),linear-gradient(180deg,#121621 0%,#0b0e15 58%,#080a0f 100%)';
   const GRAPHITE = 'linear-gradient(180deg,#3d4048 0%,#1c1e23 100%)';
   const SILVER = 'linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%)';
   const GREEN = 'linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%)';
   const RED = 'linear-gradient(145deg,#0d0102 0%,#380506 20%,#6c0d10 43%,#971515 53%,#420607 74%,#100102 100%)';
-  const GOLD = 'linear-gradient(145deg,#171001 0%,#3d2b05 20%,#8a6410 43%,#d3ab4e 53%,#5a3f07 74%,#171001 100%)';
+  const GOLD = 'linear-gradient(145deg,#171001 0%,#3d2b05 20%,#8a6410 43%,#8f6a0c 53%,#5a3f07 74%,#171001 100%)';
   const BLUE = 'linear-gradient(145deg,#040d18 0%,#0b2440 20%,#154a7d 43%,#2f7fc9 53%,#0d2b4c 74%,#040d18 100%)';
   const GREENP = 'linear-gradient(145deg,#02100a 0%,#07301c 30%,#0d5130 55%,#062719 80%,#010c07 100%)';
   const REDP = 'linear-gradient(145deg,#100203 0%,#330607 30%,#6b1114 55%,#2a0506 80%,#0c0102 100%)';
   const GOLDP = 'linear-gradient(145deg,#120c02 0%,#2f2105 30%,#7a5a0e 55%,#2a1e05 80%,#0f0a01 100%)';
 
-  function css() {
+  // Árskassar kerfistöflunnar (_sk-yr3) í litum ._yr. Sér fall síðan 24.12.2026: síminn (≤ 900 px) fær þá líka á #brunaskra — þar voru þeir gráir og flatir.
+  function arskassar(V) {
+    const R = (sel, body) => V.map(id => 'html body #' + id + ' ' + sel).join(',') + '{' + body + '}';
+    return [
+      R('._sk-yr3.both', 'background:' + GREEN + '!important;border-color:rgba(52,168,98,.45)!important'),
+      R('._sk-yr3.now', 'background:' + RED + '!important;border-color:rgba(190,32,28,.55)!important'),
+      R('._sk-yr3.penda', 'background:' + GOLD + '!important;border-color:rgba(190,150,60,.5)!important'),
+      R('._sk-yr3.both ._sk-yr3-y', 'color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.5)'),
+      R('._sk-yr3.now ._sk-yr3-y', 'color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.5)'),
+      R('._sk-yr3.penda ._sk-yr3-y', 'color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.5)'),
+      R('._sk-yr3.both ._sk-yr3-dots i', 'background:rgba(255,255,255,.3)!important'),
+      R('._sk-yr3.now ._sk-yr3-dots i', 'background:rgba(255,255,255,.3)!important'),
+      R('._sk-yr3.penda ._sk-yr3-dots i', 'background:rgba(255,255,255,.3)!important'),
+      R('._sk-yr3.both ._sk-yr3-dots i.on', 'background:#7fe0a8!important'),
+      R('._sk-yr3.now ._sk-yr3-dots i.on', 'background:#ff9d95!important'),
+      R('._sk-yr3.penda ._sk-yr3-dots i.on', 'background:#f7e6a8!important'),
+      R('._sk-yr3.both ._sk-yr3-dots i.warn', 'background:#ffb020!important'),
+      R('._sk-yr3.now ._sk-yr3-dots i.warn', 'background:#ffb020!important'),
+      R('._sk-yr3.penda ._sk-yr3-dots i.warn', 'background:#ffb020!important'),
+    ].join('\n');
+  }
+  function css(V) {
+    V = V || VIEWS;
     // Eitt regluspjald fyrir báðar sýnirnar: hver regla er skrifuð fyrir bæði auðkennin.
-    const R = (sel, body) => VIEWS.map(id => 'html body #' + id + ' ' + sel).join(',') + '{' + body + '}';
-    const SELF = (body) => VIEWS.map(id => 'html body #' + id).join(',') + '{' + body + '}';
+    const R = (sel, body) => V.map(id => 'html body #' + id + ' ' + sel).join(',') + '{' + body + '}';
+    const SELF = (body) => V.map(id => 'html body #' + id).join(',') + '{' + body + '}';
     return [
       // Flöturinn: sami halli og aðrir skjáir (385 setur inline #eef1f5 á sýnina)
       SELF('background-color:#9ba1ad!important;background-image:' + STRIPE + 'linear-gradient(180deg,#0b0c0e 0px,#1c1e22 120px,#8f96a1 360px,#9ba1ad 100%)!important'),
@@ -90,24 +114,8 @@
       R('table._sk-tbl th', 'font-family:' + MONO + '!important;font-size:10px!important;letter-spacing:.12em!important;color:#aeb6c4!important;padding:10px 12px!important'),
       R('table._sk-tbl tbody td', 'border-top:1px solid #f1f3f7!important;font-family:' + SANS + '!important'),
       R('table._sk-tbl tbody tr._sk-row:hover', 'background:#fbfcfe!important'),
-      // Agnar 22.09: „texta nótusvæðið er óþarflega stórt" — nótan fær fast þak (280px)
-      // og plássið sem losnar fer í nafnadálkinn, sem var að brjóta sig í þrjár línur.
-      // 23.09 (skjámynd Agnars af síma, 980 px Tölvusíðu-hamur): nafndálkurinn er auto en taflan hélt 1170 px lágmarki 385 —
-      // föstu dálkarnir (50+280+150+52+214+110+86+186 = 1128) skildu 41 px eftir handa nafninu, sem braut sig orð fyrir orð.
-      // Lágmarkið rúmar nú nafnið (≥ 200 px); umbúðirnar ._sk-tblwrap skruna lárétt á mjórri skjá.
-      // 23.09 (hönnun D, „smá overlap"): Skoðun-dálkurinn (52px) lét röðunarörina skarast við Ár; Reikningur (86px) braut upphæðir.
-      // 02.10.2026 (Agnar: „allt of stórt bil ennþá þarna" + póstnúmerið fremst í heimilisfangi): Póstur-dálkurinn fór úr
-      // 385, svo dálkanúmerin færðust um einn. Nafnið er ekki lengur auto — það gleypti allt aukaplássið og bjó til bilið
-      // milli nafns og Nótu. Allt er fast nema Staða (8, síðast), sem tekur afganginn aftast í röðinni.
-      // Lágmarkið: 240+250+190+86+214+132+100 = 1212 föst + 186 fyrir hak og stöðuplötu = 1398.
-      R('table._sk-tbl', 'min-width:1398px!important'),
-      R('table._sk-tbl colgroup col:nth-child(1)', 'width:240px!important'),
-      R('table._sk-tbl colgroup col:nth-child(2)', 'width:250px!important'),
-      R('table._sk-tbl colgroup col:nth-child(3)', 'width:190px!important'),
-      // 15.10.2026: Skoðun-dálkurinn (86px) stendur strax hægra megin við Ár — 5. dálkur (Ár 4, Skref 6).
-      R('table._sk-tbl colgroup col:nth-child(5)', 'width:86px!important'),
-      R('table._sk-tbl colgroup col:nth-child(7)', 'width:100px!important'),
-      R('table._sk-tbl colgroup col:nth-child(8)', 'width:auto!important'),
+      // Dálkabreiddirnar búa í 385 (col._sk-c-…) síðan 24.12.2026. Hér voru þær taldar með col:nth-child og 1398 px lágmarki,
+      // sem ýtti Reikningi og Stöðu út fyrir 1440 px skjá og hitti á rangan dálk þar sem Einingar bætast við (brunakerfi).
       R('table._sk-tbl td textarea._sk-nota', 'max-width:none'),
 
       // Ár-flísarnar: sama form og fyrr (46px, díóða) — málmur í stað pastel
@@ -120,6 +128,16 @@
       R('._sk-yr.now::before', 'background:#ff9d95!important'),
       R('._sk-yr.penda::before', 'background:#f7e6a8!important'),
       R('._sk-yr.lit::before', 'background:#23a35a!important;box-shadow:none!important'),
+
+      // 18.12.2026 (Agnar: „Kerfin" eiga að nota sömu kassa og Fyrirtæki í þjónustu): _sk-yr3 er
+      // þriggja-díóðu kassinn sem brunakerfi (388/#brunaskra) notar — EINA afbrigðið sem birtist þar
+      // (ekki _sk-yr). Kassalitur sjálfur fær SÖMU GREEN/RED/GOLD og ._yr/._sk-yr (both/now/penda,
+      // sett af arHtml3 í 385), en díóðurnar þrjár (nemur/skýrsla/reikningur) halda sér OFAN Á —
+      // „af" díóðan er annars ósýnileg (svart-á-svörtu) á málmgrunni, því lýst upp hér.
+      // (leiðrétt eftir ráðgjöf: R() sameinar EKKI kommu-lista — hvert mynstur sem fylgir fyrstu
+      // kommu í einum streng fær ENGA #view-id sviðsetningu og yrði því alheimsregla. Eitt R()-kall
+      // á hvern veljara.)
+      arskassar(V),
 
       // Skrefin: ferkantaðar mono-flísar
       R('._sk-skref i', 'border-radius:3px!important;font-family:' + MONO + '!important;background:' + SILVER + '!important;border:1px solid #d7dbe2!important;color:#8a93a3!important'),
@@ -156,7 +174,7 @@
       R('._sk-villa,' + '._sk-kpis,' + '._sk-tblwrap,' + '._sk-cards', 'margin-left:12px!important;margin-right:12px!important'),
       R('._sk-kpi', 'border-radius:10px!important;border:1px solid #000!important;border-top-width:3px!important'),
       // síuraðirnar þrjár = eitt hvítt spjald; merki fremst í hverri röð (Staða · Mánuður · Leit)
-      R('._sk-sia', 'margin:0 12px!important;padding:8px 12px 8px 12px;background:#fff;box-shadow:inset 0 0 0 1px rgba(20,24,34,.12);gap:6px!important'),
+      R('._sk-sia', 'margin:0 12px!important;padding:8px 12px 8px 12px;background:#fff;box-shadow:inset 0 0 0 1px rgba(20,24,34,.12);gap:6px!important;max-width:calc(100% - 24px);box-sizing:border-box'),
       R('._sk-sia::before', 'content:"";flex:none;width:84px;font-family:' + MONO + ';font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#525b6b'),
       R('._sk-kpis + ._sk-sia', 'border-radius:8px 8px 0 0;box-shadow:inset 0 0 0 1px rgba(20,24,34,.12),0 2px 4px rgba(10,14,22,.14)'),
       R('._sk-kpis + ._sk-sia::before', 'content:"Staða"'),
@@ -169,8 +187,8 @@
       R('._sk-chip.on b', 'background:rgba(255,255,255,.16)!important;color:#fff!important'),
       R('._sk-chip[data-st="fram"]:not(.on) b', 'background:#fde3e0!important;color:#b42318!important'),
       R('._sk-chip[data-st="orukkad"]:not(.on) b', 'background:#fbeac6!important;color:#7a4f06!important'),
-      R('._sk-inp', 'border-radius:8px!important'),
-      R('._sk-sia ._sk-sp + ._sk-lbl', 'height:24px;padding:0 9px;border-radius:3px;border:1px solid rgba(20,24,34,.12);background:' + SILVER + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 2px rgba(0,0,0,.12);font:700 10.5px ' + MONO + '!important;letter-spacing:.06em;text-transform:uppercase;color:#11141c!important'),
+      R('._sk-inp', 'border-radius:8px!important;min-width:140px;flex:1 1 180px'),
+      R('._sk-sia ._sk-sp + ._sk-lbl', 'flex:none;white-space:nowrap;box-sizing:border-box;height:24px;padding:0 9px;border-radius:3px;border:1px solid rgba(20,24,34,.12);background:' + SILVER + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 2px rgba(0,0,0,.12);font:700 10.5px ' + MONO + '!important;letter-spacing:.06em;text-transform:uppercase;color:#11141c!important'),
       R('._sk-tblwrap', 'border-top:0!important;border-radius:8px!important;box-shadow:inset 0 0 0 1px rgba(20,24,34,.12),0 2px 4px rgba(10,14,22,.14)!important'),
       R('table._sk-tbl th', 'height:38px;color:#eef1f4!important;letter-spacing:.14em!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)'),
       R('._sk-co', 'font-size:13.5px!important'),
@@ -178,7 +196,7 @@
       // fótur: litaskýring (eina viðbótin sem er ekki í markupi 385 — texti einn)
       R('._sk-tblwrap::after', 'content:none'),
       R('._sk-root::after', 'content:"Grænt = skýrsla ársins til · Gull = skoðað en órukkað · Rautt = skoðun vantar / fram yfir · Blátt = þennan mánuð — Skref: Sk skoðað · Sk skýrsla · Re reikningur — smellur á röð opnar síðu fyrirtækisins";display:block;margin:10px 16px 0;font-family:' + MONO + ';font-size:11.5px;color:#525b6b'),
-      VIEWS.map(id => 'html body #' + id + '._sk-spjold ._sk-root::after').join(',') + '{content:none}',
+      V.map(id => 'html body #' + id + '._sk-spjold ._sk-root::after').join(',') + '{content:none}',
       // 26.09.2026 (hopp): meðan aðeins „Sæki…" stendur í rótinni sat skýringin rétt undir því og var ýtt ~590 px niður
       // þegar síðan kom (0,02 við hverja fyrstu opnun). Hún birtist fyrst þegar raunverulegt efni er komið.
       R('._sk-root:has(> ._sk-tomt:only-child)::after', 'content:none'),
@@ -216,7 +234,7 @@
     }
     const st = document.createElement('style');
     st.id = '_skm-css';
-    st.textContent = flotur() + '\n@media (min-width: 901px){\n' + css() + '\n}';
+    st.textContent = flotur() + '\n@media (min-width: 901px){\n' + css() + '\n}\n@media (max-width: 900px){\n' + css(ALLTAF) + '\n' + arskassar(['view-brunaskra']) + '\n}';
     (document.head || document.documentElement).appendChild(st);
   }
 

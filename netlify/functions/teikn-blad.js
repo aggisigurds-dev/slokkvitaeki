@@ -1,3 +1,5 @@
+import Hlid from './_starfshlid.cjs';
+import Spegill from './_teikn-spegill.cjs';
 // teikn-blad — BLAÐSTÆRÐ teikningar í mm (06.10.2026, 383: raunhæð veggja í 3D).
 //
 // 3D-líkanið þarf að vita hve margir dílar frummyndarinnar eru í metra. Skjalasafnið gefur ekki upp kvarðann, en
@@ -7,7 +9,8 @@
 // Skilar { b_mm, h_mm, heimild } eða { villa } — biðlarinn notar þá gömlu forsenduna. Ekkert er vistað.
 
 const LEYFDIR = new Set(['skjalasafn.reykjavik.is']);
-const BEINIR = new Set(['gagnasja.kopavogur.is', 'teikningar.hafnarfjordur.is', 'teikningar.gardabaer.is', 'luks.seltjarnarnes.is', 'luks.mos.is', 'teikningar.rnb.is', 'snorri.borgarbyggd.is']);
+// 02.12.2026: skrar.gagnaland.is (Hveragerði) bættist við teikn-pdf 30.10 en ekki hér — teikn-blad svaraði 403 (mælt, Breiðamörk 1C).
+const BEINIR = new Set(['gagnasja.kopavogur.is', 'teikningar.hafnarfjordur.is', 'teikningar.gardabaer.is', 'luks.seltjarnarnes.is', 'luks.mos.is', 'teikningar.rnb.is', 'snorri.borgarbyggd.is', 'skrar.gagnaland.is', 'loftmyndir.arborg.is']);
 const HAMARK = 40 * 1024 * 1024;
 
 const cors = {
@@ -63,6 +66,7 @@ async function pdfBlad(r) {
 
 export default async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  const _hlid = await Hlid.vefHlid(req); if (_hlid) return _hlid;
   const raw = new URL(req.url).searchParams.get('url') || '';
   let target;
   try { target = new URL(raw); } catch { return svara(400, { villa: 'Ógild slóð' }); }
@@ -71,8 +75,16 @@ export default async (req) => {
   try {
     if (BEINIR.has(target.hostname)) {
       if (!/\.pdf$/i.test(target.pathname)) return svara(415, { villa: 'Ekki PDF' });
-      const r = await saekjaMedThaki(target.href, 9000, { redirect: 'follow' });
-      if (r.status !== 200) return svara(502, { villa: 'Teikningasafnið svaraði ' + r.status });
+      // 02.12.2026: safn sem lokar á erlenda netþjóna (Hafnarfjörður) → spegillinn fyrst; hin söfnin beint, spegill til vara.
+      const lokar = Spegill.LOKAR_ERLENDUM.has(target.hostname);
+      let r = await Spegill.saekjaSpegil(target.href, 6000), stada = 0;   // 24.12.2026: eintakið á Supabase fyrst, öll söfn
+      if (!r) {
+        try { const b = await saekjaMedThaki(target.href, lokar ? 4000 : 9000, { redirect: 'follow' }); if (b.status === 200) r = b; else stada = b.status; } catch (_) {}
+      }
+      if (!r) {
+        const bidrod = lokar && (!stada || stada === 403) ? await Spegill.skraIBidrod(target.href) : false;
+        return svara(502, { villa: Spegill.villaTexti(target.href, stada, bidrod), bidrod: bidrod === true });
+      }
       const bl = await pdfBlad(r);
       return bl ? svara(200, { ...bl, heimild: 'pdf' }, true) : svara(422, { villa: 'Engin MediaBox' });
     }

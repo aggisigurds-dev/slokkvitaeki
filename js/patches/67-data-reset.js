@@ -277,7 +277,7 @@
       try {
         const profile = window.UserAuth && window.UserAuth.getProfile && window.UserAuth.getProfile();
         const al = await SB.from('audit_log').insert({
-          actor: profile?.nafn || profile?.id || 'unknown',
+          user_email: profile?.nafn || profile?.id || 'unknown',   // dálkurinn hét aldrei actor, svo skráningin féll alltaf (30.12.2026)
           action: 'data-reset',
           details: JSON.stringify({ tables, results, seqResetStatus })
         });

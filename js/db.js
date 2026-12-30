@@ -1,4 +1,7 @@
 'use strict';
+// 16.12.2026: tæki sem er ekki lengur í notkun — mjúkeytt ('urelt') eða dæmt ónýtt ('onytt') — telst hvergi með.
+// Sama skilgreining og UR_NOTKUN í netlify/functions/_trio-rok.cjs; fyrirspurnir nota .not('status','in','(urelt,onytt)').
+function taekiUrNotkun(status) { var s = String(status || '').toLowerCase(); return s === 'urelt' || s === 'onytt' || s === 'ónýtt'; }
 var DB = {
   sb: null,
   online: false,
@@ -23,6 +26,20 @@ var DB = {
     return all;
   },
 
+  // Ein regla um útistandandi reikninga (28.12.2026): kreditnóta og reikningur sem kreditnóta vísar á eru ekki ógreidd krafa,
+  // þótt `paid_at` sé tómt. Tekur raðir úr `solur` (með id) og skilar þeim sem eftir standa. Kastar bregðist lesturinn —
+  // annars birtust bakfærðir reikningar þegjandi sem ógreiddir. Kredit að hluta tekur líka allan reikninginn út (sama og 167).
+  anKreditfaerdra: async function(radir) {
+    var self = this;
+    if (!radir || !radir.length) return radir || [];
+    var kredit = await self.fetchAll(function(from, to) {
+      return self.sb.from('solur').select('id,credit_of').eq('is_credit', true).neq('status', 'void').order('id').range(from, to);
+    });
+    var ut = new Set();
+    kredit.forEach(function(k) { ut.add(String(k.id)); if (k.credit_of != null) ut.add(String(k.credit_of)); });
+    return radir.filter(function(s) { return !ut.has(String(s.id)); });
+  },
+
   init: function() {
     if (typeof SUPABASE_URL === 'undefined' || SUPABASE_URL.includes('LÍMDU')) {
       document.getElementById('setup-banner').classList.remove('hidden');
@@ -30,18 +47,50 @@ var DB = {
       this.loadDemoData();
       return;
     }
+    var self = this;
+    // Bíddu eftir innskráningarathuguninni í <head>. Sé sb_jwt í svarinu fer
+    // það sem accessToken svo RLS sér starfsmann. Vanti leyndarmálið (tókt áður
+    // en farið er í loftið) er tókið autt og vafrinn notar áfram anon-lykilinn.
+    var ready = window.__hubNotandiP || Promise.resolve(null);
+    ready.then(function(s){ self._opnaClient(s); }, function(){ self._opnaClient(null); });
+  },
+
+  // Loforð um gagnatenginguna (30.12.2026). `sb` verður til EFTIR innskráningarsvarið. Síða sem teiknast á undan (endurhleðsla á
+  // #dagbok, #vasinn …) á að bíða hér, ekki segja „engin tenging". Skilar null aðeins ef tengingin kemur aldrei (ms, sjálfgefið 20 s).
+  tilbuin: function(ms) {
+    var self = this;
+    if (self.sb) return Promise.resolve(self.sb);
+    var fra = Date.now(), thak = ms || 20000;
+    return new Promise(function(leysa) {
+      (function tif() {
+        if (self.sb) return leysa(self.sb);
+        if (Date.now() - fra >= thak) return leysa(null);
+        setTimeout(tif, 100);
+      })();
+    });
+  },
+
+  _opnaClient: function(s) {
     try {
       // 2026-08-01 (ósk Agnars, eftir endurtekið Realtime-tengingarrof í
       // Supabase-niðurtíma sem hefur áður valdið svipuðum vandræðum): lengri
       // timeout + hægari, veldisvaxandi endurtengingar-bil (1s→2s→4s…hám. 30s)
       // í stað sjálfgefins hám. 10s. Kemur í veg fyrir að appið hamri á
       // endurtengingu meðan Supabase-hliðin er í vandræðum.
-      this.sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+      var opts = {
         realtime: {
           timeout: 30000,
           reconnectAfterMs: function (tries) { return Math.min(1000 * Math.pow(2, tries), 30000); },
         },
-      });
+      };
+      var tok = s && s.sb_jwt;
+      if (tok || window.__sbToki) {
+        opts.accessToken = function(){
+          if (window.__sbToki) return window.__sbToki();
+          return Promise.resolve(tok || null);
+        };
+      }
+      this.sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, opts);
       var _sb = document.getElementById('setup-banner'); if(_sb){ _sb.classList.add('hidden'); _sb.style.display='none'; }
       document.getElementById('sync-dot').className = 'sync-dot syncing';
       this.loadAll();
@@ -244,7 +293,33 @@ var DB = {
     }
   },
 
+  // 17.12.2026 (verk 4a578011, ein sókn per töflu): ferskt() segir hvort vinnsluminnið (jobs, verklidur, tæki) er úr heildarsókn
+  // sem lauk fyrir minna en 8 sek. Smáar talningar við ræsingu (hliðarstikan 15, Drög 143) lesa þá úr minni í stað þess að spyrja
+  // sömu töflu aftur. Bíður (hám. maxBid ms) eftir heildarsókn sem er Í GANGI en ræsir aldrei sókn. false = engin fersk
+  // sókn til: kallandinn spyr þá þjóninn eins og áður. Engin gögn eru geymd hér — aðeins tímastimpill.
+  _ferskurAt: 0,
+  _saekirNuna: null,
+  ferskt: function(maxBid) {
+    var self = this;
+    var gilt = function() { return !!(self._ferskurAt && Date.now() - self._ferskurAt < 8000); };
+    if (gilt()) return Promise.resolve(true);
+    var p = self._saekirNuna;
+    // Ræsing: fyrsta heildarsóknin er ekki farin af stað (hún bíður eftir innskráningu og ræsi-skyndiminni, mælt ~2,3 s) — beðið eftir
+    // atburðinum í stað þess að segja „ekkert ferskt" og spyrja töfluna sjálfa. Aðeins fyrstu 12 sek. síðunnar og aðeins meðan
+    // engin fersk sókn hefur lokið; komi hún ekki innan tímamarka er spurt eins og áður.
+    if (!p && !self._ferskurAt && typeof performance !== 'undefined' && performance.now() < 12000 && typeof document !== 'undefined' && document.addEventListener) {
+      p = new Promise(function(r) { var f = function() { try { document.removeEventListener('db-ferskt', f); } catch (_) {} r(); }; document.addEventListener('db-ferskt', f); });
+    }
+    if (!p) return Promise.resolve(false);
+    return Promise.race([
+      p.then(function() { return gilt(); }, function() { return false; }),
+      new Promise(function(r) { setTimeout(function() { r(false); }, maxBid || 6000); })
+    ]);
+  },
+
   loadAll: async function(opts) {
+    var _klar, _min = new Promise(function(r) { _klar = r; });
+    this._saekirNuna = _min;
     this.setSyncState('syncing');
     try {
       // 01.10.2026: #company/<id> paints from this company's rows only.
@@ -349,7 +424,9 @@ var DB = {
         self.fetchAll(function(from,to){ return self.sb.from('verklidur').select('*').order('id').range(from,to); }).then(function(data){ return { data: data }; }),
         skipFullUnits ? Promise.resolve({ skipped: true }) : loadAllUttaeki(this.sb),
         this.sb.from('dagskra').select('*').order('date'),
-        this.sb.from('skodunar_saga').select('*').order('created_at', {ascending:false}).limit(20)
+        // 17.12.2026: `_gk_audit` raðirnar eru vélrænar vörður-færslur, ekki skoðunarsaga (sama sía og detailview.js og
+        // patch 58). Án hennar voru allar 20 nýjustu þannig: um 150 KB við hverja ræsingu og hrátt JSON í sögunni.
+        this.sb.from('skodunar_saga').select('*').neq('result','_gk_audit').order('created_at', {ascending:false}).limit(20)
       ]);
       // Merge units into jobs
       this.cache.jobs = (j.data||[]).map(function(job) {
@@ -408,6 +485,8 @@ var DB = {
       this.online = true;
       this._lastLoadOk = Date.now();
       var _le = document.getElementById('db-load-error'); if (_le) _le.style.display = 'none';
+      this._ferskurAt = Date.now();
+      try { document.dispatchEvent(new CustomEvent('db-ferskt')); } catch (_) {}
       App.refreshAll();
     } catch(e) {
       console.error('Load villa:', e);
@@ -415,6 +494,9 @@ var DB = {
       // fake customers). Keep last-good data if we have it; else show a retry
       // error state. setSyncState('error') happens inside showLoadError.
       this.showLoadError(e);
+    } finally {
+      _klar();
+      if (this._saekirNuna === _min) this._saekirNuna = null;
     }
   },
 
@@ -579,7 +661,8 @@ var DB = {
   },
 
   updateJobStatus: async function(id, status) {
-    if (this.online) { await this.sb.from('verkbeidnir').update({status}).eq('id', id); }
+    // 30.12.2026: supabase-js kastar ekki, svo hafnað skrif færði verkið á skjánum en hvergi annars staðar. false = ekkert breyttist.
+    if (this.online && !(await this._stadaVistud('verkbeidnir', id, status))) return false;
     var job = this.getJob(id);
     if (job) {
       job.status = status;
@@ -591,10 +674,21 @@ var DB = {
       if (status === 'ready') job.units.forEach(function(u) { if (u.status !== 'broken' && u.status !== 'eytt') u.status = 'done'; });
     }
     App.refreshAll();
+    return true;
+  },
+
+  _stadaVistud: async function(tafla, id, status) {
+    var villa = null;
+    try { var r = await this.sb.from(tafla).update({status}).eq('id', id); villa = r && r.error; } catch (e) { villa = e; }
+    if (!villa) return true;
+    console.warn('[db] staða vistaðist ekki', tafla, id, villa);
+    try { if (window.logProblem) window.logProblem('stada_vistadist_ekki', tafla + ':' + String(villa.message || villa).slice(0, 140)); } catch (_) {}
+    if (window.Toast && Toast.show) Toast.show('⚠ Staðan vistaðist EKKI — athugaðu nettenginguna og reyndu aftur');
+    return false;
   },
 
   updateUnitStatus: async function(jobId, unitId, status) {
-    if (this.online) { await this.sb.from('verklidur').update({status}).eq('id', unitId); }
+    if (this.online && !(await this._stadaVistud('verklidur', unitId, status))) return false;
     var job = this.getJob(jobId);
     if (job) {
       var unit = job.units.find(function(u) { return u.id === unitId; });
@@ -607,20 +701,20 @@ var DB = {
       var allAccountedFor = (status === 'done' || status === 'broken')
         && job.units.every(function(u) { return u.status === 'done' || u.status === 'broken' || u.status === 'eytt'; });
       if (allAccountedFor && job.status !== 'ready') {
-        await this.updateJobStatus(jobId, 'ready');
-        return;
+        const ok = await this.updateJobStatus(jobId, 'ready'); if (!ok) App.refreshAll(); return ok;   // tækið sjálft vistaðist
       }
-      if (job.status === 'received') { await this.updateJobStatus(jobId, 'inprogress'); return; }
+      if (job.status === 'received') { const ok = await this.updateJobStatus(jobId, 'inprogress'); if (!ok) App.refreshAll(); return ok; }
     }
     App.refreshAll();
+    return true;
   },
 
   // ---- FIELD UNITS ----
   getUnits: function() { return this.cache.units; },
   getUnit: function(id) { return this.cache.units.find(function(u) { return u.id === id; }); },
   findBySerial: function(s) { return this.cache.units.find(function(u) { return u.serial.toLowerCase() === s.toLowerCase().trim(); }); },
-  getOverdue: function() { var today=new Date().toISOString().substring(0,10); return this.cache.units.filter(function(u){ return u.status!=='urelt' && u.next_insp && u.next_insp < today; }); },
-  getDue: function() { var today=new Date().toISOString().substring(0,10); var d=new Date(); d.setDate(d.getDate()+30); var in30=d.toISOString().substring(0,10); return this.cache.units.filter(function(u){ return u.status!=='urelt' && u.next_insp && u.next_insp >= today && u.next_insp <= in30; }); },
+  getOverdue: function() { var today=new Date().toISOString().substring(0,10); return this.cache.units.filter(function(u){ return !taekiUrNotkun(u.status) && u.next_insp && u.next_insp < today; }); },
+  getDue: function() { var today=new Date().toISOString().substring(0,10); var d=new Date(); d.setDate(d.getDate()+30); var in30=d.toISOString().substring(0,10); return this.cache.units.filter(function(u){ return !taekiUrNotkun(u.status) && u.next_insp && u.next_insp >= today && u.next_insp <= in30; }); },
 
   addUnit: async function(data) {
     var today = new Date().toISOString().slice(0,10);
@@ -653,8 +747,14 @@ var DB = {
     if (_bid != null) row.customer_base_id = _bid;
     if (this.online) {
       var res = await this.sb.from('uttaeki').insert(row).select().single();
-      if (!res.error) this.cache.units.push(res.data);
-      return res.data || { ...row, id: Date.now() };
+      // 30.12.2026: hér kom tilbúin röð með gerviauðkenni þótt skráningin félli, og QR-miði prentaðist með raðnúmeri sem var hvergi til.
+      if (res.error || !res.data) {
+        console.warn('[addUnit]', res.error);
+        try { if (window.logProblem) window.logProblem('taeki_vistadist_ekki', String((res.error && res.error.message) || 'engin röð').slice(0, 160)); } catch (_) {}
+        return null;
+      }
+      this.cache.units.push(res.data);
+      return res.data;
     } else {
       var u = { ...row, id: Date.now() };
       this.cache.units.push(u);

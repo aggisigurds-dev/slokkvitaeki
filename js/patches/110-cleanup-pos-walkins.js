@@ -78,11 +78,22 @@
     for (const co of candidates) {
       try {
         const cleanKt = String(co.kennitala || '').replace(/[^0-9]/g, '');
+        // vidskiptavinir.kennitala geymir bandstrik (16.12.2026, 1b8bb874: hreinar tölur fundu aldrei neitt).
+        const ktStrik = cleanKt.length === 10 ? cleanKt.slice(0, 6) + '-' + cleanKt.slice(6) : cleanKt;
         let vidId = null;
+
+        // solur.customer_id vísar á fyrirtaeki(id) — id úr vidskiptavinir má aldrei fara þangað og röð með sölur
+        // má ekki eyða. Eigi staðurinn sölur (eða leitin bregst) stendur hann óhreyfður.
+        const sala = await SB.from('solur').select('id').eq('customer_id', co.id).limit(1);
+        if (sala.error || (sala.data && sala.data.length)) {
+          results.errors.push({ co: co.id, step: 'solur', err: sala.error ? ('Gat ekki flett upp sölum: ' + (sala.error.message || sala.error)) : 'Á sölur — ekki flutt' });
+          results.skipped++;
+          continue;
+        }
 
         if (cleanKt && cleanKt.length === 10) {
           // Check if vidskiptavinur with this kennitala already exists
-          const existing = await SB.from('vidskiptavinir').select('id').eq('kennitala', cleanKt).limit(1).maybeSingle();
+          const existing = await SB.from('vidskiptavinir').select('id').eq('kennitala', ktStrik).limit(1).maybeSingle();
           // 18.09.2026: .select() kastar ekki. Brygðist uppflettingin (RLS, 500,
           // netglitch) kom `data: null` til baka og var lesið sem „kennitalan er
           // ekki til" — þá varð til NÝR viðskiptavinur ofan á þann sem var þegar
@@ -102,7 +113,7 @@
           // Create new vidskiptavinur
           const newRow = {
             nafn: co.nafn,
-            kennitala: cleanKt || null,
+            kennitala: ktStrik || null,
             simi: co.simi || null,
             heimilisfang: co.heimilisfang || co.heimilisFang || null,
             athugasemdir: co.athugasemdir || null
@@ -113,10 +124,6 @@
         }
 
         if (!dryRun && vidId) {
-          // Update solur.customer_id from old fyrirtaeki id → new vidskiptavinir id
-          const sUpd = await SB.from('solur').update({ customer_id: vidId }).eq('customer_id', co.id);
-          if (sUpd.error) results.errors.push({ co: co.id, step: 'solur', err: sUpd.error.message });
-
           // Delete the fyrirtaeki row
           const del = await SB.from('fyrirtaeki').delete().eq('id', co.id);
           if (del.error) results.errors.push({ co: co.id, step: 'delete', err: del.error.message });
@@ -185,7 +192,7 @@
         result.innerHTML =
           '<div style="font-weight:700;color:#dc2626;margin-bottom:8px">Fundust ' + candidatesCache.length + ' villandi skráningar:</div>' +
           '<ul style="margin:0;padding:0;list-style:none">' + list + '</ul>' +
-          '<div style="margin-top:10px;font-size:12px;color:#64748b">Aðgerð flytur þær yfir í Viðskiptavinir, uppfærir solur tilvísanir, og eyðir úr Fyrirtækjaþjónustu.</div>';
+          '<div style="margin-top:10px;font-size:12px;color:#64748b">Aðgerð flytur þær yfir í Viðskiptavinir og eyðir úr Fyrirtækjaþjónustu. Raðir sem eiga sölur standa óhreyfðar.</div>';
         runBtn.disabled = false;
         runBtn.style.opacity = '1';
       } catch (e) {

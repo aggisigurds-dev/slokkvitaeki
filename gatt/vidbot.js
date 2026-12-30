@@ -31,7 +31,7 @@
   function api(body) {
     var s = st();
     if (s.demo) return Promise.resolve({ ok: true, j: { ok: true, demo: true } });
-    var purl = s.open ? ('/api/gatt?c=' + encodeURIComponent(G().SLUG())) : '/api/gatt';
+    var purl = G().apiUrl();
     return fetch(purl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .catch(function () { return { ok: false, j: { error: 'Engin tenging' } }; });
@@ -82,7 +82,7 @@
   /* ── Verktakar ── */
   function vtStada(r) {
     var g = r.gogn, t = dagar(g.tryggingar_til), s = dagar(g.samningur_til), out = [];
-    if (g.tryggingar_til) out.push(t < 0 ? '<span class="kst vantar">Tryggingar útrunnar ' + esc(fmtDate(g.tryggingar_til)) + '</span>' : t <= 60 ? '<span class="kst til">Tryggingar til ' + esc(fmtDate(g.tryggingar_til)) + '</span>' : '<span class="kst okkar">Tryggingar í gildi</span>');
+    if (g.tryggingar_til) out.push(t < 0 ? '<span class="kst vantar">Tryggingar útrunnar ' + esc(fmtDate(g.tryggingar_til)) + '</span>' : t <= 60 ? '<span class="kst til">Tryggingar til ' + esc(fmtDate(g.tryggingar_til)) + '</span>' : '<span class="kst gott">Tryggingar í gildi</span>');
     else out.push('<span class="kst oskrad">Tryggingar óskráðar</span>');
     if (g.samningur_til) out.push(s < 0 ? '<span class="kst vantar">Samningur rann út</span>' : s <= 60 ? '<span class="kst til">Samningur til ' + esc(fmtDate(g.samningur_til)) + '</span>' : '');
     return out.join('');
@@ -143,7 +143,7 @@
     var gamall = s ? dagar(s.gogn.dags) < -45 : true;
     return '<div class="egp-r vb-r"><div class="egt"><b>' + esc(g.tegund || 'Mælir') + (g.maelinr ? ' <small class="vb-fag">' + esc(g.maelinr) + '</small>' : '') + '</b><span>' + [iEign ? '' : (b ? b.nafn : ''), g.stadsetning].filter(Boolean).join(' · ') + '</span>' +
       '<div class="vb-chips">' + (s ? '<span class="kst ' + (gamall ? 'til' : 'okkar') + '">' + esc(tala(s.gogn.gildi)) + ' ' + esc(ein) + ' · ' + esc(fmtDate(s.gogn.dags)) + '</span>' : '<span class="kst oskrad">Enginn álestur</span>') +
-      (n ? '<span class="kst ekki">' + esc(tala(Math.round(n.diff * 10) / 10)) + ' ' + esc(ein) + ' á ' + n.dagar + ' dögum</span>' : '') + (s && s.mynd ? '<a class="vb-th" href="' + esc(s.mynd) + '" target="_blank" rel="noopener"><img src="' + esc(s.mynd) + '" alt=""></a>' : '') + '</div></div>' +
+      (n ? '<span class="kst ekki">' + esc(tala(Math.round(n.diff * 10) / 10)) + ' ' + esc(ein) + ' á ' + n.dagar + ' dögum</span>' : '') + (s && s.mynd ? '<a class="vb-th" href="' + esc(s.mynd) + '" target="_blank" rel="noopener"><img src="' + esc(s.mynd) + '" alt="" loading="lazy" decoding="async"></a>' : '') + '</div></div>' +
       '<button type="button" class="gbtn sm" data-sr-alestur="' + r.id + '">' + ic('plus', 2.2) + 'Álestur</button><button type="button" class="kbtn sm" data-sr-edit="' + r.id + '" aria-label="Breyta" title="Breyta">' + BLY + '</button></div>';
   }
   function maelarHtml() {
@@ -155,23 +155,36 @@
 
   /* ── Kostnaður ── */
   function arUr(x) { var m = /^(\d{4})/.exec(String(x || '')); return m ? +m[1] : null; }
+  /* Árin í kostnaðartöflunni (verk e8914fbe, 17.12.2026): síðustu þrjú ár alltaf — og eldri ár, aftur til 2023 (FYRSTA_AR), AÐEINS þegar til eru
+   * færslur á því ári (reikningar Slökkvitækja eða eigin kostnaður). 2023 er fyrsta árið sem gáttin ber reikninga; dálkur án gagna væri bara
+   * tómur. Aldrei fleiri en 4 ársdálkar (HAMARK_DALKA): þegar eldri ár bætast við fellur það elsta út. */
+  var FYRSTA_AR = 2023, HAMARK_DALKA = 4;
+  function kostnadarAr(nuAr, arMedGognum) {
+    var eldri = (arMedGognum || []).map(Number).filter(function (a, i, L) { return a >= FYRSTA_AR && a < nuAr - 2 && L.indexOf(a) === i; }).sort(function (a, c) { return a - c; });
+    var ar = eldri.concat([nuAr - 2, nuAr - 1, nuAr]);
+    while (ar.length > HAMARK_DALKA) ar.shift();
+    return ar;
+  }
   function kostnadurPerEign() {
-    var nuAr = new Date().getFullYear(), ar = [nuAr - 2, nuAr - 1, nuAr], byE = {};
+    var nuAr = new Date().getFullYear(), byE = {};
     var setja = function (nafn, fid, a, u, hvadan) { if (!a || !isFinite(+u)) return; var key = fid != null ? 'f' + fid : 'n' + nafn; var e = byE[key] = byE[key] || { nafn: nafn, fid: fid, ar: {}, okkar: 0, eigin: 0 }; e.ar[a] = (e.ar[a] || 0) + (+u); e[hvadan] += +u; };
     (data().invoices || []).forEach(function (i) { var b = allarEignir().filter(function (x) { return x.nafn === i.bygging; })[0]; setja(i.bygging || 'Ótilgreint', b ? b.id : null, arUr(i.dags) || i.ar, i.upphaed, 'okkar'); });
     skrar('kostnadur').forEach(function (r) { var b = eignAfId(r.fid); setja(b ? b.nafn : 'Ótilgreint', r.fid, arUr(r.gogn.dags), r.gogn.upphaed, 'eigin'); });
     var L = Object.keys(byE).map(function (k) { return byE[k]; }).sort(function (a, c) { return a.nafn.localeCompare(c.nafn, 'is'); });
-    L.forEach(function (e) { var f = [e.ar[ar[0]], e.ar[ar[1]]].filter(function (x) { return x > 0; }); e.aetlun = f.length ? Math.round(f.reduce(function (s, x) { return s + x; }, 0) / f.length * 1.04) : (e.ar[nuAr] ? Math.round(e.ar[nuAr] * 1.04) : 0); });
-    return { ar: ar, L: L };
+    // Áætlunin miðast alltaf við árin tvö á undan þessu — óháð því hvort eldri dálkur sést.
+    L.forEach(function (e) { var f = [e.ar[nuAr - 2], e.ar[nuAr - 1]].filter(function (x) { return x > 0; }); e.aetlun = f.length ? Math.round(f.reduce(function (s, x) { return s + x; }, 0) / f.length * 1.04) : (e.ar[nuAr] ? Math.round(e.ar[nuAr] * 1.04) : 0); });
+    return { nu: nuAr, L: L };
   }
   function kostnadurHtml(b) {
-    var K = kostnadurPerEign(), L = b ? K.L.filter(function (e) { return e.fid === b.id || e.nafn === b.nafn; }) : K.L, ar = K.ar;
+    var K = kostnadurPerEign(), L = b ? K.L.filter(function (e) { return e.fid === b.id || e.nafn === b.nafn; }) : K.L;
+    var arMed = []; L.forEach(function (e) { Object.keys(e.ar).forEach(function (a) { if (e.ar[a] > 0) arMed.push(+a); }); });
+    var ar = kostnadarAr(K.nu, arMed), nu = K.nu;
     var sum = function (a) { return L.reduce(function (s, e) { return s + (a === 'aetlun' ? e.aetlun : (e.ar[a] || 0)); }, 0); };
     var F = skrar('kostnadur').filter(function (r) { return !b || r.fid === b.id; }).sort(function (a, c) { return String(c.gogn.dags || '').localeCompare(String(a.gogn.dags || '')); });
-    return (b ? '' : '<div class="egp-h"><b>Kostnaðaryfirlit</b><span>' + L.length + ' eignir · ' + fmtKr(sum(ar[2])) + ' á þessu ári</span></div>') +
-      (L.length ? '<div class="vb-tw"><table class="vb-t"><thead><tr><th>Eign</th><th>' + ar[0] + '</th><th>' + ar[1] + '</th><th>' + ar[2] + '</th></tr></thead><tbody>' +
-        L.map(function (e) { return '<tr><td>' + esc(e.nafn) + '</td><td>' + (e.ar[ar[0]] ? fmtKr(e.ar[ar[0]]) : '—') + '</td><td>' + (e.ar[ar[1]] ? fmtKr(e.ar[ar[1]]) : '—') + '</td><td><b>' + (e.ar[ar[2]] ? fmtKr(e.ar[ar[2]]) : '—') + '</b></td></tr>'; }).join('') +
-        (L.length > 1 ? '<tr class="vb-sum"><td>Samtals</td><td>' + fmtKr(sum(ar[0])) + '</td><td>' + fmtKr(sum(ar[1])) + '</td><td><b>' + fmtKr(sum(ar[2])) + '</b></td></tr>' : '') + '</tbody></table></div>'
+    return (b ? '' : '<div class="egp-h"><b>Kostnaðaryfirlit</b><span>' + L.length + ' eignir · ' + fmtKr(sum(nu)) + ' á þessu ári</span></div>') +
+      (L.length ? '<div class="vb-tw"><table class="vb-t"><thead><tr><th>Eign</th>' + ar.map(function (a) { return '<th>' + a + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        L.map(function (e) { return '<tr><td>' + esc(e.nafn) + '</td>' + ar.map(function (a) { var t = e.ar[a] ? fmtKr(e.ar[a]) : '—'; return '<td>' + (a === nu ? '<b>' + t + '</b>' : t) + '</td>'; }).join('') + '</tr>'; }).join('') +
+        (L.length > 1 ? '<tr class="vb-sum"><td>Samtals</td>' + ar.map(function (a) { var t = fmtKr(sum(a)); return '<td>' + (a === nu ? '<b>' + t + '</b>' : t) + '</td>'; }).join('') + '</tr>' : '') + '</tbody></table></div>'
         : '<div class="egp-e">Reikningar Slökkvitækja ehf. birtast hér sjálfkrafa per eign og ár. Skráðu eigin kostnað (aðra verktaka, búnað, rekstur) til að fá heildarmyndina og áætlun næsta árs.</div>') +
       (F.length ? '<div class="vb-eign">Eigin færslur</div>' + F.slice(0, b ? 6 : 10).map(function (r) { var g = r.gogn, e0 = eignAfId(r.fid); return '<div class="egp-r vb-r"><span class="egd"><b>' + esc(fmtDate(g.dags).slice(0, 2)) + '</b>' + esc(fmtDate(g.dags).slice(3, 5)) + '/' + esc(String(g.dags || '').slice(2, 4)) + '</span><div class="egt"><b>' + esc(g.lysing) + '</b><span>' + [b ? '' : (e0 ? e0.nafn : ''), g.flokkur, g.verktaki].filter(Boolean).join(' · ') + '</span></div><span class="vb-kr">' + fmtKr(g.upphaed) + '</span><button type="button" class="kbtn sm" data-sr-edit="' + r.id + '" aria-label="Breyta" title="Breyta">' + BLY + '</button></div>'; }).join('') : '') +
       '<div class="vs-dl"><button type="button" class="gbtn sm" data-sr-new="kostnadur"' + (b ? ' data-sr-fid="' + b.id + '"' : '') + '>' + ic('plus', 2.2) + 'Skrá kostnað</button>' + (L.length && !b ? '<button type="button" class="kbtn sm" data-sr-csv="kostnadur">' + ic('pdf', 1.8) + 'CSV</button>' : '') + '</div>' +

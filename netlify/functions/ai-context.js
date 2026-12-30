@@ -17,11 +17,9 @@
  * afhent við inngang. Nýtt spjall, ný lota, annað verkfæri — sama hurð, sama
  * þekking. Enginn þarf að muna neitt, hvorki Agnar né vélin.
  *
- * ── ENGIN UPPSETNING ──────────────────────────────────────────────────────
- * Engin ný tafla, ekkert SQL að keyra, enginn nýr umhverfislykill. Skráningin
- * geymist í app_settings.settings.ai_log — sama blobbi og appið notar þegar
- * fyrir arsskodun_customers og page_editor. Lyklarnir eru lesnir úr
- * js/config.js sem er deploy-að með fallinu. Það VIRKAR frá fyrstu mínútu.
+ * ── GÖGNIN ────────────────────────────────────────────────────────────────
+ * Skráningin geymist í app_settings.settings.ai_log. Fallið les og skrifar
+ * með SUPABASE_SERVICE_ROLE_KEY úr umhverfi, og aðeins eftir starfsmannahlið.
  *
  * ── ÞROSKINN ──────────────────────────────────────────────────────────────
  * Hver skýrsla inn ber `nidurstada: jakvaett | neikvaett`. Aðgerðir sem gefa
@@ -32,18 +30,14 @@
 
 // import, ekki require: package.json er "type": "module" og fallið notar
 // `export default` eins og hin ESM-föllin (tv-summary, postur-triage).
-import fs from 'node:fs';
-import path from 'node:path';
+import './_bh-toki.cjs'; // lota 13: köll á föll Brunahólfs fá tíma-tóka (x-hub-toki)
+import Hlid from './_starfshlid.cjs';
 
-/* Lyklar úr js/config.js — engin umhverfisstilling. Þessi anon-lykill er
-   hvort eð er opinber í útgefna bundlinu; hann bætir engu við sem ekki er
-   þegar aðgengilegt úr vafranum. */
+// Þjónustulykill úr umhverfi. anon-lykillinn í js/config.js dugar ekki eftir RLS.
 function config() {
-  const p = path.join(process.cwd(), 'js', 'config.js');
-  const src = fs.readFileSync(p, 'utf8');
-  const url = (src.match(/SUPABASE_URL\s*=\s*["']([^"']+)/) || [])[1];
-  const key = (src.match(/SUPABASE_KEY\s*=\s*["']([^"']+)/) || [])[1];
-  if (!url || !key) throw new Error('Fann ekki SUPABASE_URL/KEY í js/config.js');
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw new Error('SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY vantar');
   return { url, key };
 }
 
@@ -332,12 +326,12 @@ async function stada(cfg) {
      Skýrslu-/reikninga-þekja er tekin úr SÖMU töflu (document_pairs) svo tölurnar
      stemmi — par getur haft skýrslu en vantað reikning (þá er skýrslur ≥ reikningar),
      aldrei öfugt. Split á service_type (uttekt = slökkvitæki · brunakerfi).
-     Trio-staðfest per skýrsluár: prófíll (uttaeki ≠ 'urelt') = skýrslan (total_devices).
+     Trio-staðfest per skýrsluár: prófíll (uttaeki án 'urelt' og 'onytt') = skýrslan (total_devices).
      Endurheimt: staður sem hafði skýrslu árið X, sleppti næsta ári, og kom aftur '25/'26. */
   const parY = (st, yr, hafa) => tel(pairs, p => p.service_type === st && p.year === yr && p.fyrirtaeki_id != null
                                               && (hafa === 'skyrsla' ? p.report_doc_id != null : p.invoice_doc_id != null));
   const profTrio = new Map();
-  ut.forEach(u => { if (u && u.status !== 'urelt' && u.fyrirtaeki_id != null) { const k = String(u.fyrirtaeki_id); profTrio.set(k, (profTrio.get(k) || 0) + 1); } });
+  ut.forEach(u => { if (u && u.status !== 'urelt' && u.status !== 'onytt' && u.fyrirtaeki_id != null) { const k = String(u.fyrirtaeki_id); profTrio.set(k, (profTrio.get(k) || 0) + 1); } });
   // Sama hlið og trio.js: KREFST p>0 OG s>0 áður en borið er saman — annars taldist
   // fyrirtæki með engin tæki og skýrslu upp á 0 ranglega „staðfest" (0===0).
   const trioAr = yr => tel(facts, f => {
@@ -637,6 +631,7 @@ export function saga(log) {
 /* ── HURÐIN ──────────────────────────────────────────────────────────────── */
 export default async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204 });
+  const _hlid = await Hlid.vefHlid(req); if (_hlid) return _hlid;
 
   let cfg;
   try { cfg = config(); }

@@ -100,7 +100,7 @@
       } else if (minniGilt && DB.cache && Array.isArray(DB.cache.units)) {
         var ovN = 0, dueN = 0;
         DB.cache.units.forEach(function (u) {
-          if (!u || String(u.status) === 'urelt' || !u.next_insp) return;
+          if (!u || taekiUrNotkun(u.status) || !u.next_insp) return;
           if (u.next_insp < today) ovN++;
           else if (u.next_insp <= d30) dueN++;
         });
@@ -115,13 +115,13 @@
       // Mælt fyrir breytingu: hjá SEX þeirra fer afleidda talan að stemma við
       // arsskodun-blobbinn sem þegar var réttur — sterkasta vísbendingin um að
       // sían var villan, ekki gögnin. Vörður: tools/audit-status-gildi.cjs.
-        .neq('status', 'urelt').lt('next_insp', today);
+        .not('status','in','(urelt,onytt)').lt('next_insp', today);
       const ovCount = ov.count || 0;
       if (ovCount > 0) {
         setBadge('field', ovCount, 'red');
       } else {
         const due = await sb.from('uttaeki').select('id', { count: 'exact', head: true })
-          .neq('status', 'urelt').gte('next_insp', today).lte('next_insp', d30);
+          .not('status','in','(urelt,onytt)').gte('next_insp', today).lte('next_insp', d30);
         setBadge('field', due.count || 0, 'orange');
       }
       }
@@ -130,14 +130,33 @@
       // 10.09.2026: hér stóð aðeins .neq('status','collected'), svo EYDD verk töldust
       // með — 122 í stað 37 (mælt sama dag). Sama skilgreining og „Verk í gangi" á
       // Stjórnstöð (61-command-center.js).
+      // 17.12.2026 (verk 4a578011, ein sókn per töflu): verkbeiðnirnar eru þegar í minni úr heildarsókninni sem lauk rétt áðan
+      // (DB.ferskt, <8 s) — talið þaðan í stað tveggja HEAD-kalla. Önnur staða = spurt eins og áður. Sama skilgreining og
+      // sían að neðan: NOT IN / IN sleppir röðum án stöðu (NULL), svo þær teljast hvorki hér né þar.
+      // 30.12.2026: fyrirtæki sem eiga aðeins MERKT tæki á verkstæði (269 hopar) sjást á báðum síðunum og teljast því líka.
+      var thj = []; try { thj = (window.VkLoaned && VkLoaned.hopar) ? VkLoaned.hopar() : []; } catch (_) {}
+      var thjVerkst = thj.filter(function (h) { return h.status !== 'ready'; }).length;
+      var verkMinni = !!(window.DB && DB._ferskurAt && Date.now() - DB._ferskurAt < 8000 && DB.cache && Array.isArray(DB.cache.jobs));
+      if (verkMinni) {
+        var opinN = 0, verkstN = 0;
+        DB.cache.jobs.forEach(function (j) {
+          var st = j && j.status;
+          if (st == null) return;
+          if (st !== 'collected' && st !== 'eytt' && st !== 'cancelled') opinN++;
+          if (st === 'received' || st === 'inprogress') verkstN++;
+        });
+        setBadge('counter', opinN + thj.length, 'blue');
+        setBadge('workshop', verkstN + thjVerkst, 'orange');
+      } else {
       const af = await sb.from('verkbeidnir').select('id', { count: 'exact', head: true })
         .not('status', 'in', '(collected,eytt,cancelled)');
-      setBadge('counter', af.count || 0, 'blue');
+      setBadge('counter', (af.count || 0) + thj.length, 'blue');
 
       // Verkstæði: jobs in workshop
       const ws = await sb.from('verkbeidnir').select('id', { count: 'exact', head: true })
         .in('status', ['received', 'inprogress']);
-      setBadge('workshop', ws.count || 0, 'orange');
+      setBadge('workshop', (ws.count || 0) + thjVerkst, 'orange');
+      }
 
       // Lánstæki: loaned-out. 11.09.2026: 'til_radstofunar' er „laus" og 'verkstadi' er á
       // verkstæði (v9.js:553) — merkið taldi öll 12 lausu tækin sem útlánuð.
@@ -185,7 +204,10 @@
   }
 
   function start() {
-    refresh();
+    // 17.12.2026 (verk 4a578011): fyrsta talning bíður eftir heildarsókninni sem er í gangi (hám. 6 s) svo hún reiknist úr minni
+    // (tæki og verkbeiðnir) í stað þriggja HEAD-kalla. Engin sókn í gangi → refresh() strax, eins og áður.
+    var fyrst = function () { refresh(); };
+    try { if (window.DB && typeof DB.ferskt === 'function') DB.ferskt(6000).then(fyrst, fyrst); else fyrst(); } catch (_) { fyrst(); }
     refreshCart();
     // 01.10.2026: enginn 30 s púls og engin endursókn þegar flipinn vaknar.
     // `refresh` er fjórar til sex HEAD-talningar. Þær koma við ræsingu og

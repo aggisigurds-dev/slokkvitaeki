@@ -23,11 +23,11 @@ const { execSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
 const AGDIR = path.join(ROOT, '.claude', 'agents');
-const VISAR = /(js\/patches\/[0-9A-Za-z_\-.]+\.js|netlify\/functions\/[0-9A-Za-z_\-.]+\.js|js\/[0-9A-Za-z_\-.]+\.js|docs\/[0-9A-Za-z_\-.]+\.md|tools\/[0-9A-Za-z_\-.]+\.(cjs|js))/g;
+const VISAR = /(js\/patches\/[0-9A-Za-z_\-.]+\.js|netlify\/functions\/[0-9A-Za-z_\-.]+\.js|js\/[0-9A-Za-z_\-.]+\.js|docs\/[0-9A-Za-z_\-.]+\.md|tools\/[0-9A-Za-z_\-.]+\.(cjs|js)(?![0-9A-Za-z]))/g;
 
 // Sama próf og tools/audit-agentar.cjs — annars kallar annað tólið úlfur þar
 // sem hitt þegir, og þá hættir fólk að trúa báðum.
-const SYSTIR = path.join(ROOT, '..', 'brunaholf');
+const SYSTIR = require('./_systur.cjs').finnaSystur('brunaholf', ROOT);
 const NEITUN = /(er\s+EKKI\s+til|er\s+ekki\s+til|ekki\s+lengur|komst\s+ekki\s+að\s+ýta|finnst\s+ekki|var\s+fjarlæg|hefur\s+verið\s+fjarlæg|horfin)/i;
 function fyrirfinnst(v, txt) {
   if (fs.existsSync(path.join(ROOT, v))) return true;

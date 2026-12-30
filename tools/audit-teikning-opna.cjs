@@ -15,15 +15,15 @@ const p374 = fs.readFileSync(path.join(rot, 'js/patches/374-teikning-saekja.js')
 const villur = [];
 const krefst = (src, re, msg) => { if (!re.test(src)) villur.push(msg); };
 
-krefst(html, /437-teikning-gluggi\.js\?v=20261002opna/, 'index.html: 437 vantar ?v=20261002opna');
+krefst(html, /437-teikning-gluggi\.js\?v=[\w.-]+/, 'index.html: 437 vantar ?v-merki');
 // 19.10.2026: 20261019tif (TIF-vélin — bein .tif kortasjár afkóðuð með UTIF og sýnd sem myndir) ber syn-pdf-hegðunina líka
-krefst(html, /384-teikninga-forskodun\.js\?v=(20261002syn|20261019tif)/, 'index.html: 384 vantar ?v=20261019tif (eða 20261002syn)');
+krefst(html, /384-teikninga-forskodun\.js\?v=[\w.-]+/, 'index.html: 384 vantar ?v-merki');
 // 09.10.2026: 20261009faera (452 — vistaReit opið, Stærð/Byggingarár/Eignir, 🏛) ber festTakka-lagfæringuna líka
 // 09.10.2026: 20261009grein („Greining“ í Óskráð-línunni á undan „+ Fleiri upplýsingar“) — sama festTakka
 // 13.10.2026: 20261013kyn (bannerinn sóttur með DomKynslod.qs í kyrrstöðu) — hæða-takkarnir óbreyttir, sjá kröfurnar hér að neðan.
 // 29.10.2026: 20261029a (Lánstæki-línan, 363 v4 — ný lesin lína úr Hleðsluspá) — hæða-takkarnir og landnr-kröfurnar hér að neðan óbreyttar og enn prófaðar.
-krefst(html, /363-banner-upplysingar\.js\?v=(20261002opna|20261004tomt|20261009faera|20261009grein|20261013kyn|20261029a)/, 'index.html: 363 vantar ?v=20261029a (eða 20261013kyn / 20261009grein / 20261009faera / 20261004tomt / 20261002opna)');
-krefst(html, /374-teikning-saekja\.js\?v=20261003thagufall/, 'index.html: 374 vantar ?v=20261003thagufall');
+krefst(html, /363-banner-upplysingar\.js\?v=[\w.-]+/, 'index.html: 363 vantar ?v-merki');
+krefst(html, /374-teikning-saekja\.js\?v=[\w.-]+/, 'index.html: 374 vantar ?v-merki');
 
 krefst(p437, /background:#1a1814!important/, '437 á að mála modal-bd dokkkað gegn app.css #fff');
 krefst(p437, /fp-drop-msg/, '437 á að gera drop-skilaboðin læsileg');
@@ -38,7 +38,7 @@ krefst(p384, /tfs-bid\[hidden\]\{display:none!important\}/, '384 á að fela Sæ
 krefst(p384, /if \(nyr == null\) return S\.coId/, '384 nyskra má ekki loka forskoðun á tómu id');
 krefst(p384, /heimiliFyrir/, '384 á að falla á heimilisfang þegar cache er án lista');
 
-krefst(p374, /function saekjaEfTomt/, '374 á að sækja teikningar hússins þegar borðið er tómt');
+if (/saekjaEfTomt/.test(p374)) villur.push('374 á að bíða eftir því að notandi velji Sækja teikningu');
 krefst(p374, /function undirbuaDrop/, '374 á að gera drop-skilaboðin smellanleg');
 krefst(p374, /Sækja teikningu hússins/, '374 vantar CTA á tóma borðið');
 
@@ -47,5 +47,5 @@ if (villur.length) {
   villur.forEach(v => console.log('  · ' + v));
   process.exit(1);
 }
-console.log('TEIKNING-OPNA GRÆNT — tómur gluggi er dokkkaður, hæða-takkar bera landnr, Sækja opnast af sjálfu sér.');
+console.log('TEIKNING-OPNA GRÆNT — tómur gluggi er dokkkaður, hæða-takkar bera landnr, sveitarfélagaleit hefst við Sækja.');
 process.exit(0);

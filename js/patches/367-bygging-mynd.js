@@ -227,6 +227,10 @@
         '<button type="button" data-a="loka">✕ Loka</button>' +
       '</div>';
     var img = o.querySelector('img');
+    // 29.12.2026: götumyndir eru 640 px — án þessa „stækkuðu" þær varla. Mest tvöföld stærð svo þær verði ekki að graut.
+    img.addEventListener('load', function () {
+      if (img.naturalWidth && img.naturalHeight) img.style.width = 'min(92vw, ' + (74 * img.naturalWidth / img.naturalHeight).toFixed(2) + 'vh, ' + img.naturalWidth * 2 + 'px)';
+    });
     img.src = url;
     Array.prototype.forEach.call(o.querySelectorAll('button[data-a]'), function (b) {
       b.addEventListener('click', function (e) {
@@ -491,7 +495,7 @@
   var _reynd = new Set();
   async function einUtanMynd(coId, adr) {
     if (!coId || !adr) return;
-    if (!window.AppSettings || !AppSettings.isLoaded || !AppSettings.isLoaded()) return;
+    if (!window.AppSettings || !AppSettings.serverRead || !AppSettings.serverRead()) return;   // 29.12.2026: isLoaded() er líka satt eftir MISHEPPNAÐAN lestur — þá sýndist myndin vanta og „engin mynd“ skrifaðist yfir góða mynd
     var m = lesaMynd(coId);
     if (erVerndud(m)) return;
     if (m && m.engin && String(m.heimilisfang || '') === String(adr)) {
@@ -518,6 +522,7 @@
         return;
       }
       if (svar && svar.error === 'timi') return;
+      if (r.status === 401 || r.status === 403 || r.status === 405 || r.status === 429 || r.status >= 500) return;   // hafnað kall eða þjónsvilla segir ekkert um hvort mynd sé til
       await vistaEngin(coId, adr, (svar && svar.error) || 'engin', svar);
       endurteikna(true);
     } catch (_) {}
@@ -666,7 +671,7 @@
   async function fyllaStreetView(opts) {
     opts = opts || {};
     var s = sbKlient(); if (!s) throw new Error('Enginn gagnagrunnsbiðlari');
-    if (!window.AppSettings || !AppSettings.isLoaded || !AppSettings.isLoaded()) throw new Error('AppSettings ekki hlaðið');
+    if (!window.AppSettings || !AppSettings.serverRead || !AppSettings.serverRead()) throw new Error('AppSettings ekki hlaðið');
     // Agnar 15.10: „bara sem eru í ársskoðun og brunakerfis skoðun" — er_i_thjonustu EÐA á brunakerfis-áskriftarlistanum
     // (AppSettings brunakerfi_customers, sami lykill og 388 les). opts.oll = öll félög með heimilisfang.
     var bk = {}; try { bk = AppSettings.path('brunakerfi_customers') || {}; } catch (_) {}
@@ -707,6 +712,6 @@
     return ut;
   }
 
-  window.ByggingMynd = { endurteikna: endurteikna, lesaMynd: lesaMynd, opnaLjos: opnaLjos, fyllaStreetView: fyllaStreetView };
+  window.ByggingMynd = { endurteikna: endurteikna, lesaMynd: lesaMynd, opnaLjos: opnaLjos, fyllaStreetView: fyllaStreetView, veljaMynd: veljaMynd };   // 29.11.2026: veljaMynd — bein köllun úr 500
   console.log(TAG, 'virkt — vistuð mynd, annars ein Borgarvefsjá-tilraun');
 })();

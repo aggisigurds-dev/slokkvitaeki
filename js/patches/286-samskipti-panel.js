@@ -77,6 +77,9 @@
       "._skx-tile.vidv{background:#fef2f2;border-color:#fecaca}._skx-tile.vidv span{color:#b91c1c}" +
       "._skx-lbl{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2,#5b6573);margin:14px 0 6px}" +
       "._skx ._ssk-mail{cursor:pointer}" +
+      "._skx-sia{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}" +
+      "._skx-sia-b{border:1px solid #c9ced6;background:#fff;color:#1f2530;border-radius:999px;padding:4px 11px;font:500 12.5px/1.3 inherit;cursor:pointer;min-height:32px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+      "._skx-sia-b:hover{border-color:#8a94a3}._skx-sia-b.a{background:#1f2530;color:#fff;border-color:#1f2530}" +
       "._skx-nyjast{border:1px solid var(--brd,#e3e7ee);border-left:3px solid var(--accent,#c92a2a);border-radius:10px;padding:10px 13px;background:#fff}" +
       "._skx-nyjast.fra-okkur{border-left-color:#16365c}._skx-nyjast:hover{background:#fcfcfd}" +
       "._skx-rod{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-bottom:1px solid #f1f3f6;border-radius:8px}" +
@@ -140,6 +143,36 @@
   const _opid = {};
   const uiLesa = fid => _opid[fid] || {};
   const uiSetja = (fid, k, v) => { (_opid[fid] = _opid[fid] || {})[k] = !!v; };
+  // ── SÍA EFTIR NETFANGI (21.12.2026, Agnar: „það mega mörg email vera tengd við sama fyrirtækið … settu filter á
+  // samskiptaboxin, svo ég geti flett á milli netfanga"). Netfang kúnnans í pósti = sendandinn, eða viðtakandinn þegar
+  // pósturinn er frá okkur. Valið býr í _opid[fid].sia og hreinsast með hinni stöðunni þegar annað félag er opnað.
+  const OKKAR_RE = /(eldklar|brunaholf|slokkvitaeki)/i;
+  function kunniAdr(m) {
+    if (!m) return "";
+    if (!m.fra_okkur) return String(m.sender_email || "").trim().toLowerCase();
+    const til = String(m.to_addresses || "").match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || [];
+    return (til.find(a => !OKKAR_RE.test(a)) || "").toLowerCase();
+  }
+  function netfongListi(mails) {
+    const n = new Map();
+    (mails || []).forEach(m => { const a = kunniAdr(m); if (a) n.set(a, (n.get(a) || 0) + 1); });
+    return [...n.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).map(([adr, k]) => ({ adr, n: k }));
+  }
+  const siaLesa = fid => (_opid[fid] && _opid[fid].sia) || "";
+  const _siaListi = {}, _endur = {};
+  function siaVelja(fid, adr) {
+    (_opid[fid] = _opid[fid] || {}).sia = String(adr || "").trim().toLowerCase();
+    _opid[fid].netf = false;   // valið er komið, listinn lokast aftur
+    if (_endur[fid]) _endur[fid]();
+  }
+  // 27.12.2026: netfangalistinn er samanbrotinn þar til smellt er á „Öll netföng" (sama staða í 500)
+  const netfOpid = fid => !!(_opid[fid] && _opid[fid].netf);
+  function netfVixla(fid) {
+    const o = _opid[fid] = _opid[fid] || {};
+    o.netf = !o.netf;
+    if (_endur[fid]) _endur[fid]();
+  }
+  window.SamskiptiNetfong = { listi: fid => _siaListi[fid] || [], valid: siaLesa, velja: siaVelja, opid: netfOpid, vixla: netfVixla, kunniAdr };
   // ── GEYMD SAMSKIPTI (10.09.2026) ─────────────────────────────────────────
   // Agnar: „láta samskiptin geymast í kerfinu svo það taki ekki of langan tíma að uppfærast,
   // setja frekar loadmerki á gluggann og það komi þegar það er klárt". Síðasta HEILA sókn hvers
@@ -282,12 +315,12 @@
         // 887 → 314 ms, Center Hótel (350 póstar, 214 KB) 776 → 444 ms, auk fyrirtaeki-raðarinnar
         // hér að ofan sem hinar þurfa customer_base_id úr.
         const base = f.customer_base_id;
-        const [fsRes, vkRes, sibRes, bsRes, hRes, sentFra, umRes, ktRes] = await Promise.all([
+        const [fsRes, vkRes, sibRes, bsRes, bsCount, hRes, sentFra, umRes, ktRes] = await Promise.all([
           client.from("felag_samskipti")
             .select("email_id,sender_name,sender_email,subject,snippet,is_question,fra_okkur,received_at,fyrirtaeki_id,fyrirtaeki_nafn,via")
             .eq("customer_base_id", base).order("received_at", { ascending: false }).limit(400),
           client.from("v_kunni_postur")
-            .select("email_id,sender_name,sender_email,subject,snippet,is_question,fra_okkur,received_at,flokkur,via")
+            .select("email_id,sender_name,sender_email,to_addresses,subject,snippet,is_question,fra_okkur,received_at,flokkur,via")
             .eq("customer_base_id", base).order("received_at", { ascending: false }).limit(400),
           client.from("fyrirtaeki")
             .select("id").eq("customer_base_id", base).is("deleted_at", null),
@@ -295,9 +328,13 @@
           // BEIÐNUM en þær sáust hvergi — aðeins fjöldinn rataði í punktana. Hér koma sjálf
           // málin af Þjónustuborðinu (sama tafla, 231).
           client.from("thjonustubeidni")
-            .select("id,title,notes,summary,status,type,flokkur,important,due_at,created_at,source,channel_ref")
+            .select("id,title,notes,summary,status,type,flokkur,important,due_at,created_at,source,channel_ref,tags")
             .eq("customer_base_id", base).is("deleted_at", null)
             .order("created_at", { ascending: false }).limit(12),
+          // Talning á þessari eign, óháð 12 nýjustu samskiptum félagsins.
+          client.from("thjonustubeidni").select("id", {count:"exact",head:true})
+            .eq("fyrirtaeki_id",fid).is("deleted_at",null).in("status",["nytt","i_vinnslu"])
+            .or('tags.is.null,tags.not.cs.["saga-eftir-a"]'),
           // ✓-staðan (samskipti_stada) — spurning eldri en hún telst afgreidd
           client.from("samskipti_stada")
             .select("handled_at").eq("fyrirtaeki_id", fid).maybeSingle(),
@@ -333,6 +370,7 @@
         // raðað: röð án ORDER BY getur flakkað milli kalla og liti þá út eins og breyting á kortinu
         out.siblings = (skra(sibRes, "systkini") || []).map(x => x.id).sort((a, b) => a - b);
         if (!out.siblings.length) out.siblings = [fid];
+        out.opnarBeidnir = bsCount?.count ?? null;
         out.beidnir = skra(bsRes, "thjonustubeidni") || [];
         const h = skra(hRes, "samskipti_stada");
         out.handled = (h && h.handled_at) || "";
@@ -359,6 +397,16 @@
         out.sentFra = sentFra || "";
       }
     } catch (e) { out.villur.push(String((e && e.message) || e)); console.warn("[samskipti-panel]", e); }
+    // 21.12.2026: viðtakandi pósts frá okkur (sían eftir netfangi). Aðeins v_kunni_postur ber to_addresses; hinar
+    // heimildirnar fá það úr v_samskipti_postur í einu kalli. Villa sleppur — þá fer pósturinn aðeins undir „Öll netföng".
+    try {
+      const vant = out.mails.filter(m => m.fra_okkur && !m.to_addresses && +m.email_id).map(m => +m.email_id).slice(0, 400);
+      if (vant.length) {
+        const r = await client.from("v_samskipti_postur").select("id,to_addresses").in("id", vant);
+        const til = new Map(((r && !r.error && r.data) || []).map(x => [String(x.id), x.to_addresses]));
+        out.mails.forEach(m => { const t = til.get(String(m.email_id)); if (t) m.to_addresses = t; });
+      }
+    } catch (_) {}
     out.ok = !!out.f && !out.villur.length;
     if (out.ok) cache[fid] = out;
     return out;
@@ -372,7 +420,7 @@
   async function markHandled(data) {
     const client = sb(); if (!client) return false;
     const nu = new Date().toISOString();
-    let who = ""; try { who = localStorage.getItem("ky_me") || localStorage.getItem("bs_employee") || ""; } catch (_) {}
+    let who = ""; try { who = localStorage.getItem("ky_me") || localStorage.getItem("bs_employee") || (window.BordStarfsmadur && BordStarfsmadur.innskradur ? BordStarfsmadur.innskradur() : ""); } catch (_) {}
     const rows = data.siblings.map(id => ({ fyrirtaeki_id: id, handled_at: nu, handled_by: who, updated_at: nu }));
     const { error } = await client.from("samskipti_stada").upsert(rows, { onConflict: "fyrirtaeki_id" });
     if (error) { console.warn("[samskipti-panel] mark", error); return false; }
@@ -442,10 +490,22 @@
     if (opt.lagrad) card.dataset.lagrad = "1";
     const SYNI = 20;
     const nyjast = data.mails[0] || null;
+    const sia = siaLesa(fid), netf = netfongListi(data.mails);
+    _siaListi[fid] = netf;
+    _endur[fid] = () => teiknaAftur(host, fid, data);
+    const syn = sia ? data.mails.filter(m => kunniAdr(m) === sia) : data.mails;
+    const nyjastS = syn[0] || null;
+    const siaHtml = netf.length > 1
+      ? '<div class="_skx-sia" role="group" aria-label="Sía eftir netfangi">' +
+          '<button type="button" class="_skx-sia-b a" data-netf-opna="1" aria-expanded="' + netfOpid(fid) + '">' + (sia ? esc(sia) : "Öll netföng (" + netf.length + ")") + ' <span aria-hidden="true">' + (netfOpid(fid) ? "▴" : "▾") + "</span></button>" +
+          (sia ? '<button type="button" class="_skx-sia-b" data-adr="">Sýna öll netföng</button>' : "") +
+          (netfOpid(fid) ? netf : []).map(x => '<button type="button" class="_skx-sia-b' + (sia === x.adr ? " a" : "") + '" data-adr="' + esc(x.adr) + '" aria-pressed="' + (sia === x.adr) + '" title="' + esc(x.adr) + '">' + esc(x.adr) + " (" + x.n + ")</button>").join("") +
+        "</div>"
+      : "";
     const arFra = Date.now() - 365 * 864e5;
     const sidastaAr = data.mails.filter(m => new Date(m.received_at).getTime() >= arFra);
     const fraKunna = sidastaAr.filter(m => !m.fra_okkur).length, fraOkkur = sidastaAr.length - fraKunna;
-    const opnarBeidnir = (data.beidnir || []).filter(b => b.status !== "lokid").length;
+    const opnarBeidnir = data.opnarBeidnir;
     const teng = f["tengiliður"] || f.tengilidur || "";
     const simi = f.farsimi || f.simi || "";
 
@@ -487,21 +547,21 @@
           '<div class="_ssk-body" style="display:none"></div>' +
         "</div></div>";
     };
-    const eldri = data.mails.slice(SYNI);
-    const mailsHtml = data.mails.length
-      ? data.mails.slice(0, SYNI).map(m => mailRow(m, false)).join("") +
+    const eldri = syn.slice(SYNI);
+    const mailsHtml = syn.length
+      ? syn.slice(0, SYNI).map(m => mailRow(m, false)).join("") +
         (eldri.length
           ? '<div class="_ssk-eldri" hidden>' + eldri.map(m => mailRow(m, false)).join("") + "</div>" +
-            '<button type="button" class="_ssk-meira _skx-btn ljos" style="margin-top:8px">⬇ Sýna öll samskiptin (' + data.mails.length + ")</button>"
+            '<button type="button" class="_ssk-meira _skx-btn ljos" style="margin-top:8px">⬇ Sýna öll samskiptin (' + syn.length + ")</button>"
           : "")
-      : '<div class="_skx-daufur" style="padding:6px 0">Engir póstar fundust á netfangi tengiliðar.</div>';
+      : '<div class="_skx-daufur" style="padding:6px 0">' + (sia ? "Engir póstar á " + esc(sia) + "." : "Engir póstar fundust á netfangi tengiliðar.") + "</div>";
     const beidnirHtml = (data.beidnir || []).length
       ? data.beidnir.map(b => {
-          const lokid = b.status === "lokid";
+          const lokid = ["lokid","lokad","klarad"].includes(b.status);
           const merki = [b.flokkur, b.type].filter(Boolean).map(t => '<span class="_skx-chip">' + esc(t) + "</span>").join(" ");
           const txt = (b.summary || b.notes || "").trim();
           return '<div class="_skx-beidni' + (lokid ? " lokid" : "") + '">' +
-            '<div class="_skx-meta"><span class="_skx-chip' + (lokid ? "" : " okkur") + '">' + esc(lokid ? "✓ lokið" : b.status === "i_vinnslu" ? "í vinnslu" : "nýtt") + "</span>" +
+            '<div class="_skx-meta"><span class="_skx-chip' + (lokid ? "" : " okkur") + '">' + esc(lokid ? "✓ lokið" : b.tags?.includes("saga-eftir-a") ? "eldri póstur" : b.status === "i_vinnslu" ? "í vinnslu" : "nýtt") + "</span>" +
               "<span>" + esc(fmtD(b.created_at)) + "</span>" + (b.due_at ? "<span>· gjalddagi " + esc(fmtD(b.due_at)) + "</span>" : "") +
               (b.important ? '<span class="_skx-chip osvarad">áríðandi</span>' : "") + merki + "</div>" +
             '<div class="_skx-subj" style="font-size:13px">' + esc(b.title || "(ónefnt)") + "</div>" +
@@ -543,11 +603,12 @@
         "</div>" +
       "</div>" +
       '<div class="_skx-tiles">' + tilesHtml + "</div>" +
-      (nyjast ? '<div class="_skx-lbl">Nýjasta uppfærsla</div>' + mailRow(nyjast, true) : "") +
+      siaHtml +
+      (nyjastS ? '<div class="_skx-lbl">Nýjasta uppfærsla</div>' + mailRow(nyjastS, true) : "") +
       '<div class="_ssk-pts _skx-pts">' + ptsHtml + "</div>" +
       athsBlock +
       '<div class="_ssk-full" style="display:none">' +
-        '<div class="_skx-lbl">Póstsaga · ' + data.mails.length + ' <span class="_skx-daufur" style="text-transform:none;letter-spacing:0;font-weight:400">— smelltu á póst til að lesa hann allan</span></div>' +
+        '<div class="_skx-lbl">Póstsaga · ' + syn.length + ' <span class="_skx-daufur" style="text-transform:none;letter-spacing:0;font-weight:400">— smelltu á póst til að lesa hann allan</span></div>' +
         mailsHtml +
         '<div class="_skx-lbl" style="display:flex;align-items:center;justify-content:space-between;gap:8px">Beiðnir &amp; mál' +
           (window.Verkbord || window.Thjonustubord5 ? '<button type="button" class="_ssk-bord _skx-btn ljos">Opna Þjónustuborð</button>' : "") +
@@ -563,8 +624,7 @@
     // er MERKT í glugganum með Vidtakandi.merkja — annars sæist ekki hvers vegna
     // þetta netfang varð fyrir valinu, og það var einmitt gallinn á samningskortinu.
     const nyrB = card.querySelector("._skx-nyr");
-    if (nyrB) nyrB.addEventListener("click", async (ev) => {
-      ev.stopPropagation();
+    const nyrFn = !nyrB ? null : async () => {
       if (card.dataset.lagrad === "1") return;   // geymd útgáfa — bíðum eftir ferskri sókn
       nyrB.disabled = true;
       let vt = null;
@@ -594,12 +654,12 @@
         });
         if (window.Vidtakandi && Vidtakandi.merkja) Vidtakandi.merkja(vt);
       } catch (e) { console.warn("[samskipti-panel] nýr póstur", e); }
-    });
+    };
+    if (nyrB) nyrB.addEventListener("click", (ev) => { ev.stopPropagation(); nyrFn(); });
 
     // ↩ Svara — nýjasti póstur kúnnans; Message-ID sótt svo svarið fari í sama þráð.
     const svaraB = card.querySelector("._skx-svara");
-    if (svaraB) svaraB.addEventListener("click", async (ev) => {
-      ev.stopPropagation();
+    const svaraFn = !svaraB ? null : async () => {
       if (card.dataset.lagrad === "1") return;   // geymd útgáfa — nýrri póstur gæti verið á leiðinni
       svaraB.disabled = true;
       let m = null;
@@ -616,7 +676,8 @@
         ReikningaPostur.replyTo({ sender_name: src.sender_name, from: src.sender_email, subject: src.subject,
           body_preview: (m && (m.body_preview || m.snippet)) || svaraM.snippet, message_id: m ? m.message_id : undefined, account: m ? m.account : undefined });
       } catch (e) { console.warn("[samskipti-panel] svara", e); }
-    });
+    };
+    if (svaraB) svaraB.addEventListener("click", (ev) => { ev.stopPropagation(); svaraFn(); });
     // Samantektar-glugginn: örin snýst við opnun/lokun + innbyggð ritun (vistast beint).
     const noteEl = card.querySelector("._ssk-note");
     if (noteEl) {
@@ -703,6 +764,7 @@
     }
     // „Sýna öll samskiptin" — afhjúpar það sem er þegar teiknað.
     const meira = card.querySelector("._ssk-meira");
+    card.querySelectorAll("._skx-sia-b").forEach(b => b.addEventListener("click", ev => { ev.stopPropagation(); if (b.dataset.netfOpna) netfVixla(fid); else siaVelja(fid, b.getAttribute("data-adr") || ""); }));
     if (meira) meira.addEventListener("click", e => {
       e.stopPropagation();
       const box = card.querySelector("._ssk-eldri");
@@ -789,16 +851,25 @@
       try { card.scrollIntoView({ block: "nearest" }); } catch (_) {}
     });
     const mk = card.querySelector("._ssk-mark");
-    if (mk) mk.addEventListener("click", async e => {
+    const mkFn = !mk ? null : async () => {
       if (card.dataset.lagrad === "1") return;
-      e.target.disabled = true; e.target.textContent = "⏳ …";
+      mk.disabled = true; mk.textContent = "⏳ …";
       const ok = await markHandled(data);
-      if (!ok) { e.target.disabled = false; e.target.textContent = "✓ Merkja afgreitt"; alert("Tókst ekki að merkja — reyndu aftur."); return; }
+      if (!ok) { mk.disabled = false; mk.textContent = "✓ Merkja afgreitt"; alert("Tókst ekki að merkja — reyndu aftur."); return; }
       delete cache[fid];               // ferskt við næstu opnun
       GEYMSLA.laga(fid, d => { d.handled = data.handled; });
       host.innerHTML = "";             // teikna kortið strax upp á nýtt
       render(host, fid, data);
-    });
+    };
+    if (mk) mk.addEventListener("click", () => mkFn());
+    // 29.11.2026 (Agnar: „að opna í gegnum gamalt falið er bull“): aðgerðir kortsins sem FÖLL, skráð per fyrirtæki.
+    // Nýi prófíllinn (500) kallar á þau beint í stað þess að leita að tökkunum í DOM-inu og smella á þá.
+    // null = aðgerðin er ekki í boði á þessu korti (sami skilningur og að takkinn sé ekki teiknaður).
+    (window.SamskiptiAdgerdir = window.SamskiptiAdgerdir || {})[String(fid)] = {
+      svara: svaraFn, nyr: nyrFn, afgreida: mkFn,
+      sagaOpin: () => { const fu = card.querySelector("._ssk-full"); return !!fu && fu.style.display !== "none"; },
+      saga: (opna) => { const fu = card.querySelector("._ssk-full"); if (!fu) return; sogaSetja(opna === undefined ? fu.style.display === "none" : !!opna); },
+    };
     // 10.09.2026: opin/lokuð staða lifir endurteikningu — fersk gögn, ✓ afgreitt, eða prófíllinn
     // teiknaður aftur (mælt: 357 opnar djúptengdan prófíl tvisvar og póstsagan lokaðist ~1 s eftir smell).
     const ui = uiLesa(fid);
@@ -811,7 +882,7 @@
   // ── HLEÐSLUKORT, BAKGRUNNSUPPFÆRSLA, ENDURTEIKNING (10.09.2026, sjá GEYMSLA) ──
   const medTima = (p, ms, vara) => Promise.race([p, new Promise(r => setTimeout(() => r(vara), ms))]);
   const eittBox = () => { try { if (window.SamskiptiEitt && SamskiptiEitt.athuga) SamskiptiEitt.athuga(); } catch (_) {} };
-  const geymsluHluti = d => ({ f: d.f, mails: d.mails, beidnir: d.beidnir, handled: d.handled || "", siblings: d.siblings, sentFra: d.sentFra || "" });
+  const geymsluHluti = d => ({ f: d.f, mails: d.mails, beidnir: d.beidnir, opnarBeidnir: d.opnarBeidnir, handled: d.handled || "", siblings: d.siblings, sentFra: d.sentFra || "" });
   const undirskrift = d => { try { return JSON.stringify(geymsluHluti(d)); } catch (_) { return String(Math.random()); } };
 
   // Sami rammi og kortið (sömu flísar, svipuð hæð) svo ekkert hoppi þegar gögnin koma. Viljandi
@@ -1049,13 +1120,21 @@
       allir.forEach(id => { if (!(id in BASEMAP)) BASEMAP[id] = null; });
     } catch (e) { console.warn("[samskipti-rf] basemap:", e && e.message || e); }
   }
+  const rfPending = {};
+  const rfLykill = (dom, coids) => (coids && coids.length) ? "co:" + coids.slice().sort((a, b) => a - b).join(",") : "dom:" + dom;
   async function rfMails(dom, coids) {
     // 5 mín skyndiminni — síðan endurteiknast ört (realtime-refresh) og spjaldið
     // þarf að birtast SAMSTUNDIS aftur, ekki bíða eftir nýrri póstsókn í hvert sinn.
-    const key = (coids && coids.length) ? "co:" + coids.slice().sort((a, b) => a - b).join(",") : "dom:" + dom;
+    const key = rfLykill(dom, coids);
     if (rfCache[key] && Date.now() - rfCache[key]._ts < 300000) return rfCache[key].m;
+    // Sama sókn fer aldrei tvisvar af stað samtímis (Eignaumsjón: 439 köll á tveimur mínútum án þessa).
+    if (!rfPending[key]) rfPending[key] = rfSaekja(dom, coids, key).finally(() => { delete rfPending[key]; });
+    return rfPending[key];
+  }
+  async function rfSaekja(dom, coids, key) {
     const asArray = x => Array.isArray(x) ? x : [];
     let m = [];
+    let mistokst = 0;
     try {
       const client = sb();
       let bases = [];
@@ -1063,24 +1142,53 @@
         await fyllaBasemap(coids);
         bases = [...new Set(coids.map(id => BASEMAP[id]).filter(Boolean))];
       }
-      if (bases.length && client) {
-        const { data, error } = await client.from("felag_samskipti")
-          .select("received_at,sender_name,sender_email,subject,snippet,is_question,fra_okkur,fyrirtaeki_nafn")
-          .in("customer_base_id", bases).order("received_at", { ascending: false }).limit(12);
-        if (error) throw new Error(error.message);
-        m = asArray(data);
+      // Yfir 15 kennitölur gengur ekki að sækja hús fyrir hús (mínútur og mikið álag á grunninn) —
+      // þá er leitað á léni félagsins, sem tekur brot úr sekúndu.
+      const stort = bases.length > 15 && !!dom;
+      if (bases.length && client && !stort) {
+        // 14.12.2026 (Agnar, skjáskot „Engir póstar fundust á @heimaleiga.is“): EIN fyrirspurn um öll húsin rann
+        // út á tíma (8 s, 57014) sem innskráður starfsmaður og villan birtist sem „engir póstar“. Eitt félag í
+        // einu tekur 0,1–5 s, svo þau eru sótt hvert fyrir sig, þrjú samhliða, og reynt aftur einu sinni.
+        const einn = async (b) => {
+          const { data, error } = await client.from("felag_samskipti")
+            .select("received_at,sender_name,sender_email,subject,snippet,is_question,fra_okkur,fyrirtaeki_nafn")
+            // 09.12.2026 (Agnar: „það mætti síðan alveg setja inn öll samskiptin þarna inn"): ALLA póstsöguna,
+            // ekki bara 12 nýjustu. Listinn undir „Opna" er skrunanlegur.
+            .eq("customer_base_id", b).order("received_at", { ascending: false }).limit(300);
+          if (error) throw new Error(error.message);
+          return asArray(data);
+        };
+        const allt = []; let naest = 0;
+        await Promise.all([0, 1, 2].map(async () => {
+          while (naest < bases.length) {
+            const b = bases[naest++];
+            try { allt.push(...await einn(b)); }
+            catch (_) {
+              try { allt.push(...await einn(b)); }
+              catch (e) { mistokst++; console.warn("[samskipti-rf] póstsókn:", b, e && e.message || e); }
+            }
+          }
+        }));
+        const sed = new Set();
+        m = allt.sort((x, y) => String(y.received_at).localeCompare(String(x.received_at)))
+          .filter(x => { const k = x.received_at + "|" + x.sender_email + "|" + x.subject; if (sed.has(k)) return false; sed.add(k); return true; })
+          .slice(0, 300);
       } else if (dom) {
         // Fallback: félag án base — lénleit, en NÚ með fylkis-vörn svo villu-
         // hlutur kasti ekki heldur skili tómum lista með skýrri console-línu.
         const r = await fetch(RU + "/rest/v1/email_digest?select=received_at,sender_name,sender_email,subject,snippet,is_question" +
           "&or=(sender_email.ilike.*%40" + encodeURIComponent(dom) + ",to_addresses.ilike.*" + encodeURIComponent(dom) + "*)" +
-          "&order=received_at.desc&limit=8", { headers: { apikey: RK, Authorization: "Bearer " + RK } });
+          "&order=received_at.desc&limit=300", { headers: { apikey: RK, Authorization: "Bearer " + RK } });
         const j = await r.json();
+        if (!Array.isArray(j)) mistokst++;
         if (!Array.isArray(j)) console.warn("[samskipti-rf] lén-leit skilaði ekki fylki:", j && (j.message || j.code || j));
         m = asArray(j).map(x => ({ ...x, fra_okkur: /eldklar/i.test(x.sender_email || "") }));
+        m.stort = stort;
       }
-    } catch (e) { console.warn("[samskipti-rf] póstsókn:", e && e.message || e); }
-    rfCache[key] = { _ts: Date.now(), m };
+    } catch (e) { mistokst++; console.warn("[samskipti-rf] póstsókn:", e && e.message || e); }
+    // Ófullkomin sókn geymist aðeins í mínútu, svo endurteikning hamri ekki á grunninum.
+    rfCache[key] = { _ts: Date.now() - (mistokst ? 240000 : 0), m };
+    m.mistokst = mistokst;
     return m;
   }
   async function decorateRF() {
@@ -1104,6 +1212,9 @@
     // úr trénu (parentNode verður null). Aldrei skrifa í laust tré: næsta tif
     // finnur nýja kassann og býr spjaldið til aftur.
     if (!info || !info.parentNode || !document.contains(info)) return;
+    // Spjaldið sést aðeins á Samskipti-flipanum (175 felur það annars) — ekkert sótt fyrr en hann er opinn.
+    const flipakort = info.closest("._rf_card[data-rftab]");
+    if (flipakort && flipakort.getAttribute("data-rftab") !== "samskipti") return;
     // Netföng: bæði mailto-hlekkir OG hreinn texti (mismunandi útgáfur spjaldsins)
     let emails = [...info.querySelectorAll('a[href^="mailto:"]')].map(a => a.getAttribute("href").slice(7));
     if (!emails.length) {
@@ -1135,7 +1246,7 @@
       // endurtilraunum að eilífu. Byggingalykillinn er því hluti af „same":
       // fjölgi byggingunum (eða komi þær loksins) er teiknað upp á nýtt.
       const same = card.dataset.dom === (dom || "") && card.dataset.coids === coidKey && document.contains(card);
-      const busy = card.dataset.state === "loading" && Date.now() - (+card.dataset.ts || 0) < 15000;
+      const busy = card.dataset.state === "loading" && (card._saekir || Date.now() - (+card.dataset.ts || 0) < 15000);
       if (same && (card.dataset.state === "done" || busy)) return;
       card.remove(); card = null;
     }
@@ -1145,8 +1256,14 @@
     // 04.10.2026 (Agnar: „more stylish í samræmi við Fyrirtæki í þjónustu"): Stálspjald (442) — málmhaus með hnoðum,
     // línur á stálplötu, silfur-/málmtakkar, engin emoji (áður fjólublátt spjald með 💬/✉️/⚠️).
     card.classList.add("ssp");
-    const haus = hlid => '<div class="ssp-haus"><span class="ssp-titill">Samskiptasaga</span>' +
-      (dom ? '<span class="ssp-undir">@' + esc(dom) + '</span>' : '') + '<span class="ssp-hlid">' + (hlid || '') + '</span></div>';
+    // Fix #2 (26.11.2026): hausinn getur borið TOPPSENDANDA (netfang þess sem sendir
+    // mest) í stað lénsins eins — „samskiptin elta sendandann". Fellur aftur í @lén
+    // þegar enginn póstur fannst, svo hegðun breytist ekki þar sem ekkert er.
+    const haus = (hlid, sub) => {
+      const u = sub || (dom ? '@' + esc(dom) : '');
+      return '<div class="ssp-haus"><span class="ssp-titill">Samskiptasaga</span>' +
+        (u ? '<span class="ssp-undir">' + u + '</span>' : '') + '<span class="ssp-hlid">' + (hlid || '') + '</span></div>';
+    };
     if (slot) slot.appendChild(card); else info.parentNode.insertBefore(card, info.nextSibling);
     if (!dom && !coids.length) {
       card.innerHTML = haus('') + '<div class="ssp-buk"><span class="ssp-gildi ssp-daufur">Engin netföng eða byggingar á félaginu — skráðu netfang til að sjá póstsögu.</span></div>';
@@ -1155,6 +1272,7 @@
     card.innerHTML = haus('') + '<div class="ssp-buk"><span class="ssp-gildi ssp-daufur">Sæki póstsögu…</span></div>';
     // Póstsagan og ✓-staðan eru ÓHÁÐAR — sóttar SAMHLIÐA. Áður beið
     // ✓-fyrirspurnin eftir póstinum að óþörfu (ein ferð í viðbót í röð).
+    card._saekir = true;
     const [mails, handled] = await Promise.all([
       rfMails(dom, coids),
       (async () => {
@@ -1167,6 +1285,7 @@
         } catch (e) { console.warn("[samskipti-rf] handled", e); return ""; }
       })()
     ]);
+    card._saekir = false;
     // 175 gæti hafa endurteiknað á meðan sótt var — þá er þetta spjald laust
     // og næsta tif býr til nýtt (annars skrifuðum við í ósýnilegt tré).
     if (!document.contains(card)) return;
@@ -1176,6 +1295,16 @@
     const cut = lastUs > handled ? lastUs : handled;
     const openQ = mails.filter(m => m.is_question && !m.fra_okkur && m.received_at > cut).length;
     const top = mails[0];
+    // Fix #2: toppsendandi = sá sem á flestar færslur (ekki frá okkur). Berst í hausinn.
+    const _fra = {};
+    mails.filter(m => !m.fra_okkur && m.sender_email).forEach(m => {
+      const k = String(m.sender_email).toLowerCase();
+      (_fra[k] || (_fra[k] = { n: 0, email: m.sender_email })).n++;
+    });
+    const _topFra = Object.keys(_fra).map(k => _fra[k]).sort((a, b) => b.n - a.n)[0];
+    const subLabel = _topFra ? esc(_topFra.email) : (dom ? '@' + esc(dom) : '');
+    // „Engir póstar" má aðeins standa þegar sóknin tókst.
+    const tomt = mails.mistokst ? "Póstsagan hlóðst ekki." : "Engir póstar fundust" + (dom ? " á @" + esc(dom) : "") + ".";
     const mailsHtml = mails.map(m => {
       const spurn = m.is_question && !m.fra_okkur;
       return '<div class="ssp-lina heil" style="display:block;margin:0 0 6px">' +
@@ -1185,36 +1314,40 @@
         '<div class="ssp-gildi feitt">' + esc(m.subject || "(ekkert efni)") + "</div>" +
         '<div class="ssp-gildi ssp-daufur" style="font-size:12.5px">' + esc((m.snippet || "").slice(0, 180)) + "</div></div>";
     }).join("") ||
-      '<span class="ssp-gildi ssp-daufur">Engir póstar fundust' + (dom ? " á @" + esc(dom) : "") + ".</span>";
+      '<span class="ssp-gildi ssp-daufur">' + tomt + "</span>";
     const hlid =
       (openQ > 0 && coids.length
         ? '<button type="button" class="_ssk-rf-mark ssp-btn malm">✓ Merkja afgreitt</button>'
         : (handled && !openQ ? '<span class="ssp-plata"><i class="ssp-led graent"></i>Afgreitt</span>' : "")) +
-      '<button type="button" class="_ssk-rf-toggle ssp-btn">Opna ▾</button>';
-    card.innerHTML = haus(hlid) +
+      '<button type="button" class="_ssk-rf-toggle ssp-btn">Opna ▾' + (mails.length ? ' (' + mails.length + ')' : '') + '</button>';
+    card.innerHTML = haus(hlid, subLabel) +
       '<div class="ssp-buk">' +
         '<div class="ssp-reitir">' +
+          (mails.stort ? '<div class="ssp-lina heil"><span class="ssp-gildi ssp-daufur">Aðeins póstur á @' + esc(dom) + " — of mörg hús til að rekja hvert fyrir sig.</span></div>" : "") +
           (top
             ? '<div class="ssp-lina heil efst"><span class="ssp-merki">Nýjast<small>' + fmtD(top.received_at) + '</small></span>' +
                 '<span class="ssp-gildi">' + esc(top.subject || "(ekkert efni)") +
                 ' <span class="ssp-daufur">· ' + (top.fra_okkur ? "frá okkur" : "frá " + esc(top.sender_name || top.sender_email)) + '</span></span></div>'
-            : '<div class="ssp-lina heil"><span class="ssp-merki">Póstar</span><span class="ssp-gildi ssp-daufur">Engir póstar fundust' + (dom ? " á @" + esc(dom) : "") + ".</span></div>") +
+            : '<div class="ssp-lina heil"><span class="ssp-merki">Póstar</span><span class="ssp-gildi ssp-daufur">' + tomt + "</span></div>") +
+          (mails.mistokst ? '<div class="ssp-lina heil"><span class="ssp-gildi" style="color:#b42318">' + (mails.length ? "Hluti póstsögunnar hlóðst ekki. " : "") + '<button type="button" class="_ssk-rf-aftur ssp-btn">Reyna aftur</button></span></div>' : "") +
         '</div>' +
         '<div class="_ssk-rf-warn">' +
           (openQ ? '<div class="ssp-mal" style="margin-top:8px"><span class="ssp-gildi feitt" style="color:#b42318">' + openQ + " ósvöruð spurning" + (openQ > 1 ? "ar" : "") + " í pósti</span></div>" : "") +
         '</div>' +
-        '<div class="_ssk-rf-full" style="display:none;margin-top:10px">' + mailsHtml + "</div>" +
+        '<div class="_ssk-rf-full" style="display:none;margin-top:10px;max-height:60vh;overflow:auto">' + mailsHtml + "</div>" +
       '</div>';
+    const aftur = card.querySelector("._ssk-rf-aftur");
+    if (aftur) aftur.addEventListener("click", () => { delete rfCache[rfLykill(dom, coids)]; card.remove(); decorateRFone(info).catch(e => console.warn("[samskipti-rf]", e)); });
     card.querySelector("._ssk-rf-toggle").addEventListener("click", e => {
       const full = card.querySelector("._ssk-rf-full"), open = full.style.display === "none";
       full.style.display = open ? "" : "none";
-      e.target.textContent = open ? "Loka ▴" : "Opna ▾";
+      e.target.textContent = open ? "Loka ▴" : ("Opna ▾" + (mails.length ? " (" + mails.length + ")" : ""));
     });
     const rfMk = card.querySelector("._ssk-rf-mark");
     if (rfMk) rfMk.addEventListener("click", async e => {
       e.target.disabled = true; e.target.textContent = "…";
       const nu = new Date().toISOString();
-      let who = ""; try { who = localStorage.getItem("ky_me") || localStorage.getItem("bs_employee") || ""; } catch (_) {}
+      let who = ""; try { who = localStorage.getItem("ky_me") || localStorage.getItem("bs_employee") || (window.BordStarfsmadur && BordStarfsmadur.innskradur ? BordStarfsmadur.innskradur() : ""); } catch (_) {}
       const rows = coids.map(id => ({ fyrirtaeki_id: id, handled_at: nu, handled_by: who, updated_at: nu }));
       try {
         const wr = await fetch(RU + "/rest/v1/samskipti_stada?on_conflict=fyrirtaeki_id", {
@@ -1270,6 +1403,10 @@
   function schedule() { if (_timer) return; _timer = setTimeout(runNow, 250); }
   new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
   setInterval(schedule, 3000);            // öryggisnet ef ekkert hreyfist
+  // Flipaskipti breyta aðeins eigindum (sjást ekki í MutationObserver-num) — ýtt við strax.
+  document.addEventListener("click", e => {
+    if (e.target && e.target.closest && e.target.closest("#view-rekstrarfelog ._rf_tabs button[data-rft]")) setTimeout(schedule, 80);
+  }, true);
   schedule();
   console.log("[samskipti-panel] v3 installed (prófílar + rekstrarfélög · þrot-varið tif)");
 })();

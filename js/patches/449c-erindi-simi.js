@@ -99,6 +99,7 @@
   /* ── Gögn ─────────────────────────────────────────────────────────────── */
   async function load() {
     if (S.loading && S._p) return S._p;
+    if (!sb() && window.DB && DB.tilbuin) await DB.tilbuin();   // kaldræsing
     const c = sb();
     if (!c) { S.villa = 'Engin tenging við gagnagrunn'; endurteikna(); return; }
     S.loading = true; S.villa = null; endurteikna();
@@ -224,32 +225,32 @@
       V + '.active{display:block}',
       V + ' .er-haus{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(180deg,#2b2e35 0%,#191b20 100%);border-bottom:1px solid #000;color:#fff}',
       V + ' .er-haus>div{min-width:0;flex:1 1 auto}' + V + ' .er-haus .tt{font-family:' + DISP + ';font-weight:800;font-size:20px;line-height:1}',
-      V + ' .er-haus .st{font-family:' + MONO + ';font-size:10.5px;color:#aab2c0;margin-top:4px;letter-spacing:.04em;white-space:normal;line-height:1.4}',
+      V + ' .er-haus .st{font-family:' + MONO + ';font-size:12px;color:#aab2c0;margin-top:4px;letter-spacing:.04em;white-space:normal;line-height:1.4}',
       V + ' .er-haus .uppf{flex:none;width:40px;height:40px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;font-size:17px;cursor:pointer}',
       V + ' .er-rod{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 12px 0;-webkit-overflow-scrolling:touch}' + V + ' .er-rod::-webkit-scrollbar{display:none}',
       V + ' .er-rod button{flex:none;height:34px;padding:0 12px;border-radius:8px;border:1px solid rgba(20,24,34,.2);background:linear-gradient(180deg,#fdfdfe,#e3e7ee);color:#1f2530;font:700 12.5px ' + SANS + ';cursor:pointer;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}',
       V + ' .er-rod button[aria-pressed="true"]{background:linear-gradient(180deg,#3d4048 0%,#1c1e23 100%);color:#fff;border-color:#000}' + V + ' .er-rod small{opacity:.7;font-weight:500}',
       V + ' .er-teljari{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 12px 0}',
       V + ' .er-teljari button{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border-radius:9px;border:1px solid rgba(20,24,34,.22);background:linear-gradient(180deg,#fdfdfe,#e6e9ef);color:#1f2530;font:600 12px ' + SANS + ';text-align:left;cursor:pointer}',
-      V + ' .er-teljari button b{font-family:' + DISP + ';font-size:22px;line-height:1;min-width:28px;text-align:center}' + V + ' .er-teljari button small{display:block;font:500 10.5px ' + MONO + ';color:#5b6577!important;margin-top:2px}',
+      V + ' .er-teljari button b{font-family:' + DISP + ';font-size:22px;line-height:1;min-width:28px;text-align:center}' + V + ' .er-teljari button small{display:block;font:500 12px ' + MONO + ';color:#5b6577!important;margin-top:2px}',
       V + ' .er-teljari button._gull{grid-column:1 / -1;background:linear-gradient(180deg,#e8cb7a,#c9a24a);border-color:#8a6218;color:#1c1608}' + V + ' .er-teljari button._gull small{color:#5c4312!important}',
       V + ' .er-teljari button._claude{background:linear-gradient(180deg,#1f6b3c,#145229);color:#fff;border-color:#0b3519}' + V + ' .er-teljari button._claude small{color:#bfe3c9!important}',
-      V + ' .er-hluti{display:flex;align-items:center;gap:8px;margin:14px 12px 6px;font-family:' + MONO + ';font-size:10.5px;letter-spacing:.1em;color:#525b6b;text-transform:uppercase}',
-      V + ' .er-hluti b{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border-radius:5px;background:#1f2530;color:#fff;font-size:11px;letter-spacing:0}' + V + ' .er-hluti._gull b{background:#c99a3a;color:#1c1608}' + V + ' .er-hluti._claude b{background:#1f6b3c}' + V + ' .er-hluti._vantar b{background:#a8321f}' + V + ' .er-hluti._ok b{background:#6b7280}',
-      V + ' .er-hluti button{margin-left:auto;background:none;border:0;font:600 11px ' + SANS + ';color:#2f6fb3;text-transform:none;letter-spacing:0;cursor:pointer;padding:6px}',
+      V + ' .er-hluti{display:flex;align-items:center;gap:8px;margin:14px 12px 6px;font-family:' + MONO + ';font-size:12px;letter-spacing:.1em;color:#525b6b;text-transform:uppercase}',
+      V + ' .er-hluti b{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border-radius:5px;background:#1f2530;color:#fff;font-size:12px;letter-spacing:0}' + V + ' .er-hluti._gull b{background:#c99a3a;color:#1c1608}' + V + ' .er-hluti._claude b{background:#1f6b3c}' + V + ' .er-hluti._vantar b{background:#a8321f}' + V + ' .er-hluti._ok b{background:#6b7280}',
+      V + ' .er-hluti button{margin-left:auto;background:none;border:0;font:600 12px ' + SANS + ';color:#2f6fb3;text-transform:none;letter-spacing:0;cursor:pointer;padding:6px}',
       V + ' .er-mal{margin:0 12px 10px;border-radius:12px;background:#fff;border:1px solid rgba(20,24,34,.16);box-shadow:0 1px 2px rgba(0,0,0,.08);overflow:hidden}' + V + ' .er-mal._buid{opacity:.72}',
       V + ' .er-mal .opna{display:block;width:100%;padding:12px 14px;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}',
-      V + ' .er-l1{display:flex;align-items:center;gap:6px;font-family:' + MONO + ';font-size:10.5px;color:#5b6577}' + V + ' .er-fra{font:700 13px ' + SANS + ';color:#1f2530;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' + V + ' .er-l1 time{margin-left:auto;white-space:nowrap}',
+      V + ' .er-l1{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-family:' + MONO + ';font-size:12px;color:#5b6577}' + V + ' .er-fra{font:700 13px ' + SANS + ';color:#1f2530;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' + V + ' .er-l1 time{margin-left:auto;white-space:nowrap}',
       V + ' .er-efni{display:block;font:700 15px/1.3 ' + SANS + ';margin:4px 0 3px;overflow-wrap:anywhere}' + V + ' .er-snip{display:block;font-size:13px;line-height:1.45;color:#3a4250;overflow-wrap:anywhere}',
-      V + ' .er-merki{display:flex;flex-wrap:wrap;gap:3px 4px;margin-top:6px}' + V + ' .er-m{font-family:' + MONO + ';font-size:10px;letter-spacing:.03em;padding:2px 6px;border-radius:3px;border:1px solid rgba(20,24,34,.22);color:#3a4250;background:#f4f6f9;white-space:nowrap}',
+      V + ' .er-merki{display:flex;flex-wrap:wrap;gap:3px 4px;margin-top:6px}' + V + ' .er-m{font-family:' + MONO + ';font-size:12px;letter-spacing:.03em;padding:2px 6px;border-radius:3px;border:1px solid rgba(20,24,34,.22);color:#3a4250;background:#f4f6f9;white-space:nowrap}',
       V + ' .er-m._eyda{border-color:#b8892e;color:#8a6218;background:#f6ebcc}' + V + ' .er-m._graen{border-color:#145229;color:#fff;background:#1f6b3c}' + V + ' .er-m._raut{border-color:#a8321f;color:#fff;background:#a8321f}' + V + ' .er-m._ok{border-color:rgba(47,122,74,.5);color:#2f7a4a}',
       V + ' .er-inni{padding:0 14px 14px;border-top:1px solid rgba(20,24,34,.1)}',
-      V + ' .er-kassi{margin-top:12px;padding:10px 12px;border-radius:9px;border:1px solid rgba(20,24,34,.16);background:#f7f8fa}' + V + ' .er-kassi>b{display:block;font:700 10.5px ' + MONO + ';letter-spacing:.1em;text-transform:uppercase;color:#525b6b;margin-bottom:4px}' + V + ' .er-kassi .s{font-size:12px;color:#5b6577}',
+      V + ' .er-kassi{margin-top:12px;padding:10px 12px;border-radius:9px;border:1px solid rgba(20,24,34,.16);background:#f7f8fa}' + V + ' .er-kassi>b{display:block;font:700 12px ' + MONO + ';letter-spacing:.1em;text-transform:uppercase;color:#525b6b;margin-bottom:4px}' + V + ' .er-kassi .s{font-size:12px;color:#5b6577}',
       V + ' .er-kassi._erindi{background:#fff;border-left:3px solid #2f6fb3}' + V + ' .er-kassi._svar{background:#fbf3dd;border-color:#d9c48a}',
       V + ' .er-texti{white-space:pre-wrap;font-size:13.5px;line-height:1.55;color:#2a3140;overflow-wrap:anywhere;max-height:260px;overflow:auto}',
-      V + ' .er-vidh{margin-top:6px;font-family:' + MONO + ';font-size:11px;color:#3a4250}',
+      V + ' .er-vidh{margin-top:6px;font-family:' + MONO + ';font-size:12px;color:#3a4250}',
       V + ' .er-ta,' + V + ' .er-inp{display:block;width:100%;box-sizing:border-box;margin:8px 0 0;padding:10px 12px;border:1px solid rgba(20,24,34,.3);border-radius:9px;background:#fff;color:#1f2530;font:15px/1.5 ' + SANS + '}' + V + ' .er-ta{min-height:220px;resize:vertical}' + V + ' .er-inp{padding:8px 12px;font-size:14px}',
-      V + ' .er-lbl{display:block;margin-top:8px;font:700 10px ' + MONO + ';letter-spacing:.1em;color:#525b6b;text-transform:uppercase}',
+      V + ' .er-lbl{display:block;margin-top:8px;font:700 12px ' + MONO + ';letter-spacing:.1em;color:#525b6b;text-transform:uppercase}',
       V + ' .er-eydur{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}' + V + ' .er-eydur button{min-height:36px;padding:4px 10px;border-radius:7px;border:1px solid #b8892e;background:#f6ebcc;color:#6b4a0c;font:600 12.5px ' + SANS + ';cursor:pointer}' + V + ' .er-eydur ._ok{font:600 12.5px ' + SANS + ';color:#2f7a4a;padding:6px 2px}',
       V + ' .er-takkar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}' + V + ' .er-takkar button,' + V + ' .er-takkar a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:6px 10px;border-radius:9px;border:1px solid rgba(20,24,34,.3);background:linear-gradient(180deg,#fdfdfe,#e3e7ee);color:#1f2530;font:700 14px ' + SANS + ';cursor:pointer;text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}',
       V + ' .er-takkar ._gull{background:linear-gradient(180deg,#e8cb7a,#c9a24a);border-color:#8a6218;color:#1c1608}' + V + ' .er-takkar ._graen{background:linear-gradient(180deg,#2d8a4e,#1f6b3c);border-color:#0b3519;color:#fff}' + V + ' .er-takkar ._on{background:#1f2530;color:#fff;border-color:#000}' + V + ' .er-takkar ._raut{background:linear-gradient(180deg,#c4452f,#a8321f);border-color:#6e1c10;color:#fff}' + V + ' .er-takkar ._breid{grid-column:1 / -1}' + V + ' .er-takkar button:disabled{opacity:.45;cursor:not-allowed}',
@@ -300,9 +301,9 @@
       inni += '<div class="er-kassi"><b>Gögn og forsendur</b><div class="er-texti">' + esc(notaAn(r) || '(engin lýsing)') + '</div></div>';
       if (t || h === 'undirbuid' || h === 'annad') {
         inni += '<div class="er-kassi _svar"><b>↩ Svar' + (d ? ' · frá ' + esc(S.fra[r.id] || d.account) : '') + '</b>' +
-          '<label class="er-lbl">Til</label><input class="er-inp" data-er-in="til" data-v="' + r.id + '" value="' + esc(S.til[r.id] != null ? S.til[r.id] : tilSjalfgefid(d)) + '" inputmode="email" placeholder="netfang">' +
-          '<label class="er-lbl">Afrit (cc) — valfrjálst</label><input class="er-inp" data-er-in="cc" data-v="' + r.id + '" value="' + esc(S.cc[r.id] || '') + '" inputmode="email">' +
-          '<label class="er-lbl">Efni</label><input class="er-inp" data-er-in="efni" data-v="' + r.id + '" value="' + esc(S.efni[r.id] != null ? S.efni[r.id] : efniSjalfgefid(r, d)) + '">' +
+          '<div class="er-rad"><div class="er-f"><label class="er-lbl">Til</label><input class="er-inp" data-er-in="til" data-v="' + r.id + '" value="' + esc(S.til[r.id] != null ? S.til[r.id] : tilSjalfgefid(d)) + '" inputmode="email" placeholder="netfang"></div>' +
+          '<div class="er-f"><label class="er-lbl">Afrit (cc) — valfrjálst</label><input class="er-inp" data-er-in="cc" data-v="' + r.id + '" value="' + esc(S.cc[r.id] || '') + '" inputmode="email"></div>' +
+          '<div class="er-f _efni"><label class="er-lbl">Efni</label><input class="er-inp" data-er-in="efni" data-v="' + r.id + '" value="' + esc(S.efni[r.id] != null ? S.efni[r.id] : efniSjalfgefid(r, d)) + '"></div></div>' +
           '<label class="er-lbl">Texti</label><textarea class="er-ta" id="_er-ta-' + r.id + '" data-er-in="drog" data-v="' + r.id + '" rows="12" placeholder="Svartexti — yfirfarðu áður en þú sendir.">' + esc(t) + '</textarea>' +
           '<div class="er-eydur" id="_er-ey-' + r.id + '">' + eydaHtml(r.id, e) + '</div>' +
           '<div class="er-takkar"><button type="button" data-er="vista" data-v="' + r.id + '"' + (b ? ' disabled' : '') + '>💾 Vista uppkast</button>' +
@@ -437,7 +438,23 @@
         '.er .er-eydur{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.er .er-eydur button{padding:3px 10px;border-radius:4px;border:1px solid #b8892e;background:#f6ebcc;color:#6b4a0c;font:600 12px var(--body);cursor:pointer}.er .er-eydur ._ok{font-size:12px;color:#2f7a4a}',
         '.er .er-takkar{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.er .er-takkar button,.er .er-takkar a{padding:7px 12px;border-radius:5px;border:1px solid var(--edge);background:linear-gradient(180deg,#fdfdfe,#e3e7ee);color:var(--ink);font:600 12.5px var(--body);cursor:pointer;text-decoration:none}',
         '.er .er-takkar ._gull{background:linear-gradient(180deg,#e8cb7a,#c9a24a);border-color:#8a6218;color:#1c1608}.er .er-takkar ._graen{background:linear-gradient(180deg,#2d8a4e,#1f6b3c);border-color:#0b3519;color:#fff}.er .er-takkar ._on{background:#1f2530;color:#fff;border-color:#000}.er .er-takkar ._raut{background:linear-gradient(180deg,#c4452f,#a8321f);border-color:#6e1c10;color:#fff}.er .er-takkar button:disabled{opacity:.45;cursor:not-allowed}.er .er-takkar ._breid{flex:1 1 100%}',
-        '.er .samt-teljari button._gull{grid-column:1 / -1}.er .phead .sum{white-space:normal}.er .er-uppf{margin-left:auto}'
+        '.er .samt-teljari button._gull{grid-column:1 / -1}.er .phead .sum{white-space:normal}.er .er-uppf{margin-left:auto}',
+        // 18.11.2026 (Agnar: „fara yfir fleiri svona svör/samþykktar glugga“): sama þétta form og Samþykkja — glugginn stendur á skjánum (sticky),
+        // erindið og forsendurnar hlið við hlið, Til/Afrit/Efni í einni röð, takkar í einni röð; langur texti skrunast inni í kassanum.
+        '@container t5 (min-width: 901px){',
+          '.er .er-sel{scroll-margin-top:150px;max-height:calc(100vh - 168px);overflow-y:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;align-content:start;padding:12px 16px}',
+          '.er .er-sel>*{min-width:0;grid-column:1 / -1}',
+          '.er .er-sel .vbr-titill{font-size:18px;line-height:1.3;margin:0}.er .er-sel .vbr-meta{margin:0}.er .er-undir{margin:0}',
+          '.er .er-sel>.er-kassi{margin-top:0;padding:8px 12px}.er .er-sel>.er-kassi._erindi,.er .er-sel>.er-kassi:not(._svar):not(._erindi){grid-column:auto}',
+          '.er .er-sel>.er-kassi._erindi~.er-kassi:not(._svar){grid-column:auto}',
+          '.er .er-texti{max-height:min(22vh,190px)}',
+          '.er .er-sel>.er-kassi._svar{grid-column:1 / -1}',
+          '.er .er-rad{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:0 10px}.er .er-rad .er-inp{margin:2px 0 6px;padding:6px 9px}',
+          '.er .er-ta{min-height:0;height:min(21vh,160px);margin:2px 0 6px;padding:6px 10px}',
+          '.er .er-takkar{margin-top:6px;gap:6px;display:flex}.er .er-takkar button,.er .er-takkar a{min-height:40px;flex:1 1 0}',
+          // Takkarnir festast neðst í glugganum þegar innihaldið er hærra en skjárinn — svarið er alltaf innan seilingar.
+          '.er .er-sel>.er-takkar{order:1}.er .er-sel>.er-kassi{order:2}.er .er-sel>.er-kassi._svar{order:3}.er .er-sel>.er-kassi:has([data-t5="er-claude"]){order:4}.er .er-kassi._svar .er-takkar{position:sticky;bottom:0;z-index:1;background:#fbf3dd;padding:6px 0}',
+        '}'
       ].join('\n');
       root.appendChild(st);
     } catch (_) {}

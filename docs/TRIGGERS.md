@@ -65,7 +65,7 @@ base 293, Hlaðvarpinn, Steypustöðin 2026.
 | `reikningur` / `sala` / `POS` / `Payday` / `dkPlus` / `afsláttur` | `sala-reikningar` | Sala, reikningagerð, PDF-vistun, póstur. ALLTAF LEYFA VISTUN. |
 | `krafa` / `kröfur` / `útistandandi` | `sala-reikningar` + `bokari` *(brunaholf)* | Kröfuyfirlit / AR. Bókari sannreynir tölu. |
 | `klára svörin` / `yfirfara svör` / `vinna úr Samþykkja` / `ég er búinn að svara` / `afgreiða samþykktir` / `hvað bíður Claude` | `samthykktir` 🕵️ | Vinna úr svörum Agnars á Þjónustuborðinu. Endurmæla forsendu HVERS máls áður en nokkuð er gert, gera nákvæmlega það sem ✓ lofaði, loka með sönnun. Sendir aldrei. |
-| `rukka` / `rukkunarmál` / `reikningalota` / `klára reikninga` / `hvað er tilbúið að senda` | `rukkari` *(brunaholf, spegill í slokkvitaeki)* | Stjórnar allri lotunni: les REIKNINGALOTA.md, tengingar, Drög-stöð, póstur; kallar á bokari / sala-reikningar / eldklar-postur. Útskýrir sig sjálfur — Agnar útskýrir ekkert. |
+| `rukka` / `rukkunarmál` / `reikningalota` / `klára reikninga` / `hvað er tilbúið að senda` | `rukkari` *(brunaholf, spegill í slokkvitaeki)* | Stjórnar allri lotunni: les REIKNINGALOTA.md, tengingar, Drög-stöð, Kröfur-flipinn; vísar á bokari / sala-reikningar / postur. Útskýrir sig sjálfur — Agnar útskýrir ekkert. |
 | `taxti` / `VSK` / `NLSH` / `uppgjör` / `stemmir tala` | `bokari` *(brunaholf)* | Verðleggja, efnislisti, af hverju tala stemmir ekki. |
 | `audit` / `samræmi` / `stemmir` / `passar magnið` | `uttekt-audit` | Magn á tækjalista ↔ skýrslu ↔ reikningi. Lesaðeins. `docs/SAMRAEMI-<ár>.md`. |
 | `para eftir magni` / `rekstrarfélag stemmir` / `tvíræð` / `vegna-línan` / `hvaða reikningur á þessa skýrslu` / `sækja til hleðslu` | skill `rekstrarfelog-parun` (+ `skjol` í brunaholf) | Skýrsla ↔ reikningur ↔ tækjaskrá eftir tölum per tegund hjá fjölstaða-félögum. Einn reikningur ein skýrsla, vegna sker úr, lesa PDF áður en reikningur er dæmdur rangur. `tools/renna-rekstrarfelag.cjs` lesaðeins. |
@@ -77,7 +77,8 @@ base 293, Hlaðvarpinn, Steypustöðin 2026.
 | `prentun` / `QR` / `miði` / `Brother` / `raðnúmer` | `prentun` | Miði vitlaust/óskannanlegur, prentleið, S0001 / GY-0012. |
 | `árs` / `ársreitur` / `pera` / `FULLBÚIÐ` / `VANTAR` / `SOURCE` / `FILTER` | `elon-musk` | As-built: `docs/RAFKERFI.md` fyrst. **Ekki breyta 153/187-reikningum.** |
 | `öryggisnet` / `er óhætt` / `brýtur þetta` / `audit-all` | `netvordur` | Kortið + `node tools/audit-all.cjs`. SAFE eða CUTS-A-WIRE. |
-| `útlit` / `sími` / `mobile` / `þröngt` / `endurhanna` | `joker` | Farsímaskjár, appham, takkar, letur. Ekki grind (það er 153). |
+| `útlit` / `sími` / `mobile` / `þröngt` / `endurhanna` | `joker` + skill `joker` · yfirferð `utlitsserfraedingur` | Farsímaskjár, appham, takkar, letur. Ekki grind (það er 153). Verkefnataflan (verk → skill → hver fer yfir) er efst í `.claude/agents/joker.md` (29.12.2026). |
+| `mockup` / `fylgja mockupi` / `eins og á myndinni` / `chatgpt mockup` | `joker` + skill `mockup-i-sidu` | Venjulega leiðin: ChatGPT-mynd af hluta → skurðaðgerð. SKIPUN, krókar, `--bera`. Ekki endurskrifa síðuna. |
 | `þema` / `skinna` / `Brunastál` / `theme.css` | `thema` | Hönnunarkerfi + per-page skeletons. |
 | `flipi` / `borð` / `nav` / `bílstjóri` / `aksturslisti` / `bakk` | `bord-flettur` | Nýr flipi, deep-link, bakk (3 lög). |
 | `muna` / `skrá` / `Charlize` / `hvernig var þetta` | `charlize` | Lesa áður en breytt er, skrifa áður en lokað er. |

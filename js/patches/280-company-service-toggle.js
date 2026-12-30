@@ -113,6 +113,15 @@
     }
   }
 
+  // 30.11.2026: aðgerðin sem FALL — nýi prófíllinn (500) kallar beint. setService spyr sjálft (Confirm) áður en nokkuð er skrifað.
+  window.ThjonustuVixl = {
+    vixla: async function (coId) {
+      const btn = document.querySelector('._co-svc-toggle');
+      const inService = btn ? btn.dataset.inservice === '1' : await isInService(coId);
+      return setService(coId, !inService, btn);
+    }
+  };
+
   // Setur útlit + hegðun takkans eftir því hvort fyrirtækið er í þjónustu.
   function applyButtonState(btn, coId, inService) {
     btn.disabled = false;

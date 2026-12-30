@@ -21,11 +21,12 @@ Skráð 11.11.2026 að ósk Agnars („Sessions úttekt í þekkingargrunn"). By
 |---|---|---|
 | Regla sem bítur / gildra | `charlize_knowledge` (topic = svið) + agent-skrá eiganda | „`athugasemdir` prentast, `krafa_note` er innri" |
 | Fróðleikur um kúnna | `charlize_knowledge` scope `kunni`, kt með bandstriki | „reikningar fara rafrænt um Fjársýsluna" |
-| Verk sem er ólokið | Verkefnalistinn (`verkefnalisti`), dagsett mælilína | „götumyndir óvistaðar" |
+| Verk sem er ólokið | dagsett mælilína á verk sem er til á Verkefnalistanum; annars lokasvarið; nýtt verk mest EITT á lotu (leiðrétt 24.12.2026: hér stóð „Verkefnalistinn“) | „götumyndir óvistaðar" |
 | Ákvörðun sem bíður Agnars | opið mál sem er til → lína bætt við; nýtt mál aðeins innan samþykkisþaksins | — |
 | Óstaðfest | `charlize_inbox` | fullyrðing lotu sem ekki tókst að endurmæla |
 
-Ólokið mál er ekki þekking: það sem breytist á morgun fer á Verkefnalistann, ekki í Charlize.
+Ólokið mál er ekki þekking: staða sem breytist á morgun fer í lokasvarið, reglan sem stendur eftir í Charlize
+(leiðrétt 24.12.2026: hér stóð „fer á Verkefnalistann“; VERKEFNALISTAÞAK í CLAUDE.md leyfir mest eitt nýtt verk á lotu).
 
 ## Skref
 1. **Tímabil og mengi.** Sjálfgefið: frá síðustu lotuúttekt (Charlize, topic `lotuuttekt`, nýjasta færsla) til dagsins
@@ -43,12 +44,16 @@ Skráð 11.11.2026 að ósk Agnars („Sessions úttekt í þekkingargrunn"). By
    Það sem ekki tekst að endurmæla er ÓMÆLT og fer í `charlize_inbox`, ekki `charlize_knowledge`.
 5. **Tvítök.** `node tools/minni.cjs --leit "<lykilorð>"` áður en færsla er skrifuð. Sé staðreyndin til: ekkert, eða
    færslan uppfærð ef hún er orðin röng. Aldrei tvær færslur um sama hlut.
-6. **Skrifa.**
-   - Charlize: `node tools/minni.cjs --skra "<staðreynd með tölu og dagsetningu>" --topic <efni> [--scope kunni]`,
+6. **Skrifa.** `minni.cjs` með `--skra`, `--ferskt` eða `--uppfaera` þarf innskráningu: `HUB_USER=<kaka lotunnar>` (CLAUDE.md,
+   „Innskráning lotunnar“) eða vél með `luna-bridge/.env`; anon-lykillinn les ekki minnið síðan 23.11.2026. `--leit` les git-eintakið og þarf ekkert.
+   - Charlize: `node tools/minni.cjs --skra "<staðreynd með tölu og dagsetningu>" --topic <efni>`,
      ein færsla per staðreynd, `--source` með auðkenni lotunnar.
+   - Kúnnaminni: sama skipun með `--scope kunni --kt <kt félags> [--fid <fyrirtaeki.id>] [--base <customers_base.id>]`.
+     Tólið skráir kt með bandstriki, neitar kennitölu einstaklings (þá `--fid`); símanúmer og netföng tengiliða mega standa (Agnar 16.11.2026); `--thurrt`
+     prentar röðina án þess að skrifa. Án `--kt`/`--fid` skrifast ekkert — kúnnaminni án lykils finnst aldrei aftur.
    - Agent/skill eiganda: `node tools/agent.cjs --skra "<lærdómur>" --agent <nafn>`; regla sem breytir verklagi er
      skrifuð inn í réttan kafla, ekki aðeins í Lærdóm.
-   - Verkefnalisti: dagsett mælilína á verk sem er til; nýtt verk aðeins ef ekkert er til um efnið.
+   - Verkefnalisti: dagsett mælilína á verk sem er til; nýtt verk aðeins ef ekkert er til um efnið, og mest EITT á lotu.
    - Minni þessarar vélar (`memory/`): aðeins það sem breytir hegðun næstu lotu; lokið verk er ekki minni.
 7. **Lotuskráin.** `charlize_sessions`: hver lota fær merkt hvort hún skilaði færslum; lotur sem snertu kt en skiluðu
    engu kúnnaminni eru taldar upp.
@@ -56,20 +61,38 @@ Skráð 11.11.2026 að ósk Agnars („Sessions úttekt í þekkingargrunn"). By
    færslur skrifaðar, hvað féll við endurmælingu, hvað var ólesanlegt. Þá er keyrt skill `agenta-samstilling` ef
    fleiri en fimm reglur bættust við.
 
+## Gildrur úr keyrslum
+- **Skýjalota (16.11.2026, lota 32e6afff):** `mcp__ccd_session_mgmt__list_sessions` er ekki til þar; afritið er í
+  `/root/.claude/projects/<mappa>/<lota>.jsonl`. Stop-hookurinn keyrir ekki, svo engin `charlize_sessions`-röð verður
+  til af sjálfu sér — skrifaðu hana í skrefi 7.
+- **Þjöppuð lota:** afritið ber beiðnir Agnars aðeins aftur að elstu þjöppun; eldri beiðnir standa í samantektunum
+  (`isCompactSummary`). Lestu þær líka og merktu það sem aðeins stendur þar sem „úr samantekt, ekki endurlesið".
+- **Kennitöluleit í afriti lýgur í báðar áttir.** Mynstrið `[4-7]#####-####` fann 82 „kennitölur"; 27 voru félög, hitt
+  PR- og athugasemdaauðkenni. Og flestar raunverulegu kennitölurnar komu úr töfluúttaki, ekki úr því sem lotan LÆRÐI.
+  Spurðu um hvert félag: hvað veit ég núna sem taflan segir ekki? Sé svarið ekkert er skilað „ekkert nýtt" — færsla
+  er ekki búin til til að hækka teljarann (Lemmy Rockbar var tilefni beiðni, ekkert kúnnasértækt lærðist).
+- **Staðreynd um EITT félag sem lotan skráði í almennt efni án kennitölu** er flutt í kúnnaminni (scope `kunni`, kt,
+  `fyrirtaeki_id`) í stað þess að skrifa tvítak — þá finnst hún þegar félagið er opnað og hverfur úr git-eintakinu
+  (16.11.: þrjár færslur um teikningar Nesdekk, Dalshrauni 10).
+- **Kennitalan í kúnnaminni er skráð MEÐ bandstriki.** `charlize_yfirlit(kt)` les með nákvæmum samanburði. 16.11. báru
+  79 færslur kt án bandstriks og 14 félög áttu minni í báðum sniðum (176 „félög" eftir streng, 162 í raun); þær voru
+  samræmdar. Skrifirðu með SQL: bandstrik.
+
 ## Skil til Agnars
 Ein tafla: `lota (dags · heiti) · hvað var gert · staðfest já/nei · nýtt í Charlize · eftir`. Fyrir ofan hana mest
 þrjár línur: hvað bíður hans, hvað féll við endurmælingu, hvað er óbirt.
 
 ## Það sem ferlið gerir ekki
 Engin gögn kúnna leiðrétt, enginn deploy, ekkert mál stofnað umfram þakið, engin netföng eða símar í skrár.
-Finnist peningamál (órukkað, röng krafa) fer það í skill `rannsoknarhamur` / `rukkari`, ekki leyst hér.
+Finnist peningamál (órukkað, röng krafa) fer það til agentsins `rukkari` eða í skill `rannsoknarhamur`, ekki leyst hér. Heimaskrá skillsins er
+`brunaholf/claude-global/skills/rannsoknarhamur/SKILL.md`; lestu hana þar ef hann er ekki uppsettur á vélinni.
 
 ## Lokagátlisti — verkið er EKKI búið fyrr en hvert hak er merkt
 Skilaðu þessum lista í lokasvarinu með ✔ eða ✘ við hvern lið og einni línu um HVERNIG hann var staðfestur. ✘ er leyfilegt svar; að sleppa liðnum er það ekki. Klárist lotan ekki: segðu nákvæmlega á hvaða skrefi var hætt og skráðu það þar sem næsta lota les það (staðan / vinnuskjalið), svo hún haldi áfram en byrji ekki upp á nýtt.
 - [ ] Tímabil og fjöldi lota sagður (lesnar · á öðrum vélum · ólesanlegar)
 - [ ] Hvert „búið" úr lotu var endurmælt (git log / build.json / gagnagrunnur) eða merkt ÓMÆLT
 - [ ] Leitað að tvítaki (`minni.cjs --leit`) áður en hver færsla var skrifuð
-- [ ] Ólokin verk fóru á Verkefnalistann, ekki í Charlize
+- [ ] Ólokin verk eru í lokasvarinu eða sem mælilína á verki sem var til; mest EITT nýtt á Verkefnalistanum (leiðrétt 24.12.2026: hér stóð „fóru á Verkefnalistann“)
 - [ ] `charlize_sessions` uppfært fyrir lesnar lotur
 - [ ] `minni.cjs --uppfaera` keyrt og Charlize-færsla með topic `lotuuttekt` skrifuð
 - [ ] Taflan per lotu er í lokasvarinu

@@ -57,28 +57,33 @@
   // ── idempotency: finna reikning skýrslu-árs fyrirtækisins ──────────────────
   // Lykill: non-void solur-röð, source='brunakerfi', customer_id=coId og
   // (saleId úr data.verd EÐA created_at innan ársins EÐA „úttekt YY-" í aths).
-  async function findInvoice(coId, year, saleId) {
-    const sb = SB(); if (!sb) return null;
+  async function findInvoice(coId, year, saleId) { return (await finnaReikning(coId, year, saleId)).row; }
+  // 24.12.2026: { row, villa } — villa = lestur brást, svo „enginn" er óvíst. onFinal stofnar þá engin drög (gætu verið til).
+  async function finnaReikning(coId, year, saleId) {
+    const sb = SB(); if (!sb) return { row: null, villa: 'engin gagnabankatenging' };
+    let villa = '';
     if (saleId) {
       try {
-        const r = await sb.from('solur').select('id,num,status,samtals,paid_at,krafa_sent_at,invoiced_at').eq('id', saleId).limit(1);   // 07.09.2026: staða reiknings á ársyfirlit 274
+        const r = await sb.from('solur').select('id,num,status,samtals,athugasemdir,paid_at,krafa_sent_at,invoiced_at').eq('id', saleId).limit(1);   // 07.09.2026: staða reiknings á ársyfirlit 274
+        if (r && r.error) throw r.error;
         const row = r && r.data && r.data[0];
-        if (row && row.status !== 'void') return row;
-      } catch (_) {}
+        if (row && row.status !== 'void') return { row, villa: '' };
+      } catch (e) { villa = String((e && e.message) || e); }
     }
     try {
       const q = await sb.from('solur').select('id,num,status,samtals,created_at,athugasemdir,paid_at,krafa_sent_at,invoiced_at')
         .eq('source', 'brunakerfi').eq('customer_id', coId).neq('status', 'void')
         .order('created_at', { ascending: false }).limit(50);
+      if (q && q.error) throw q.error;
       const rows = (q && q.data) || [];
       const yy = String(year).slice(-2);
       const re = new RegExp('úttekt\\s+' + yy + '-');
-      return rows.find(x => String(x.created_at || '').slice(0, 4) === String(year) || re.test(x.athugasemdir || '')) || null;
-    } catch (e) { console.warn('[bkr] findInvoice', e); return null; }
+      return { row: rows.find(x => String(x.created_at || '').slice(0, 4) === String(year) || re.test(x.athugasemdir || '')) || null, villa };
+    } catch (e) { console.warn('[bkr] findInvoice', e); return { row: null, villa: String((e && e.message) || e) }; }
   }
 
   // ── sölulíkami úr ctx (SAMA stærðfræði og 273 createInvoice) ───────────────
-  function buildDraftBody(co, year, ctx) {
+  function buildDraftBody(co, year, ctx, coPct) {
     // 04.10.2026 (Agnar: „útreikningarnir eru ekki að uppfærast miðað við skýrsluna").
     // Mælt á úttekt 26-0007 (Center Hótel – Arnarhvoll): skýrslan taldi 196 einingar
     // og REIKNINGURINN var réttur — 9 línur, 347.845 kr, reiknaður úr búnaðartöflunni.
@@ -103,6 +108,7 @@
       to = Math.round(ctx.verdTotal);
       const brutto = Math.round(linur.reduce((a, l) => a + l.qty * l.unit_price_ex_vat, 0) * (1 + VAT_PCT / 100));
       afsl = Math.max(0, brutto - to);
+      if (afsl === 0 && (coPct || 0) > 0) { afsl = Math.round(brutto * coPct / 100); to = brutto - afsl; }
     } else if (auto.some(l => (num(l.qty) || 0) > 0 && (num(l.price) || 0) > 0)) {
       // fallback: reiknaðar línur úr búnaðaryfirlitinu (enginn afsláttur)
       const al = auto.filter(l => (num(l.qty) || 0) > 0);
@@ -113,7 +119,9 @@
         unit_price_ex_vat: (V && V.netto) ? V.netto(l) : (num(l.price) || 0),
         vsk_pct: VAT_PCT, ref: '' }));
       const sum = al.reduce((a, l) => a + vLina(l), 0);
-      to = Math.round(sum * (1 + VAT_PCT / 100));
+      const brutto = Math.round(sum * (1 + VAT_PCT / 100));
+      if ((coPct || 0) > 0) { afsl = Math.round(brutto * coPct / 100); to = brutto - afsl; }
+      else to = brutto;
       fraAuto = al.map(l => ({ name: l.name || '', qty: String(num(l.qty) || 0), price: String(num(l.price) || 0), afsl: l.afsl == null ? '' : String(l.afsl) }));
     }
     if (!linur.length || !(to > 0)) {
@@ -144,7 +152,7 @@
         // „Brunakerfisskoðun — úttekt … · sjálfvirk drög við LOKIÐ · verð vantar — stilla fyrir útgáfu" — innri texti
         // sem kúnninn sá. Reiturinn er nú auður; Agnar skrifar sjálfur með „Breyta texta" ef hann vill línu. Að verð vanti
         // segir toastið við stofnun (onFinal) og 0-kr línan sjálf.
-        athugasemdir: ''
+        athugasemdir: String((ctx && ctx.texti) || '').trim()   // 02.12.2026: AÐEINS textinn sem Agnar skrifar sjálfur í „Texti á reikning" (274)
       }
     };
   }
@@ -156,14 +164,50 @@
   async function onFinal(ctx) {
     try {
       const sb = SB(); if (!sb || !ctx || !ctx.co || !ctx.co.id) return null;
-      const ex = await findInvoice(ctx.co.id, ctx.year, ctx.saleId || null);
+      const leit = await finnaReikning(ctx.co.id, ctx.year, ctx.saleId || null), ex = leit.row;
+      if (!ex && leit.villa) {
+        toast('⚠ Náði ekki að athuga hvort reikningur er þegar til fyrir ' + ctx.year + ' — engin drög stofnuð. Reyndu aftur með „Stofna drög" á prófílnum.', true);
+        try { if (window.logProblem) window.logProblem('bkr-leit-brast', 'fyrirtaeki ' + ctx.co.id + ' ' + ctx.year + ': ' + leit.villa.slice(0, 120)); } catch (_) {}
+        return null;
+      }
       if (ex) {
         // þegar til → tengja við skýrsluna (ef ótengt) og ENGIN ný drög
         if (!ctx.saleId && ctx.linkSale) { try { await ctx.linkSale(ex); } catch (_) {} }
         if (!ctx.quiet) toast('🧾 Reikningur ' + (ex.num || '') + ' er þegar til fyrir ' + ctx.year + ' — engin ný drög stofnuð.');
         return ex;
       }
-      const b = buildDraftBody(ctx.co, ctx.year, ctx);
+      let coPct = 0;
+      let afslLesVilla = '';   // 09.12.2026: brostinn lestur á afslætti félagsins má ALDREI lesast þegjandi sem „enginn afsláttur"
+      try {
+        const cr = await sb.from('fyrirtaeki').select('afslattur_pct,discount_tier_id').eq('id', ctx.co.id).maybeSingle();
+        if (cr && cr.error) afslLesVilla = cr.error.message || 'lestur brást';
+        if (cr && cr.data) {
+          coPct = Math.max(0, Math.min(100, +(cr.data.afslattur_pct) || 0));
+          if (cr.data.discount_tier_id != null) {
+            try {
+              const tr = await sb.from('discount_tiers').select('*').eq('id', cr.data.discount_tier_id).maybeSingle();
+              if (tr && tr.error) afslLesVilla = tr.error.message || 'lestur brást';
+              if (tr && tr.data && tr.data.virkt !== false) { const tp = +(tr.data.afslattur_pct || 0); if (tp > coPct) coPct = tp; }
+            } catch (e) { afslLesVilla = (e && e.message) || 'lestur brást'; }
+          }
+        }
+      } catch (e) { afslLesVilla = (e && e.message) || 'lestur brást'; }
+      const b = buildDraftBody(ctx.co, ctx.year, ctx, coPct);
+      // 09.12.2026 (554): afsláttarhópur félagsins sannreyndur ÁÐUR en drögin verða til. Enginn gluggi er á þessari leið
+      // (formin spyrja sjálf í 547 áður en þau kalla hingað) — beri línurnar ekki hópafsláttinn er það sagt í tilkynningunni
+      // og skráð, svo drög á fullu verði verði aldrei til þegjandi. Drögin stofnast SAMT (ALLTAF LEYFA VISTUN).
+      let vordur = null;
+      try {
+        // SÖMU línur og buildDraftBody notar: verðlínur skýrslunnar aðeins ef þær bera upphæð, annars reiknuðu línurnar
+        const notadar = b.fraAuto || ((ctx.linur && ctx.linur.length && Math.round(ctx.verdTotal || 0) > 0) ? ctx.linur : (ctx.autoLinur || []));
+        if (window.AfslattarVordur) vordur = await AfslattarVordur.athuga(ctx.co.id, 'brunakerfi', notadar,
+          { teg: l => l.teg || ((window.BrunakerfiSkyrsla && BrunakerfiSkyrsla.tegAgiskun) ? BrunakerfiSkyrsla.tegAgiskun(l.name) : 'thjonusta') });
+      } catch (_) {}
+      vordur = vordur || { stada: 'ovist', lina: 'Afsláttarhópur félagsins var ekki sannreyndur.' };
+      if (afslLesVilla) {
+        const lv = 'Ekki tókst að lesa afslátt félagsins (' + afslLesVilla + ') — drögin geta verið án afsláttar.';
+        vordur = vordur.stada === 'vantar' ? Object.assign({}, vordur, { lina: vordur.lina + ' ' + lv }) : { stada: 'ovist', lina: lv };
+      }
       const ins = await sb.from('solur').insert(b.row).select('id,num,status,samtals').single();
       if (ins.error) {
         console.warn('[bkr] draft insert', ins.error);
@@ -173,8 +217,65 @@
       if (ctx.linkSale) { try { await ctx.linkSale(ins.data, b.fraAuto); } catch (e) { console.warn('[bkr] linkSale', e); } }
       toast('🧾 Reikningsdrög ' + ins.data.num + ' stofnuð sjálfkrafa' +
         (b.missingPrice ? ' — verð vantar, stilla fyrir útgáfu' : ' · ' + fmtKr(b.row.samtals) + ' m. vsk'));
+      if (vordur.stada === 'vantar' || vordur.stada === 'ovist') {
+        toast('Athuga drög ' + ins.data.num + ': ' + vordur.lina, true);
+        try { if (window.logProblem) window.logProblem('afslattarhopur-vantar-a-drog', 'drög ' + ins.data.num + ' · fyrirtaeki ' + ctx.co.id + ' · ' + vordur.stada); } catch (_) {}
+      }
       return ins.data;
     } catch (e) { console.warn('[bkr] onFinal', e); return null; }
+  }
+
+  // ── 02.12.2026: ÓSEND DRÖG FYLGJA LÍNUNUM ────────────────────────────────────
+  // Agnar (R-001429): „það kom öll upphæðin á reikninginn fyrir um 190.000 en hitt fast í drögum, skil ekkert í
+  // þessu" · „einfalda þetta gera þetta skýrt". Drögin urðu til við lokun skýrslunnar og stóðu svo kyrr þótt
+  // línunum væri breytt. Hér eru þau rétt af: AÐEINS línur og upphæðir, AÐEINS meðan röðin er status 'drog',
+  // engin krafa send, ógreidd og ósend í bókhald — skilyrðin eru líka í skriftinni sjálfri. Greiðandi, texti og
+  // númer eru ekki snert. Tómar línur þurrka drögin ALDREI (þá er engu breytt).
+  //   opts.adeinsOhreyft: aðeins drög sem enginn hefur breytt síðan þau urðu til (updated_at = created_at)
+  async function uppfaeraDrog(rep, opts) {
+    opts = opts || {};
+    try {
+      const sb = SB(); const verd = rep && rep.data && rep.data.verd;
+      if (!sb || !verd || !verd.sale_id) return { stada: 'enginn' };
+      const q = await sb.from('solur').select('id,num,status,customer_id,samtals,afslattur,linur,athugasemdir,krafa_sent_at,paid_at,invoiced_at,created_at,updated_at').eq('id', verd.sale_id).limit(1);
+      if (q && q.error) throw q.error;
+      const s = q && q.data && q.data[0];
+      if (!s) return { stada: 'enginn' };
+      if (s.status !== 'drog' || s.krafa_sent_at || s.paid_at || s.invoiced_at) return { stada: 'ekki-drog', num: s.num };
+      if (opts.adeinsOhreyft && String(s.updated_at || '') !== String(s.created_at || '')) return { stada: 'handbreytt', num: s.num };
+      const o = optsFromReport({ id: s.customer_id, nafn: '', kennitala: '' }, rep);
+      if (!o.linur.length || !(Math.round(o.verdTotal) > 0)) return { stada: 'engar-linur', num: s.num };
+      // 09.12.2026: brostinn lestur á afslætti félagsins uppfærir drögin ALDREI — annars hyrfi afsláttur þegjandi af drögum sem eru til
+      let coPct = 0;
+      const cr = await sb.from('fyrirtaeki').select('afslattur_pct,discount_tier_id').eq('id', s.customer_id).maybeSingle();
+      if (!cr || cr.error || !cr.data) throw new Error('afsláttur félagsins náðist ekki' + (cr && cr.error ? ': ' + (cr.error.message || '') : ''));
+      coPct = Math.max(0, Math.min(100, +(cr.data.afslattur_pct) || 0));
+      if (cr.data.discount_tier_id != null) {
+        const tr = await sb.from('discount_tiers').select('*').eq('id', cr.data.discount_tier_id).maybeSingle();
+        if (!tr || tr.error) throw new Error('afsláttarhópur félagsins náðist ekki' + (tr && tr.error ? ': ' + (tr.error.message || '') : ''));
+        if (tr.data && tr.data.virkt !== false) { const tp = +(tr.data.afslattur_pct || 0); if (tp > coPct) coPct = tp; }
+      }
+      const b = buildDraftBody(o.co, o.year, o, coPct);
+      if (b.missingPrice) return { stada: 'engar-linur', num: s.num };
+      const mynd = l => JSON.stringify((l || []).map(x => [String(x.desc || ''), +x.qty || 0, Math.round((+x.unit_price_ex_vat || 0) * 100)]));
+      // „Texti á reikning": aðeins skrifaður þegar hann er til á skýrslunni — tómur reitur þurrkar ALDREI texta sem er á drögunum
+      // 02.12.2026 (Agnar: „gleymdi að setja textann á reikninginn"): hafi reiturinn verið notaður á skýrslunni (lykillinn
+      // verd.texti er til) ræður hann textanum á drögunum — líka þegar hann er tæmdur. Skýrsla sem hefur aldrei borið
+      // lykilinn snertir textann ekki.
+      const textiNytt = (o.textiSett && o.texti !== String(s.athugasemdir || '').trim()) ? o.texti : null;
+      if (textiNytt === null && mynd(s.linur) === mynd(b.row.linur) && Math.round(+s.samtals || 0) === Math.round(b.row.samtals) && Math.round(+s.afslattur || 0) === Math.round(b.row.afslattur)) return { stada: 'eins', num: s.num, samtals: +s.samtals || 0 };
+      const upd = { linur: b.row.linur, upphaed_an_vsk: b.row.upphaed_an_vsk, vsk_upphaed: b.row.vsk_upphaed, samtals: b.row.samtals, afslattur: b.row.afslattur };
+      if (textiNytt !== null) upd.athugasemdir = textiNytt;
+      const u = await sb.from('solur').update(upd)
+        .eq('id', s.id).eq('status', 'drog').is('krafa_sent_at', null).is('paid_at', null).select('id,num,samtals');
+      if (u.error) throw u.error;
+      if (!(u.data || []).length) return { stada: 'ekki-drog', num: s.num };
+      return { stada: 'uppfaert', num: s.num, samtals: b.row.samtals, adur: +s.samtals || 0 };
+    } catch (e) {
+      console.warn('[bkr] uppfaeraDrog', e);
+      try { if (window.logProblem) window.logProblem('bkr-drog-fylgja-ekki', 'skýrsla ' + (rep && rep.id) + ': ' + ((e && e.message) || e)); } catch (_) {}
+      return { stada: 'villa', villa: String((e && e.message) || e) };
+    }
   }
 
   // ── prófíl-hjálparar ────────────────────────────────────────────────────────
@@ -192,7 +293,7 @@
     const verd = d.verd || {};
     // afsl fylgir línunni alla leið — annars hverfur afslátturinn á leiðinni
     // úr skýrslunni yfir í drögin og reikningurinn verður of hár.
-    const lin = (verd.linur || []).map(l => ({ name: l.name, qty: l.qty, price: l.price, afsl: l.afsl }));
+    const lin = (verd.linur || []).map(l => ({ name: l.name, qty: l.qty, price: l.price, afsl: l.afsl, teg: l.teg }));   // teg: afsláttarvörðurinn (554) telur þá sömu línur og spjaldið
     const sum = lin.reduce((a, l) => a + vLina(l), 0);
     const gross = sum * (1 + VAT_PCT / 100);
     let af = num(verd.afslattur) || 0; if (af < 0) af = 0; if (af > gross) af = gross;
@@ -201,6 +302,7 @@
       nr: (d.meta && d.meta.nr) || rep.uttekt_nr || '', dags: (d.meta && d.meta.dags) || '',
       madur: (d.meta && d.meta.madur) || '',
       linur: lin, autoLinur: [], verdTotal: gross - af, verdGross: gross,
+      texti: String(verd.texti || '').trim(), textiSett: typeof verd.texti === 'string',
       saleId: verd.sale_id || null, saleNum: verd.sale_num || null
     };
   }
@@ -387,7 +489,24 @@
           '<button type="button" id="_bkr-make" style="padding:5px 12px;border-radius:8px;border:0;background:#1f8a4c;color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer">＋ Stofna drög</button> ' + LINKBTN;
         const b = span.querySelector('#_bkr-make');
         if (b) b.addEventListener('click', async () => {
-          b.disabled = true; b.textContent = '⏳ Stofna…';
+          // Lásinn er tekinn Á UNDAN fyrsta await: lesturinn á afsláttarhópnum er netkall og tvísmellur á meðan stofnaði tvenn drög
+          if (b.disabled) return;
+          const heitiB = b.textContent;
+          b.disabled = true;
+          // 09.12.2026 (554): sama viðvörun um afsláttarhópinn og á „Klára skoðun — búa til reikning" (274)
+          if (window.Vidvaranir && Vidvaranir.spyrja) {
+            let vv;
+            try {
+              vv = window.AfslattarVordur
+                ? await AfslattarVordur.vidvorun(C.co.id, 'brunakerfi', (finalRep.data && finalRep.data.verd && finalRep.data.verd.linur) || [],
+                    { teg: l => l.teg || ((window.BrunakerfiSkyrsla && BrunakerfiSkyrsla.tegAgiskun) ? BrunakerfiSkyrsla.tegAgiskun(l.name) : 'thjonusta'), el: (nr) => Array.from(w.querySelectorAll('[data-vrep="' + finalRep.id + '"] [data-vk="afsl"]')).filter(e => !nr || nr.indexOf(+e.dataset.vi) >= 0) })
+                : [{ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Afsláttarvörðurinn er ekki hlaðinn — athugaðu afsláttinn á línunum.' }];
+            } catch (_) { vv = [{ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Athugaðu afsláttinn á línunum.' }]; }
+            let afram = true;
+            try { afram = !vv.length || await Vidvaranir.spyrja('bkr-afsl:' + C.co.id, vv, { titill: 'Áður en reikningsdrög verða til', afram: 'Stofna drög samt' }); } catch (_) { afram = true; }
+            if (!afram) { b.disabled = false; b.textContent = heitiB; return; }   // „Laga fyrst": takkinn opnast aftur
+          }
+          b.textContent = '⏳ Stofna…';
           const ctx = optsFromReport(C.co, finalRep);
           ctx.linkSale = row => linkSaleToReport(finalRep, row);
           const row = await onFinal(ctx);
@@ -410,7 +529,7 @@
     } catch (e) { console.warn('[bkr] decorateProfile', e); }
   }
 
-  window.BrunakerfiReikningur = { onFinal, decorateProfile, findInvoice, getInvLink, setInvLink, findSaleByNum };
+  window.BrunakerfiReikningur = { onFinal, uppfaeraDrog, decorateProfile, findInvoice, getInvLink, setInvLink, findSaleByNum };
   console.log('[patch-291] Brunakerfi reikningsdrög við LOKIÐ + stöðulína installed');
 })();
 /* === END BRUNAKERFI REIKNINGSDRÖG === */

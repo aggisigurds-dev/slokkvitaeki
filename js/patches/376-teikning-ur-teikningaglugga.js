@@ -76,7 +76,7 @@
   // Inntakið má vera staður úr listanum (þá er heimilisfang hans notað) EÐA heimilisfang slegið beint inn.
   function skoda(inp) {
     const F = window.TeikningaForskodun;
-    if (!F || !F.opnaHeimilisfang) { if (window.Toast) Toast.show('Forskoðunin er ekki tilbúin — endurhladdu síðunni.'); return; }
+    if (!F || !F.opnaHeimilisfang) { if (window.Toast) Toast.show('Forskoðunin er ekki tilbúin — endurhladdu síðuna.'); return; }
     const texti = String(inp.value || '').trim();
     if (!texti) { if (window.Toast) Toast.show('Veldu stað eða sláðu inn heimilisfang.'); inp.focus(); return; }
     const c = finnaStad(texti);
@@ -96,7 +96,7 @@
     const listiId = '_teikn-bru-listi';
     bar.innerHTML =
       '<span>📐 Staður:</span>' +
-      '<input list="' + listiId + '" placeholder="Veldu stað eða sláðu inn heimilisfang — t.d. Seljavegur 2" ' +
+      '<input list="' + listiId + '" placeholder="Staður eða heimilisfang" ' +
         'title="Staður úr listanum eða heimilisfang">' +
       '<datalist id="' + listiId + '"></datalist>' +
       '<button type="button" data-a="skoda" class="teikn-bru-adal" title="Forskoðun: teikningarnar opnast í glugga hér ofan á — ekkert fer inn í TurboPaint. ✕ lokar.">👁 Skoða teikningar</button>' +

@@ -38,7 +38,7 @@
     {
       id: 'brunavidvorunarkerfi_skyrsla',
       name: 'Brunaviðvörunarkerfi skýrsla',
-      description: 'Viðtökupróf / Árleg prófun á brunaviðvörunarkerfi — les fyrirtæki, kt, símí, tengilið og næstu skoðun úr skjalinu.',
+      description: 'Viðtökupróf / Árleg prófun á brunaviðvörunarkerfi — les fyrirtæki, kt, síma, tengilið og næstu skoðun úr skjalinu.',
       icon: '🚨',
       target: 'brunakerfi',
       sample: 'Skill Brunaviðvörurnarkerfi.pdf',
@@ -696,6 +696,7 @@
         const bkEntry = {
           unit_count: 0,
           inspect_month: monthFinal,
+          inspect_month_manual: false,   // úr skjali, ekki valið af notanda (09.12.2026)
           last_inspected: null,
           notes: tegund ? 'Tegund: ' + tegund : ''
         };

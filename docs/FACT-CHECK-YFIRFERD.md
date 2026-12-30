@@ -168,3 +168,22 @@ var stærst nákvæmlega þar sem talan skipti mestu máli.
 **Regla:** teljari á síu-flögu skal fenginn úr sama fallinu og sían sjálf, með
 þeirri einu vídd sem flagan stýrir tekna út (`filteredSorted({ignoreMonths:true})`
 — sama mynstur og póstnúmera-teljararnir nota).
+
+## Uppgjör 24.12.2026 — skýrslur lesnar sem PDF, tegundir leiðréttar, mælitækið lagað
+
+Úrskurður hvers félags er í `fyrirtaeki.review_note` („Sannreynt 24.12.2026 (fact-check, PDF lesin)", 38 félög);
+afrit: `innri.afrit_20261224_fc_*` og `innri.afrit_20261224_fc2_*`.
+
+1. **Fjöldinn fylgir reikningi** þegar skýrsla og reikningur telja misjafnt. Agnar 17.12.2026: „mátt jafna tækjalista fyrirtækjanna við
+   reiknings tækjafjöldann á öllum". Það er yngra og nákvæmara en heimildaröðin frá 07.09 hér að ofan og ræður um FJÖLDANN þar til hann
+   segir annað. Mismunurinn er skráður á félagið, ekki falinn.
+2. **Tegundin fylgir skýrslunni** þegar fjöldinn er sá sami. 13 félög höfðu rétta tölu en ranga samsetningu og tríóið sá það ekki; hjá sjö
+   þeirra var tegundin leiðrétt. Reikningar gamla kerfisins í apríl 2026 bera „Duft 2 kg" þar sem skýrslurnar segja CO₂ 2 kg.
+3. **Lestu textann, ekki aðeins töfluna.** Ónýt tæki eru talin með í töflunni („Í lagi: Já") og ný tæki stundum aðeins nefnd í „Annað".
+   Þess vegna er skýrslutala sem er hærri en listinn oft skýrð: 6 = 2 ónýt + 2 hlaðin + 2 ný → 4 tæki á staðnum.
+4. **Mælitækið taldi rangt á þrjá vegu, lagað:** (a) `uttekt_reikningur_facts.total_devices` með heimild `reikningur-060` sleppti brunaslöngum
+   (103 raðir leiðréttar), (b) minni sala eftir úttektina felldi hana (nú gildir hæsti reikningur ársins stemmi hann), (c) reykskynjarar sem eru
+   taldir en ekki rukkaðir töldust frávik.
+5. Yfirferð + hleðsla á sama tæki eru stundum tvær línur á eldri reikningum; þá er summan of há þótt ekkert sé að.
+6. **Áður en listum er snúið við: lestu hvað Agnar sagði þegar þeim var breytt síðast.** Þessi lota breytti fjölda á fjórum félögum að skýrslu
+   og setti hann aftur sama dag þegar orð hans frá 17.12 fundust.

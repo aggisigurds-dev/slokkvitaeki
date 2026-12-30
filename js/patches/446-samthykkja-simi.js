@@ -45,8 +45,12 @@
      * samþykktir bara sýna tölvupósta sem ég á eftir að svara" — hún var RÖÐUN (lyfti þeim efst en
      * listinn var jafn langur) og er nú SÍA. Skilgreiningin á „ósvarað" kemur úr 368 svo síminn og
      * tölvan séu sammála; hún hvílir á mælingu þjónsins á útsendum pósti, ekki merki. */
-    ['postur', 'Svara pósti', 'SÍA: aðeins tölvupóstar sem enginn hefur svarað — nýjast fyrst']
+    ['postur', 'Svara pósti', 'SÍA: aðeins tölvupóstar sem enginn hefur svarað — nýjast fyrst'],
+    /* 19.11.2026 (Agnar: „snooze takka inn á samþykktir í viku og setja uppsafnað snooze þarna"). Skilgreiningin og
+     * skrifið eiga EINN stað — 368 (`Samthykkja.erSnoozad` / `.snooza`) — svo sími og borð séu aldrei ósammála. */
+    ['snooze', 'Snooze', 'SÍA: mál sem þú ýttir á undan þér — þau koma sjálf aftur þegar tíminn er liðinn']
   ];
+  const snoozad = (r, A) => !!(A && A.erSnoozad && A.erSnoozad(r));
   let rodun = 'nyjast';
   const rodLes = () => { try { const v = window.Vidmot ? Vidmot.lesa(ROD_LYKILL, 'nyjast') : 'nyjast'; return RADANIR.some(x => x[0] === v) ? v : 'nyjast'; } catch (_) { return 'nyjast'; } };
   try { if (window.Vidmot) Vidmot.flytja(ROD_LYKILL, 'samthykkja_rodun', v => (RADANIR.some(x => x[0] === v) ? v : undefined)); } catch (_) {}
@@ -62,10 +66,15 @@
   document.addEventListener('vidmot-breytt', e => { try { if (e.detail && e.detail.lykill === SIA_LYKILL) sia = siaLes(); } catch (_) {} });
   const ts = s => { const n = Date.parse(s || ''); return isFinite(n) ? n : 0; };
   // „Svara pósti" sían framkvæmd FYRST, svo teljarar og hausinn telji aðeins það sem sést.
-  const synilegt = (listi, A) => ((rodun === 'postur' && A.postOsvarad) ? listi.filter(A.postOsvarad) : listi);
+  // Snooze-málin eru UTAN listans alls staðar nema í eigin síu — og þá eru þau þar ein (19.11.2026).
+  const synilegt = (listi, A) => {
+    const l = (A && A.erSnoozad) ? listi.filter(r => (rodun === 'snooze' ? snoozad(r, A) : !snoozad(r, A))) : listi;
+    return (rodun === 'postur' && A.postOsvarad) ? l.filter(A.postOsvarad) : l;
+  };
   function rada(listi, A) {
     // „Svara pósti" er sía, ekki röðun — og hún er framkvæmd FYRST, svo teljarar og hlutar telji
     // aðeins það sem sést. Sé 368 eldri útgáfa (A.postOsvarad vantar) stendur gamla hegðunin.
+    if (rodun === 'snooze') return listi.slice().sort((a, b) => ts(a.snooze_til) - ts(b.snooze_til));   // næsta sem vaknar efst
     if (rodun === 'postur' && A && A.postOsvarad) {
       return listi.filter(A.postOsvarad).sort((a, b) => ts(b.created_at) - ts(a.created_at));
     }
@@ -80,7 +89,10 @@
     else if (rodun === 'postur') { const p = r => (r.source === 'email' || /^email:/.test(String(r.channel_ref || ''))) ? 1 : 0; l.sort((a, b) => (p(b) - p(a)) || (p(a) ? ts(b.created_at) - ts(a.created_at) : 0) || d(a, b)); }
     return l;
   }
-  const rodHtml = () => '<div class="sm-rod" role="tablist" aria-label="Röðun">' + RADANIR.map(x => '<button type="button" data-sm="rod" data-v="' + x[0] + '" class="' + (rodun === x[0] ? '_on' : '') + '" title="' + esc(x[2]) + '">' + esc(x[1]) + '</button>').join('') + '</div>';
+  // Snooze-hnappurinn ber uppsafnaða töluna (Agnar 19.11.2026) og stendur alltaf, líka í núlli.
+  const rodHtml = (hrar, A) => { const sn = (hrar || []).filter(r => snoozad(r, A)).length;
+    // Sé 368 eldri útgáfa (skyndiminni vafrans) kann hún ekki snooze — þá er flipinn ekki sýndur, svo hann sýni ekki ÖLL málin.
+    return '<div class="sm-rod" role="tablist" aria-label="Röðun">' + RADANIR.filter(x => x[0] !== 'snooze' || (A && A.erSnoozad)).map(x => '<button type="button" data-sm="rod" data-v="' + x[0] + '" class="' + (rodun === x[0] ? '_on' : '') + '" title="' + esc(x[2]) + '">' + esc(x[1]) + (x[0] === 'snooze' ? ' ' + sn : '') + '</button>').join('') + '</div>'; };
   const sky = {};                  // skýringar í ritun per mál
   let _poll = 0;
 
@@ -91,7 +103,7 @@
       V + ' .sm-haus{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(180deg,#2b2e35 0%,#191b20 100%);border-bottom:1px solid #000;color:#fff}',
       V + ' .sm-haus>div{min-width:0;flex:1 1 auto}',   // nafnarofinn klipptist af hægri brún þegar undirtextinn var langur
       V + ' .sm-haus .tt{font-family:' + DISP + ';font-weight:800;font-size:20px;line-height:1}',
-      V + ' .sm-haus .st{font-family:' + MONO + ';font-size:10.5px;color:#aab2c0;margin-top:4px;letter-spacing:.04em;white-space:normal;line-height:1.4}',   // „sótt kl.“ klipptist af brún — má brotna
+      V + ' .sm-haus .st{font-family:' + MONO + ';font-size:12px;color:#aab2c0;margin-top:4px;letter-spacing:.04em;white-space:normal;line-height:1.4}',   // „sótt kl.“ klipptist af brún — má brotna
       V + ' .sm-haus .hver{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:7px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);font-size:12.5px;font-weight:700;white-space:nowrap}',
       V + ' .sm-haus .uppf{flex:none;width:36px;height:36px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;font-size:16px;cursor:pointer}',
       V + ' .sm-rod{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 12px 2px;-webkit-overflow-scrolling:touch}',
@@ -101,7 +113,7 @@
       V + ' .sm-teljari{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 12px 0}',
       V + ' .sm-teljari button{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border-radius:9px;border:1px solid rgba(20,24,34,.22);background:linear-gradient(180deg,#fdfdfe,#e6e9ef);color:#1f2530;font:600 12px ' + SANS + ';text-align:left;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}',
       V + ' .sm-teljari button b{font-family:' + DISP + ';font-size:22px;line-height:1;min-width:28px;text-align:center}',
-      V + ' .sm-teljari button small{display:block;font:500 10.5px ' + MONO + ';color:#5b6577!important;letter-spacing:.03em;margin-top:2px}',
+      V + ' .sm-teljari button small{display:block;font:500 12px ' + MONO + ';color:#5b6577!important;letter-spacing:.03em;margin-top:2px}',
       V + ' .sm-teljari button._claude{grid-column:1 / -1;background:linear-gradient(180deg,#1f6b3c 0%,#145229 100%);color:#fff;border-color:#0b3519;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}',
       V + ' .sm-teljari button._claude small{color:#bfe3c9!important}',
       V + ' .sm-teljari button._gull b{color:#8a6218}',
@@ -110,10 +122,10 @@
       V + ' .heim .hh{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;padding-bottom:4px}',
       V + ' .heim .hr{padding:6px 0;border-top:1px solid rgba(20,24,34,.14);overflow-wrap:anywhere}',
       V + ' .heim .hm{color:#5b6577}',
-      V + ' .heim .ht{display:inline-block;padding:0 5px;border-radius:3px;background:#a3241b;color:#fff!important;font-weight:700;font-size:11.5px}',
+      V + ' .heim .ht{display:inline-block;padding:0 5px;border-radius:3px;background:#a3241b;color:#fff!important;font-weight:700;font-size:12px}',
       V + ' .heim a,' + V + ' .heim .hl{font:inherit;font-weight:700;color:#1f2530;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer}',
-      V + ' .sm-hluti{scroll-margin-top:72px;display:flex;align-items:center;gap:8px;margin:14px 12px 6px;font-family:' + MONO + ';font-size:10.5px;letter-spacing:.14em;color:#525b6b;text-transform:uppercase}',
-      V + ' .sm-hluti b{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border-radius:5px;background:#1f2530;color:#fff;font-size:11px;letter-spacing:0}',
+      V + ' .sm-hluti{scroll-margin-top:72px;display:flex;align-items:center;gap:8px;margin:14px 12px 6px;font-family:' + MONO + ';font-size:12px;letter-spacing:.14em;color:#525b6b;text-transform:uppercase}',
+      V + ' .sm-hluti b{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border-radius:5px;background:#1f2530;color:#fff;font-size:12px;letter-spacing:0}',
       V + ' .sm-hluti._gull b{background:#c99a3a;color:#1c1608}',
       V + ' .sm-hluti._ok b{background:#16783f}',
       V + ' .sm-mal{margin:0 12px 8px;border-radius:12px;background:#fff;border:1px solid rgba(20,24,34,.14);box-shadow:0 1px 2px rgba(0,0,0,.06);overflow:hidden}',
@@ -126,11 +138,11 @@
       V + ' .sm-sonn._ok{color:#0f5c33;font-weight:600}',
       V + ' .sm-ef{display:block;margin-top:6px;font-size:12.5px;line-height:1.4;color:#3a4250;white-space:pre-line}',
       V + ' .sm-mal:not(._opid) .sm-ef{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}',
-      V + ' .sm-undir{display:flex;align-items:center;gap:8px;margin-top:8px;font-family:' + MONO + ';font-size:11px;color:#6b7483}',
+      V + ' .sm-undir{display:flex;align-items:center;gap:8px;margin-top:8px;font-family:' + MONO + ';font-size:12px;color:#6b7483}',
       V + ' .sm-undir .merki{color:#0f5c33;font-weight:700}',
       V + ' .sm-undir .orv{margin-left:auto;color:#9aa1ab}',
       // Sönnunarmyndir (08.10.2026): lárétt ræma af skjáskotum/myndum undir efsta hluta spjaldsins, sýnileg líka samanbrotin.
-      V + ' .sm-myndir-k{font-family:' + MONO + ';font-size:10px;letter-spacing:.14em;color:#6b7483;text-transform:uppercase;padding:0 14px 6px}',
+      V + ' .sm-myndir-k{font-family:' + MONO + ';font-size:12px;letter-spacing:.14em;color:#6b7483;text-transform:uppercase;padding:0 14px 6px}',
       V + ' .sm-myndir{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:0 14px 12px;-webkit-overflow-scrolling:touch}',
       V + ' .sm-myndir::-webkit-scrollbar{display:none}',
       V + ' .sm-myndir>a{flex:none;width:168px;height:104px;border-radius:9px;overflow:hidden;border:1px solid rgba(20,24,34,.22);background:#eef1f5;box-shadow:0 1px 2px rgba(0,0,0,.1),inset 0 0 0 1px rgba(255,255,255,.6);-webkit-tap-highlight-color:transparent}',
@@ -138,9 +150,12 @@
       V + ' .sm-myndir>a.fil{width:auto;height:36px;display:inline-flex;align-items:center;padding:0 12px;border-radius:8px;background:linear-gradient(180deg,#fdfdfe,#e3e7ee);color:#1f2530;font:700 12.5px ' + SANS + ';text-decoration:none;white-space:nowrap}',
       V + ' .sm-lysing{display:none;padding:0 14px 12px;border-top:1px dashed rgba(20,24,34,.16)}',
       V + ' .sm-mal._opid .sm-lysing{display:block}',
-      V + ' .sm-lysing .k{font-family:' + MONO + ';font-size:10px;letter-spacing:.14em;color:#6b7483;margin:10px 0 4px}',
+      V + ' .sm-lysing .k{font-family:' + MONO + ';font-size:12px;letter-spacing:.14em;color:#6b7483;margin:10px 0 4px}',
       V + ' .sm-lysing .t{font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:#1f2530;max-height:260px;overflow:auto}',
       V + ' .sm-lysing .opna{display:inline-flex;align-items:center;height:36px;padding:0 12px;margin-top:10px;border-radius:8px;border:1px solid rgba(20,24,34,.2);background:linear-gradient(180deg,#fdfdfe,#e3e7ee);color:#1f2530;font:700 12.5px ' + SANS + ';text-decoration:none;cursor:pointer}',
+      // Snooze-hnappurinn stendur við hliðina á „Opna á Þjónustuborði" og á að vera jafn stór (36 px snertiflötur).
+      V + ' .sm-snz{display:inline-flex;align-items:center;height:36px;padding:0 12px;margin:10px 0 0 8px;border-radius:8px;border:1px solid rgba(20,24,34,.2);background:linear-gradient(180deg,#fdfdfe,#e3e7ee);color:#1f2530;font:700 12.5px ' + SANS + ';cursor:pointer}',
+      V + ' .sm-snz[disabled]{opacity:.6;cursor:progress}',
       // 446c „Þetta gerist" — beint fyrir ofan svarhnappana, sami lestur og á borðinu.
       V + ' .sm-adg{margin:0 12px 10px;padding:10px 12px;border:1px solid rgba(20,24,34,.16);border-radius:9px;background:linear-gradient(180deg,#fbfcfe,#eef1f6)}',
       V + ' .sm-adg .r{display:flex;gap:9px;align-items:baseline;padding:4px 0;font-size:12.5px;line-height:1.45;color:#39414f}',
@@ -149,7 +164,7 @@
       V + ' .sm-adg .r._maelt{background:rgba(190,150,60,.12);border-radius:6px;padding-left:6px;margin-left:-6px}',
       V + ' .sm-adg .till{margin-top:7px;padding-top:6px;border-top:1px dashed rgba(20,24,34,.18);font-size:12px;font-weight:700;color:#8a6218}',
       V + ' .sm-adg .sonn{margin-top:7px;padding-top:7px;border-top:1px solid rgba(20,24,34,.12);font-size:12px;line-height:1.45}',
-      V + ' .sm-adg .sonn b{display:block;font:700 10px ' + MONO + ';letter-spacing:.13em;text-transform:uppercase;color:#6b7483}',
+      V + ' .sm-adg .sonn b{display:block;font:700 12px ' + MONO + ';letter-spacing:.13em;text-transform:uppercase;color:#6b7483}',
       V + ' .sm-adg .sonn span{display:block;margin-top:2px;color:#4a5361}',
       V + ' .sm-adg .sonn._ok b{color:#1f6b3c}' + V + ' .sm-adg .sonn._gisk b{color:#8a6218}',
       V + ' .sm-svor{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 10px 10px}',
@@ -256,6 +271,9 @@
         (op && A.heimildir ? A.heimildir(r, 'sm') : '') +
         (r.notes ? '<div class="k">LÝSING OG ATHUGASEMDIR</div><div class="t">' + esc(r.notes) + '</div>' : '<div class="k">ENGIN LÝSING</div>') +
         '<a class="opna" href="#bord" data-sm="bord" data-id="' + r.id + '">Opna á Þjónustuborði ›</a>' +
+        // Snooze (19.11.2026): hvorki svar né lokun — málið hverfur af listanum og kemur sjálft aftur.
+        (A.snooza ? '<button type="button" class="sm-snz" data-sm="snooze" data-v="' + (snoozad(r, A) ? 0 : (A.snoozeDagar || 7)) + '" data-id="' + r.id + '"' + (bid ? ' disabled' : '') + '>' +
+          (snoozad(r, A) ? '⏰ Taka úr snooze' + (A.snoozeDagarEftir ? ' (' + A.snoozeDagarEftir(r) + ' d. eftir)' : '') : '💤 Snooze í viku') + '</button>' : '') +
       '</div>' + adg + svor + '</article>';
   }
 
@@ -286,7 +304,9 @@
       const listi = sia === 'allt' ? synileg : synileg.filter(r => String(A.hluti(r)) === sia);
       const HL = [['Þegar afgreitt samkvæmt gögnum — bara loka', -1, '_ok'], ['Tilbúið — bara samþykkja', 0, '_gull'], ['Þarf svar frá þér', 1, ''], ['Svarað · bíður Claude', 2, '']];
       if (!hrar.length) body = '<div class="sm-tomt">Ekkert bíður svars hjá ' + esc(n) + '.<br>Nýjar tillögur birtast hér um leið og þær eru tilbúnar.</div>';
-      else if (!listi.length) body = '<div class="sm-tomt">' + (rodun === 'postur' ? 'Enginn ósvaraður póstur bíður þín hér.' : 'Ekkert mál passar við síuna.') + '<br><button type="button" class="uppf" data-sm="allt">Sýna öll mál</button></div>';
+      else if (!listi.length) body = '<div class="sm-tomt">' + (rodun === 'postur' ? 'Enginn ósvaraður póstur bíður þín hér.'
+        : rodun === 'snooze' ? 'Ekkert mál er í snooze. Opnaðu mál og ýttu á „💤 Snooze í viku" til að ýta því á undan þér.'
+        : 'Ekkert mál passar við síuna.') + '<br><button type="button" class="uppf" data-sm="allt">Sýna öll mál</button></div>';
       else {
         const skjol = A.skjolMap ? A.skjolMap(listi.map(r => r.id)) : null;   // ein fyrirspurn, skyndiminni í 368
         if (A.erMynd) A_erMynd = A.erMynd;
@@ -300,7 +320,7 @@
     const t = A ? [listi.filter(r => A.hluti(r) === 0).length + ' tilbúin', listi.filter(r => A.hluti(r) === 1).length + ' spurningar', listi.filter(r => A.hluti(r) === 2).length + ' hjá Claude'].join(' · ') : '';
     const sott = (A && A.loadedAt && A.loadedAt()) ? ' · sótt kl. ' + String(A.loadedAt().getHours()).padStart(2, '0') + ':' + String(A.loadedAt().getMinutes()).padStart(2, '0') : '';
     const html = '<div class="sm-haus"><div><div class="tt">Samþykkja</div><div class="st">' + esc(t + (A && A.loading && A.loading() ? ' · sæki…' : sott)) + '</div></div>' +
-      '<span class="hver">' + esc(n || '—') + '</span><button type="button" class="uppf" data-sm="uppf" title="Sækja aftur">↻</button></div>' + (A && A.loaded() && hrar.length ? rodHtml() + teljariHtml(listi, A) : '') + body;
+      '<span class="hver">' + esc(n || '—') + '</span><button type="button" class="uppf" data-sm="uppf" title="Sækja aftur">↻</button></div>' + (A && A.loaded() && hrar.length ? rodHtml(hrar, A) + teljariHtml(listi, A) : '') + body;
     // Skrunstaða og fókus (textarea í ritun) lifa teikninguna — 388 Stodugt.vernda ef hann er til.
     const aftur = (window.Stodugt && Stodugt.vernda) ? Stodugt.vernda(root) : null;
     if (root._h !== html) { root.innerHTML = html; root._h = html; }
@@ -313,7 +333,24 @@
     const a = b.dataset.sm, id = +b.dataset.id;
     if (a === 'uppf') { saekja(A, true); return; }
     if (a === 'sia') { sia = sia === b.dataset.v ? 'allt' : b.dataset.v; try { if (window.Vidmot) Vidmot.setja(SIA_LYKILL, sia); } catch (_) {} render(); return; }
-    if (a === 'allt') { sia = 'allt'; try { if (window.Vidmot) { Vidmot.setja(SIA_LYKILL, sia); if (rodun === 'postur') { rodun = 'nyjast'; Vidmot.setja(ROD_LYKILL, rodun); } } } catch (_) {} render(); return; }
+    if (a === 'allt') { sia = 'allt'; try { if (window.Vidmot) { Vidmot.setja(SIA_LYKILL, sia); if (rodun === 'postur' || rodun === 'snooze') { rodun = 'nyjast'; Vidmot.setja(ROD_LYKILL, rodun); } } } catch (_) {} render(); return; }
+    // Snooze: 368 á skrifið og sækir listann aftur; hér er aðeins beðið og teiknað.
+    /* Snooze: 368 á skrifið og sækir listann aftur. Bregðist það er HTML-ið óbreytt og `render()` skrifar ekki (root._h),
+     * svo takkinn stóð dauður á „Augnablik…" án skýringar (rýni 19.11.2026) — hér er hann endurstilltur og villan sögð. */
+    if (a === 'snooze') {
+      e.preventDefault();
+      if (!A.snooza) return;
+      const d = Number(b.dataset.v || 0), fyrri = b.textContent;
+      b.disabled = true; b.textContent = 'Augnablik…';
+      const lokid = (ok, villa) => {
+        const r = document.getElementById('_sm446-root');
+        if (!ok) { b.disabled = false; b.textContent = fyrri; if (window.Toast && Toast.show) Toast.show(villa || 'Snooze vistaðist ekki — reyndu aftur', 'warn'); }
+        if (r) r._h = '';      // þvinga teikningu, annars sést ekkert gerast
+        render();
+      };
+      A.snooza(id, d).then((ok) => lokid(ok !== false), (e2) => lokid(false, 'Snooze vistaðist ekki: ' + ((e2 && e2.message) || e2)));
+      return;
+    }
     if (a === 'rod') { rodun = b.dataset.v; try { if (window.Vidmot) Vidmot.setja(ROD_LYKILL, rodun); } catch (_) {} render(); return; }
     if (a === 'heim-sala') { e.preventDefault(); if (window.OpnaSolu && OpnaSolu.opna) OpnaSolu.opna(id); return; }
     if (a === 'bord') { e.preventDefault(); try { A.velja(id); } catch (_) {} if (window.App && App.switchView) App.switchView('bord'); else location.hash = '#bord'; return; }

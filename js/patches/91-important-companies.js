@@ -42,6 +42,19 @@
     if (want) list.add(id); else list.delete(id);
     return await setList(Array.from(list));
   }
+  // 30.11.2026: aðgerðin sem FALL (áður lokuð inni í smellhlustara takkans) — nýi prófíllinn (500) kallar beint.
+  async function vixlaMikilvaegt(coId, btn) {
+    btn = btn || document.querySelector('._imp-toggle');
+    const wasImp = isImportant(coId);
+    const mala = (imp) => { if (!btn) return; btn.innerHTML = imp ? '⚠ Mikilvægt ✓' : '⚠ Merkja mikilvægt'; btn.style.background = imp ? '#fef3c7' : '#fff'; btn.style.color = imp ? '#92400e' : '#475569'; btn.style.borderColor = imp ? '#fbbf24' : '#cbd5e1'; };
+    if (btn) { btn.disabled = true; btn.textContent = '...'; }
+    const ok = await toggleImportant(coId);
+    if (btn) btn.disabled = false;
+    if (ok) { mala(!wasImp); if (window.Toast && Toast.show) Toast.show(!wasImp ? '⚠ Merkt mikilvægt' : 'Mikilvægi tekið af'); }
+    else { mala(wasImp); if (window.Toast && Toast.show) Toast.show('Villa við vistun'); }
+    return ok;
+  }
+  window.MikilvaegFyrirtaeki = { vixla: vixlaMikilvaegt, er: function (id) { return isImportant(id); } };
   function isImportant(coId) {
     return getList().indexOf(+coId) >= 0;
   }
@@ -72,24 +85,7 @@
     btn.type = 'button';
     btn.innerHTML = isImp ? '⚠ Mikilvægt ✓' : '⚠ Merkja mikilvægt';
     btn.style.cssText = 'background:' + (isImp ? '#fef3c7' : '#fff') + ';color:' + (isImp ? '#92400e' : '#475569') + ';border-color:' + (isImp ? '#fbbf24' : '#cbd5e1') + ';font-weight:700';
-    btn.addEventListener('click', async () => {
-      const wasImp = isImportant(coId);
-      btn.disabled = true;
-      btn.textContent = '...';
-      const ok = await toggleImportant(coId);
-      btn.disabled = false;
-      if (ok) {
-        const nowImp = !wasImp;
-        btn.innerHTML = nowImp ? '⚠ Mikilvægt ✓' : '⚠ Merkja mikilvægt';
-        btn.style.background = nowImp ? '#fef3c7' : '#fff';
-        btn.style.color = nowImp ? '#92400e' : '#475569';
-        btn.style.borderColor = nowImp ? '#fbbf24' : '#cbd5e1';
-        if (window.Toast && Toast.show) Toast.show(nowImp ? '⚠ Merkt mikilvægt' : 'Mikilvægi tekið af');
-      } else {
-        btn.innerHTML = isImp ? '⚠ Mikilvægt ✓' : '⚠ Merkja mikilvægt';
-        if (window.Toast && Toast.show) Toast.show('Villa við vistun');
-      }
-    });
+    btn.addEventListener('click', () => vixlaMikilvaegt(coId, btn));
     actionsRow.insertBefore(btn, actionsRow.firstChild);
     // 12.10.2026 (hopp): á tölvu í Brunastáli flytur 405 takkann upp í efstu röðina. Það gerðist í næsta tifi, svo
     // takkaröðin undir borðanum stóð 32 px há í 40–160 ms og allt fyrir neðan hoppaði niður og upp. Nú strax.

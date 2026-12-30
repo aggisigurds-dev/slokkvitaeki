@@ -188,7 +188,7 @@
       toStatus = 'received';
     } else if (fromStatus === 'collected') {
       toStatus = 'ready';
-      extraWarning = '\n\nViðvörun: salinn er ÞEGAR FINALIZERAÐUR í bókhaldi. ' +
+      extraWarning = '\n\nViðvörun: salan er ÞEGAR FRÁGENGIN í bókhaldi. ' +
         'Þetta afturkallar VERKBEIÐNINA en upphæðin er enn skráð sem tekjur ' +
         'á þessum degi. Notaðu „↩ Kreditfæra" ef þú þarft að breyta peningalegu upphæðinni.';
     } else {

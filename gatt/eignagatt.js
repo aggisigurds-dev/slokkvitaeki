@@ -29,7 +29,7 @@
   function api(body) {
     var s = st();
     if (s.demo) return Promise.resolve({ ok: true, j: { ok: true, demo: true } });
-    var purl = s.open ? ('/api/gatt?c=' + encodeURIComponent(G().SLUG())) : '/api/gatt';
+    var purl = G().apiUrl();
     return fetch(purl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .catch(function () { return { ok: false, j: { error: 'Engin tenging' } }; });
@@ -330,7 +330,8 @@
     var g = $('#hnot'); if (g) g.remove();
     if (!n) return;
     document.body.classList.add('hl-' + n.hlutverk);
-    var ht = $('#htag'); if (ht) ht.insertAdjacentHTML('afterend', '<span class="hnot" id="hnot">' + esc(n.nafn || '') + (n.nafn ? ' · ' : '') + esc(HL_H[n.hlutverk] || n.hlutverk) + (n.eignir ? ' · ' + n.eignir.length + (n.eignir.length === 1 ? ' eign' : ' eignir') : '') + '</span>');
+    var accountName=n.nafn===data().account.name?'':n.nafn;
+    var ht = $('#htag'); if (ht) ht.insertAdjacentHTML('afterend', '<span class="hnot" id="hnot">' + esc(accountName || '') + (accountName ? ' · ' : '') + esc(HL_H[n.hlutverk] || n.hlutverk) + (n.eignir ? ' · ' + n.eignir.length + (n.eignir.length === 1 ? ' eign' : ' eignir') : '') + '</span>');
   }
   function renderVinnusvaedi() {
     notandiLifga();
@@ -530,7 +531,7 @@
         '<button type="button" class="kbtn sm" data-cal-vista="1">' + ic('hak', 2) + 'Setja á dagatal</button><button type="button" class="kbtn sm" data-cal-haetta="1">Hætta við</button></div>' : '') +
       '<div class="cal-l">' + (A.length ? A.map(function (a) {
         return '<div class="egp-r' + (a.id ? ' clk' : '') + '"' + (a.id ? ' data-vb-opna="' + a.id + '"' : (a.fid && a.teg === 'eldvarnabok' ? ' data-eb-opna="' + a.fid + '"' : '')) + '><span class="egd' + (a.seint ? ' seint' : '') + '"><b>' + a.dagur + '</b>' + esc(G().MAN_STUTT[m]) + '</span>' +
-          '<div class="egt"><b>' + esc(a.heiti) + '</b><span>' + esc(a.eign) + '</span></div><span class="kst ' + (a.lok ? 'okkar' : a.seint ? 'vantar' : a.teg === 'eldvarnabok' ? (a.drog ? 'til' : 'oskrad') : 'til') + '">' + esc(TEG[a.teg][0]) + '</span></div>';
+          '<div class="egt"><b>' + esc(a.heiti) + '</b><span>' + esc(a.eign) + '</span></div><span class="kst ' + (a.lok ? 'gott' : a.seint ? 'vantar' : a.teg === 'eldvarnabok' ? (a.drog ? 'til' : 'oskrad') : 'til') + '">' + esc(TEG[a.teg][0]) + '</span></div>';
       }).join('') : '<div class="egp-e">Ekkert á dagskrá í þessum mánuði.</div>') + '</div>';
   }
   /* Kort */
@@ -925,7 +926,7 @@
   var GR_HLUTAR = [['eignin', 'Eignin'], ['bygging', 'Byggingarupplýsingar'], ['brunavarnir', 'Brunavarnir úr byggingarlýsingu'], ['krofur', 'Kröfur eftir tegund'], ['skjalasafn', 'Teikningar úr skjalasafni']];
   var grCache = {};
   function grStill() { var s = (data().account && data().account.stillingar && data().account.stillingar.greining) || {}, o = {}; GR_HLUTAR.forEach(function (h) { o[h[0]] = s[h[0]] !== false; }); return o; }
-  function grTala(n) { return n == null || n === '' ? '—' : Number(n).toLocaleString('is-IS'); }
+  function grTala(n) { return n == null || n === '' ? '—' : isTala(n); }
   function grEignHtml(b) {
     if (!syn().fasteign || !b || b.id == null) return '';
     var st2 = grStill();
@@ -945,26 +946,29 @@
     return '<table class="gr-kr"><thead><tr><th>Kerfi</th><th>Krafa</th><th>Til staðar</th><th>Skilyrði / magn · heimild</th></tr></thead><tbody>' + L.map(function (k) {
       var heiti = (G().KERFI_HEITI && G().KERFI_HEITI[k.k]) || k.k;
       return '<tr><td><b>' + esc(heiti) + '</b></td><td><span class="kst ' + (k.skylt === 'ja' ? 'til' : k.skylt === 'skilyrt' ? 'oskrad' : 'ekki') + '">' + esc(k.skylt === 'ja' ? 'Skylt' : k.skylt === 'skilyrt' ? 'Skilyrt' : 'Ekki skylt') + '</span></td>' +
-        '<td>' + (k.til === 'ja' ? '<span class="kst okkar">Já' + (k.adili === 'okkar' ? ' · okkar' : '') + '</span>' : k.til === 'nei' ? '<span class="kst vantar">Nei</span>' : '<span class="kst oskrad">Óvitað</span>') + '</td>' +
+        '<td>' + (k.til === 'ja' ? '<span class="kst okkar">Já' + (k.adili === 'okkar' ? ' · okkar' : k.adili === 'vinnslu' ? ' · í vinnslu' : '') + '</span>' : k.til === 'nei' ? '<span class="kst vantar">Nei</span>' : '<span class="kst oskrad">Óvitað</span>') + '</td>' +
         '<td>' + (k.skilyrdi ? esc(k.skilyrdi) : '<span class="dim">—</span>') + (k.heimild ? '<br>' + (k.url ? '<a href="' + esc(k.url) + '" target="_blank" rel="noopener">' + esc(k.heimild) + '</a>' : '<span class="dim">' + esc(k.heimild) + '</span>') : '') + '</td></tr>';
     }).join('') + '</tbody></table><div class="gr-src">Kröfur úr reglusafni (byggingarreglugerð 112/2012, reglugerð 723/2017) eftir tegund og notkunarflokki — leiðbeinandi; endanlegt mat er hjá hönnuði og slökkviliði. <em>sjálfsótt</em></div>';
   }
   function grSet(id, html) { var el = document.querySelector('#' + id + ' .gr-b'); if (el) el.innerHTML = html; }
-  function grJson(url, ms) { return fetch(url, { signal: AbortSignal.timeout(ms || 20000) }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+  // 27.11.2026: föllin á bak við greininguna krefjast nú innskráningar starfsmanns (401/403). Kúnni í gáttinni fékk þá
+  // „Staðfangaskrá svaraði ekki" á hverri eign. Lokað svar felur hlutann í stað þess að segja ósatt um heimildina.
+  function grJson(url, ms) { return fetch(url, { signal: AbortSignal.timeout(ms || 20000) }).then(function (r) { return r.ok ? r.json() : ((r.status === 401 || r.status === 403) ? { _lokad: true } : null); }).catch(function () { return null; }); }
+  function grFela(ids) { ids.forEach(function (id) { var el = document.getElementById(id); if (el) el.hidden = true; }); }
   function grLifga(b) {
     var sec = $('#gr-sec'); if (!sec || !b || +sec.getAttribute('data-gr-fid') !== b.id) return;
     if (st().demo) { grSet('gr-eignin', '<div class="dim">Sýnishorn — í raunverulegri eign sækir gáttin staðfang, landnúmer, heitinúmer, sveitarfélag, matshluta og lóð úr skrám HMS og sýnir eignina á korti.</div>'); grSet('gr-bygging', '<div class="dim">Sýnishorn — brúttóflötur, hæðir, byggingarár og skjölin í skjalasafninu (skráningartöflur, byggingarlýsingar) koma hér.</div>'); grSet('gr-brunavarnir', '<div class="dim">Sýnishorn — orðréttar setningar úr byggingarlýsingu hússins um brunahólfun, vatnsúðakerfi, brunaviðvörunarkerfi, flóttaleiðir og slökkvitæki.</div>'); grSet('gr-skjalasafn', '<div class="dim">Sýnishorn — fjöldi og smámyndir aðaluppdrátta úr skjalasafni sveitarfélagsins.</div>'); return; }
     var c = grCache[b.id];
-    if (c) { grFylla(b, c); return; }
+    if (c) { grFylla(b, c); if (c.lokadOpin) grFela(['gr-eignin']); if (c.lokadBygg) grFela(['gr-bygging', 'gr-brunavarnir']); if (c.lokadTeikn || (c.lokadOpin && !c.teikn)) grFela(['gr-skjalasafn']); return; }
     c = grCache[b.id] = { adr: b.heimilisfang || '' };
     var hnit = b.eign && (b.eign.hnit || (isFinite(+b.eign.lat) && +b.eign.lat ? { lat: +b.eign.lat, lng: +b.eign.lng } : null));
     var q = b.eign && b.eign.heitinr ? 'heitinr=' + encodeURIComponent(b.eign.heitinr) : 'heimilisfang=' + encodeURIComponent(c.adr);
-    grJson('/.netlify/functions/fasteign-opin?' + q, 15000).then(function (j) { c.opin = j || false; grFylla(b, c);
+    grJson('/.netlify/functions/fasteign-opin?' + q, 15000).then(function (j) { if (j && j._lokad) { j = null; c.lokadOpin = true; } c.opin = j || false; grFylla(b, c); if (c.lokadOpin) grFela(['gr-eignin']);
       var landnr = (j && j.eign && j.eign.landnr) || (b.eign && b.eign.landnr);
-      if (landnr) grJson('/.netlify/functions/teikn-listi?landnr=' + encodeURIComponent(landnr), 25000).then(function (t) { c.teikn = t || false; grFylla(b, c); });
-      else { c.teikn = false; grFylla(b, c); }
+      if (landnr) grJson('/.netlify/functions/teikn-listi?landnr=' + encodeURIComponent(landnr), 25000).then(function (t) { if (t && t._lokad) { t = null; c.lokadTeikn = true; } c.teikn = t || false; grFylla(b, c); if (c.lokadTeikn) grFela(['gr-skjalasafn']); });
+      else { c.teikn = false; grFylla(b, c); if (c.lokadOpin) grFela(['gr-skjalasafn']); }
     });
-    grJson('/.netlify/functions/bygging-uppl?heimilisfang=' + encodeURIComponent(c.adr), 28000).then(function (j) { c.bygg = j && !j.error ? j : false; grFylla(b, c); });
+    grJson('/.netlify/functions/bygging-uppl?heimilisfang=' + encodeURIComponent(c.adr), 28000).then(function (j) { if (j && j._lokad) { j = null; c.lokadBygg = true; } c.bygg = j && !j.error ? j : false; grFylla(b, c); if (c.lokadBygg) grFela(['gr-bygging', 'gr-brunavarnir']); });
     if (hnit) c.hnit = hnit;
   }
   var EFNI_H = { brunaholfun: 'Brunahólfun', brunavidvorunarkerfi: 'Brunaviðvörunarkerfi', vatnsudakerfi: 'Vatnsúðakerfi', neydarlysing: 'Neyðarlýsing', handslokkvitaeki: 'Slökkvitæki', brunaslongur: 'Brunaslöngur / slöngukefli', flottaleidir: 'Flóttaleiðir', reyklosun: 'Reyklosun', thjonustusamningur: 'Þjónustusamningur', brunahonnun: 'Brunahönnun', stigahus: 'Stigahús', lyfta: 'Lyfta' };
@@ -1048,7 +1052,7 @@
       if (r.skirteini) L.push({ d: r.uppf ? String(r.uppf).slice(0, 10) : r.sidast || '', t: 'sk', h: 'Skírteini', s: r.skirteini.heiti + (r.gildir_til ? ' · gildir til ' + fmtDate(r.gildir_til) : '') });
     });
     (b.eldvarnabok || []).forEach(function (r) { if (r.stada === 'undirritad' && r.undirritad_at) L.push({ d: String(r.undirritad_at).slice(0, 10), t: 'eb', h: 'Eldvarnabók undirrituð', s: M[+r.manudur.slice(5) - 1] + ' ' + r.manudur.slice(0, 4) + (r.undirritad_af ? ' · ' + r.undirritad_af : '') }); });
-    (data().reports || []).filter(function (r) { return r.bygging === b.nafn && r.dags && String(r.dags).length >= 10; }).forEach(function (r) { L.push({ d: String(r.dags).slice(0, 10), t: 'ok', h: 'Skoðun — ' + (r.tegund || 'skýrsla'), s: r.magn ? r.magn + ' tæki' : '' }); });
+    (data().reports || []).filter(function (r) { return r.bygging === b.nafn && r.dags && String(r.dags).length >= 10; }).forEach(function (r) { L.push({ d: String(r.dags).slice(0, 10), t: 'ok', h: 'Skoðun — ' + (r.tegund || 'skýrsla'), s: r.magn ? r.magn + ' ' + (r.eining || 'tæki') : '' }); });
     return L.filter(function (x) { return x.d; }).sort(function (a, c) { return c.d.localeCompare(a.d); });
   }
   function sagaHtml(b) {
@@ -1082,7 +1086,7 @@
     $('#vbt-list').innerHTML = L.filter(vbtPassar).slice(0, 24).map(function (b) {
       var e = b.eign || {}, n = erindi().filter(function (x) { return x.fid === b.id && x.stada !== 'lokid'; }).length;
       return '<button type="button" class="vbt-c" data-vbt-pick="' + b.id + '"><i' + (e.mynd ? ' style="background-image:url(' + esc(imgW(e.mynd, 200)) + ')"' : '') + '></i><span><b>' + esc(b.nafn) + '</b><small>' + esc(b.heimilisfang || '') + (b.teikning && b.teikning.length ? ' · ' + b.teikning.length + (b.teikning.length === 1 ? ' teikning' : ' teikningar') : ' · engin teikning') + '</small></span>' +
-        (n ? '<span class="kst til">' + n + ' opin</span>' : (inni.indexOf(b) > -1 ? '<span class="kst okkar">Í þjónustu</span>' : '')) + '</button>';
+        (n ? '<span class="kst til">' + n + ' opin</span>' : (inni.indexOf(b) > -1 ? '<span class="kst gott">Í þjónustu</span>' : '')) + '</button>';
     }).join('') || '<div class="egp-e">Engin eign passar við „' + esc(vbtQ) + '".</div>';
     if (vbtB && L.indexOf(vbtB) < 0) vbtB = null;
     $('#vbt-eign').classList.toggle('hidden', !vbtB);

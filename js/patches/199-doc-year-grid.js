@@ -185,13 +185,70 @@
       // 12.10.2026: fyrirspurnirnar tvær (eftir stað og eftir grunnskrá) eru óháðar — ræstar samtímis, raðað saman í
       // SÖMU röð og áður (staðurinn fyrst), svo tvítekningarvörnin (seen) velur sömu röð.
       var _pr=null, _pr2=null;
-      if(coId) _pr=Promise.resolve(sb.from('customer_documents').select('id,doc_type,year,drive_file_id,storage_path,invoice_number,amount,doc_date,notes,file_name,fyrirtaeki_id,is_duplicate,found_by,vidskiptategund,stolpi_stada,stolpi_skyring').eq('fyrirtaeki_id', coId));
-      if(baseId) _pr2=Promise.resolve(sb.from('customer_documents').select('id,doc_type,year,drive_file_id,storage_path,invoice_number,amount,doc_date,notes,file_name,fyrirtaeki_id,is_duplicate,found_by,vidskiptategund,stolpi_stada,stolpi_skyring').eq('customer_base_id', baseId));
+      if(coId) _pr=Promise.resolve(sb.from('customer_documents').select('id,doc_type,year,drive_file_id,storage_path,invoice_number,amount,doc_date,notes,file_name,fyrirtaeki_id,is_duplicate,dup_of,found_by,vidskiptategund,stolpi_stada,stolpi_skyring').eq('fyrirtaeki_id', coId));
+      if(baseId) _pr2=Promise.resolve(sb.from('customer_documents').select('id,doc_type,year,drive_file_id,storage_path,invoice_number,amount,doc_date,notes,file_name,fyrirtaeki_id,is_duplicate,dup_of,found_by,vidskiptategund,stolpi_stada,stolpi_skyring').eq('customer_base_id', baseId));
       if(_pr2) _pr2.catch(function(){});
       if(_pr){ var r=await _pr; add(r.data); }
       if(_pr2){ var r2=await _pr2; add(r2.data); }
     }catch(e){}
     return out;
+  }
+  // 24.12.2026 (samreikningur 8 staða; reikningur á aðra kennitölu): eitt R-númer er EINN reikningur á spjaldi staðarins.
+  // Beri skjal merkt staðnum sama númer víkur óstaðsetta eintakið — annars stóð samreikningurinn tvisvar í Hreyfingum og taldist tvisvar.
+  // Reikningur úr pari (_ur_pari) víkur fyrir hvaða eintaki sem er á spjaldinu. Ógilt eintak fellir aldrei gilt. Par sem benti á eintak sem
+  // víkur fylgir yfir á það sem stendur (aðeins í minni) — annars yrði fullbúið ár að vali um reikning (óháð rýni 24.12.2026).
+  function eittEintakANumer(docs, coId, pairs){
+    var stendur={}, vikur={};
+    docs.forEach(function(d){
+      if(d.doc_type!=='reikningur' || d.is_duplicate || d._ur_pari || isVoidInvoiceDoc(d)) return;
+      var k=numKey(d.invoice_number), minn=d.fyrirtaeki_id!=null && +d.fyrirtaeki_id===+coId;
+      if(k && (!stendur[k] || (minn && !stendur[k].minn))) stendur[k]={ id:d.id, minn:minn };
+    });
+    var ut=docs.filter(function(d){
+      var s=d.doc_type==='reikningur' && stendur[numKey(d.invoice_number)];
+      if(!s || s.id===d.id || !(d._ur_pari || (d.fyrirtaeki_id==null && s.minn))) return true;
+      vikur[d.id]=s.id; return false;
+    });
+    (pairs||[]).forEach(function(p){ if(vikur[p.invoice_doc_id] && (p.fyrirtaeki_id==null || +p.fyrirtaeki_id===+coId)) p.invoice_doc_id=vikur[p.invoice_doc_id]; });
+    return ut;
+  }
+  // Pörin vita um reikning sem hvorki er merktur staðnum né greiðanda hans (reikningurinn fór á aðra kennitölu, eða skjalið liggur
+  // á öðrum stað sama félags). Spjaldið sagði „vantar reikning" þótt klárað par benti á hann. Aðeins klárað par ÞESSA staðar telst,
+  // og hann kemur aðeins í eyðu (urPariSemFylla).
+  function parReikningarSemVantar(docs, pairs, coId){
+    var til={}, ut=[]; docs.forEach(function(d){ til[d.id]=1; });
+    (pairs||[]).forEach(function(p){
+      if(p.status!=='klarad' || p.invoice_doc_id==null || p.fyrirtaeki_id==null || +p.fyrirtaeki_id!==+coId) return;
+      if(!til[p.invoice_doc_id] && ut.indexOf(p.invoice_doc_id)<0) ut.push(p.invoice_doc_id);
+    });
+    return ut;
+  }
+  // Eigi staðurinn sjálfur EINN gildan, númeraðan reikning sömu þjónustu það ár stendur sá, ekki reikningur parsins. Eigi hann engan, eða
+  // fleiri en einn, ræður klárað par. Beri reikningur parsins sama númer og eintak staðarins kemur hann inn svo parið færist yfir á það.
+  // Reikningur sem er merktur öðru ári en parið fyllir ekkert: hann lenti á röngu ári og leit þar út fyrir að vera reikningur skoðunar.
+  // Kredit er metið á NÚMERIÐ, ekki eintakið: ómerkt aukaeintak af kreditfærðum reikningi er ekki gildur reikningur.
+  function urPariSemFylla(sott, docs, pairs, coId){
+    var kredit={}; docs.forEach(function(e){
+      if(e.doc_type==='reikningur' && /kredit/.test(String(e.stolpi_stada||'')) && e.fyrirtaeki_id!=null && +e.fyrirtaeki_id===+coId){ var k=numKey(e.invoice_number); if(k) kredit[k]=1; }
+    });
+    return sott.filter(function(d){
+      return (pairs||[]).some(function(p){
+        if(p.invoice_doc_id!==d.id || p.status!=='klarad' || +p.fyrirtaeki_id!==+coId || +d.year!==+p.year) return false;
+        var nr={}; docs.forEach(function(e){
+          if(e.doc_type!=='reikningur' || e.is_duplicate || isVoidInvoiceDoc(e) || /kredit/.test(String(e.stolpi_stada||'')) || e.fyrirtaeki_id==null || +e.fyrirtaeki_id!==+coId || +e.year!==+p.year) return;
+          if(e.vidskiptategund && e.vidskiptategund!=='ovisst' && p.service_type && e.vidskiptategund!==p.service_type) return;
+          var k=numKey(e.invoice_number); if(k && !kredit[k]) nr[k]=1;
+        });
+        var l=Object.keys(nr);
+        return l.length!==1 || l[0]===numKey(d.invoice_number);
+      });
+    });
+  }
+  async function fetchParReikninga(ids){
+    var sb=SB(); if(!sb||!ids.length) return [];
+    try{ var r=await sb.from('customer_documents').select('id,doc_type,year,drive_file_id,storage_path,invoice_number,amount,doc_date,notes,file_name,fyrirtaeki_id,is_duplicate,dup_of,found_by,vidskiptategund,stolpi_stada,stolpi_skyring').in('id', ids).eq('doc_type','reikningur');
+      if(r.error) return soknVilla('paraðan reikning', r.error);
+      return r.data||[]; }catch(e){ return soknVilla('paraðan reikning', e); }
   }
   // Brunakerfis-skoðanir (doc_type='brunakerfi') eru lyklaðar á fyrirtaeki_id —
   // patch 273 skrifar customer_base_id NULL — svo base-leiðin (fetchDocs) nær þeim
@@ -373,6 +430,18 @@
       return true;
     }catch(e){ console.warn('[savePair]', e); return false; } // auto-path is best-effort; manual path checks this
   }
+  // 23.11.2026 — SJÁLFVIRKA pörunin (autoSave) skrifaði par undir GAMLA greiðandanum þegar vafrinn hélt gömlu spjaldaröðinni eftir kt-breytingu:
+  // par 1742 (2025) varð til undir base 327 þótt allt hefði færst á 1295 (tvítak ofan á par 775). Aðeins sjálfvirka leiðin spyr nú grunninn um
+  // ferska stöðu staðarins; handvirk „🔗 Tengja“ er óbreytt (ALLTAF LEYFA VISTUN). Vitum við ekki svarið (villa, enginn greiðandi) er leyft — eins og áður.
+  async function baseErFersk(baseId, coId){
+    var sb=SB(); if(!sb||!baseId||coId==null) return true;
+    try{
+      var r=await sb.from('fyrirtaeki').select('customer_base_id').eq('id', coId).maybeSingle();
+      if(!r || r.error || !r.data || r.data.customer_base_id==null) return true;
+      return +r.data.customer_base_id===+baseId;
+    }catch(e){ return true; }
+  }
+
   function pdYear(p){ var s=String(p.created_date||p.due_date||''); var m=s.match(/(20[0-9]{2})/); return m?parseInt(m[1],10):null; }
   function pdChip(p){
     var lab='PD '+(p.number||p.payday_id||'');
@@ -506,7 +575,9 @@
   // 2026-08-23 (ósk Agnars): sama og docWrap en með 3-stiga factcheck-checkmarki
   // fremst — AÐEINS á skýrslum og reikningum. dfcMark skilar tómu fyrir skjöl án
   // customer_documents-id (t.d. _fromSolur sölu-reikningar) svo þau fá aðeins ✕.
-  function docWrapFc(chip, id){
+  // Reikningur úr pari (_ur_pari) er skráður á annan stað eða aðra kennitölu: ✕ hér hefði eytt skráningunni þar og losað pör hans.
+  function docWrapFc(chip, id, urPari){
+    if(urPari) return '<span class="sk-att-wrap" title="Skráður á annan stað eða aðra kennitölu — hér vegna pörunar við skýrslu ársins">'+dfcMark(id)+chip+'<span class="sk-doc stolpi">úr pari</span></span>';
     return '<span class="sk-att-wrap">'+dfcMark(id)+chip+'<button type="button" class="sk-att-x" data-deldoc="'+esc(id)+'" title="Eyða skráningu af síðunni">✕</button></span>';
   }
   // 2026-06-24: same ✕ for MANUAL / auto-saved attachments (company_attachments)
@@ -529,6 +600,20 @@
   // sá hrástimpill birtist sem skjalanafn (skráarheitið í honum er hvort eð er
   // ótraust skv. skjol.md — auto-renamer skemmdi ~1/3 nafna).
   var STAMP_RE = /^\s*(drive-multitool|doc-index|relink(-docs)?|skjalavarsla|uttekt-upload|uttekt-master|fasi0)\b/i;
+  // Heiti samnings-færslu ({src:'doc',d} eða {a}). Á efsta stigi: teikningin OG Senda-smellurinn nota það (28.12.2026).
+  function samnLabel(s){
+    if(s.src==='doc'){
+      // 2026-08-20: kýs raunverulegt Drive-skráarheiti (file_name) fram yfir
+      // notes — SÖMU rök og docName(). Áður las þetta notes beint, svo uppruna-
+      // stimpillinn („drive-multitool · 2024") stóð sem nafn þótt raunheitið
+      // væri þegar til í file_name (259 af 358 samningum). Nú birtist það loksins.
+      var fn=String(s.d.file_name||'').trim().replace(/\.(pdf|docx?|jpe?g|png)$/i,'');
+      if(fn) return fn;
+      var nm=String(s.d.notes||'').replace(/\s*[·•]\s*kt\b.*$/i,'').trim();
+      return (nm && !STAMP_RE.test(nm)) ? nm : 'Samningur';
+    }
+    return String(s.a.name||'Samningur');
+  }
   function docName(d){
     // 2026-08-20: raunverulegt Drive-skráarheiti er nú geymt í `file_name`
     // (structured „Fyrirtæki - Heimilisfang - kt - tegund - ár"). Það er ALLTAF
@@ -570,12 +655,28 @@
   // frumrit — sölu-reikningurinn gildir. Þau víkja: salan verður aðaleintakið
   // og skjalið sést sem dauft ⚠-merki með skýringu (ekkert eytt).
   var SUSPECT_FOUND = /^(cowork-regen|cowork-payday-backfill|cowork-backfill|claude-code:fasi0)/i;
+  // 17.11.2026 (517, Agnar: „ennþá vitlaus kennitala á bölv reikningnum"): kreditfærður reikningur stóð ómerktur við hlið
+  // þess nýja og parið hélt honum sem reikningi ársins. Nú: grátt, yfirstrikað, „kreditfært (R-…)" — opnast enn (engu eytt).
+  function kreditChip(inner, kredit, idWrap, isAtt, urPari){
+    var t='Kreditfærður með '+kredit+' — þetta PDF er EKKI gildandi reikningur.';
+    var html='<span class="sk-doc inv kredit" title="'+esc(t)+'">'+inner+' <b>· kreditfært ('+esc(kredit)+')</b></span>';
+    return isAtt ? attWrap(html, idWrap) : docWrapFc(html, idWrap, urPari);
+  }
+  function hlutiMerki(x){
+    var h=x && x._kreditHluti; if(!h) return '';
+    var t='Kreditað að hluta: '+fmtKrLoc(h.kreditad)+' kr af '+(h.upphaed!=null?fmtKrLoc(h.upphaed)+' kr':'?')+' ('+h.notur.join(', ')+') — reikningurinn gildir fyrir mismuninn.';
+    return '<span class="sk-doc stolpi s-kredit" title="'+esc(t)+'">kreditað að hluta −'+esc(fmtKrLoc(h.kreditad))+' kr</span>';
+  }
   function invDocChip(d, srcByNum){
     var u=docUrl(d); var lab=invLabel(d.invoice_number);
+    if(d && d._kredit){
+      var _in = u ? '<a href="'+esc(u)+'" target="_blank" rel="noopener" style="color:inherit;text-decoration:line-through">🧾 '+esc(lab)+'</a>' : '<s>🧾 '+esc(lab)+'</s>';
+      return kreditChip(_in, d._kredit, d.id, false, d._ur_pari);
+    }
     // Reikninga-tegund (2026-08-22, Agnar): táknið á reikninga-chippi fylgir
     // vidskiptategund — 🧯 slökkvitæki (uttekt) · 🔥 brunakerfi · 🏪 almennt/búð (bud).
     var _teg=(d&&d.vidskiptategund)||(function(){ var k=numKey(d&&d.invoice_number); var e=k?srcByNum[k]:null; return (e&&typeof e==='object')?e.teg:null; })();
-    var _ico=_teg==='brunakerfi'?'🔥':_teg==='slokkvikerfi'?'🍳':_teg==='bud'?'🏪':_teg==='uttekt'?'🧯':'🧾';
+    var _ico=_teg==='brunakerfi'?'🔥':_teg==='slokkvikerfi'?'🍳':_teg==='vatnsudakerfi'?'💦':_teg==='stigleidsla'?'🚒':_teg==='neydarlysing'?'💡':_teg==='bud'?'🏪':_teg==='uttekt'?'🧯':'🧾';
     var chip;
     var nk = d.invoice_number ? numKey(d.invoice_number) : '';
     var inSolur = nk && srcByNum && srcByNum[nk];
@@ -588,8 +689,8 @@
           : ('bakfyllt/endurgert eintak: ' + String(d.found_by||''));
         return docWrapFc(
           '<button type="button" class="sk-doc inv" data-invopen="'+esc(d.invoice_number)+'" title="Opna reikninginn úr Sölu — Kröfuyfirlits-eintakið gildir">'+_ico+' '+esc(lab)+'</button>' +
-          '<span class="sk-doc inv miss" title="⚠ '+esc(_why)+' — sölu-reikningurinn er rétthærri. Smelltu á ✕ til að fjarlægja skráninguna.">⚠</span>',
-          d.id);
+          '<span class="sk-doc inv miss" title="⚠ '+esc(_why)+' — sölu-reikningurinn er rétthærri.'+(d._ur_pari?'':' Smelltu á ✕ til að fjarlægja skráninguna.')+'">⚠</span>'+hlutiMerki(d),
+          d.id, d._ur_pari);
       }
     }
     if(u){
@@ -605,8 +706,8 @@
     } else {
       chip = '<span class="sk-doc inv" title="Skráning úr eldra bókhaldi — ekkert PDF-skjal né sölureikningur í kerfinu">'+_ico+' '+esc(lab)+'</span>';
     }
-    chip += stolpiMerki(d);
-    return docWrapFc(chip, d.id);
+    chip += stolpiMerki(d) + hlutiMerki(d);
+    return docWrapFc(chip, d.id, d._ur_pari);
   }
   // 2026-09-11 (Agnar): reikningar úr Stólpa (tímabil fyrri eigenda) bera stöðu úr Stólpa-bókinni og
   // bankayfirliti 0528-26-006005 — customer_documents.stolpi_stada/stolpi_skyring (sql/2026-09-11_stolpi_bok.sql).
@@ -617,7 +718,10 @@
     return '<span class="sk-doc stolpi s-'+esc(st)+'" title="'+esc(d.stolpi_skyring||'Stólpi')+'">'+txt+'</span>';
   }
   function repAttChip(a){ var nm=String(a.name||'Skoðun'); var disp=nm.length>46?nm.slice(0,44)+'…':nm; return attWrap('<button type="button" class="sk-doc rep" data-att="'+esc(a.id)+'" title="'+esc(nm)+'">📄 '+esc(disp)+'</button>', a.id); }
-  function invAttChip(a){ var m=String(a.name||'').match(/R-?\s?\d{3,}/i); return attWrap('<button type="button" class="sk-doc inv" data-att="'+esc(a.id)+'" title="'+esc(a.name)+'">🧾 '+esc(m?invLabel(m[0]):'Reikningur')+'</button>', a.id); }
+  function invAttChip(a, kredit, hluti){ var m=String(a.name||'').match(/R-?\s?\d{3,}/i);
+    if(hluti && !kredit) return attWrap('<button type="button" class="sk-doc inv" data-att="'+esc(a.id)+'" title="'+esc(a.name)+'">🧾 '+esc(m?invLabel(m[0]):'Reikningur')+'</button>'+hlutiMerki({_kreditHluti:hluti}), a.id);
+    if(kredit) return kreditChip('<button type="button" class="sk-doc-in" data-att="'+esc(a.id)+'" title="'+esc(a.name)+'" style="all:unset;cursor:pointer;text-decoration:line-through">🧾 '+esc(m?invLabel(m[0]):'Reikningur')+'</button>', kredit, a.id, true);
+    return attWrap('<button type="button" class="sk-doc inv" data-att="'+esc(a.id)+'" title="'+esc(a.name)+'">🧾 '+esc(m?invLabel(m[0]):'Reikningur')+'</button>', a.id); }
   function addChip(kind, year, label){ return '<button type="button" class="sk-doc add" data-pick="1" data-kind="'+esc(kind)+'"'+(year?' data-year="'+esc(year)+'"':'')+'>'+esc(label)+'</button>'; }
 
   // 2026-08-11 (ósk Agnars — „connections between these buttons is needed and
@@ -653,7 +757,8 @@
       :fcStat==='claude'?(y+' — 🔵 blátt: úttekt gerð / yfirfarið, skýrsla vantar'+(note?(': '+note):'')+' — tvísmelltu til að hreinsa (sjálfvirk staða)')
       :fcStat==='gap'?(y+' — 🟠 '+(note||'skýrsla vantar')+' — tvísmelltu fyrir 🔵 „úttekt gerð, skýrsla vantar"')
       :(hasReport?(y+' — skýrsla á skrá — tvísmelltu til að yfirtaka handvirkt (grænt → gult → blátt → sjálfvirkt)')
-        :(y===NOW?(y+' — í vinnslu — tvísmelltu til að staðfesta'):(y+' — engin skýrsla — tvísmelltu til að staðfesta')));
+        :(y>NOW?(y+' — næsta ár, ekki komið að skoðun')
+        :y===NOW?(y+' — í vinnslu — tvísmelltu til að staðfesta'):(y+' — engin skýrsla — tvísmelltu til að staðfesta')));
     return '<span class="sk-pill '+cls+'" data-yr="'+y+'" title="'+esc(tip)+'">'+String(y).slice(2)+'</span>';
   }
 
@@ -666,11 +771,20 @@
     var d=String(kt).replace(/\D/g,''); if(d.length<7) return {};
     var dash=d.length===10?(d.slice(0,6)+'-'+d.slice(6)):d;
     try{
-      var r=await DB.fetchAll(function(from,to){ return sb.from('solur').select('num,source,vidskiptategund,samtals').or('customer_kt.eq.'+d+',customer_kt.eq.'+dash).order('id').range(from,to); }).then(function(rows){ return { data: rows }; }, function(e){ return { error: e }; });
+      var r=await DB.fetchAll(function(from,to){ return sb.from('solur').select('id,num,source,vidskiptategund,samtals,customer_id').or('customer_kt.eq.'+d+',customer_kt.eq.'+dash).order('id').range(from,to); }).then(function(rows){ return { data: rows }; }, function(e){ return { error: e }; });
       if(r.error||!r.data) return {};
       // Pakki 7: vidskiptategund (uttekt/bud/ovisst) er nákvæmari en source —
       // geymum bæði; chipInvSrc lætur tegundina ráða þegar hún er til.
-      var m={}; r.data.forEach(function(s){ var k=numKey(s.num); if(k) m[k]={ src:s.source||'pos', teg:s.vidskiptategund||null, samtals:(s.samtals!=null?+s.samtals:null) }; }); return m;
+      // 18.12.2026: id líka geymt (ekki bara num) svo flokkur-breyting (sjá wire())
+      // geti speglað í SÖMU sölu-röðina með .eq('id', …) — num-samsvörun ein og sér
+      // er ónákvæm þegar númeraform skjalsins og sölunnar eru ekki stafrétt eins.
+      // 18.12.2026 (leiðrétt eftir ráðgjöf): customer_id líka geymt — fyrirspurnin er
+      // EINGÖNGU eftir kt, og systkinastaðir rekstrarfélags deila kt (sjá siblingsForKt).
+      // numKey(num) er grófur tölustafadráttur — tvær sölur hjá TVEIMUR systkinastöðum
+      // sem deila tölustöfum í num gætu annars lent í sama lykli (síðasta sala vinnur) og
+      // wire() myndi þá speglað flokk-breytingu á sölu ANNARS staðar. customer_id borið
+      // saman við coId áður en _saleId er treyst (sjá hreyf.map hér fyrir neðan).
+      var m={}; r.data.forEach(function(s){ var k=numKey(s.num); if(k) m[k]={ id:s.id, src:s.source||'pos', teg:s.vidskiptategund||null, samtals:(s.samtals!=null?+s.samtals:null), customer_id:(s.customer_id!=null?+s.customer_id:null) }; }); return m;
     }catch(_){ return {}; }
   }
   // Reikningur-sölur kúnnans (greitt_med='reikningur' — sömu og Kröfu yfirlit
@@ -685,7 +799,7 @@
       // 12.10.2026: systkinastaðirnir eru óháðir sölunni — ræstir samtímis (áður beðið eftir sölunni fyrst).
       var _sibsP=sibsP || _byrja(siblingsForKt(kt));   // render() gefur loforðið sem er þegar á leiðinni
       var r=await DB.fetchAll(function(from,to){ return sb.from('solur')
-        .select('id,num,samtals,created_at,customer_id,greitt_med,source,vidskiptategund')
+        .select('id,num,samtals,created_at,customer_id,greitt_med,source,vidskiptategund,status')
         .eq('greitt_med','reikningur')
         .or('customer_kt.eq.'+d+',customer_kt.eq.'+dash).order('id').range(from,to); }).then(function(rows){ return { data: rows }; }, function(e){ return { error: e }; });
       if(r.error||!r.data) return [];
@@ -734,16 +848,24 @@
   // dregist inn á úttektarkortið og litað árið grænt. Þess vegna er 'uttekt' úr pari
   // hunsað — það breytir engu sem virkar í dag.
   var _parKind = {};                       // customer_documents.id → 'brunakerfi' | 'slokkvikerfi'
+  var _anyPairType = {};                   // customer_documents.id → service_type (allar, líka 'uttekt')
+  // 18.12.2026 (Agnar: röngum flokki á Hreyfingar-línu verður að geta breytt —
+  // R-107956/R-107080 merkt „Verslun" í stað „Slökkvitæki"): sami listi og
+  // invoiceServiceKind() þekkir, í ÚTRASCOPE svo bæði render (hreyf.map) og
+  // wire() nái í hann án tvítekningar.
+  var HR_TEG = { uttekt:{i:'🧯',t:'Slökkvitæki'}, bud:{i:'🏪',t:'Verslun'},
+                 brunakerfi:{i:'🔥',t:'Brunakerfi'}, slokkvikerfi:{i:'🍳',t:'Slökkvikerfi'},
+                 vatnsudakerfi:{i:'💦',t:'Úðaslökkvikerfi'}, stigleidsla:{i:'🚒',t:'Stigleiðsla'}, neydarlysing:{i:'💡',t:'Neyðarlýsing'} };
   function invoiceServiceKind(d, srcByNum){
     var pk = d && d.id != null ? _parKind[String(d.id)] : null;
     if (pk === 'brunakerfi' || pk === 'slokkvikerfi') return pk;
     var t=String(d && d.vidskiptategund || '').toLowerCase();
-    if(t==='brunakerfi'||t==='bud'||t==='uttekt'||t==='slokkvikerfi') return t;
+    if(t==='brunakerfi'||t==='bud'||t==='uttekt'||t==='slokkvikerfi'||t==='vatnsudakerfi'||t==='stigleidsla'||t==='neydarlysing') return t;
     var k=numKey(d && (d.invoice_number || chipInvNum(d)));
     var e=k && srcByNum && srcByNum[k];
     if(e && typeof e==='object'){
       var et=String(e.teg||'').toLowerCase();
-      if(et==='brunakerfi'||et==='bud'||et==='uttekt'||et==='slokkvikerfi') return et;
+      if(et==='brunakerfi'||et==='bud'||et==='uttekt'||et==='slokkvikerfi'||et==='vatnsudakerfi'||et==='stigleidsla'||et==='neydarlysing') return et;
     }
     var nm=String((d && d._att && d._att.name) || (d && d.file_name) || (d && d.name) || '');
     if(/brunakerfi/i.test(nm)) return 'brunakerfi';
@@ -764,12 +886,43 @@
   // renderFromSale, sama mót og „Prenta aftur"). Notað af BÆÐI 🧾-chippinu
   // (data-invopen) OG 👁-skoða-takkanum í „hvaða reikningur?"-veljaranum svo
   // reikningur án PDF opnist alltaf án þess að fara á Sölu-síðuna og leita.
-  async function openInvFromSale(num, coId){
+  // 17.11.2026 (Agnar, skjámynd af hótelstað: „Gat ekki opnað reikninginn: salan R-10… fannst ekki í Sölu"):
+  // reikningur sem er EKKI í Sölu er úr Stólpa (gamla kerfið, fyrri eigandi — R-10xxxx) eða skráður beint í skjalasafnið.
+  // Þá er opnað það sem smellt var á: PDF-ið eftir reikningsnúmeri úr skjalasafninu (customer_documents — sama heimild og
+  // „KOMIN"-línan), og finnist ekkert PDF er sagt hvaðan reikningurinn er og hvað er skráð um hann — ekki „fannst ekki í Sölu".
+  var erStolpaNr = function(num){ var m=/^R-?0*(\d+)$/i.exec(String(num||'').trim()); return !!(m && +m[1] >= 100000); };
+  async function openInvAnnad(num, coId, d){
+    var sb=SB(), rows=[];
+    try{
+      var r=await sb.from('customer_documents').select('id,invoice_number,storage_path,drive_file_id,amount,doc_date,year,notes,stolpi_stada,stolpi_skyring,vidskiptategund,is_duplicate').eq('invoice_number', num);
+      rows=(r&&r.data)||[];
+    }catch(_){}
+    // Rýni 17.11: frumrit (ekki is_duplicate) gengur fyrir afriti.
+    var medPdf=rows.filter(function(x){ return !!docUrl(x) && !x.is_duplicate; })[0] || rows.filter(function(x){ return !!docUrl(x); })[0];
+    if(medPdf){ window.open(docUrl(medPdf), '_blank', 'noopener'); return 'pdf'; }
+    var x=d||rows.filter(function(r){ return !r.is_duplicate; })[0]||rows[0]||null;
+    var stolpi=erStolpaNr(num) || /st[óo]lp/i.test(String((x&&x.notes)||'')) || !!(x&&x.stolpi_stada);
+    var bitar=[];
+    var _dm=/^(\d{4})-(\d{2})-(\d{2})/.exec(String((x&&x.doc_date)||''));
+    if(_dm) bitar.push(_dm[3]+'.'+_dm[2]+'.'+_dm[1]); else if(x && x.year) bitar.push(String(x.year));
+    if(x && x.amount!=null && x.amount!=='') bitar.push(fmtKrLoc(+x.amount)+' kr');
+    if(x && x.vidskiptategund) bitar.push(String(x.vidskiptategund));
+    if(x && x.stolpi_skyring) bitar.push(String(x.stolpi_skyring)); else if(x && x.stolpi_stada) bitar.push('Stólpi: '+String(x.stolpi_stada));
+    var msg = stolpi
+      ? 'Reikningur '+num+' er úr Stólpa (gamla kerfinu, fyrri eigandi) — PDF fannst ekki í skjalasafninu.'
+      : 'Reikningur '+num+' er hvorki í Sölu né með PDF í skjalasafninu.';
+    if(bitar.length) msg += '\n\nSkráð: '+bitar.join(' · ');
+    if(x && x.notes) msg += '\n'+String(x.notes).slice(0,400);
+    if(stolpi) msg += '\n\nUpphæð og dagsetning koma úr Stólpa-bókinni; frumritið er hjá fyrri eiganda eða í Stólpa.';
+    alert(msg);
+    return stolpi ? 'stolpi' : 'ekkert';
+  }
+  async function openInvFromSale(num, coId, d){
     try{
       var sb=SB(); if(!sb) throw new Error('engin gagnatenging');
       var rs=await sb.from('solur').select('*').eq('num', num).limit(1);
       var sale=rs&&rs.data&&rs.data[0];
-      if(!sale) throw new Error('salan '+num+' fannst ekki í Sölu');
+      if(!sale) return await openInvAnnad(num, coId, d);
       if(!(window.SalaInvoice&&SalaInvoice.renderFromSale)) throw new Error('reikningsmótið er ekki tiltækt');
       var co=getCompany(coId);
       openInvoiceOverlay(num, function(iwin){
@@ -993,7 +1146,7 @@
     if(!coId) return Promise.resolve(null);
     if(_uttNextCache[coId]!==undefined) return Promise.resolve(_uttNextCache[coId]);
     var sb=SB(); if(!sb) return Promise.resolve(null);
-    return sb.from('uttaeki').select('next_insp').eq('fyrirtaeki_id',coId).neq('status','urelt')
+    return sb.from('uttaeki').select('next_insp').eq('fyrirtaeki_id',coId).not('status','in','(urelt,onytt)')
       .not('next_insp','is',null).order('next_insp',{ascending:true}).limit(1)
       .then(function(r){
         var d=(r.data&&r.data[0]&&r.data[0].next_insp)||null;
@@ -1003,7 +1156,28 @@
       }, function(){ _uttNextCache[coId]=null; return null; });
   }
   async function loadInspectMonth(coId, baseId){
+    // 29.11.2026 EIN HEIMILD: v_stadur_stada (312 CanonStadur) ræður — sama mánuður og heimild og Ársskoðun (153)
+    // og gáttin (v_next_inspection) sýna. Áður las prófíllinn ekki reikningsmánuðinn (v_skodunar_manudur) sem
+    // listinn las, svo 166 staðir sýndu sitt hvað eftir síðu. Gamla keðjan hér að neðan stendur aðeins sem varaleið
+    // sé viewið tómt eða staðurinn ekki í því.
+    // Vír V1 (netvörður 29.11.): blobbið í VAFRANUM er ferskara en 60 s skyndiminni 312 — handvirkt val og „hreinsa" ráða strax.
+    // Canon ræður því aðeins skýrslu-/reikningsmánuði; blob-heimild úr canon er aðeins notuð sé AppSettings ekki hlaðið.
     var blob=(window.AppSettings&&AppSettings.path&&AppSettings.path(ARS_KEY))||{};
+    var blobLoaded=!!(window.AppSettings&&AppSettings.isLoaded&&AppSettings.isLoaded());
+    try{
+      if(window.CanonStadur && CanonStadur.ready){
+        var bm0=+((blob[String(coId)]||{}).inspect_month)||0;
+        if(!(bm0>=1&&bm0<=12)){
+          await CanonStadur.ready();
+          var cs=CanonStadur.rowOf(coId);
+          if(cs){
+            var cm=+cs.manudur||0, h=cs.manudur_heimild||null;
+            var treysta = h==='skyrsla' || h==='reikningur' || (!blobLoaded && !!h);
+            if(cm>=1&&cm<=12 && treysta) return {month:cm, manual:h==='handvirkt', source:(h==='skyrsla'?'report':h), heimild:h};
+          }
+        }
+      }
+    }catch(e){}
     var manual=blob[String(coId)]||{};
     var m=+manual.inspect_month||0;
     if(m>=1&&m<=12) return {month:m, manual:!!manual.inspect_month_manual, source:'blob'};
@@ -1023,7 +1197,7 @@
   function monthPillHtml(info){
     if(!info) return '<button type="button" class="sk-month-pill empty" data-month-edit="1" title="Enginn skoðunarmánuður skráður — smelltu til að setja">📅 mánuður?</button>';
     var lbl=MONTHS_IS_SHORT[info.month-1];
-    var src = info.manual ? 'handvirkt valið' : (info.source==='report' ? 'úr úttektarskýrslu' : 'reiknað úr næstu skoðun tækja'+(info.date?(' ('+info.date+')'):''));
+    var src = info.manual ? 'handvirkt valið' : (info.source==='report' ? 'úr úttektarskýrslu' : info.source==='reikningur' ? 'úr úttektarreikningi' : info.source==='blob' ? 'geymt gildi' : 'reiknað úr næstu skoðun tækja'+(info.date?(' ('+info.date+')'):''));
     return '<button type="button" class="sk-month-pill'+(info.manual?' manual':'')+'" data-month-edit="1" title="'+esc('Skoðunarmánuður — '+src+' — smelltu til að breyta')+'">📅 '+esc(lbl)+'</button>';
   }
 
@@ -1121,11 +1295,22 @@
     // Pörin sótt HÉR (áður neðar) því kortaflokkun reikninga (pushInvByService) keyrir
     // strax á eftir og þarf að vita hvaða þjónustu parið segir að reikningurinn tilheyri.
     var pairs = await _pairsP;
+    var _vantarPar = parReikningarSemVantar(docs, pairs, coId);
+    if(_vantarPar.length){
+      urPariSemFylla(await fetchParReikninga(_vantarPar), docs, pairs, coId).forEach(function(d){ d._ur_pari=1; docs.push(d); });   // sést á ársspjaldinu; telst ekki í Hreyfingum (samreikningur teldist þá einu sinni á hverjum stað)
+    }
+    docs = eittEintakANumer(docs, coId, pairs);
     _parKind = {};
+    _anyPairType = {};
     pairs.forEach(function(pr){
       if(pr.fyrirtaeki_id!=null && +pr.fyrirtaeki_id!==+coId) return;   // á öðrum stað
       if(pr.invoice_doc_id==null) return;
       var stp = String(pr.service_type||"").toLowerCase();
+      // 18.12.2026: ÖLL service_type (líka 'uttekt', hunsað af _parKind hér fyrir ofan)
+      // skráð hér — flokkur-breytingin (wire()) þarf að vita af pöruninni til að geta
+      // varað/staðfest ÁÐUR en breytt er, því auto_pair_customer_document()-triggerinn
+      // losar klarad-par við hvaða vidskiptategund-breytingu sem er, ekki bara b/s.
+      if(stp) _anyPairType[String(pr.invoice_doc_id)] = stp;
       if(stp==="brunakerfi"||stp==="slokkvikerfi") _parKind[String(pr.invoice_doc_id)] = stp;
     });
     var paydaySiteSafe = sibs.length <= 1;
@@ -1136,6 +1321,11 @@
     // úttektarskýrslu-dálknum og litu út eins og tvítök/rugl. Nú AÐSKILDAR:
     // repByY = slökkvitæki-úttektir, bruByY = brunakerfi-skoðanir.
     var repByY={}, bruByY={}, slkByY={}, invUtByY={}, invBrByY={}, invSlkByY={}, pdByY={}, samn=[];
+    // 03.12.2026 (prófun á lifandi síðu): þjónustukerfin úr vinnuformunum (539 úðakerfi · 543 stigleiðsla) áttu ekkert spjald hér —
+    // skýrsla og reikningur voru til en „Staða eftir ári“ sýndi hvorugt. Hvert kerfi fær nú sitt spjald (sama gerð og 🍳:
+    // ekkert par vistað, enginn upphleðslutakki). Nýtt kerfi = ein lína hér.
+    var KERFI_NY = { vatnsudakerfi:{ label:'Vatnsúðakerfisþjónusta', icon:'💦', flipi:'ud' }, stigleidsla:{ label:'Stigleiðsluþjónusta', icon:'🚒', flipi:'st' }, neydarlysing:{ label:'Neyðarlýsing', icon:'💡', flipi:'ne' } };
+    var kerfByY = {}; Object.keys(KERFI_NY).forEach(function(k){ kerfByY[k]={ rep:{}, inv:{} }; });
     // Búðarreikningar detta viljandi út úr báðum þjónustuflokkum
     // (pushInvByService) svo þeir liti ekki árið grænt — en þeir sjást í
     // Hreyfingar-listanum neðst, sem er byggður úr `docs` beint.
@@ -1145,7 +1335,9 @@
     if(paydaySiteSafe) payday.forEach(function(p){ var y=pdYear(p); if(y>=2000&&y<=NOW+1) (pdByY[y]=pdByY[y]||[]).push(p); });
     function pushInvByService(d, y){
       var knd=invoiceServiceKind(d, srcByNum);
+      // 28.11.2026: úðaslökkvikerfisreikningur (vatnsudakerfi) á hvorki heima á 🧯 né 🔥 — sést í Hreyfingum (byggðar úr docs beint)
       if(knd==='bud') return;
+      if(KERFI_NY[knd]){ if(d._void) return;   /* eydd drög (status void) eru ekki reikningur */ var _kb=kerfByY[knd].inv; (_kb[y]=_kb[y]||[]).push(d); return; }   // 03.12.2026: eigin fata — aldrei á 🧯 né 🔥
       if(knd==='brunakerfi') (invBrByY[y]=invBrByY[y]||[]).push(d);
       else if(knd==='slokkvikerfi') (invSlkByY[y]=invSlkByY[y]||[]).push(d);   // aldrei í 🧯 — annars liti árið grænt
       else (invUtByY[y]=invUtByY[y]||[]).push(d);
@@ -1156,6 +1348,7 @@
       if(!(y>=2000&&y<=NOW+1)) return;
       if(t==='brunakerfi') (bruByY[y]=bruByY[y]||[]).push(d);
       else if(t==='slokkvikerfi') (slkByY[y]=slkByY[y]||[]).push(d);
+      else if(KERFI_NY[t]){ if(d.fyrirtaeki_id==null || String(d.fyrirtaeki_id)===String(coId)){ var _kr=kerfByY[t].rep; (_kr[y]=_kr[y]||[]).push(d); } }   // aðeins skýrslur ÞESSA staðar
       else if(t==='uttektarskyrsla') (repByY[y]=repByY[y]||[]).push(d);
       else if(t==='reikningur'){ if(!isVoidInvoiceDoc(d)) pushInvByService(d, y); }
     });
@@ -1169,7 +1362,7 @@
       if(k==='brunakerfi') (bruByY[y]=bruByY[y]||[]).push({_att:a});
       else if(k==='slokkvikerfi') (slkByY[y]=slkByY[y]||[]).push({_att:a});
       else if(k==='skyrsla') (repByY[y]=repByY[y]||[]).push({_att:a});
-      else if(k==='reikningur') pushInvByService({_att:a}, y);
+      else if(k==='reikningur'){ if(!a.leyst_af) pushInvByService({_att:a}, y); }   // 17.11.2026 (517): eldra afrit sem nýtt leysti af hólmi er ekki reikningur
     });
 
     // ── brunakerfis-skoðanir beint eftir fyrirtaeki_id ──
@@ -1237,12 +1430,15 @@
       function markHave(byY){ Object.keys(byY).forEach(function(y){ (byY[y]||[]).forEach(function(x){
         var kk=x.invoice_number?numKey(x.invoice_number):(x._att?numKey(chipInvNum(x)):''); if(kk) haveInv[kk]=1;
       }); }); }
-      markHave(invUtByY); markHave(invBrByY);
+      // 02.12.2026: 🍳-fatan vantaði hér — reikningur slökkvikerfis sem á skjal kom því AFTUR inn úr solur („afrit sleppt"
+      // náði ekki til hans), tveir kostir með sama R-númer lásust sem tvírætt og platan sagði VANTAR (R-001083, greiddur).
+      markHave(invUtByY); markHave(invBrByY); markHave(invSlkByY);
+      Object.keys(kerfByY).forEach(function(k){ markHave(kerfByY[k].inv); });
       solInv.forEach(function(s){
         var k=numKey(s.num); if(!k||haveInv[k]) return; haveInv[k]=1;
         var y=parseInt(String(s.created_at||'').slice(0,4),10);
         if(!(y>=2000&&y<=NOW+1)) return;
-        pushInvByService({ invoice_number:s.num, amount:s.samtals, doc_date:s.created_at, _fromSolur:true, _saleId:s.id, vidskiptategund:s.vidskiptategund||null }, y);
+        pushInvByService({ invoice_number:s.num, amount:s.samtals, doc_date:s.created_at, _fromSolur:true, _saleId:s.id, vidskiptategund:s.vidskiptategund||null, _drog:s.status==='drog', _void:s.status==='void' }, y);
       });
     }
 
@@ -1251,6 +1447,25 @@
       Object.keys(byY).forEach(function(y){ byY[y] = dedupBucket(byY[y]); });
     });
     samn = dedupSamn(samn);
+    // 17.11.2026 (517): hvaða reikningar ársins hafa verið kreditfærðir? (solur credit_of / kredit_a — gildir aftur í tímann.)
+    try{
+      if(window.ReikningurSolu && ReikningurSolu.saekjaKredit){
+        var _rn=function(x){ return x.invoice_number ? String(x.invoice_number) : ((String((x._att&&x._att.name)||x.name||'').match(/R-\d{6}/)||[])[0]||''); };
+        var _nums=[];
+        [invUtByY, invBrByY, invSlkByY].forEach(function(byY){ Object.keys(byY).forEach(function(y){ (byY[y]||[]).forEach(function(x){ var n=_rn(x); if(n) _nums.push(n); }); }); });
+        (docs||[]).forEach(function(d){ if(d && d.doc_type==='reikningur' && d.invoice_number) _nums.push(String(d.invoice_number)); });   // Hreyfingar (líka búðarsala)
+        // Óháð rýni 17.11 (2): aðeins FULLT kredit fellir reikning; hlutakreditaður gildir og fær athugasemd (_kreditHluti).
+        var _ks=await ReikningurSolu.saekjaKredit(SB(), _nums, { stada:true }), _kk={}, _kh={}, _kn={};
+        Object.keys(_ks).forEach(function(n){ var k=numKey(n), e=_ks[n]; if(!k) return;
+          if(e.full) _kk[k]=e.notur.join(', '); else _kh[k]=e;
+          e.notur.forEach(function(kn){ var kk=numKey(kn); if(kk) _kn[kk]=1; }); });   // kreditnóturnar sjálfar
+        [invUtByY, invBrByY, invSlkByY].forEach(function(byY){ Object.keys(byY).forEach(function(y){
+          // kreditnóta (eða neikvæð upphæð) er ekki reikningur ársins — hún fellur burt eins og (CREDIT)-raðirnar (isVoidInvoiceDoc)
+          byY[y]=(byY[y]||[]).filter(function(x){ var k=numKey(_rn(x)); return !(k && _kn[k]) && !(x.amount!=null && Number(x.amount)<0); });
+          byY[y].forEach(function(x){ var k=numKey(_rn(x)); if(k && _kk[k]) x._kredit=_kk[k]; else if(k && _kh[k]) x._kreditHluti=_kh[k]; }); }); });
+        (docs||[]).forEach(function(d){ if(!d || d.doc_type!=='reikningur') return; var k=numKey(d.invoice_number); if(k && _kk[k]) d._kredit=_kk[k]; else if(k && _kh[k]) d._kreditHluti=_kh[k]; });
+      }
+    }catch(_){}
 
     // ── Payday greitt/ógreitt-staða per reikningsnúmer (bara sýnt þegar öruggt
     // er hvaða Payday-krafa svarar til hvers reiknings — annars sleppt frekar
@@ -1287,7 +1502,8 @@
     });
 
     // ── year set: every year with anything + the current year, newest first ──
-    var ySet={}; ySet[NOW]=1;
+    // 28.12.2026 (Agnar: „bæta við næsta ári í árs kassana"): í desember fylgir næsta ár með, hlutlaust. „Núna" er áfram NOW.
+    var ySet={}; ySet[NOW]=1; ySet[Ar.kassaLok()]=1;
     Object.keys(repByY).forEach(function(y){ySet[y]=1;});
     Object.keys(bruByY).forEach(function(y){ySet[y]=1;});
     Object.keys(invUtByY).forEach(function(y){ySet[y]=1;});
@@ -1310,19 +1526,6 @@
     // stofnárinu inn í skráarheitið sjálft, af því ártals-dálkurinn er lokaður
     // fyrir samninga). Sýnum núna alvöru skráarheitið (sama og docName() gerir
     // fyrir skýrslur) svo endurnefningin — þ.m.t. ár í heitinu — birtist loksins.
-    function samnLabel(s){
-      if(s.src==='doc'){
-        // 2026-08-20: kýs raunverulegt Drive-skráarheiti (file_name) fram yfir
-        // notes — SÖMU rök og docName(). Áður las þetta notes beint, svo uppruna-
-        // stimpillinn („drive-multitool · 2024") stóð sem nafn þótt raunheitið
-        // væri þegar til í file_name (259 af 358 samningum). Nú birtist það loksins.
-        var fn=String(s.d.file_name||'').trim().replace(/\.(pdf|docx?|jpe?g|png)$/i,'');
-        if(fn) return fn;
-        var nm=String(s.d.notes||'').replace(/\s*[·•]\s*kt\b.*$/i,'').trim();
-        return (nm && !STAMP_RE.test(nm)) ? nm : 'Samningur';
-      }
-      return String(s.a.name||'Samningur');
-    }
     samn.sort(function(a,b){return (b.year||0)-(a.year||0);});
     function samnChip(s){
       var full=samnLabel(s), disp=full.length>46?full.slice(0,44)+'…':full;
@@ -1378,9 +1581,21 @@
     }
     // Senda-takkinn les þetta: nákvæmlega það sem kortið teiknaði, ekki endursíað.
     section._samnSend = {};
+    // Samningur úr forminu 602 veit sjálfur hvað hann nær yfir (samn_tegundir) og hvort hann er staðfestur (formið í tilbod_hub).
+    function samnForm(s){
+      if(s.src!=='att' || !s.a.samningsform) return null;
+      var l; try{ l=window.AppSettings && AppSettings.path && AppSettings.path('tilbod_hub'); }catch(_){ l=null; }
+      return (Array.isArray(l)?l:[]).filter(function(x){ return x && x.id===s.a.samningsform; })[0] || null;
+    }
+    function bidurSamn(s){ var f=samnForm(s); return !!f && !f.undirritadur; }
     function samnCard(kind){
       var bkc = kind==='brunakerfi', skc = kind==='slokkvikerfi';
       var items = samn.filter(function(s){
+        var teg = s.src==='att' && Array.isArray(s.a.samn_tegundir) ? s.a.samn_tegundir : null;
+        if(teg){
+          if(skc) return hasSlk && teg.indexOf('skv')>=0;
+          return teg.indexOf(bkc?'brk':'slk')>=0;
+        }
         var t=(samnLabel(s)+' '+String(s.src==='doc'?(s.d.notes||''):'')).toLowerCase();
         var erSk = hasSlk && /sl(ö|o)kkvikerfi/i.test(t);
         if(skc) return erSk;
@@ -1398,8 +1613,9 @@
       if(skc && !items.length && !fItems.length) return '';   // 23.09: samningslína slökkvikerfis sjálfgefið falin þegar enginn samningur er
       var pill, yrs='';
       if(!items.length) pill='<span class="sk-samn-pill vantar">VANTAR</span>';
+      else if(items.every(bidurSamn) && !fItems.length) pill='<span class="sk-samn-pill vantar">ÓSTAÐFESTUR</span>';
       else {
-        var lbl=items.map(function(s){return samnLabel(s);}).join(' ');
+        var lbl=items.filter(function(s){ return !bidurSamn(s); }).map(function(s){return samnLabel(s);}).join(' ');
         var m=lbl.match(/(20\d{2})\s*[–—-]\s*(20\d{2})/);
         var endY = m ? +m[2] : null;
         if(m) yrs='<span class="sk-samn-yrs">📄 '+m[1]+'–'+m[2]+'</span>';
@@ -1432,6 +1648,12 @@
     // service_type-reglan þar leyfir aðeins uttekt/brunakerfi og lesarar hennar (153/187/175/253/311) eru
     // ekki allir síaðir á tegund — tengingin býr á slokkvikerfi_skodanir (doc_id / sala_id) í staðinn.
     if(hasSlk) SERVICES.push({ kind:'slokkvikerfi', label:'Slökkvikerfisþjónusta', icon:'🍳', repMap:slkByY, invMap:invSlkByY, ekkiVista:true });
+    // 03.12.2026: spjald per þjónustukerfi — aðeins þar sem staðurinn er í þjónustunni eða á þegar skjal/reikning í henni
+    Object.keys(KERFI_NY).forEach(function(k){
+      var m=kerfByY[k], til=Object.keys(m.rep).length>0 || Object.keys(m.inv).length>0, okkar=false;
+      try{ okkar = !!(window.ThjonustuTakkar && ThjonustuTakkar.erOkkar && ThjonustuTakkar.erOkkar(coId, k)===true); }catch(_){}
+      if(til || okkar) SERVICES.push({ kind:k, label:KERFI_NY[k].label, icon:KERFI_NY[k].icon, repMap:m.rep, invMap:m.inv, ekkiVista:true, kerfi:KERFI_NY[k] });
+    });
     // Resolve once per (year, service) — stored pairing wins; else an
     // UNAMBIGUOUS 1 report + 1 invoice + no other active service that year is
     // auto-linked (and saved); otherwise left for the manual picker.
@@ -1461,6 +1683,19 @@
           if(or&&or.inv&&or.inv.id!=null) _taken[or.inv.id]=1;
         });
         invArr=invArr.filter(function(x){ return x._att || x.id==null || !_taken[x.id]; });
+        // 17.11.2026 (517): kreditfærðir reikningar víkja úr valinu (sýndir sér, merktir). Áður hélt parið (fyrsti reikningur
+        // ársins, document_pairs) kreditfærða reikningnum sem „reikningi ársins" eftir að nýr kom á nýja kennitölu.
+        var invKredit=invArr.filter(function(x){ return x && x._kredit; });
+        // 03.12.2026 (prófun á lifandi síðu, R-001435): kreditfærður reikningur stóð TVISVAR á spjaldinu — skjalaröðin og viðhengið bera
+        // sama reikningsnúmer og hvort tveggja var sýnt. Eitt merki per númer; skjalaröðin gengur fyrir viðhenginu.
+        (function(){ var sed={}, ut=[];
+          invKredit.slice().sort(function(a,b){ return (a._att?1:0)-(b._att?1:0); }).forEach(function(x){
+            var n=numKey(x.invoice_number ? String(x.invoice_number) : ((String((x._att&&x._att.name)||x.name||'').match(/R-\d{6}/)||[])[0]||''));
+            if(n){ if(sed[n]) return; sed[n]=1; }
+            ut.push(x); });
+          invKredit=ut; })();
+        invArr=invArr.filter(function(x){ return !(x && x._kredit); });
+        var _parKredit = !!(stored && stored.invoice_doc_id!=null && invKredit.some(function(x){ return !x._att && x.id===stored.invoice_doc_id; }));
         var inv=null;
         if(stored&&stored.invoice_doc_id!=null){
           inv=invArr.find(function(x){ return !x._att && x.id===stored.invoice_doc_id; })||null;
@@ -1477,16 +1712,51 @@
             return !!k && saleIdByNum[k]===stored.solur_id;
           })||null;
         }
-        var autoSave=false;
+        var autoSave=false, kreditSkipti=null;
         if(!inv && repArr.length===1 && invArr.length===1 && otherArr.length===0){ inv=invArr[0]; autoSave=!stored; }
+        // Parið benti á kreditfærðan reikning og EINN gildur reikningur (eitt R-númer) er eftir → hann tekur sætið.
+        if(_parKredit){
+          if(!inv){
+            var _gk={}; invArr.forEach(function(x){ var k=numKey(chipInvNum(x)); if(k) _gk[k]=1; });
+            if(Object.keys(_gk).length===1) inv=invArr.find(function(x){ return !x._att && x.id!=null; })||invArr[0]||null;
+          }
+          // parið fær gilda reikninginn (líka þegar hann var valinn hér að ofan) — skjalaröðin með sama R-númeri ef valið var viðhengi
+          if(inv) kreditSkipti = (!inv._att && inv.id!=null) ? inv : (invArr.find(function(x){ return !x._att && x.id!=null && numKey(x.invoice_number)===numKey(chipInvNum(inv)); })||null);
+        }
+        // 02.12.2026 (Agnar, Skjöl 2026 🍳: „reikningur samt stendur að vantar"): SAMI reikningur kom tvisvar í valið —
+        // skjalaröðin og viðhengið með sama R-númeri — og tveir kostir lásust sem „tvírætt": enginn reikningur ársins,
+        // punkturinn rauður og platan VANTAR, þótt reikningurinn væri sendur og greiddur. 🍳 hefur engan veljara
+        // (ekkiVista), svo þar festist það. Beri ALLIR kostir sama R-númer er það einn reikningur: skjalaröðin gengur
+        // fyrir viðhenginu. Ólík númer (eða kostur án númers) eru áfram tvíræð. Ekkert par er vistað.
+        if(!inv && svc.ekkiVista && invArr.length>1){
+          var _nk={}, _anNr=false;
+          invArr.forEach(function(x){ var k=numKey(x.invoice_number||chipInvNum(x)); if(k) _nk[k]=1; else _anNr=true; });
+          if(!_anNr && Object.keys(_nk).length===1) inv=invArr.find(function(x){ return !x._att && !x._fromSolur && x.id!=null; })||invArr.find(function(x){ return !x._att; })||invArr[0];
+        }
         var ambiguous = !inv && invArr.length>=1;
+        if(svc.kerfi) ambiguous=false;   // kerfi með fleiri en eina skoðun á ári (úðakerfi 4×) á marga reikninga — allir sýndir, ekkert val
         if(autoSave && baseId && !svc.ekkiVista){
           var rep=repArr[0];
-          if(rep && inv && !rep._att && !inv._att && !inv._fromSolur && rep.id!=null && inv.id!=null){
-            savePair(baseId, y, svc.kind, coId, { report_doc_id: rep.id, invoice_doc_id: inv.id, status:'klarad', matched_by:'exact' });
+          // Reikningur úr pari (_ur_pari) er aldrei grunnur að NÝJU pari: hann á þegar sitt par (óháð rýni 24.12.2026).
+          if(rep && inv && !rep._att && !inv._att && !inv._fromSolur && !inv._ur_pari && rep.id!=null && inv.id!=null){
+            (function(b0, y0, k0, c0, p0){
+              baseErFersk(b0, c0).then(function(ok){
+                if(ok) savePair(b0, y0, k0, c0, p0);
+                else console.warn('[199] sjálfvirk pörun sleppt: spjaldið hélt gamla greiðandanum (base '+b0+') — hlaðið aftur');
+              });
+            })(baseId, y, svc.kind, coId, { report_doc_id: rep.id, invoice_doc_id: inv.id, status:'klarad', matched_by:'exact' });
           }
         }
-        resolved[y+'|'+svc.kind]={ inv:inv, ambiguous:ambiguous, invCandidates:invArr };
+        // Óháð rýni 17.11 (2): parið er ALDREI skrifað við það eitt að spjaldið opnist (regla hússins: ekkert tengist
+        // sjálfkrafa). Spjaldið SÝNIR gilda reikninginn og býður „🔗 Festa sem reikning ársins" — notandinn staðfestir og
+        // savePair skráir hver og hvenær (notes) — sama aðgerð og „🔗 Tengja".
+        var tillaga=null;
+        if(kreditSkipti && baseId && !svc.ekkiVista && !kreditSkipti._att && kreditSkipti.id!=null){
+          var _gamalt=invKredit.find(function(x){ return !x._att && x.id===stored.invoice_doc_id; });
+          tillaga={ nyrId: kreditSkipti.id, nyrNr: kreditSkipti.invoice_number||chipInvNum(kreditSkipti), gamallId: stored.invoice_doc_id,
+                    gamallNr: (_gamalt&&_gamalt.invoice_number)||'?', kredit: (_gamalt&&_gamalt._kredit)||'?', repId: stored.report_doc_id };
+        }
+        resolved[y+'|'+svc.kind]={ inv:inv, ambiguous:ambiguous, invCandidates:invArr, invKredit:invKredit, kreditTillaga:tillaga };
       });
     });
     section._repByY = repByY; section._bruByY = bruByY; section._invByY = invUtByY;
@@ -1515,8 +1785,22 @@
     }
     function svcInvHtml(y, svc, forCompact){
       var r=resolved[y+'|'+svc.kind];
+      if(svc.kerfi){
+        var _alls=r.invCandidates||[];
+        if(!_alls.length) return '<span class="sk-doc prog" title="Reikningurinn verður til í spjaldinu „Skýrsla og reikningur“ á flipa kerfisins">'+(y===NOW?'enginn reikningur enn':'enginn reikningur')+'</span>';
+        return _alls.map(function(x){
+          var c = x._att?invAttChip(x._att, x._kredit):invDocChip(x, srcByNum);
+          if(x._drog) return c+'<span class="sk-svc-pay due" title="Drög — reikningurinn hefur ekki verið kláraður">DRÖG</span>';
+          var st0=paydayStatusFor(x);
+          return c+(st0?('<span class="sk-svc-pay '+(st0.paid?'ok':'due')+'">'+(st0.paid?'✓ Greitt':'⚠ Ógreitt')+'</span>'):'');
+        }).join('');
+      }
       if(r.inv){
-        var chip = r.inv._att?invAttChip(r.inv._att):invDocChip(r.inv, srcByNum);
+        var chip = r.inv._att?invAttChip(r.inv._att, r.inv._kredit, r.inv._kreditHluti):invDocChip(r.inv, srcByNum);
+        if(r.kreditTillaga && !forCompact){
+          var tl=r.kreditTillaga;
+          chip += '<button type="button" class="sk-link-btn" data-kredit-skipti="'+y+'|'+svc.kind+'" title="'+esc('Parið (skýrsla + reikningur '+y+') bendir enn á '+tl.gamallNr+', sem var kreditfærður með '+tl.kredit+'. Smelltu til að festa '+tl.nyrNr+' sem reikning ársins — skráð hver og hvenær.')+'">🔗 Festa '+esc(tl.nyrNr)+' sem reikning ársins</button>';
+        }
         var st=paydayStatusFor(r.inv);
         var stBadge = st ? ('<span class="sk-svc-pay '+(st.paid?'ok':'due')+'">'+(st.paid?'✓ Greitt':'⚠ Ógreitt')+'</span>') : '';
         var amt = (!forCompact && r.inv.amount!=null) ? ('<span class="sk-svc-amt">'+fmtKrLoc(r.inv.amount)+' kr</span>') : '';
@@ -1524,16 +1808,24 @@
       }
       if(svc.ekkiVista){
         // Enginn upphleðslu-/tengitakki hér: „+ reikningur" myndi vista skrá sem félli í 🧯-dálkinn.
-        if(r.invCandidates && r.invCandidates.length) return r.invCandidates.map(function(x){ return x._att?invAttChip(x._att):invDocChip(x, srcByNum); }).join('');
+        if(r.invCandidates && r.invCandidates.length) return r.invCandidates.map(function(x){ return x._att?invAttChip(x._att, x._kredit):invDocChip(x, srcByNum); }).join('');
         return '<span class="sk-doc prog" title="Reikningsdrög verða til úr kostnaðarlínunum í 🍳-flipanum">'+(y===NOW?'⏳ enginn reikningur enn':'enginn reikningur')+'</span>';
       }
-      if(r.ambiguous) return manualLinkHtml(y, svc, r.invCandidates);
-      return addChip('reikningur', y, y===NOW?'+ reikningur':'vantar reikning');
+      // 17.11.2026 (517): kreditfærðir reikningar ársins sjást (merktir) — en þeir eru ekki val og ekki „reikningur ársins".
+      var _kr=(r.invKredit||[]).map(function(x){ return x._att?invAttChip(x._att, x._kredit):invDocChip(x, srcByNum); }).join('');
+      if(r.ambiguous) return _kr+manualLinkHtml(y, svc, r.invCandidates);
+      return _kr+addChip('reikningur', y, y===NOW?'+ reikningur':'vantar reikning');
     }
     // 30.09.2026 — orðalag líðandi árs þegar EKKERT skjal er komið. Sjá lengri
     // skýringu við stöðumerkið að neðan: „Í vinnslu" var notað um tómið sjálft.
     // Hér er sama regla: „Í vinnslu" aðeins þegar úttektin er skráð gerð.
-    function _repHafid(y){ var s=fcStatus(coId,y); return s==='claude'||s==='gap'; }
+    /* 19.11.2026 (Agnar): „ætti bara að koma í vinnslu þarna ef fyrirtækið er merkt í vinnslu í eitthvað af
+       þjónustunum“. Áður kviknaði „⏳ Í vinnslu“ af staðreyndayfirferðinni (fcStatus claude/gap), sem á við flest
+       félög. Nú gildir EINA reglan um í vinnslu (476 IVinnslu.er), sú sama og í Ársskoðun og á Þjónustuverkstæðinu.
+       Sé 476 ekki hlaðinn: gamla reglan. */
+    function _repHafid(y){
+      if (window.IVinnslu && typeof IVinnslu.er === 'function') { try { return !!IVinnslu.er(coId); } catch(_){} }
+      var s=fcStatus(coId,y); return s==='claude'||s==='gap'; }
     function _repMerki(y){ return _repHafid(y) ? '⏳ Í vinnslu' : 'engin skýrsla enn'; }
     function _repTitill(y){ return _repHafid(y)
       ? 'Úttekt skráð gerð — skýrsla ársins á eftir að berast'
@@ -1542,7 +1834,9 @@
       var arr=svc.repMap[y]||[];
       if(svc.ekkiVista){
         // Skýrslan verður til í 🍳-flipanum (386) — „+ skýrsla" hér myndi hlaða skrá upp sem 🧯-úttekt.
-        var opna='<button type="button" class="sk-add" data-open-slk="1" title="Opna skoðunarblaðið í 🍳 Slökkvikerfi-flipanum">🍳 Opna skoðun</button>';
+        var opna = svc.kerfi
+          ? '<button type="button" class="sk-add" data-open-kerfi="'+esc(svc.kerfi.flipi)+'" title="Opna vinnuformið á flipanum '+esc(svc.label)+'">'+svc.icon+' Opna skoðun</button>'
+          : '<button type="button" class="sk-add" data-open-slk="1" title="Opna skoðunarblaðið í 🍳 Slökkvikerfi-flipanum">🍳 Opna skoðun</button>';
         if(arr.length) return arr.map(function(x){ return x._att?repAttChip(x._att):repDocChip(x); }).join('')+(y===NOW?opna:'');
         return y===NOW ? '<span class="sk-doc prog" title="'+esc(_repTitill(y))+'">'+_repMerki(y)+'</span>'+opna : '<span class="sk-doc prog">engin skýrsla</span>';
       }
@@ -1593,8 +1887,9 @@
     function svcCardExpanded(y, svc){
       var arr=svc.repMap[y]||[];
       var r=resolved[y+'|'+svc.kind];
-      var hasRep=arr.length>0, hasInv=!!r.inv;
+      var hasRep=arr.length>0, hasInv=svc.kerfi ? (r.invCandidates||[]).some(function(x){ return !x._drog; }) : !!r.inv;   // drög eru ekki reikningur
       var wsLink=svcWorkspaceLink(svc);
+      if(svc.kerfi && !hasRep && !(r.invCandidates||[]).length && y!==NOW) return '';   // tómt spjald á eldra ári birtist ekki (sama regla og 🍳)
       if(svc.kind==='brunakerfi' && !hasRep && !hasInv && !r.ambiguous && !_bruTilheyrir()) return '';
       // Agnar 23.09 20:15: „gera slökkvikerfis skjalasýnina default falið — bara eitt fyrirtæki í þannig þjónustu" →
       // tómt 🍳-spjald á eldra ári birtist ekki; árið með efni (skýrsla/reikningur) og líðandi ár sjást áfram, „+ ár / þjónusta" bætir við.
@@ -1615,11 +1910,14 @@
                 : _hafid ? '<span class="sk-svc-st prog" title="Úttekt skráð gerð — skýrsla og reikningur eiga eftir að berast">⏳ Í VINNSLU</span>'
                 : '<span class="sk-svc-st part" title="Hvorki skýrsla né reikningur er kominn fyrir '+y+'">2 AF 2 VANTAR</span>';
       var repRow='<div class="sk-svc-row"><span class="sk-dot '+(hasRep?'ok':'miss')+'"></span>'+svcRepHtml(y,svc)+'<span class="sk-svc-tag">skýrsla</span></div>';
-      var invRow='<div class="sk-svc-row"><span class="sk-dot '+(hasInv?'ok':'miss')+'"></span>'+svcInvHtml(y,svc,false)+'<span class="sk-svc-tag inv">reikningur</span></div>';
+      // 11.12.2026 (Agnar: „auka glugga við hlið seinasta reiknings … gróf áætlun sem síðan hverfur um leið og reikningur er
+      // fundinn eða gerður"): áætlunarreitur 560 meðan reikning líðandi árs vantar. Reikningur ársins → reiturinn hverfur.
+      var _aaetl=(!hasInv && y===NOW && (svc.kind==='uttekt'||svc.kind==='brunakerfi') && window.VirdiAaetlun) ? VirdiAaetlun.chip(coId,y,svc.kind) : '';
+      var invRow='<div class="sk-svc-row"><span class="sk-dot '+(hasInv?'ok':'miss')+'"></span>'+svcInvHtml(y,svc,false)+_aaetl+'<span class="sk-svc-tag inv">reikningur</span></div>';
       return '<div class="sk-svc-card"><div class="sk-svc-hd">'+svc.icon+' <b>'+esc(svc.label)+'</b>'+badge+svcSendBtn(y,svc)+wsLink+'</div>'+repRow+invRow+'</div>';
     }
     var yearBlocks=YEARS.map(function(y){
-      var cur=(y===YEARS[0]); var st=fcStatus(coId,y);
+      var cur=(y===NOW); var st=fcStatus(coId,y);
       // Bæði skjölin til → árshausinn grænn líka (sama regla og pillan).
       var yBoth=(repByY[y]||[]).length>0 && (invUtByY[y]||[]).length>0;
       var ycls='sk-yr'+(st==='human'?' sk-yr-ok':yBoth?' sk-yr-ok':st==='claude'?' sk-yr-claude':st==='gap'?' sk-yr-gap':'')+(cur&&!st&&!yBoth?' sk-yr-now':'');
@@ -1671,8 +1969,35 @@
         + '</span></div></div>'
       : '';
 
+    // 16.12.2026: skjal merkt afrit víkur fyrir frumritinu þegar frumritið er líka á kortinu (dup_of, annars sama
+    // númer og upphæð). Standi afritið eitt eftir er það sýnt áfram, svo enginn reikningur hverfur af kortinu.
+    var _nrLykill = function(d){ return d.invoice_number ? String(d.invoice_number).trim()+'|'+Math.round(+d.amount||0) : ''; };
+    var _frumId = {}, _frumNr = {};
+    docs.forEach(function(d){
+      if(d.doc_type!=='reikningur' || d.is_duplicate || isVoidInvoiceDoc(d)) return;
+      _frumId[d.id] = 1;
+      if(_nrLykill(d)) _frumNr[_nrLykill(d)] = 1;
+    });
+    var _erAfrit = function(d){ return !!d.is_duplicate && (!!_frumId[d.dup_of] || !!_frumNr[_nrLykill(d)]); };
+    // 18.12.2026 (leiðrétt eftir ráðgjöf): flokkur-breyting (wire(), hr-teg-edit) MÁ EKKI
+    // uppfæra eftir invoice_number ein og sér — R-númer eru EKKI einstök kerfisvítt
+    // (sala-reikningar.md: R-000528 á TVEIMUR final sölum). Safna því hér í STAÐINN öllum
+    // id-um ÞESSA FYRIRTÆKIS/staðar sem bera sama _nrLykill — nær yfir afrit-raðir án þess
+    // að geta snert annað félag.
+    // 18.12.2026 (leiðrétt eftir ráðgjöf #2): docs er AÐEINS afmarkað við staðinn þegar `kt`
+    // er sannur (filterDocsToLocation keyrir bara þá, sjá ofar) — vanti kennitölu á félagið
+    // getur fetchDocs skilað skjölum ANNARS fyrirtækis (sameiginlegt customer_base_id). Því
+    // ber _dupIds sjálft, ALLTAF, saman d2.fyrirtaeki_id við d.fyrirtaeki_id — óháð því hvort
+    // filterDocsToLocation keyrði.
+    var _dupIds = function(d){
+      var k = _nrLykill(d); if(!k) return [d.id];
+      var fid = d.fyrirtaeki_id;
+      var out = [];
+      docs.forEach(function(d2){ if(d2.doc_type==='reikningur' && _nrLykill(d2)===k && d2.fyrirtaeki_id===fid) out.push(d2.id); });
+      return out.length ? out : [d.id];
+    };
     var hreyf = docs.filter(function(d){
-      return d.doc_type==='reikningur' && !isVoidInvoiceDoc(d);
+      return d.doc_type==='reikningur' && !d._ur_pari && !isVoidInvoiceDoc(d) && !_erAfrit(d);
     }).map(function(d){
       var knd = invoiceServiceKind(d, srcByNum);
       return { d:d, knd:knd,
@@ -1680,20 +2005,41 @@
                upph: (d.amount!=null && d.amount!=='') ? +d.amount : null };
     }).sort(function(x,y){ return String(y.dags).localeCompare(String(x.dags)); });
 
-    var HR_TEG = { uttekt:{i:'🧯',t:'Úttekt'}, bud:{i:'🏪',t:'Búð'},
-                   brunakerfi:{i:'🔥',t:'Brunakerfi'}, slokkvikerfi:{i:'🍳',t:'Slökkvikerfi'} };
+    // HR_TEG er sameiginlegt (sjá _parKind hér að ofan) — 25.11.2026 (Agnar): flokkarnir heita
+    // Slökkvitæki · Brunakerfi · Verslun (allt keypt eða afgreitt á staðnum); 28.11.2026
+    // (Agnar, R-001236): úðaslökkvikerfi er eigin flokkur.
     var hreyfHtml='';
     if(hreyf.length){
-      var summa = hreyf.reduce(function(n,x){ return n + (x.upph||0); }, 0);
+      // 17.11.2026 (517): kreditfærður reikningur er sýndur (yfirstrikaður) en ekki talinn með — kreditnótan á sér enga skjalaröð.
+      var nKredit = hreyf.filter(function(x){ return x.d && x.d._kredit; }).length;
+      var _hlutiFra = function(x){ var h=x.d && x.d._kreditHluti; return (h && x.upph!=null && h.upphaed!=null && Math.abs(x.upph - h.upphaed) <= 2) ? (h.kreditad||0) : 0; };
+      var summa = hreyf.reduce(function(n,x){ return n + ((x.d && x.d._kredit) ? 0 : (x.upph||0) - _hlutiFra(x)); }, 0);
       var vantarUpph = hreyf.filter(function(x){ return x.upph==null; }).length;
       hreyfHtml =
         '<div class="sk-strip" style="align-items:flex-start">'+
-          '<div class="sk-strip-l" title="Allir reikningar staðarins — líka þeir sem árs-grindin sleppir viljandi (búðarsala).">📒 Hreyfingar</div>'+
+          '<div class="sk-strip-l" title="Allir reikningar staðarins — líka þeir sem árs-grindin sleppir viljandi (verslun).">📒 Hreyfingar</div>'+
           '<div class="sk-strip-r" style="flex-direction:column;align-items:stretch;gap:0">'+
             hreyf.map(function(x){
               var g = HR_TEG[x.knd] || { i:'🧾', t:'Óflokkað' };
+              // 18.12.2026 (Agnar: leyfa að breyta flokki á rangt merktri línu): parað
+              // skjal (_parKind brunakerfi/slokkvikerfi) RÆÐUR merkinu óháð þessu vali —
+              // sjá invoiceServiceKind() — svo takkinn er samt sýndur en aðvarar um það.
+              var _par = x.d && x.d.id!=null ? _parKind[String(x.d.id)] : null;
+              var _tegTitle = 'Breyta flokki' + (_par ? ' — ATH: þetta skjal er PARAÐ sem "'+esc(HR_TEG[_par]?HR_TEG[_par].t:_par)+'" og sú pörun ræður birtingu óháð þessu vali' : '');
+              // 18.12.2026: sölu-id (ekki bara númer) með svo wire() geti speglað í
+              // NÁKVÆMLEGA þá sölu-röð með .eq('id', …) — sjá fetchSolurSrc (m[k].id).
+              var _saleNk = numKey(x.d.invoice_number);
+              var _saleEntry = _saleNk && srcByNum && srcByNum[_saleNk];
+              // 18.12.2026 (leiðrétt eftir ráðgjöf): treysta _saleId AÐEINS þegar salan er
+              // staðfest á ÞENNAN stað (customer_id===coId) — sjá athugasemd við fetchSolurSrc.
+              // Ótryggt customer_id (null — eldri sölur/kt-víð) eða á öðrum stað: SLEPPA
+              // sölu-speglun frekar en að giska; aðalskrifið (customer_documents, dupIds) er
+              // samt gert, það er eingöngu þetta auka-spegilskref sem er of ótryggt að treysta.
+              var _saleId = (_saleEntry && typeof _saleEntry==='object' && _saleEntry.id!=null && _saleEntry.customer_id===+coId) ? _saleEntry.id : '';
+              var _dupIdsStr = _dupIds(x.d).join(',');
               return '<div style="display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid var(--brd1,rgba(0,0,0,.06))">'+
-                '<span class="sk-sub" style="flex:0 0 96px;white-space:nowrap" title="'+esc(g.t)+'">'+g.i+' '+esc(g.t)+'</span>'+
+                '<button type="button" class="sk-sub hr-teg-edit" data-teg-edit="1" data-doc-id="'+esc(x.d.id)+'" data-dup-ids="'+esc(_dupIdsStr)+'" data-inv="'+esc(x.d.invoice_number||'')+'" data-sale-id="'+esc(_saleId)+'" data-cur="'+esc(x.knd)+'" '+
+                  'style="flex:0 0 96px;white-space:nowrap;text-align:left;background:none;border:none;cursor:pointer;color:inherit;font:inherit;padding:0" title="'+_tegTitle+'">'+g.i+' '+esc(g.t)+' ✎</button>'+
                 '<span class="sk-sub" style="flex:0 0 86px;white-space:nowrap;font-variant-numeric:tabular-nums">'+esc(x.dags||'—')+'</span>'+
                 '<span style="flex:1 1 auto;min-width:0">'+invDocChip(x.d, srcByNum)+'</span>'+
                 '<span class="sk-sub" style="flex:0 0 auto;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700">'+
@@ -1701,7 +2047,7 @@
                 '</span></div>';
             }).join('')+
             '<div style="display:flex;align-items:center;gap:8px;padding:5px 0 0">'+
-              '<span class="sk-sub" style="flex:1 1 auto">'+hreyf.length+' reikningar'+
+              '<span class="sk-sub" style="flex:1 1 auto">'+(hreyf.length-nKredit)+' reikningar'+(nKredit?' · '+nKredit+' kreditfærður (ekki talinn)':'')+
                 (vantarUpph? ' · '+vantarUpph+' án skráðrar upphæðar' : '')+'</span>'+
               '<span class="sk-sub" style="font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums">'+
                 esc(fmtKrLoc(summa))+' kr</span>'+
@@ -1807,9 +2153,110 @@
         return;
       }
 
+      // 🏷️ Flokkur á Hreyfingar-línu — smellur opnar innfellt val (sama mynstur
+      // og 📅 hér að ofan). 18.12.2026 (Agnar: röngum flokki verður að geta
+      // breytt, t.d. „Verslun" á R-107956/R-107080 sem áttu að heita „Slökkvitæki").
+      var tegBtn=e.target.closest('[data-teg-edit]');
+      if(tegBtn){
+        e.preventDefault();
+        if(tegBtn.parentNode && tegBtn.parentNode.querySelector('select[data-teg-sel]')) return;
+        var docId=tegBtn.getAttribute('data-doc-id');
+        var dupIds=(tegBtn.getAttribute('data-dup-ids')||String(docId)).split(',').filter(Boolean);
+        var saleId=tegBtn.getAttribute('data-sale-id')||'';
+        var curKnd=tegBtn.getAttribute('data-cur');
+        // 18.12.2026 (leiðrétt eftir ráðgjöf): athuga pörun á ÖLLUM dupIds, ekki bara docId
+        // (röðin sem var smellt á) — sé það einmitt AFRIT-röðin sem er pöruð (ekki frumritið),
+        // á viðvörunin samt að birtast, því uppfærslan hér fer á allar raðirnar saman.
+        var pairType=_anyPairType[String(docId)];
+        if(!pairType) for(var _pi=0;_pi<dupIds.length;_pi++){ var _pt=_anyPairType[String(dupIds[_pi])]; if(_pt){ pairType=_pt; break; } }
+        if(pairType && !confirm('Þetta skjal er í pörun (document_pairs, tegund „'+pairType+'") við skýrslu/reikning. '+
+            'Að breyta flokki getur losað þá pörun. Halda áfram?')) return;
+        var tsel=document.createElement('select');
+        tsel.setAttribute('data-teg-sel','1');
+        tsel.style.cssText='min-height:26px;padding:1px 4px;border:2px solid #6366f1;border-radius:6px;font:inherit;font-size:11px;background:var(--surface);color:var(--ink1);outline:none;cursor:pointer;max-width:120px';
+        var topts=Object.keys(HR_TEG).map(function(k){ return '<option value="'+k+'"'+(k===curKnd?' selected':'')+'>'+HR_TEG[k].i+' '+esc(HR_TEG[k].t)+'</option>'; }).join('');
+        tsel.innerHTML=topts;
+        tegBtn.replaceWith(tsel);
+        tsel.focus();
+        var tdone=false;
+        var tcancel=function(){ if(tdone)return; tdone=true; render(section, coId); };
+        tsel.addEventListener('keydown', function(ev){ if(ev.key==='Escape'){ ev.stopPropagation(); tcancel(); } });
+        tsel.addEventListener('blur', function(){ setTimeout(tcancel,150); });
+        tsel.addEventListener('change', async function(){
+          if(tdone) return; tdone=true;
+          var val=tsel.value;
+          tsel.disabled=true;
+          try{
+            var sbx=SB(); if(!sbx) throw new Error('Engin gagnabankatenging');
+            // Uppfæra eftir id-lista (dupIds, safnað við teikningu úr ÞESSA fyrirtækis/
+            // staðar docs-fylki — sjá _dupIds ofar), EKKI eftir invoice_number eitt og sér:
+            // R-númer eru EKKI einstök kerfisvítt (sala-reikningar.md: R-000528 á TVEIMUR
+            // final sölum) — .eq('invoice_number', …) hefði getað breytt skjali ANNARS
+            // fyrirtækis sem deilir sama númeri fyrir slysni. .in('id', dupIds) nær samt
+            // yfir hljóðar tvíteknar raðir (_erAfrit) ÞESSA korts, án þeirrar áhættu.
+            var up1 = await sbx.from('customer_documents').update({vidskiptategund:val}).in('id',dupIds).select('id');
+            if(up1.error) throw up1.error;
+            // RLS getur hljóðlega síað UPDATE út (ekkert villa, engin röð breytt) — það
+            // má ALDREI sýnast sem „✓ uppfært" (sjá 2026-11-28-athugasemd hér fyrir neðan
+            // um nákvæmlega þessa þögn í eldra flæðinu).
+            if(!up1.data || !up1.data.length){
+              // 18.12.2026 (leiðrétt eftir ráðgjöf netvordur): skrá í villuskrána (309) líka —
+              // áður fór þessi bilun EINGÖNGU í alert(), ósýnileg vaktinni. Aldrei kt í texta.
+              try{ if(window.logProblem) window.logProblem('hreyf_teg_breyting_failed', 'docId '+docId+': engin röð uppfærðist'); }catch(_){}
+              throw new Error('Engin röð uppfærðist (RLS eða rangt skjal) — ekkert vistað');
+            }
+            // 18.12.2026 (leiðrétt eftir ráðgjöf): HELMINGUR dupIds má heldur ekki sýnast
+            // full „✓ uppfært" — t.d. ef RLS stöðvar eina af tveimur afrit-röðum þegjandi.
+            if(up1.data.length < dupIds.length){
+              try{ if(window.logProblem) window.logProblem('hreyf_teg_breyting_failed', 'docId '+docId+': '+up1.data.length+' af '+dupIds.length+' dupIds uppfærðust'); }catch(_){}
+              throw new Error('Aðeins '+up1.data.length+' af '+dupIds.length+' röðum uppfærðist (RLS?) — athugaðu handvirkt');
+            }
+            // Spegla í solur EFTIR id (ekki num — numKey-samsvörun er ónákvæm þegar
+            // númeraform skjalsins og sölunnar eru ekki stafrétt eins). Ekki þögul eins
+            // og upprunalega mynstrið í 11-bokhalds-yfirlit.js: mistakist speglun er
+            // Agnar sagt frá, því tekjureglur (_tekjulidir.cjs o.fl.) lesa solur.
+            // 18.12.2026 (leiðrétt eftir ráðgjöf kodafraedingur): Toast (js/utils.js) er EIN
+            // deild DOM-eining — seinna Toast.show() yfirskrifar það fyrra samstundis, ekkert
+            // raðast. Viðvörunin um mistekna sölu-speglun hvarf því ALLTAF strax á eftir undir
+            // skilyrðislausu „✓ Flokkur uppfærður" fyrir neðan. Safnað í eitt skilaboð í staðinn.
+            var _speglVilla = '';
+            if(saleId){
+              try{
+                var up2=await sbx.from('solur').update({vidskiptategund:val}).eq('id',saleId).select('id');
+                if(up2.error || !up2.data || !up2.data.length){
+                  _speglVilla = (up2.error&&up2.error.message)||'engin röð breyttist';
+                  try{ if(window.logProblem) window.logProblem('hreyf_teg_breyting_failed', 'saleId '+saleId+': speglun í solur mistókst — '+_speglVilla); }catch(_){}
+                }
+              }catch(e2){
+                _speglVilla = String((e2&&e2.message)||e2).slice(0,160);
+                try{ if(window.logProblem) window.logProblem('hreyf_teg_breyting_failed', 'saleId '+saleId+': speglun í solur kastaði — '+_speglVilla); }catch(_){}
+              }
+            }
+            try{
+              var coObj2=getCompany(coId);
+              sbx.from('override_log').insert({
+                co_id:coId, co_nafn:(coObj2&&coObj2.nafn)||null, field:'vidskiptategund',
+                old_value:(HR_TEG[curKnd]?HR_TEG[curKnd].t:curKnd)||'—', new_value:(HR_TEG[val]?HR_TEG[val].t:val)||'—',
+                page:'doc-year-grid'
+              }).then(function(){},function(){});
+            }catch(_){}
+            if(window.Toast && Toast.show) Toast.show(_speglVilla ? '⚠ Flokkur vistaður á skjalið en speglun í sölu mistókst: '+_speglVilla : '✓ Flokkur uppfærður');
+          }catch(err){ alert('Villa við að breyta flokki: '+(err.message||err)); }
+          render(section, coId);
+        });
+        return;
+      }
+
       // 🔥 Þjónustusíða → opnar patch 274's sérhæfðu Brunakerfi-yfirlitssíðu
       // fyrirtækisins (skoðunarskýrsluform, verð, búnaðarskrá) — sama gögn,
       // sérhæfðara vinnusvæði. Aðskilið kort, ein-smells hlekkur á milli.
+      var kfEl=e.target.closest('[data-open-kerfi]');
+      if(kfEl){
+        e.preventDefault();
+        var fb=document.querySelector('#p2-flipar button[data-t="'+kfEl.getAttribute('data-open-kerfi')+'"]');
+        if(fb) fb.click();
+        return;
+      }
       var slkEl=e.target.closest('[data-open-slk]');
       if(slkEl){
         e.preventDefault();
@@ -1821,7 +2268,7 @@
       if(wsEl){
         e.preventDefault();
         if(window.BrunakerfiFyrirtaeki && BrunakerfiFyrirtaeki.open) BrunakerfiFyrirtaeki.open(coId);
-        else alert('Brunakerfi þjónustusíðan hlóðst ekki — endurhladdu síðunni.');
+        else alert('Brunakerfi þjónustusíðan hlóðst ekki — endurhladdu síðuna.');
         return;
       }
 
@@ -1869,7 +2316,7 @@
       var sendEl=e.target.closest('[data-send-year]');
       if(sendEl){
         e.preventDefault();
-        if(!(window.ReceiptSender && ReceiptSender.compose)){ alert('Póst-ritillinn hlóðst ekki — endurhladdu síðunni.'); return; }
+        if(!(window.ReceiptSender && ReceiptSender.compose)){ alert('Póst-ritillinn hlóðst ekki — endurhladdu síðuna.'); return; }
         var y=sendEl.getAttribute('data-send-year');
         var kind=sendEl.getAttribute('data-send-kind');
         var rep, bru, inv;
@@ -1900,14 +2347,17 @@
         if(hasFile(rep)) choices.push({ label:'🧯 Úttektarskýrsla '+y, checked:true, build:function(){ return entryAttachment(rep,'Úttektarskýrsla '+y+'.pdf'); } });
         if(hasFile(bru)) choices.push({ label:'🔥 Brunakerfisskýrsla '+y, checked:true, build:function(){ return entryAttachment(bru,'Brunakerfisskýrsla '+y+'.pdf'); } });
         // „Nothing disappears" (Agnar): reikningur má ALDREI detta úr búnti þótt hann
-        // eigi ekkert Drive-PDF. Sölu-skráður reikningur (solur, `_saleId` — leyst af
-        // _resolved) er teiknaður sem PDF beint úr sölunni gegnum
-        // ReceiptSender.invoiceAttachment (sama og 253 Fyrri viðskipti-búntið) svo
-        // skýrsla + reikningur fara ALLTAF saman, líka þegar reikningurinn á ekkert PDF.
-        if(hasFile(inv)){
-          choices.push({ label:'🧾 Reikningur '+(inv&&inv.invoice_number?inv.invoice_number:y), checked:true, build:function(){ return entryAttachment(inv,'Reikningur '+y+'.pdf'); } });
-        } else if(inv && inv._saleId && window.ReceiptSender && ReceiptSender.invoiceAttachment){
-          choices.push({ label:'🧾 Reikningur '+(inv.invoice_number||y), checked:true, build:function(){ return ReceiptSender.invoiceAttachment(inv._saleId); } });
+        // eigi ekkert Drive-PDF.
+        // 16.12.2026 (d79997c1): eigi reikningurinn sölu ræður SALAN, eins og á öðrum sendileiðum (253/311):
+        // ReceiptSender.invoiceAttachment (254/517) notar vistaða PDF-ið aðeins ef það stemmir við söluna, teiknar annars
+        // úr henni og sendir aldrei kreditfærðan reikning. Vistaða skráin er hengd beint við aðeins þegar engin sala er til.
+        var invSid = inv ? (inv._saleId || (section._saleIdByNum||{})[numKey(chipInvNum(inv))]) : null;
+        // Reikningur úr pari er á öðrum stað eða annarri kennitölu: boðinn, en aldrei hakaður sjálfgefið.
+        var urPari=!!(inv && inv._ur_pari), urTxt=urPari?' (skráður á annan stað eða kennitölu)':'';
+        if(invSid && window.ReceiptSender && ReceiptSender.invoiceAttachment){
+          choices.push({ label:'🧾 Reikningur '+(inv.invoice_number||chipInvNum(inv)||y)+urTxt, checked:!urPari, build:function(){ return ReceiptSender.invoiceAttachment(invSid); } });
+        } else if(hasFile(inv)){
+          choices.push({ label:'🧾 Reikningur '+(inv&&inv.invoice_number?inv.invoice_number:y)+urTxt, checked:!urPari, build:function(){ return entryAttachment(inv,'Reikningur '+y+'.pdf'); } });
         }
         if(!choices.length){ alert('Engin skjöl til að senda fyrir '+y+'.'); return; }
         ReceiptSender.compose({ kodi: 'SV-07',
@@ -1938,7 +2388,7 @@
         // er til sem sölu-röð → opna hann beint úr sölunni (sama og data-invopen),
         // í stað þess að segja „ekkert til". Notandinn þarf ekki lengur að fara á
         // Sölu-síðuna og leita handvirkt.
-        if(pinv && pinv.invoice_number){ await openInvFromSale(pinv.invoice_number, coId); return; }
+        if(pinv && pinv.invoice_number){ await openInvFromSale(pinv.invoice_number, coId, pinv); return; }
         alert('Engin skrá tengd þessari sölu — hún kemur bara úr Sölu-skráningu, ekkert PDF til að skoða.');
         return;
       }
@@ -1947,6 +2397,26 @@
       // year) where the auto-heuristic wouldn't guess confidently. Persists
       // into document_pairs with matched_by='manual' so it's a durable link
       // from here on, same as the auto-resolved case.
+      // Óháð rýni 17.11 (2): parskipti eftir kredit — aðeins við smell og staðfestingu; skráð hver og hvenær.
+      var ksEl=e.target.closest('[data-kredit-skipti]');
+      if(ksEl){
+        e.preventDefault();
+        var kk=ksEl.getAttribute('data-kredit-skipti').split('|'), kr=section._resolved && section._resolved[+kk[0]+'|'+kk[1]];
+        var tl=kr && kr.kreditTillaga; if(!tl) return;
+        var hver=(window.CurrentUser && CurrentUser.name) || (function(){ try{ var pr=window.UserAuth&&UserAuth.getProfile&&UserAuth.getProfile(); return pr&&(pr.nafn||pr.name||pr.email); }catch(_){ return null; } })() || 'óþekktur notandi';
+        var spurn='Festa '+tl.nyrNr+' sem reikning ársins '+kk[0]+'?\n\nParið bendir núna á '+tl.gamallNr+', sem var kreditfærður með '+tl.kredit+'. Gamla tengingin er skráð í athugasemd parsins (afturkræft).';
+        var ja=(window.Confirm && Confirm.show) ? await Confirm.show(spurn, { okText:'Festa', cancelText:'Hætta við' }) : confirm(spurn);
+        if(!ja) return;
+        var bId=null; try{ bId=await baseIdFyrirFelag(coId, (getCompany(coId)||{}).kennitala); }catch(_){}
+        if(!bId){ alert('Fyrirtækið er ekki tengt grunnskrá (customers_base).'); return; }
+        ksEl.disabled=true; ksEl.textContent='Vista…';
+        var okk=await savePair(bId, +kk[0], kk[1], coId, { invoice_doc_id: tl.nyrId, solur_id: null, matched_by: 'kredit_skipti',
+          status: (tl.repId!=null ? 'klarad' : 'vantar_skyrslu'),
+          notes: 'Reikningur parsins (skjal #'+tl.gamallId+', '+tl.gamallNr+') var kreditfærður með '+tl.kredit+'; '+tl.nyrNr+' festur af '+hver+' '+new Date().toISOString().slice(0,16).replace('T',' ') });
+        if(!okk){ alert('Tenging vistaðist ekki — reyndu aftur.'); ksEl.disabled=false; ksEl.textContent='🔗 Festa '+tl.nyrNr+' sem reikning ársins'; return; }
+        render(section, coId);
+        return;
+      }
       var linkSaveEl=e.target.closest('[data-link-save]');
       if(linkSaveEl){
         e.preventDefault();
@@ -2021,7 +2491,7 @@
         var yNum=parseInt(yStr,10); if(!(yNum>=2000&&yNum<=NOW+1)){ alert('Ógilt ár'); return; }
         var svcAns=prompt('Þjónusta:\n1 = Slökkvitækjaþjónusta\n2 = Brunakerfisþjónusta\n\n1 eða 2:', '1');
         var svcKind = svcAns==='2' ? 'brunakerfi' : 'skyrsla';
-        if(!(window.CompanyAttachments&&CompanyAttachments.pick)){ alert('Skjalakerfi ekki tilbúið — endurhladdu síðunni.'); return; }
+        if(!(window.CompanyAttachments&&CompanyAttachments.pick)){ alert('Skjalakerfi ekki tilbúið — endurhladdu síðuna.'); return; }
         await CompanyAttachments.pick(coId, { year:String(yNum), kind:svcKind });
         render(section, coId);
         return;
@@ -2029,7 +2499,7 @@
       var pickEl=e.target.closest('[data-pick]');
       if(pickEl){
         e.preventDefault();
-        if(!(window.CompanyAttachments&&CompanyAttachments.pick)){ alert('Skjalakerfi ekki tilbúið — endurhladdu síðunni.'); return; }
+        if(!(window.CompanyAttachments&&CompanyAttachments.pick)){ alert('Skjalakerfi ekki tilbúið — endurhladdu síðuna.'); return; }
         var kind=pickEl.getAttribute('data-kind')||undefined;
         var year=pickEl.getAttribute('data-year')||undefined;
         await CompanyAttachments.pick(coId, {year:year, kind:kind});
@@ -2227,6 +2697,7 @@
       '.sk-doc.rep.miss{cursor:help;opacity:.62;border-style:dashed;color:#92400e;background:#fffbeb;border-color:#fcd34d}',
       '.sk-doc.inv.miss{cursor:help;opacity:.62;border-style:dashed;color:#92400e;background:#fffbeb;border-color:#fcd34d;padding:4px 7px}',
       '.sk-doc.inv{background:#f0fdf4;color:#15803d;border-color:#bbf7d0}',
+      '.sk-doc.inv.kredit{background:#f3f4f6;color:#6b7280;border-color:#d1d5db;border-style:dashed}',
       '.sk-doc.pd{background:#f5f3ff;color:#6d28d9;border-color:#ddd6fe;cursor:default}',
       '.sk-doc.stolpi{cursor:help;font-weight:600;font-size:10.5px;padding:3px 7px}',
       '.sk-doc.stolpi.s-greitt{background:#f0fdf4;color:#166534;border-color:#bbf7d0}',
@@ -2358,7 +2829,9 @@
       '.sk-dfc.blue{background:#dbeafe;color:#1d4ed8;border-color:#2563eb}',
       '.sk-dfc.green{background:#dcfce7;color:#15803d;border-color:#16a34a}',
       '.sk-dfc:hover{filter:brightness(.97);box-shadow:0 0 0 2px rgba(0,0,0,.08)}'
-    ].join('\n');
+    ].concat(['html[data-viewmode="mobile"] ', 'body.appmode '].map(function(h){   // leturgólf á síma/í appi: 12 px
+      return ['.sk-strip-l', '.sk-samn-pill', '.sk-sub', '.sk-pill', '.sk-strip a', '.sk-svc-pay'].map(function(x){ return h + '#companies-main ' + x; }).join(',') + '{font-size:12px!important}';
+    })).join('\n');
     var st=document.createElement('style'); st.id='sk-card-css'; st.textContent=css; document.head.appendChild(st);
   }
   // 2026-08-18: Póstafrits-rofinn í hausnum — víxlar fyrirtaeki.payday_delivery

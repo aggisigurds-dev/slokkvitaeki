@@ -43,9 +43,11 @@
     s('._pip-btn', 'width:26px!important;height:26px!important;min-width:0!important;min-height:0!important;padding:0!important;line-height:1!important;top:5px!important;left:5px!important;border-radius:50%!important'),
     s('._pip-btn svg', 'width:13px!important;height:13px!important'),
     // 3. leitarreiturinn (alls staðar — ekkert breytist á tölvu nema reiturinn bætist við)
-    '#' + ID + K + '{flex:1 1 160px!important;min-width:110px!important;max-width:360px!important;height:36px!important;min-height:0!important;margin:0 10px!important;padding:0 10px 0 32px!important;box-sizing:border-box!important;'
+    '#' + ID + K + '{flex:1 1 160px!important;min-width:120px!important;max-width:360px!important;height:36px!important;min-height:0!important;margin:0 10px!important;padding:0 10px 0 32px!important;box-sizing:border-box!important;'
       + 'background:#eef1f6 ' + GLER + ' no-repeat 10px center / 15px 15px!important;border:1px solid rgba(20,24,34,.14)!important;border-radius:8px!important;'
       + 'box-shadow:inset 0 2px 5px rgba(0,0,0,.18)!important;font:13.5px/1.2 ' + SANS + '!important;color:#141822!important;outline:none}',
+    '@media (max-width:600px){#' + ID + K + '{flex:1 1 100%!important;max-width:none!important;min-width:0!important;margin:4px 0!important;order:3}}',
+    '#view-sala > div:nth-child(2) > div{min-width:0!important}',
     '#' + ID + K + ':focus{border-color:rgba(20,24,34,.38)!important}',
     '#' + TALA + K + '{flex:none!important;font:600 11px ' + MONO + '!important;color:#5b6573!important;white-space:nowrap!important;margin-right:8px!important}',
     // 13.10.2026 (hopp): hausinn „Þjónusta" teiknast 21 px hár (pos.js) og stækkar í 36 px þegar reiturinn hér bætist við —
@@ -184,8 +186,10 @@
     inp = document.createElement('input');
     inp.id = ID;
     inp.type = 'search';
-    inp.placeholder = 'Leita í öllum vörum og þjónustu…';
+    inp.placeholder = 'Leita í vörum…';
     inp.setAttribute('aria-label', 'Leita í öllum vörum og þjónustu');
+    haus.style.flexWrap = 'wrap';
+    haus.style.gap = '6px';
     inp.autocomplete = 'off';
     inp.value = q;
     const tala = document.createElement('span');

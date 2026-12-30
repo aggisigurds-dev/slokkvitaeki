@@ -8,7 +8,9 @@ const { chromium } = require('playwright');
 const IDS = (process.env.IDS || '192,227,269').split(',').map(Number);
 const W = +(process.env.W || 1600);
 (async () => {
-  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', proxy: { server: process.env.HTTPS_PROXY, bypass: '192.0.2.2' } });
+  const b = await chromium.launch({
+    ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : require('fs').existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {}),
+    ...(process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY, bypass: '192.0.2.2' } } : {}) });
   const context = await b.newContext({ ignoreHTTPSErrors: true, viewport: { width: W, height: 1000 } });
   // Valfrjálst: lögmæt seta eigandans (HttpOnly-kakan hub_user) — aðeins ef hann lætur hana í té. ÓPRÓFAÐ 10.11.2026.
   if (process.env.HUB_USER) await context.addCookies([{ name: 'hub_user', value: process.env.HUB_USER, domain: 'slokkvitaeki.netlify.app', path: '/', httpOnly: true, secure: true, sameSite: 'Lax' }]);

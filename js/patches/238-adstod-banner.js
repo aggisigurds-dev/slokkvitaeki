@@ -41,9 +41,117 @@
     try { return JSON.parse(localStorage.getItem(WATCH_KEY) || '[]') || []; }
     catch (_) { return []; }
   }
-  function saveWatch(list) {
-    try { localStorage.setItem(WATCH_KEY, JSON.stringify(list)); } catch (_) {}
+  // ── Samstilling milli tækja (verk 840ed3ce, 17.12.2026) ──────────────────────────────────────────────────────────────────
+  // Vaktlistinn bjó AÐEINS í localStorage: punktur sem Agnar skráði í símanum sást aldrei í tölvunni og hvarf með vafranum. Nú er
+  // sannleikurinn á þjóninum — AppSettings-lykillinn `adstod_watchlist` = { <id>: { …punktur, ts } | null (eytt) } — og
+  // localStorage er skyndiminni sem 237 og 239 halda áfram að lesa. Kort eftir id (ekki fylki) svo tvö tæki sem bæta við samtímis
+  // glati hvort öðru ekki; eyðing er null-gildi því deepMerge þjónsins eyðir aldrei lyklum. Nýjasta ts ræður per punkt.
+  //
+  // RÝNI 17.12.2026 (CUTS-A-WIRE): fyrsta útgáfan leit á „vantar í mitt yfirlit" sem „þjóninn vantar" og sendi upp við hleðslu og við
+  // HVERJA stillingabreytingu. AppSettings.isLoaded() er true líka eftir MISHEPPNAÐAN lestur, svo tæki með ræsingu sem hikstaði
+  // (tómt yfirlit) yfirskrifaði nýrri texta („NYR" → „gamall"), vakti eyddan punkt aftur og lagði gamla útgáfu yfir nýja — og
+  // þjónninn ber ekki saman ts. Nú fer AÐEINS þetta upp, hvorki meira né minna:
+  //   1. punktar sem notandinn breytti eða eyddi hér og þjónninn hefur ekki staðfest — varanlegt mengi PEND_KEY (id → ts), tæmt þegar
+  //      vistunin tekst eða þjónninn sýnir sömu/nýrri útgáfu;
+  //   2. gamlir staðbundnir punktar frá því fyrir samstillingu — AÐEINS eftir STAÐFESTAN lestur þjónsins (AppSettings.serverRead())
+  //      og aðeins þeir sem þjónninn á alls ekki (hvorki punkt né eyðingu).
+  // Annað í samræmingunni les bara: þjónn → skyndiminni.
+  const SRV_KEY = 'adstod_watchlist';
+  const PEND_KEY = 'adstod_watchlist_pending_v1';
+  function srvMap() {
+    try {
+      const m = window.AppSettings && AppSettings.path && AppSettings.path(SRV_KEY);
+      return m && typeof m === 'object' && !Array.isArray(m) ? m : null;
+    } catch (_) { return null; }
   }
+  const srvKlar = () => { try { return !!(window.AppSettings && AppSettings.save && AppSettings.isLoaded && AppSettings.isLoaded()); } catch (_) { return false; } };
+  const srvStadfest = () => { try { return srvKlar() && !!(AppSettings.serverRead && AppSettings.serverRead()); } catch (_) { return false; } };
+  function lesaBid() {
+    try { const o = JSON.parse(localStorage.getItem(PEND_KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
+    catch (_) { return {}; }
+  }
+  function skrifaBid(o) {
+    try { if (Object.keys(o).length) localStorage.setItem(PEND_KEY, JSON.stringify(o)); else localStorage.removeItem(PEND_KEY); } catch (_) {}
+  }
+  // m = { id: punktur | null }; kv = { id: ts } — bíðandi id sem kvittast út þegar vistunin tekst (aðeins ef ts er enn það sama).
+  function sendaUpp(m, kv) {
+    if (!m || !Object.keys(m).length) return;
+    const p = {}; p[SRV_KEY] = m;
+    const kvitta = ok => {
+      if (ok === false || !kv) return;
+      const b = lesaBid(); let br = false;
+      Object.keys(kv).forEach(id => { if (b[id] === kv[id]) { delete b[id]; br = true; } });
+      if (br) skrifaBid(b);
+    };
+    try { Promise.resolve((AppSettings.saveHrátt || AppSettings.save).call(AppSettings, p)).then(kvitta, () => {}); } catch (_) {}   // beint skrif: ósend færsla bíður í útboxinu (ekki endurspilun á gömlu patchi sem gæti vakið eytt atriði)
+  }
+  function saveWatch(list) {
+    const adur = loadWatch();
+    try { localStorage.setItem(WATCH_KEY, JSON.stringify(list)); } catch (_) {}
+    // Aðeins það sem notandinn breytti NÚNA fer upp: nýir/breyttir punktar og eyddir sem null.
+    const ts = Date.now(), m = {}, kv = {}, gamlir = {};
+    adur.forEach(x => { gamlir[x.id] = x; });
+    list.forEach(x => { const o = gamlir[x.id]; delete gamlir[x.id]; if (!o || JSON.stringify(o) !== JSON.stringify(x)) m[x.id] = Object.assign({}, x, { ts }); });
+    Object.keys(gamlir).forEach(id => { m[id] = null; });
+    const ids = Object.keys(m);
+    if (!ids.length) return;
+    const b = lesaBid(); ids.forEach(id => { b[id] = ts; kv[id] = ts; }); skrifaBid(b);   // bíður uns þjónninn hefur staðfest
+    if (srvKlar()) sendaUpp(m, kv);
+  }
+  // Lyklaröðin skiptir ekki máli: jsonb á þjóninum endurraðar lyklum, svo sama útgáfa kemur til baka með öðrum streng.
+  function stripTs(x) { const c = Object.assign({}, x); delete c.ts; return JSON.stringify(c, Object.keys(c).sort()); }
+  // Sameina þjóninn og skyndiminnið: þjónninn ræður um það sem hann veit (líka eyðingar); bíðandi breytingar og gamlir punktar fara upp.
+  function samraema() {
+    if (!srvStadfest()) return;   // yfirlit án staðfests lesturs er ekki heimild: hvorki sameinað né sent
+    const s = srvMap() || {};
+    const byId = {}; loadWatch().forEach(x => { if (x && x.id) byId[x.id] = x; });
+    const bid = lesaBid();
+    let breytt = false, bidBr = false; const upp = {}, kv = {};
+    const kvitta = id => { if (id in bid) { delete bid[id]; bidBr = true; } };
+    Object.keys(s).forEach(id => {
+      const v = s[id];
+      if (v === null) { if (byId[id]) { delete byId[id]; breytt = true; } kvitta(id); return; }
+      if (!v || typeof v !== 'object' || v.id !== id) return;
+      const l = byId[id];
+      if (!l) {
+        if (id in bid) { upp[id] = null; kv[id] = bid[id]; return; }   // eytt hér, þjónninn veit það ekki enn → eyðingin heldur áfram upp, punkturinn lifnar ekki við
+        byId[id] = v; breytt = true; return;
+      }
+      const vts = +v.ts || 0, bidur = id in bid, lts = Math.max(+l.ts || 0, bidur ? (+bid[id] || 0) : 0);
+      if (vts > lts) {                                              // þjónninn nýrri → hann ræður (líka yfir bíðandi breytingu)
+        if (stripTs(l) !== stripTs(v)) breytt = true;
+        byId[id] = v; kvitta(id);
+      } else if (bidur) {
+        if (vts === lts && stripTs(l) === stripTs(v)) kvitta(id);   // þjónninn hefur þegar það sem við sendum
+        else { upp[id] = Object.assign({}, l, { ts: lts }); kv[id] = bid[id]; }
+      }
+      // ekki bíðandi: staðbundna eintakið er aldrei sent upp, hversu nýtt sem það virðist
+    });
+    Object.keys(byId).forEach(id => {
+      if (id in s) return;
+      // Þjónninn þekkir ekki id-ið (hvorki punkt né eyðingu): bíðandi breyting heldur áfram upp; annars er þetta gamall staðbundinn
+      // punktur sem staðfestur lestur sýnir að hefur aldrei farið upp → fluttur einu sinni.
+      const bidur = id in bid;
+      upp[id] = Object.assign({}, byId[id], { ts: bidur ? (+bid[id] || Date.now()) : (byId[id].ts || Date.now()) });
+      if (bidur) kv[id] = bid[id];
+    });
+    Object.keys(bid).forEach(id => { if (!(id in s) && !byId[id]) kvitta(id); });   // bætt við og eytt án nets: ekkert að segja þjóninum
+    if (bidBr) skrifaBid(bid);
+    sendaUpp(upp, kv);
+    if (!breytt) return;
+    const ut = Object.keys(byId).map(id => byId[id]).sort((x, y) => String(y.created_at || '').localeCompare(String(x.created_at || '')));
+    try { localStorage.setItem(WATCH_KEY, JSON.stringify(ut)); } catch (_) {}
+    try { updateBadge(); if (document.getElementById(PANEL_ID)) renderPanel(); } catch (_) {}
+    try { if (window.CustomerBrief && CustomerBrief.refreshFlags) CustomerBrief.refreshFlags(); } catch (_) {}
+    try { refreshMarkers(); } catch (_) {}
+  }
+  (function tengja() {
+    const AS = window.AppSettings;
+    if (!AS || !AS.onChange) { setTimeout(tengja, 500); return; }
+    try { AS.onChange(samraema); } catch (_) {}
+    samraema();
+  })();
+  if (typeof window !== 'undefined') window.__adstodSamraema = samraema;
 
   // Detect what the user is currently looking at so we can pre-link the punkt.
   // Tries (in order): open company detail · open sale · active view slug · null.
@@ -365,6 +473,8 @@
         e.preventDefault();
         const coId = a.getAttribute('data-co');
         closePanel();
+        // Öpp-villa 4: í appi án 'companies' sló fókuslásinn switchView til baka.
+        if (typeof window._openCompanySafe === 'function' && window.App && window.Companies) { window._openCompanySafe(+coId); return; }
         if (window.App && App.switchView) App.switchView('companies');
         setTimeout(() => { try { if (window.Companies && Companies.openDetail) Companies.openDetail(+coId); } catch (_) {} }, 60);
       }));

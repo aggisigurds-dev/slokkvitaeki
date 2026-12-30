@@ -32,6 +32,8 @@
   .kj-fot{margin-top:16px;font-size:12.5px;color:var(--dim);line-height:1.55;max-width:760px}
 </style>
 <title>Þjónustuvefur — Brunahólf / Slökkvitæki ehf.</title>
+<meta name="description" content="Þjónustugátt viðskiptavina Brunahólfs og Slökkvitækja ehf. — skýrslur, reikningar og brunavarnir.">
+<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="/gatt/myndir/brunaholf/brunaicon.png" type="image/png">
@@ -378,7 +380,7 @@
   .brand .s{display:block;font-size:10.5px;letter-spacing:2.8px;color:var(--on-dark-dim);text-transform:uppercase;margin-top:4px}
   .htag{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#a9adb4;flex:1 1 0;padding-left:16px;margin-left:4px;border-left:1px solid rgba(255,255,255,.12);min-width:0;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .htag b{color:#e6e2da;font-weight:500}
-  nav{display:flex;align-items:center;gap:clamp(14px,1.3vw,24px);margin-left:auto;flex:0 1 auto;min-width:0}
+  nav{display:flex;align-items:center;flex-wrap:wrap;gap:clamp(12px,1.2vw,22px);margin-left:auto;flex:0 1 auto;min-width:0}
   nav a.tab{position:relative;font-size:13.5px;letter-spacing:1.6px;text-transform:uppercase;color:#a1a6ad;cursor:pointer;padding:8px 0;transition:color .15s}
   nav a.tab::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--m-line);opacity:0;transform:scaleX(.3);transition:opacity .25s,transform .25s}
   nav a.tab.on{color:var(--accent);text-shadow:0 0 12px rgba(var(--glow),.45)}
@@ -471,6 +473,13 @@
   .mk .ok{color:var(--good)}
   .mk .no{color:var(--line2);font-weight:400}
   .mk .due{color:var(--accent)}
+  .yrs-stacked{align-items:stretch}
+  .yrs-stacked .yb{flex:0 0 auto;min-width:33px;padding:4px 0}
+  .yrs-stacked .yy{height:15px;line-height:15px}
+  .yrs-stacked .mk,.yrs-stacked .yr-labels{display:grid;grid-auto-rows:16px}
+  .yrs-stacked .yr-labels{align-content:start;padding-top:20px;color:var(--dim);font-size:10px;line-height:16px}
+  .yrs-stacked .ymark{display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+
   .badge{display:inline-block;font-size:10.5px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;padding:2px 8px;margin-left:8px;vertical-align:middle;
     background:var(--m-face);color:var(--m-ink);border:1px solid var(--m-edge);border-radius:2px;text-shadow:0 1px 0 rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 1px 2px rgba(var(--sh),.25)}
   .next{font-size:12.5px;color:var(--ink2);white-space:nowrap;line-height:1.75}
@@ -486,6 +495,11 @@
   .tb svg{width:13px;height:13px;color:var(--dim)}
   .tb.sl{background:linear-gradient(180deg,rgba(var(--glow),.09),rgba(var(--glow),.17));border-color:rgba(var(--glow),.38);color:var(--deep)}
   .tb.sl svg{color:var(--accent)}
+  /* 28.11.2026 (Agnar): Úðaslökkvikerfi (vatnsúðakerfi) ljósblátt — eigin flokkur við hlið brunakerfis */
+  .tb.ud{background:linear-gradient(180deg,rgba(66,165,245,.10),rgba(66,165,245,.22));border-color:rgba(66,165,245,.48);color:#0b4f7a}
+  .tb.ud svg{color:#1e88d0}
+  .tb.ne{background:linear-gradient(180deg,rgba(20,105,109,.10),rgba(20,105,109,.22));border-color:rgba(20,105,109,.5);color:#0a3b3f}
+  .tb.st{background:linear-gradient(180deg,rgba(168,106,23,.10),rgba(168,106,23,.24));border-color:rgba(168,106,23,.5);color:#5e3a0a}
 
   /* chips */
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
@@ -496,8 +510,8 @@
   .chip:hover{border-color:var(--accent);color:var(--ink)}
   .chip.on{background:var(--obsidian);color:var(--accent);border-color:#000;box-shadow:var(--obsidian-sh);text-shadow:0 -1px 0 rgba(0,0,0,.9)}
   .empty{padding:38px 14px;text-align:center;color:var(--dim);font-family:var(--serif);font-size:18px;font-style:italic}
-  .demo-ribbon{position:fixed;top:0;right:0;background:var(--m-face);color:var(--m-ink);font-size:10px;font-weight:600;letter-spacing:1.8px;text-transform:uppercase;padding:4px 40px;
-    transform:rotate(45deg) translate(28px,-6px);transform-origin:center;z-index:30;pointer-events:none;border-top:1px solid rgba(255,255,255,.4);border-bottom:1px solid var(--m-edge);box-shadow:0 2px 8px rgba(0,0,0,.35)}
+  .demo-ribbon{position:fixed;bottom:14px;right:16px;background:var(--m-face);color:var(--m-ink);font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;padding:6px 14px;
+    border-radius:99px;z-index:30;pointer-events:none;border:1px solid var(--m-edge);box-shadow:0 2px 8px rgba(0,0,0,.35)}
   .open-ribbon{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:35;display:inline-flex;align-items:center;gap:8px;max-width:92vw;padding:7px 16px;border-radius:99px;
     background:var(--m-face);color:var(--m-ink);border:1px solid var(--m-edge);font-size:11.5px;font-weight:600;letter-spacing:.3px;text-shadow:0 1px 0 rgba(255,255,255,.35);box-shadow:var(--face-sh)}
   .open-ribbon svg{width:14px;height:14px;flex:none}
@@ -698,13 +712,17 @@
   .dkpis.k4{grid-template-columns:repeat(4,minmax(0,1fr))}
   .dk.t .v{font-family:var(--ui);font-size:17px;font-weight:600;line-height:1.25;margin-top:9px}
   .elys{font-size:14.5px;line-height:1.65;color:var(--ink2);margin:16px 0 0;max-width:860px}
-  .svcg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  /* 27.11.2026: dálkafjöldi eftir breidd HLUTANS (ekki skjásins) — í þriggja dálka eignasíðu V2 urðu spjöldin eitt orð á breidd */
+  .svcg{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(170px,30%),1fr));gap:12px}
+  #yf-body tr.yf-utan-h td{padding:10px 14px 6px;font-family:var(--lbl);font-size:10.5px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase;color:var(--dim);background:var(--well);border-top:2px solid var(--line2)}
+  #yf-body tr.yf-utan td{background:rgba(0,0,0,.015)}
+  #yf-body tr.yf-utan .yf-utan-b{margin-top:7px;min-height:34px;white-space:nowrap}
   .svc-k{padding:16px 16px 17px;border:1px solid var(--line);border-radius:5px;background:var(--m-line) top/100% 2px no-repeat,var(--panel);box-shadow:var(--key-sh)}
   .svc-k .ic2{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--key);border:1px solid var(--line2);color:var(--accent);box-shadow:var(--key-sh);margin-bottom:11px}
   .svc-k .ic2 svg{width:19px;height:19px}
   .svc-k b{display:block;font-size:14px;color:var(--ink);margin-bottom:4px}
   .svc-k span{font-size:12.5px;color:var(--ink2);line-height:1.5}
-  .skref{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .skref{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(max(210px,30%),1fr));gap:12px}
   .skref li{counter-increment:s;position:relative;padding:16px 16px 16px 60px;border:1px solid var(--line);border-radius:5px;background:var(--panel);box-shadow:var(--key-sh);font-size:13px;color:var(--ink2);line-height:1.5}
   .skref li::before{content:counter(s);position:absolute;left:15px;top:15px;width:31px;height:31px;border-radius:50%;display:grid;place-items:center;background:var(--m-coin);color:var(--coin-ink);font-family:var(--serif);font-weight:700;font-size:17px;box-shadow:inset 0 1px 1px rgba(255,255,255,.6),0 1px 3px rgba(0,0,0,.35)}
   .skref b{display:block;color:var(--ink);margin-bottom:2px}
@@ -734,6 +752,7 @@
   .seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line2);border-radius:5px;background:var(--well);box-shadow:var(--well-sh);margin-bottom:18px}
   .seg button{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;padding:9px 15px;border-radius:3px;font-family:var(--ui);font-size:11px;font-weight:600;letter-spacing:1.3px;text-transform:uppercase;color:var(--dim);cursor:pointer}
   .seg button svg{width:14px;height:14px}
+  #er-seg{flex-wrap:wrap;max-width:100%}
   .seg button.on{background:var(--obsidian);color:var(--accent);box-shadow:var(--obsidian-sh);text-shadow:0 -1px 0 rgba(0,0,0,.9)}
   .svc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
   .svc label{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line2);border-radius:4px;background:var(--key);box-shadow:var(--key-sh);font-size:13px;color:var(--ink);cursor:pointer;transition:border-color .15s,box-shadow .15s}
@@ -779,6 +798,7 @@
   .kbar{display:flex;gap:2px}
   .kbar i{flex:none;width:9px;height:16px;border-radius:2px;background:var(--well);border:1px dashed var(--line2)}
   .kbar i.okkar{background:var(--m-face);border:1px solid var(--m-edge)}
+  .kbar i.vinnslu{background:#2f6fdb;border:1px solid #1d4fa8}
   .kbar i.til{background:var(--obsidian);border:1px solid #000}
   .kbar i.vantar{background:#b3261e;border:1px solid #6e100d}
   .kbar i.ekki{background:var(--line);border:1px solid var(--line2)}
@@ -790,6 +810,13 @@
   /* koparlitur án málmrandar: í 22px plötu las dökka miðjuröndin í --m-face sem yfirstrikun */
   .kst.okkar{background:linear-gradient(180deg,rgba(var(--glow),.10),rgba(var(--glow),.22));border-color:rgba(var(--glow),.6);color:var(--deep)}
   .kst.okkar::before{background:var(--accent);opacity:1;box-shadow:0 0 5px rgba(var(--glow),.7)}
+  /* 18.11.2026 (Agnar: „Með skoðun ætti frekar að vera grænt, heldur en rautt"): jákvæð staða fær húsgrænt (--good),
+     ekki appelsínugula merkislitinn sem .kst.okkar notar. Sama bygging og .kst.okkar svo pillan hagar sér eins. */
+  .kst.gott{background:linear-gradient(180deg,rgba(31,122,68,.10),rgba(31,122,68,.22));border-color:rgba(31,122,68,.55);color:var(--good)}
+  .kst.gott::before{background:var(--good);opacity:1;box-shadow:0 0 5px rgba(31,122,68,.6)}
+  /* 27.11.2026 (Agnar): samningur um þjónustu í vinnslu → blátt */
+  .kst.vinnslu{background:linear-gradient(180deg,rgba(47,111,219,.10),rgba(47,111,219,.22));border-color:rgba(47,111,219,.6);color:#1d4fa8}
+  .kst.vinnslu::before{background:#2f6fdb;opacity:1}
   .kst.til{background:var(--obsidian);border-color:#000;color:#e6e2da}
   .kst.vantar{background:linear-gradient(180deg,#d9534a,#a8231c);border-color:#6e100d;color:#fff}
   .kst.oskrad{border-style:dashed;color:var(--dim);background:transparent}
@@ -866,7 +893,9 @@
   @container yfmain (max-width:1180px){
     .yf-layout #yf-tbl .bic.ph{width:100px;height:68px}
     .yf-layout #yf-tbl .bname{font-size:15px}
-    .yf-layout #yf-tbl .baddr{display:none}
+    /* 30.11.2026: heimilisfangið MÁ ekki hverfa lengur — það er orðið auðkenni eignarinnar (félagið stendur að ofan,
+       gatan að neðan). Áður faldi þessi regla það undir 1180 px og þá var ekkert sem skildi eignirnar að. */
+    .yf-layout #yf-tbl .baddr{font-size:11.5px}
     .yf-layout .skt{max-width:140px}
   }
   @media(max-width:1499px){.yf-layout{grid-template-columns:minmax(0,1fr)}.yf-rail{position:static;order:-1}.yf-rail .rl-list{display:none}.yf-rail .rl-card.rl-sticky{position:static}}
@@ -1059,6 +1088,8 @@
   .vs-sub{padding:10px 16px 4px;font-family:var(--lbl);font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--accent);font-weight:600}
   .vs-r{display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid var(--line)}
   .vs-r.lok .egt b{text-decoration:line-through;color:var(--dim)}
+  /* 30.11.2026 (Agnar): lokin lína → grænt ábyrgðarmerki, ekki appelsínugult. Opin lína heldur sínum lit. Sama græna og .kst.gott. */
+  .vs-r.lok .vb-ab{background:linear-gradient(180deg,rgba(31,122,68,.10),rgba(31,122,68,.22));border-color:rgba(31,122,68,.55);color:var(--good)}
   .vs-chk{flex:none;width:26px;height:26px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:5px;background:var(--key);box-shadow:var(--key-sh);color:transparent;cursor:pointer}
   .vs-chk:hover{border-color:var(--accent)}
   .vs-chk.on{background:var(--obsidian);border-color:#000;color:#3fbf73}
@@ -1518,7 +1549,7 @@
 </defs></svg>
 
 <!-- ══ LOGIN ══ -->
-<section id="login" class="hidden" data-bg="bh">
+<section id="login" class="hidden" data-bg="bh" role="main">
   <div class="lp-topbar">
     <a class="lp-brand" href="/gatt/" aria-label="Brunahólf — Þjónustugátt">
       <img src="/gatt/myndir/brunaholf/brunaholf-logo-hvitt.webp" alt="Brunahólf" width="500" height="150"><small>SLÖKKVITÆKI EHF.</small>
@@ -1598,7 +1629,7 @@
   <div class="lcard" style="text-align:center">
     <div class="logo"><img class="blogo-dark" src="/gatt/myndir/brunaholf/brunaholf-logo-navy.png" alt="Brunahólf" width="478" height="150"><div class="crest" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12.6 2c.5 3-1.3 4.6-2.8 6.2C8.2 9.9 6.8 11.7 6.8 14.6a5.2 5.2 0 0 0 10.4 0c0-2.3-1.1-4.1-2.3-5.5-.1 1.5-.8 2.6-1.9 3.2.6-3.4-.2-6.6-.4-10.3z"/><path d="M12 22a2.6 2.6 0 0 1-2.6-2.6c0-1.6 1.2-2.4 1.9-3.6.3 1 .9 1.5 1.5 1.8.5-.5.8-1.2.8-2 .7.9 1 1.9 1 2.8A2.6 2.6 0 0 1 12 22z" fill="rgba(255,240,200,.55)"/></svg></div><div class="lt"><b>BRUNAHÓLF</b><span class="s">Slökkvitæki ehf.</span><span class="k">Brunavarnir &amp; eftirlit</span></div></div>
     <div class="lrule"></div>
-    <h1 style="font-size:27px">Vefurinn er ekki virkur enn</h1>
+    <h2 style="font-size:27px;margin:0">Vefurinn er ekki virkur enn</h2>
     <div class="sub" id="notready-name">Aðgangur að þessum þjónustuvef hefur ekki verið virkjaður.</div>
     <div class="lhelp">Hafðu samband: <a href="mailto:slokkvitaeki@brunaholf.is">slokkvitaeki@brunaholf.is</a></div>
   </div>
@@ -1615,6 +1646,7 @@
       <div class="htag" id="htag">Brunavarnir · Þjónustuvefur Brunahólf Slökkvitæki ehf.</div>
       <nav>
         <a class="tab on" data-view="yfirlit">Yfirlit</a>
+        <a class="tab" data-view="dagatal">Dagatal</a>
         <a class="tab hidden" data-view="vinnusvaedi">Vinnusvæði<span class="nbadge hidden" id="vsBadge"></span></a>
         <a class="tab hidden" data-view="eldvarnabok">Eldvarnabók</a>
         <a class="tab" data-view="skyrslur">Skýrslur</a>
@@ -1672,10 +1704,16 @@
       <div class="kicker" id="yf-kicker">Staða brunavarna</div>
       <h2 class="page">Yfirlit</h2>
       <div class="cards" id="cards"></div>
+      <section class="pf-kort" id="yf-profill" hidden aria-label="Félagið"></section>
+      <div id="bh-check" hidden></div><div id="bh-bar" role="group" aria-label="Sía eignir eftir stöðu þjónustu"></div>
       <div class="yf-layout"><div class="yf-main">
       <div class="yf-tools" id="yf-tools"></div>
+      <div id="gs-overview" hidden></div>
       <div class="tbl-wrap" id="yf-tbl"><table>
-        <thead><tr><th>Eign</th><th>Slökkvit.</th><th>Slöngur</th><th>Skoðanir '23–'26<span class="thsub">slökkvitæki · brunakerfi</span></th><th>Síðasta skoðun<span class="thsub">mánuður/ár</span></th><th>Næsta skoðun<span class="thsub">mánuður/ár</span></th><th class="r">Skjöl · erindi</th></tr></thead>
+        <!-- 30.11.2026 (Agnar: „mættir líka setja brunakerfi og þá brunakerfiseiningar"): einingafjöldinn stóð aðeins
+             í samantektinni efst; hann á heima við hlið tækja og slangna á hverri eign. Talan kemur úr bru_einingar
+             (gatt.cjs: skýrslan sjálf — iLagi+ekki — annars unit_count áskriftarkortsins). -->
+        <thead><tr><th>Eign</th><th>Slökkvit.</th><th>Slöngur</th><th>Brunakerfi<span class="thsub">einingar</span></th><th>Skoðanir '23–'26</th><th>Næsta skoðun<span class="thsub">mánuður/ár</span></th><th class="r">Skjöl · erindi</th></tr></thead>
         <tbody id="yf-body"></tbody>
       </table><div class="tbl-foot" id="yf-foot"></div></div>
       <div class="eg-grid" id="eg-yfir"></div>
@@ -1683,6 +1721,10 @@
       </div><aside class="yf-rail" id="yf-rail" aria-label="Senda erindi"></aside></div>
     </section>
     <!-- MITT VINNUSVÆÐI (eignagatt.js): verkefni · dagatal · kort · niðurhal · skjöl og hlekkir — röð eins og á Þjónustuborðinu -->
+    <section id="v-dagatal" class="hidden">
+      <div class="kicker">Skoðanir eftir eignum</div><h2 class="page">Þjónustudagatal</h2>
+      <div id="dt-root"></div>
+    </section>
     <section id="v-vinnusvaedi" class="hidden">
       <div class="kicker">Byggingarumsjón · allt á einum stað</div>
       <div class="vs-haus"><h2 class="page">Mitt vinnusvæði</h2><div class="vs-hlekkir" id="vs-hlekkir"></div></div>
@@ -1747,7 +1789,8 @@
     <!-- ERINDI -->
     <section id="v-erindi" class="hidden">
       <div class="kicker">Verkbeiðnir · gagnabeiðnir · fyrirspurnir</div>
-      <h2 class="page">Erindi</h2>
+      <h2 class="page">Samskipti</h2>
+      <div id="gs-comm"></div>
       <div class="chips" id="er-chips"></div>
       <div id="er-view-list"></div>
     </section>
@@ -1793,7 +1836,7 @@
     <section id="v-reikningar" class="hidden">
       <div class="kicker">Reikningar frá Slökkvitækjum ehf.</div>
       <h2 class="page">Reikningar</h2>
-      <div class="chips" id="re-chips"></div>
+      <div class="chips" id="re-chips"></div><section id="bh-finance" hidden></section>
       <!-- 06.11.2026 (Agnar): sýnarofi Listi | Eftir greiðanda + Prenta yfirlit. Hópaða sýnin raðar eftir greiðanda (kt) → eignum → reikningum. -->
       <div class="re-tools">
         <div class="seg" id="re-seg"><button type="button" data-rs="listi" class="on">Listi</button><button type="button" data-rs="greidandi">Eftir greiðanda</button></div>
@@ -1844,7 +1887,31 @@
       <button type="button" data-k="verkbeidni" id="er-vb-k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="4.5" width="13" height="16.5" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="m9 13 2.2 2.2L15.5 11"/></svg>Verkbeiðni</button>
       <button type="button" data-k="thjonusta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Bæta við þjónustu</button>
       <button type="button" data-k="gogn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg>Gagnabeiðni</button>
+      <!-- 27.11.2026 (Agnar: „geta gert allt þaðan sem tölvupóstsamskiptin hafa snúist kringum"): pöntun og reikningar/kjör -->
+      <button type="button" data-k="pontun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h2l2.2 10h9.6L20 8H7.2"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/></svg>Pöntun</button>
+      <button type="button" data-k="reikningur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Reikningar og kjör</button>
       <button type="button" data-k="annad">Annað</button>
+    </div>
+    <div class="svc hidden" id="er-pont">
+      <label><input type="checkbox" value="Slökkvitæki — léttvatn">Slökkvitæki — léttvatn</label>
+      <label><input type="checkbox" value="Slökkvitæki — duft">Slökkvitæki — duft</label>
+      <label><input type="checkbox" value="Slökkvitæki — kolsýra (CO₂)">Slökkvitæki — kolsýra</label>
+      <label><input type="checkbox" value="Veggfestingar">Veggfestingar</label>
+      <label><input type="checkbox" value="Skilti og merkingar">Skilti og merkingar</label>
+      <label><input type="checkbox" value="Eldvarnateppi">Eldvarnateppi</label>
+      <label><input type="checkbox" value="Reykskynjarar">Reykskynjarar</label>
+      <label><input type="checkbox" value="Brunaslanga / slöngukefli">Brunaslanga</label>
+      <label><input type="checkbox" value="Annað">Annað</label>
+    </div>
+    <div class="svc hidden" id="er-reikn">
+      <label><input type="checkbox" value="Afrit af reikningi">Afrit af reikningi</label>
+      <label><input type="checkbox" value="Spurning um reikning">Spurning um reikning</label>
+      <label><input type="checkbox" value="Reikningur á aðra kennitölu">Á aðra kennitölu</label>
+      <label><input type="checkbox" value="Afsláttur — vantar eða leiðrétting">Afsláttur / leiðrétting</label>
+      <label><input type="checkbox" value="Greiðslufrestur / eindagi">Greiðslufrestur / eindagi</label>
+      <label><input type="checkbox" value="Óska eftir tilboði">Óska eftir tilboði</label>
+      <label><input type="checkbox" value="Kjör og afsláttarkjör">Kjör og afsláttarkjör</label>
+      <label><input type="checkbox" value="Annað">Annað</label>
     </div>
     <div class="svc hidden" id="er-gogn">
       <label><input type="checkbox" value="Úttektarskýrslur (slökkvitæki)">Úttektarskýrslur</label>
@@ -1861,6 +1928,11 @@
       <label><input type="checkbox" value="Skoðun brunaslangna">Skoðun brunaslangna</label>
       <label><input type="checkbox" value="Brunaviðvörunarkerfi — skoðun og eftirlit">Brunaviðvörunarkerfi</label>
       <label><input type="checkbox" value="Neyðarlýsing">Neyðarlýsing</label>
+      <label><input type="checkbox" value="Vatnsúðakerfi (sprinkler)">Vatnsúðakerfi (sprinkler)</label>
+      <label><input type="checkbox" value="Stigleiðsla">Stigleiðsla</label>
+      <label><input type="checkbox" value="Reyklosun">Reyklosun</label>
+      <label><input type="checkbox" value="Slökkvikerfi í eldhúsháfi">Slökkvikerfi í eldhúsi</label>
+      <label><input type="checkbox" value="Brunaþéttingar">Brunaþéttingar</label>
       <label><input type="checkbox" value="Eldvarnateppi og reykskynjarar">Eldvarnateppi og reykskynjarar</label>
       <label><input type="checkbox" value="Úttekt / ráðgjöf um brunavarnir">Úttekt og ráðgjöf</label>
       <label><input type="checkbox" value="Annað">Annað</label>
@@ -2011,22 +2083,31 @@
 </div>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="/js/is-snid.js?v=20261230cf"></script>
 <script src="/gatt/verkfaeri.js?v=20261023b"></script>
-<script src="/gatt/eignagatt.js?v=20261106vb"></script>
-<script src="/gatt/bunadargreining.js?v=20261023a"></script>
-<script src="/gatt/vidbot.js?v=20261012k"></script>
+<script src="/gatt/eignagatt.js?v=20261224u"></script>
+<script src="/js/bgr-malfar.js?v=20261216mal"></script>
+<script src="/gatt/bunadargreining.js?v=20261224ab"></script>
+<script src="/gatt/vidbot.js?v=20261223c"></script>
 <link rel="stylesheet" href="/gatt/premium-theme.css?v=20261106a">
 <link rel="stylesheet" href="/gatt/premium-layout.css?v=20261106a">
 <link rel="stylesheet" href="/gatt/premium-hero.css?v=20261106b">
 <link rel="stylesheet" href="/gatt/premium-reference.css?v=20261106c">
-<link rel="stylesheet" href="/gatt/premium-polish-v2.css?v=20261106d">
-<script src="/gatt/portal.js?v=20261110ban"></script>
+<link rel="stylesheet" href="/gatt/premium-polish-v2.css?v=20261130mynd">
+<script src="/gatt/skodanir.js?v=20261228ar"></script>
+<script src="/gatt/dagatal.js?v=20261228a"></script>
+<script src="/gatt/yfirsyn.js?v=20261228ryni3"></script>
+<script src="/gatt/portal.js?v=20261228ar"></script>
 <script src="/gatt/premium-hero.js?v=20261106b" defer></script>
-<link rel="stylesheet" href="/gatt/premium-v2.css?v=20261110e">
+<link rel="stylesheet" href="/gatt/premium-v2.css?v=20261118tigull3">
 <link rel="stylesheet" href="/gatt/login-v2.css?v=20261109breidd">
 <link rel="stylesheet" href="/gatt/login-premium-landing.css?v=20261109b">
 <link rel="stylesheet" href="/gatt/login-premium-faithful.css?v=20261110g">
-<script src="/gatt/premium-v2.js?v=20261109a" defer></script>
+<link rel="stylesheet" href="/gatt/skodanir.css?v=20261223d">
+<link rel="stylesheet" href="/gatt/dagatal.css?v=20261228b">
+<link rel="stylesheet" href="/gatt/urval.css?v=20261228s">
+<link rel="stylesheet" href="/gatt/premium-hq.css?v=20261230a">
+<script src="/gatt/premium-v2.js?v=20261228a" defer></script>
 <script src="/gatt/login-premium-faithful.js?v=20261109c" defer></script>
 </body>
 </html>

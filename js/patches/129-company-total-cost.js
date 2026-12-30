@@ -19,7 +19,11 @@
   // HÉÐAN. Áður voru tölurnar harðkóðaðar á báðum stöðum; ég breytti töflunni
   // (3600/5600) en gleymdi reikningnum (3000/3500) svo þeir sögðu sitt hvað og
   // misræmis-vörnin stöðvaði staðfestingu. Nú er aðeins EINN staður að breyta.
-  window.SlokkVisitDefaults = window.SlokkVisitDefaults || { akstur: 3600, driveQty: 1, skyrslugerd: 5600 };
+  // 17.11.2026 (álagspróf umferð 3): kóðasjálfgildið var 5.600 — gamla verðið. Agnar staðfesti 16.11 að Skýrslugerð sé 4.600 og það
+  // stendur í app_settings.slokk_visit_defaults. En náist app_settings EKKI (2,3 MB röð; 85 fellur þá þegjandi á sjálfgildi) fór
+  // 5.600 á reikninginn — endurgert í vafra. Sama tala er nú á ÖLLUM fimm stöðunum (129, 165, 410, 488, _gatt-serkjor);
+  // test/skyrslugerd-ein-heimild.test.cjs fellur ef þær víkja hver frá annarri. Lifandi verðið býr áfram í app_settings.
+  window.SlokkVisitDefaults = window.SlokkVisitDefaults || { akstur: 3600, driveQty: 1, skyrslugerd: 4600 };
 
   let _services = null;
   let _servicesPromise = null;
@@ -409,13 +413,106 @@
   // 2026-06-09: shared accessor for the custom inspection date so patches 165
   // (invoice) and 168 (úttektarskýrsla) build the exact same "Framkvæmd í Maí
   // 2026" phrase + exact date from the per-company trip state.
+  // Mánaðarheiti → 0–11 (sama forskeytaregla og viðvaranirnar á skýrslutakkanum); -1 = skilst ekki.
+  const MAN_STUTT = ['jan', 'feb', 'mar', 'apr', 'maí', 'jún', 'júl', 'ágú', 'sep', 'okt', 'nóv', 'des'];
+  // 17.12.2026 (Pallett: skýrslan sagði „í mai 2026“): mánaðarheitið er borið saman án broddstafa, svo „mai“ og „jun“ þekkjast
+  // eins og „maí“ og „jún“ — og fullt, rétt heiti (með broddstöfum, lágstöfum) fæst með manadarheiti().
+  const _an = x => String(x || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const MAN_HEITI = ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí', 'ágúst', 'september', 'október', 'nóvember', 'desember'];
+  function _manNr(heiti) {
+    const s = _an(heiti);
+    return s ? MAN_STUTT.findIndex(m => s.indexOf(_an(m)) === 0) : -1;
+  }
+  const _manadarheiti = heiti => { const i = _manNr(heiti); return i >= 0 ? MAN_HEITI[i] : ''; };
+  // 16.12.2026: hve gamall má valinn framkvæmdarmánuður vera og samt ráða dagsetningum tækja. Mánuður og dagsetning
+  // lifa í ferðinni milli ára (KEEP í 165/328), svo eldra en þetta er leif frá fyrri heimsókn, ekki þessi skoðun.
+  const MAX_MANUDIR = 9;
+  // 16.12.2026 (óháður yfirlestur): mánuðurinn og dagsetningin lifa í ferðinni milli heimsókna (KEEP í 165/328). Hvort
+  // um sig ber því HVENÆR það var valið (<reitur>_at). Án þess, eldra en VAL_DAGAR, eða — við nýja „Klára heimsókn"
+  // (nyHeimsokn) — valið á undan síðasta reikningi ferðarinnar, er það úr fyrri heimsókn og hunsað: dagurinn og árið í dag.
+  const VAL_DAGAR = 60;
+  function _urFyrri(st, reitur, idag, nyHeimsokn) {
+    if (!String(st[reitur] || '').trim()) return false;
+    let valid = Date.parse(st[reitur + '_at'] || '');
+    if (!valid) {
+      // 16.12.2026 (Agnar á Suðurhlíð 35: „afhverju get ég ekki gert reikning úr desember"): drög sem voru vistuð („Vista óklárað")
+      // ÁÐUR en valið bar tímastimpil — mánuðurinn og dagsetningin voru slegin inn 15.12. — voru tekin sem leif frá fyrri heimsókn
+      // og hunsuð, svo „Klára heimsókn" stoppaði á viðvörun sem ekki var hægt að hreinsa með því að velja sama mánuð aftur.
+      // Ferð sem er í vinnslu (reiknuð, enginn reikningur til) á valið sjálf; dagsetning útreikningsins stendur þá fyrir tímann.
+      // Leif frá lokinni heimsókn hefur ekkert „computed" (núllstillt í 328) og er áfram talin fyrri.
+      const reiknad = Date.parse((st.computed && st.computed.at) || '');
+      if (reiknad && !st._invoice) valid = reiknad; else return true;
+    }
+    if (Date.parse(idag) - valid > VAL_DAGAR * 86400000) return true;
+    const inv = Date.parse((st._invoice && st._invoice.at) || '');
+    return !!(nyHeimsokn && inv && inv >= valid);
+  }
+  // Ár framkvæmdarmánaðar: ártal úr dagsetningunni, annars skodun_ym (sett við valið), annars árið þegar valið var
+  // (mánuður fram í tímann þá = árið á undan: desember valinn í janúar).
+  function _skodunAr(st, ix, dags, idag) {
+    const ty = +idag.slice(0, 4);
+    const d = String(dags || '').match(/\b(20\d{2})\b/);
+    if (d && +d[1] <= ty + 1) return +d[1];
+    if (ix < 0) return ty;
+    const ym = /^(\d{4})-(\d{2})$/.exec(String(st.skodun_ym || ''));
+    if (ym && +ym[2] === ix + 1) return +ym[1];
+    const at = new Date(st.skodun_manudur_at || idag);
+    return ix > at.getUTCMonth() ? at.getUTCFullYear() - 1 : at.getUTCFullYear();
+  }
+
+  function _manudurUrDags(dags) {
+    const s = String(dags || '');
+    let d = null, m = null, y = null, r;
+    if ((r = /(?:^|\D)(20\d{2})-(\d{1,2})-(\d{1,2})(?!\d)/.exec(s))) { y = +r[1]; m = +r[2]; d = +r[3]; }
+    else if ((r = /(?:^|\D)(\d{1,2})[./-](\d{1,2})[./-](20\d{2})(?!\d)/.exec(s))) { d = +r[1]; m = +r[2]; y = +r[3]; }
+    if (!y || m < 1 || m > 12 || d < 1 || d > 31) return null;
+    return { manudur: MAN_HEITI[m - 1], ar: y };
+  }
+  /* 28.12.2026 (Agnar: „ekki kveikja samt alveg í skýrslugerðinni að uppfærist til 2028 alveg strax … bara binda við hvenær skoðunin var gerð,
+   * ef hún er merkt í desember þá bara eins og það er núna þó það sé eftir áramót“): hafi enginn mánuður verið valinn fær skýrslan ekki
+   * sjálfkrafa daginn í dag, heldur skoðunina sem hún tilheyrir:
+   *   'opin'   úttekt sem hófst í fyrra og er ólokið (476 hafidAr) → mánuður skýrslunnar, annars mánuðurinn sem úttektin var merkt gerð.
+   *            Hvorugt til (19 af 22 opnum 28.12.2026): desember, en aðeins í janúar og febrúar og sé staðurinn ekki kominn á skoðun á
+   *            nýja árinu (skoðunarmánuður seinna á árinu). Annars er þetta ný skoðun → dagurinn í dag.
+   *   'skodud' skoðun síðasta árs er lokið og engin ný úttekt hafin → sú skoðun er opnuð aftur, ekki ný búin til. Mánuður skýrslunnar
+   *            ræður; áætlaði mánuðurinn (inspect_month) aðeins sé hún ekki til. Á ekki við „Klára heimsókn“ (nyHeimsokn).
+   *   'dags'   dagur og mánuður slegnir inn án ártals („28.12.“) og mánuðurinn er ekki kominn á nýja árinu → árið á undan.
+   * Eldra en MAX_MANUDIR (9) gildir aldrei. Valinn mánuður eða full dagsetning ræður alltaf. → { manudur, ar, hvadan } eða null (dagurinn í dag gildir). */
+  // Mánuður síðustu skýrslu (arsskodun_report_facts, 270 skrifar). get() er samstillt fall, svo kallarar bíða fyrst eftir tilbuid(coId).
+  const _skyrslaMan = new Map();
+  async function _tilbuid(coId) {
+    if (coId == null || !(window.DB && DB.sb)) return;
+    try {
+      const r = await DB.sb.from('arsskodun_report_facts').select('report_year,inspect_month').eq('fyrirtaeki_id', coId).maybeSingle();
+      if (r && !r.error) _skyrslaMan.set(String(coId), r.data ? { ar: +r.data.report_year, man: +r.data.inspect_month } : null);
+    } catch (_) { /* náist hún ekki gildir inspect_month */ }
+  }
+  function _skodunFyrraArs(coId, today, nyHeimsokn, dags) {
+    const ty = +today.slice(0, 4), tm = +today.slice(5, 7);
+    const ut = (m, hvadan) => (m >= 1 && m <= 12 && 12 + tm - m <= MAX_MANUDIR) ? { manudur: MAN_HEITI[m - 1], ar: ty - 1, hvadan } : null;
+    if (String(dags || '').trim()) {
+      const d = /^\s*(\d{1,2})[./-](\d{1,2})\.?\s*$/.exec(dags);
+      return d && +d[2] > tm ? ut(+d[2], 'dags') : null;
+    }
+    try {
+      const a = ((window.AppSettings && AppSettings.path && AppSettings.path('arsskodun_customers')) || {})[String(coId)] || {};
+      const hafid = (window.IVinnslu && IVinnslu.hafidAr) ? +IVinnslu.hafidAr(coId) || 0 : 0;
+      const f = _skyrslaMan.get(String(coId)), sk = f && f.ar === ty - 1 ? f.man : 0, im = +a.inspect_month || 0;
+      if (hafid === ty - 1) {
+        const at = ((a['steps_meta_' + hafid] || {}).uttekt || {}).at, t = at ? new Date(at) : null;
+        const merkt = t && !isNaN(t) && t.getUTCFullYear() === hafid ? t.getUTCMonth() + 1 : 0;
+        return ut(sk || merkt || (tm <= 2 && im > tm ? 12 : 0), 'opin');
+      }
+      if (!hafid && !nyHeimsokn && +a.last_year_inspected === ty - 1) return ut(sk || im, 'skodud');
+    } catch (_) {}
+    return null;
+  }
   window.SlokkVisitDate = {
-    get(coId) {
+    tilbuid: _tilbuid,
+    get(coId, idag, opts) {
       let st = {};
       try { st = JSON.parse(localStorage.getItem('slokk_trip_' + coId) || '{}'); }
       catch (_) {}
-      const manudur = String(st.skodun_manudur || '').trim();
-      const dags    = String(st.skodun_dagsetning || '').trim();
       // Year for the phrase: from the typed date if it carries one, else now.
       // 2026-08-31: árið var gripið úr FYRSTU fjórum tölustöfum hvar sem er í
       // þessum frjálsa textareit — „kl 1400 3.8.2026" hefði gefið árið 1400.
@@ -423,17 +520,46 @@
       // reikningurinn fyrir SÖMU heimsókn fór rétt á 2026, svo staðurinn stóð á
       // „rukkað án skýrslu" með skýrsluna til. Nú þarf 20xx með orðamörkum, og
       // árið verður að vera raunhæft (næsta ár leyft — „byrja á 2027 skýrslunni").
-      const _nowY = new Date().getFullYear();
-      const ym = dags.match(/\b(20\d{2})\b/);
-      let _y = ym ? +ym[1] : _nowY;
-      if (!(_y >= 2000 && _y <= _nowY + 1)) _y = _nowY;
-      const year = String(_y);
+      const today = String(idag || new Date().toISOString()).slice(0, 10);
+      const ny = !!(opts && opts.nyHeimsokn);
+      const manudurFyrri = _urFyrri(st, 'skodun_manudur', today, ny) ? String(st.skodun_manudur).trim() : '';
+      const dagsFyrri = _urFyrri(st, 'skodun_dagsetning', today, ny) ? String(st.skodun_dagsetning).trim() : '';
+      let manudur = manudurFyrri ? '' : String(st.skodun_manudur || '').trim();
+      const dags    = dagsFyrri ? '' : String(st.skodun_dagsetning || '').trim();
+      // Ekkert valið: skoðun fyrra árs sem skýrslan tilheyrir. `sjalf` segir viðvörununum hvaðan mánuðurinn kom.
+      const fyrra = (!manudur && !_manudurUrDags(dags)) ? _skodunFyrraArs(coId, today, ny, dags) : null;
+      if (fyrra) manudur = fyrra.manudur;
+      const year = fyrra ? String(fyrra.ar) : String(_skodunAr(st, _manNr(manudur), dags, today));
       const phrase = manudur ? ('Framkvæmd í ' + manudur + ' ' + year) : '';
       // 2026-06-10: optional free-text invoice line ("Vegna…"). Kept separate
       // from `phrase` so the úttektarskýrsla keeps its Framkvæmd-í-… wording.
       const invoice_text = String(st.invoice_text || '').trim();
-      return { manudur, dags, year, phrase, invoice_text };
-    }
+      return { manudur, dags, year, phrase, invoice_text, manudurFyrri, dagsFyrri, sjalf: fyrra ? fyrra.hvadan : '' };
+    },
+    // 16.12.2026 (verk affd7ea8 — Agnar: „næsta ársskoðun sé 12 mán frá völdum mánuði í úttektarskýrslu"):
+    // skoðunardagurinn er valinn framkvæmdarmánuður — yfirstandandi mánuður → í dag, annar mánuður → 1. dagur hans
+    // (sama regla og 270 ReportFactsSync). Enginn eða ólæsilegur mánuður → í dag, eins og áður. Mánuður úr fyrri
+    // heimsókn, fram í tímann eða eldri en MAX_MANUDIR ræður EKKI (`hafnad` segir af hverju) — tækin fá þá daginn í dag.
+    // → { sidast, naesta, valinn (annar en í dag), hafnad: ''|'fyrri'|'framtid'|'gamall', manudur: -1|0–11 }
+    skodun(coId, idag, opts) {
+      const today = String(idag || new Date().toISOString()).slice(0, 10);
+      const v = this.get(coId, today, opts);
+      const ix = _manNr(v.manudur);
+      let sidast = today, hafnad = v.manudurFyrri ? 'fyrri' : '';
+      const tm = +today.slice(5, 7) - 1, medAr = /\b20\d{2}\b/.test(v.dags);
+      if (ix >= 0 && (ix !== tm || medAr)) {
+        const bil = (+today.slice(0, 4) * 12 + tm) - (+v.year * 12 + ix);
+        if (bil < 0) hafnad = 'framtid';
+        else if (bil > MAX_MANUDIR) hafnad = 'gamall';
+        else if (bil > 0) sidast = v.year + '-' + String(ix + 1).padStart(2, '0') + '-01';
+      }
+      return { sidast, naesta: _plusOneYearKeepDay(sidast), valinn: sidast !== today, hafnad, manudur: ix };
+    },
+    manadarnr: _manNr,
+    manadarheiti: _manadarheiti,   // „mai“ → „maí“ (lágstafir, rétt stafsetning); tómt ef það skilst ekki
+    // 21.12.2026 (Stakkholt: skoðunardagur 22/07/2026 sleginn inn, enginn mánuður valinn): mánuður og ár úr fullri dagsetningu
+    // („22/07/2026“, „22.7.2026“, „2026-07-22“) → { manudur: 'júlí', ar: 2026 }. Frjáls texti án fullrar dagsetningar („kl 1400“) → null.
+    manudurUrDags: _manudurUrDags
   };
 
   function tripStateKey(coId) { return 'slokk_trip_' + coId; }
@@ -493,7 +619,17 @@
     return _unitIdx;
   }
 
+  // 23.12.2026: ónýtt tæki sem var sótt af verkstæðinu er rukkað sem yfirferð — reglan stendur í 476 (onyttAfhent).
+  const onyttAfhent = (u) => { try { return !!(window.IVinnslu && IVinnslu.onyttAfhent && IVinnslu.onyttAfhent(u)); } catch (_) { return false; } };
   async function fetchUnits(client, coId) {
+    // Afhendingarnar eru sóttar einu sinni við ræsingu (476). Séu þær ekki komnar má kostnaðurinn ekki vanta tæki þegjandi:
+    // beðið er eftir þeim, en aðeins eigi félagið ónýtt tæki — annars er þetta engin sókn.
+    try {
+      if (coId != null && window.IVinnslu && IVinnslu.skiladVitad && !IVinnslu.skiladVitad()) {
+        const c = (window.DB && DB.cache && Array.isArray(DB.cache.units)) ? DB.cache.units : [];
+        if (c.some(u => u && +u.fyrirtaeki_id === +coId && taekiUrNotkun(u.status) && String(u.status) !== 'urelt')) await IVinnslu.hlada();
+      }
+    } catch (_) {}
     const NONBILL_PRE = { onytt: 1, geymsla: 1, urelt: 1, i_vinnslu: 1 };
     const normStPre = (window.Companies && Companies._normStatus) ? Companies._normStatus : function (s) {
       const c = String(s == null ? '' : s).toLowerCase();
@@ -518,7 +654,7 @@
         if (!list) return;
         for (let i = 0; i < list.length; i++) {
           const u = list[i];
-          if (!u || seen.has(u.id) || NONBILL_PRE[normStPre(u.status)]) continue;
+          if (!u || seen.has(u.id) || (NONBILL_PRE[normStPre(u.status)] && !onyttAfhent(u))) continue;
           seen.add(u.id);
           rows.push(u);
         }
@@ -565,7 +701,7 @@
       if (/vinnsl/.test(c)) return 'i_vinnslu';
       return 'active';
     };
-    return all.filter(u => !NONBILL[normSt(u.status)]);
+    return all.filter(u => !NONBILL[normSt(u.status)] || onyttAfhent(u));
   }
 
   // 2026-07-14 (ósk Agnars): þegar úttektarskýrsla er búin til á að færa næstu
@@ -583,6 +719,27 @@
     if (mm === '02' && dd === '29') dd = '28'; // 2028-02-29 → 2029-02-28 (gilt dags.)
     return String(+m[1] + 1) + '-' + mm + '-' + dd;
   }
+  // 03.12.2026 (Agnar: „einhverjir prófílar komnir með næst 2028 merki"): fallið hér að ofan lagði ár OFAN Á dagsetninguna
+  // sem stóð á tækinu. „Klára heimsókn" (165) hafði þá þegar sett næstu skoðun = í dag + 12 mán, og skýrsluhnappurinn bætti
+  // öðru ári við í hvert sinn sem hann var opnaður á ÖÐRUM degi (mælt í audit_vernd: 2027 → 2028 → 2029 á þremur dögum,
+  // 143 tæki á 12 stöðum). Nú er næsta skoðun REIKNUÐ, ekki lögð ofan á: afmælisdagur tækisins (mánuður-dagur) í því ári sem
+  // lendir næst „í dag + 12 mánuðir". Sama svar hversu oft og hvaða dag sem ýtt er → engin uppsöfnun, og tæki sem var
+  // þegar komið of langt fram leiðréttist til baka við næstu opnun.
+  function _naestaSkodunStodug(geymt, idag) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(geymt == null ? '' : geymt));
+    const t = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(idag || ''));
+    if (!m || !t) return null;
+    let mm = m[2], dd = m[3];
+    if (mm === '02' && dd === '29') dd = '28';
+    const mark = Date.UTC(+t[1] + 1, +t[2] - 1, +t[3]);
+    let best = null, bil = Infinity;
+    for (let y = +t[1]; y <= +t[1] + 2; y++) {
+      const d = Math.abs(Date.UTC(y, +mm - 1, +dd) - mark);
+      if (d < bil) { bil = d; best = y; }
+    }
+    return best + '-' + mm + '-' + dd;
+  }
+  try { window._naestaSkodunStodug = _naestaSkodunStodug; } catch (_) {}
   // 2026-09-08: sama nafnagildra og í fetchUnits — og hér SKRIFAR fallið
   // (last_insp/next_insp). Tæki með staðnað nafn fékk aldrei nýja dagsetningu
   // og stóð eftir sem útrunnið þótt það hefði verið skoðað.
@@ -592,10 +749,10 @@
   // starfsmaðurinn hélt að skoðunin væri skráð: tækin stóðu áfram útrunnin og
   // úttektin taldist óunnin. Skilar núna { n, mistokst, villa } svo kallandinn
   // geti sagt frá. Árangursleiðin er óbreytt.
-  async function advanceInspectionDates(coNafn, coId) {
+  async function advanceInspectionDates(coNafn, coId, idag) {
     const sb = window.DB && window.DB.sb;
     if (!sb || (!coNafn && coId == null)) return { n: 0, mistokst: 0, villa: null };
-    const today = new Date().toISOString().slice(0, 10);
+    const today = idag || new Date().toISOString().slice(0, 10);
     const todayPlus1 = String(+today.slice(0, 4) + 1) + today.slice(4);
     let rows = [];
     try {
@@ -618,13 +775,29 @@
     } catch (e) { return { n: 0, mistokst: 0, villa: (e && e.message) || String(e) }; }
     const SKIP = { loaned: 1, broken: 1, onytt: 1, geymsla: 1, urelt: 1 };
     let n = 0, mistokst = 0, villa = null;
+    // 16.12.2026 (affd7ea8): valinn framkvæmdarmánuður (annar en sá sem er núna) ræður — síðast = sá mánuður,
+    // næst = 12 mánuðum síðar. Sama regla og „Klára heimsókn" (165), svo leiðirnar tvær stangist ekki á.
+    if (coId != null && window.SlokkVisitDate && SlokkVisitDate.tilbuid) await SlokkVisitDate.tilbuid(coId);
+    const val = (coId != null && window.SlokkVisitDate && window.SlokkVisitDate.skodun) ? window.SlokkVisitDate.skodun(coId, today) : null;
+    const mark = (val && val.valinn) ? val : null;
     for (const u of rows) {
       const st = String(u.status == null ? '' : u.status).toLowerCase();
       if (SKIP[st]) continue;
-      if (u.last_insp === today) continue; // þegar stimplað í dag
-      const next = _plusOneYearKeepDay(u.next_insp) || todayPlus1;
+      let sidast = today, next;
+      if (mark) {
+        // nýrri skoðun (önnur en stimpill dagsins) stendur; þegar rétt → ekkert skrif
+        if (u.last_insp && u.last_insp > mark.sidast && u.last_insp !== today) continue;
+        if (u.last_insp === mark.sidast && u.next_insp === mark.naesta) continue;
+        sidast = mark.sidast; next = mark.naesta;
+      } else {
+        if (u.last_insp === today) continue; // þegar stimplað í dag
+        next = _naestaSkodunStodug(u.next_insp, today) || todayPlus1;
+        // Endur-opnun skýrslu (tækið skoðað á síðustu 6 mánuðum og næsta skoðun þegar rétt): ekkert að gera — hvorki ár
+        // bætist við né færist „síðast skoðað" yfir á daginn sem skýrslan var bara opnuð aftur.
+        if (u.next_insp === next && u.last_insp && (Date.parse(today) - Date.parse(u.last_insp)) < 183 * 86400000) continue;
+      }
       try {
-        const upd = await sb.from('uttaeki').update({ last_insp: today, next_insp: next, status: 'active' }).eq('id', u.id);
+        const upd = await sb.from('uttaeki').update({ last_insp: sidast, next_insp: next, status: 'active' }).eq('id', u.id);
         if (upd && upd.error) {
           mistokst++; villa = villa || (upd.error.message || String(upd.error));
           continue;   // ekkert staðbundið cache heldur — skjárinn má ekki ljúga
@@ -633,12 +806,13 @@
         // uppfæra staðbundið cache svo dagarnir birtist strax
         try {
           const c = (window.DB && DB.cache && Array.isArray(DB.cache.units)) ? DB.cache.units.find(x => x.id === u.id) : null;
-          if (c) { c.last_insp = today; c.next_insp = next; c.status = 'active'; }
+          if (c) { c.last_insp = sidast; c.next_insp = next; c.status = 'active'; }
         } catch (_) {}
       } catch (e) { mistokst++; villa = villa || ((e && e.message) || String(e)); }
     }
     return { n: n, mistokst: mistokst, villa: villa };
   }
+  window._faeraSkodunardaga = (coNafn, coId, idag) => advanceInspectionDates(coNafn, coId, idag);   // próf (affd7ea8)
 
   // 2026-08-17 (ósk Agnars: afslættir sjálfvirkir líka í úttektum): afsláttar-
   // hópur fyrirtækisins (discount_tiers, patch 296/engine) er sóttur einu sinni
@@ -680,6 +854,36 @@
   let _rendering = false;
   let _lastRender = 0;
 
+  // 24.11.2026 (Agnar: AFSL.-reitur blikkar 7–10 s við innslátt): change+blur á
+  // ._ctc-line-disc kölluðu render() sem rifur ALLA töfluna með innerHTML. Á meðan
+  // Tab/smellur færist fókus á NÆSTA afsláttarreit — gamla vörnin náði aðeins yfir
+  // nótu-/skoðunarreiti — svo teikningin drap reitinn undan bendlinum, Stodugt
+  // endurheimti fókus, og púls/_lastKey='' endurteiknaði aftur. Sama mynstur og
+  // 153 erAdSkrifa / teiknaEftirInnslatt: bíða með endurteikningu þar til fókus
+  // er kominn ÚT úr kostnaðarreitunum; input-hlustarar vista áfram í trip-state.
+  const KOSTNAD_REITIR = '._ctc-line-disc,._ctc-extra-disc,._ctc-line-price,._ctc-extra-qty,._ctc-extra-price,#_ctc-discount,#_ctc-drive,#_ctc-drive-qty,#_ctc-skyrslu,#_ctc-notes-ta,#_ctc-athskyrsla,#_ctc-skodun,#_ctc-manudur,#_ctc-dags,#_ctc-invtext';
+  function erAdSkrifaKostnad() {
+    const ae = document.activeElement;
+    if (!ae || !ae.closest) return false;
+    if (!ae.closest('#_ctc-section, #_ctc-notes')) return false;
+    try { return !!(ae.matches && ae.matches(KOSTNAD_REITIR)); } catch (_) { return false; }
+  }
+  let _eftirInnslatt = false;
+  function teiknaEftirInnslatt() {
+    if (_eftirInnslatt) return;
+    _eftirInnslatt = true;
+    const kveikt = () => {
+      if (erAdSkrifaKostnad()) return; // fór í annan kostnaðarreit — bíða áfram
+      document.removeEventListener('focusout', seinna, true);
+      _eftirInnslatt = false;
+      _lastKey = '';
+      render();
+    };
+    const seinna = () => setTimeout(kveikt, 60); // focusout kemur ÁÐUR en nýi reiturinn fær fókus
+    document.addEventListener('focusout', seinna, true);
+    setTimeout(kveikt, 60); // blur á síðasta reit: enginn næsti focusout innan section
+  }
+
   // 24.09 kvöld (Agnar: „klikkað hopp og margar útgáfur að loadast á sama tíma … koma örugglega
   // 5 mismunandi layout á 1-2 sekúndum" — akstur 1 → 2). Mælt: ein breyting kveikti render() TVISVAR
   // (change OG blur á sama reit), hvert kall sótti tækin úr Supabase og skipti töflunni út með
@@ -707,11 +911,11 @@
   async function renderImpl() {
     const main = document.getElementById('companies-main');
     if (!main) return;
-    // Don't re-render while the user is typing in a green trip-note field — a
-    // rebuild would wipe in-progress text ("dettur út"). The field's own input
-    // listener keeps tripState current; render runs again once they blur.
-    const _ae = document.activeElement;
-    if (_ae && /^_ctc-(notes-ta|athskyrsla|skodun|manudur|dags|invtext)$/.test(_ae.id || '')) return;
+    // Don't re-render while the user is typing in a cost / trip field — a
+    // rebuild would wipe in-progress text and flash the AFSL./PER STK cells.
+    // The field's own input listener keeps tripState current; render runs
+    // again once they leave the cost fields (teiknaEftirInnslatt).
+    if (erAdSkrifaKostnad()) { teiknaEftirInnslatt(); return; }
     const coId = getCompanyId();
     const coNafn = getCompanyName();
     if (!coId || !coNafn) return;
@@ -763,7 +967,7 @@
       if (!tier || !window.DiscountEngine || !product) return null;
       try {
         const cat = DiscountEngine.classifyItem({ id: product.id, nafn: product.nafn, flokkur: product.flokkur });
-        return DiscountEngine.tierFast(tier, cat);
+        return DiscountEngine.tierFast(tier, cat, { id: product.id, nafn: product.nafn, flokkur: product.flokkur });   // 16.12.2026: sérverð línunnar (578) gengur framar flokknum
       } catch (_) { return null; }
     };
     // 2026-08-24 (Center Hótel — hóps-PRÓSENTUR skiluðu sér ekki í úttektina):
@@ -777,7 +981,7 @@
       if (!tier || !window.DiscountEngine || !product) return null;
       try {
         const cat = DiscountEngine.classifyItem({ id: product.id, nafn: product.nafn, flokkur: product.flokkur });
-        const p = DiscountEngine.tierPct(tier, cat);
+        const p = DiscountEngine.tierPct(tier, cat, { id: product.id, nafn: product.nafn, flokkur: product.flokkur });
         return (p != null && p > 0) ? p : null;
       } catch (_) { return null; }
     };
@@ -828,10 +1032,20 @@
     // á extra-hlutnum sjálfum (disc_pct). Per-stk verðið sýnist ÓBREYTT; línu-
     // samtalan = fjöldi × round(verð × (1−afsl%)) — sama stærðfræði og reikningurinn
     // (165 scrapeCostRows/buildLinur) notar svo tölurnar stemma alls staðar.
+    //
+    // 24.11.2026 (Nesdekk 126.071 vs 126.068): verðlistinn geymir aura-float
+    // (t.d. Léttvatn 6 kg = 11677.42). PER STK-reiturinn sýnir Math.round → 11677,
+    // en útreikningurinn hér notaði floatið beint → round(11677.42×0,85)=9926 á meðan
+    // reikningsleiðin (165) las 11677 úr reitnum → 9925. 2 stk = 2 kr + VSK = 3 kr
+    // MISRÆMI. ISK eru heiltölur — námundum einingarverð ÁÐUR en afsláttur er reiknaður,
+    // sama tala og notandinn sér í reitnum.
     const lineDisc = (tripState.line_disc && typeof tripState.line_disc === 'object') ? tripState.line_disc : {};
     const clampPct = v => Math.max(0, Math.min(100, parseFloat(String(v == null ? '' : v).replace(',', '.')) || 0));
     const discFor = key => clampPct(lineDisc[key]);
-    const discUnitOf = (unitPrice, d) => Math.round(unitPrice * (1 - d / 100));
+    const discUnitOf = (unitPrice, d) => {
+      const u = Math.round(Number(unitPrice) || 0);
+      return d > 0 ? Math.round(u * (1 - d / 100)) : u;
+    };
     // Afsl.-reitur í línu (autt = enginn afsláttur).
     const discCell = (key, d) =>
       '<td style="padding:7px 6px;text-align:center;white-space:nowrap">' +
@@ -849,7 +1063,8 @@
     const linePrice = (tripState.line_price && typeof tripState.line_price === 'object') ? tripState.line_price : {};
     const priceFor = (key, def) => {
       const v = linePrice[key];
-      return (v != null && v !== '' && isFinite(+v)) ? Math.max(0, +v) : def;
+      const raw = (v != null && v !== '' && isFinite(+v)) ? Math.max(0, +v) : def;
+      return Math.round(Number(raw) || 0);
     };
     // Ritanlegur PER STK-reitur (forfylltur búðar-/yfir-verði). 💰 = fyrirtækja-yfirverð
     // var sjálfgefna gildið (uppruna-merki; hverfur ekki þótt notandinn breyti tölunni).
@@ -870,14 +1085,14 @@
       const typeNorm = normalizeTypeFamily(u.type);
       const key = typeNorm + '|' + (u.size || '');
       if (!agg[key]) agg[key] = { key, type: typeNorm, size: u.size || '', hledsla: 0, yfirferd: 0, nyitt: 0, onytt: 0, skip: 0 };
-      const choice = getUnitChoice(coId, u.id, u.type);
+      const choice = onyttAfhent(u) ? 'onytt' : getUnitChoice(coId, u.id, u.type);
       if (choice === 'hledsla') agg[key].hledsla++;
       else if (choice === 'yfirferd') agg[key].yfirferd++;
       else if (choice === 'nyitt') agg[key].nyitt++;
       // 28.09.2026 (Agnar): ónýtt tæki var yfirfarið — vinnan var unnin og er
       // rukkuð á yfirferðarverði. Áður datt það í `skip` og hvarf af reikningnum.
-      // Á AÐEINS við ársskoðun slökkvitækja (þessa síðu); verkstæðisleiðin (269)
-      // setur status='onytt' og er óbreytt.
+      // 23.12.2026 (Agnar: „Já, rukka yfirferð"): gildir líka um tæki sem var dæmt ónýtt á
+      // verkstæðinu og sótt þaðan (269 setur status='onytt') — sjá onyttAfhent í fetchUnits.
       else if (choice === 'onytt') agg[key].onytt++;
       else agg[key].skip++;
     });
@@ -1127,8 +1342,16 @@
       // Uses findReplacementProduct (same matcher used for Eldvarnateppi etc.)
       // which looks for non-hleðsla/yfirferð products by type+size tokens.
       if (g.nyitt > 0) {
-        const newProduct = findReplacementProduct(g.type, g.size, services);
-        if (newProduct) {
+        // 16.11.2026 (Agnar): skráð Nýtt-tenging (410, lykill tegund|stærð|nyitt) gengur fyrir
+        // nafnaleitinni — sama regla og yfirferð/hleðsla. Áður fór nýtt tæki beint í
+        // findReplacementProduct og nýr CO₂ 5kg lenti á „Notaðir 5kg CO₂ kútar".
+        let newProduct = skradVara(g.type, g.size, 'nyitt', services);
+        const nyEkkiRukka = newProduct === 'ekki_rukka';
+        if (nyEkkiRukka) newProduct = null;
+        else if (!newProduct) newProduct = findReplacementProduct(g.type, g.size, services);
+        if (nyEkkiRukka) {
+          // Skráð sem lína sem á ekki að rukkast — engin ný-lína (eins og yfirferð/hleðsla).
+        } else if (newProduct) {
           const override = findOverride(coId, newProduct.nafn);
           let unitPrice = override ? +override.price_ex_vat : +newProduct.verd_an_vsk;
           const vskPct = override ? (+override.vsk_pct || 24) : (+newProduct.vsk_prosenta || 24);
@@ -1231,12 +1454,20 @@
     const discountEx = discBaseEx * (discountPct / 100);
     const netSubEx   = totalSubEx - discountEx;
     const netVsk     = totalVsk - discBaseVsk * (discountPct / 100);
-    const totalInc   = netSubEx + netVsk;
+    // Námunda SAMTALS — sama og fmtKr sýnir og 165 ber saman við (table_total).
+    // Án námundunar sat 101670×1,24 = 126070,8 í computed.total; Math.round við
+    // birtingu/samanburð gaf 126071, en reikningur með heiltölu-línusummu gat
+    // lent á annarri krónu.
+    const totalInc   = Math.round(netSubEx + netVsk);
     const activeUnits = units.length - groups.reduce((s, g) => s + g.skip, 0);
     // 2026-07-29 (ósk Agnars): geyma útreiknuðu samtöluna í trip-state svo
     // rekstrarfélags-yfirlitið (175) geti sýnt RAUNVERULEGA „Samtals m. vsk"
     // per byggingu í gullkassanum í stað almennrar áætlunar. Skrifum aðeins
     // þegar talan breytist (annars myndi hver render ýta á cloud-sync 227).
+    // 24.12.2026: rukkuð heimsókn (_invoice) heldur þeirri tölu sem var rukkuð — opnun prófílsins má aldrei endurreikna hana.
+    // Talan á skjánum fer í minnið svo 165 geti borið nýjan reikning saman við það sem taflan sýnir.
+    const _synd = { ex: netSubEx, vsk: netVsk, total: totalInc, units: activeUnits, at: new Date().toISOString().slice(0, 10) };
+    window.CtcSyndTala = { coId: String(coId), computed: _synd };
     try {
       const _c = tripState.computed || {};
       if (_c.total !== totalInc || _c.ex !== netSubEx) {
@@ -1247,11 +1478,12 @@
         // Vél sem bara horfði varð „nýjasti skrifari" og skyggði á alvöru
         // breytingar annarra véla. Núna skrifast computed AÐEINS þegar ferðin
         // hefur raunverulegt innihald frá notanda.
-        const _substance = !!((_st.units && Object.keys(_st.units).length) ||
+        // Aðeins heimsókn sem er rukkuð Á ÞESSU ÁRI er frosin; annars stæði samtala fyrra árs áfram eftir áramót.
+        const _substance = !(_st._invoice && +_st._invoice.year === new Date().getFullYear()) && !!((_st.units && Object.keys(_st.units).length) ||
           (Array.isArray(_st.extras) && _st.extras.length) || _st._locked ||
           String(_st.notes || '').trim());
         if (_substance) {
-          _st.computed = { ex: netSubEx, vsk: netVsk, total: totalInc, units: activeUnits, at: new Date().toISOString().slice(0, 10) };
+          _st.computed = _synd;
           // 2026-08-18: computed er AFLEIDD tala — skrifuð HLJÓÐLÁTT (ekkert
           // _ts-bump, engin skýjaspeglun). Venjulega leiðin endursendi allan
           // ferðahlutinn ferskan við það eitt að opna fyrirtæki, svo stöðnuð
@@ -1292,7 +1524,7 @@
       const yr = _mNow - k < 0 ? _yNow - 1 : _yNow;
       monthOpts += '<option value="' + MONTHS_IS[ix] + '" label="' + MONTHS_IS[ix] + ' ' + yr + '"></option>';
     }
-    const STAFF = ['Hákon', 'Agnar', 'Binni', 'Andri', 'Elías'];
+    const STAFF = ['Hákon', 'Agnar', 'Binni']; // 28.12.2026: Andri og Elías eru hættir (Agnar)
     // 17.09.2026: þögnin hér er RÉTT — þetta eru aðeins TILLÖGUR í <datalist>.
     // Mistakist lesturinn stendur fasti listinn eftir og reiturinn er áfram
     // frjáls innsláttur; ekkert gildi tapast og engin staða verður ósönn.
@@ -1491,13 +1723,17 @@
     // Wire Skoðun framkvæmd (month) + Dagsetning inputs.
     const manudurInp = section.querySelector('#_ctc-manudur');
     if (manudurInp) {
-      const onManudur = () => {
+      const onManudur = (ev) => {
         const st = loadTripState(coId);
         st.skodun_manudur = manudurInp.value;
+        // 16.12.2026: HVENÆR mánuðurinn var valinn — aðeins við raunverulegan innslátt eða val, aldrei við blur (Tab í
+        // gegnum reitinn má ekki gera mánuð úr fyrri heimsókn að vali dagsins).
+        const _valid = !!ev && ev.type !== 'blur';
+        if (_valid) st.skodun_manudur_at = new Date().toISOString();
         // Halda skodun_ym í takt — „Merkja skoðun"-mánaðarveljarinn (00-legacy)
         // les hann fram yfir nafnið, svo reitirnir tveir mega aldrei ósammælast.
-        const _ix = MONTHS_IS.findIndex(m => m.toLowerCase() === String(manudurInp.value).trim().toLowerCase());
-        if (_ix >= 0) {
+        const _ix = _manNr(manudurInp.value);
+        if (_ix >= 0 && _valid) {
           const _y = _ix > _mNow ? _yNow - 1 : _yNow;
           st.skodun_ym = _y + '-' + String(_ix + 1).padStart(2, '0');
         }
@@ -1509,9 +1745,10 @@
     }
     const dagsInp = section.querySelector('#_ctc-dags');
     if (dagsInp) {
-      const onDags = () => {
+      const onDags = (ev) => {
         const st = loadTripState(coId);
         st.skodun_dagsetning = dagsInp.value;
+        if (ev && ev.type !== 'blur') st.skodun_dagsetning_at = new Date().toISOString();
         saveTripState(coId, st);
       };
       dagsInp.addEventListener('input', onDags);
@@ -1569,6 +1806,8 @@
     // Wire "💾 Vista óklárað" — the working state is already in localStorage
     // (saved on every edit); push it to the cloud now so it's safe + reopens on
     // any device. Patch 227 provides TripCloudSync.
+    // Undirritandinn sem SÉST í vali 165 vistast með þegar notandi vistar eða gerir skýrslu (24.12.2026, ekki við opnun).
+    const vistaUndirritun = () => { try { window.VisitWorkflowBord && VisitWorkflowBord.vistaSyndaUndirritun(coId); } catch (_) {} };
     const vistaBtn = section.querySelector('#_ctc-vista');
     if (vistaBtn) {
       vistaBtn.addEventListener('click', () => {
@@ -1576,6 +1815,7 @@
         // „✓ Vistað" þótt EKKERT færi í skýið — ferðin lá aðeins í localStorage
         // þessa tækis og hvarf við hreinsun. saveNow skilar true/false; nú ræður
         // sú niðurstaða því hvað takkinn segir. Þetta eru rukkanlegu línurnar.
+        vistaUndirritun();
         const hefurSky = !!(window.TripCloudSync && window.TripCloudSync.saveNow);
         const p = hefurSky ? window.TripCloudSync.saveNow(coId) : Promise.resolve(false);
         vistaBtn.disabled = true; vistaBtn.textContent = '⏳ Vista…';
@@ -1608,9 +1848,20 @@
           if (window.Toast && Toast.show) Toast.show('↻ Engin handvirk verð að núllstilla — verðin koma þegar frá hóp/verðlista.');
           return;
         }
-        if (!confirm('Núllstilla öll handvirk verð og afslætti á þessari heimsókn?\n\nAllt reiknast þá upp á nýtt frá afsláttarhóp / tilboðsverði / verðlista. Tækjaval, nótur og mánuður haldast óbreytt.')) return;
-        st.line_price = {};
-        st.line_disc = {};
+        // 27.11.2026 (Agnar, Hjálparsveit skáta 173.223 → 202.760): staðfestingin sagði
+        // ekki HVAÐ hyrfi. Nú nefnir hún línuafsláttinn sem fer, svo 15 % hverfi ekki óvart.
+        const afslGildi = Object.values(st.line_disc || {}).map(v => +v || 0).filter(v => v > 0);
+        const afslLina = afslGildi.length
+          ? '\n\n⚠ Línuafsláttur hverfur af ' + afslGildi.length + ' línum (' +
+            Array.from(new Set(afslGildi)).sort((a, b) => b - a).map(v => v + ' %').join(', ') + ').'
+          : '';
+        if (!confirm('Núllstilla öll handvirk verð og afslætti á þessari heimsókn?' + afslLina + '\n\nAllt reiknast þá upp á nýtt frá afsláttarhóp / tilboðsverði / verðlista. Tækjaval, nótur og mánuður haldast óbreytt.')) return;
+        // 27.11.2026: null, ekki {}. 227 sendir ferðina í app_settings_merge sem
+        // DEEP-MERGE-ar: tómt {} eyddi engum lykli í skýinu, svo gamli 15 % afslátturinn
+        // sat þar áfram og vél B sýndi aðra upphæð en vél A. Explicit null skrifast yfir
+        // allan hlutinn (sama leið og clearTrip í 165); lesendur fara með null sem {}.
+        st.line_price = null;
+        st.line_disc = null;
         saveTripState(coId, st);
         try { if (window.TripCloudSync && TripCloudSync.saveNow) TripCloudSync.saveNow(coId); } catch (_) {}
         _tierCache = { coId: null, tier: null };
@@ -1621,8 +1872,44 @@
     // Wire úttektarskýrsla button → patch 168.
     const skyrsluBtn = section.querySelector('#_ctc-skyrsla');
     if (skyrsluBtn) {
-      skyrsluBtn.addEventListener('click', () => {
+      skyrsluBtn.addEventListener('click', async () => {
+        if (skyrsluBtn.disabled) return;
+        if (window.SlokkVisitDate && SlokkVisitDate.tilbuid) await SlokkVisitDate.tilbuid(coId);
+        // 03.12.2026 (547): það sem óreyndur starfsmaður gæti gleymt áður en skýrslan verður til — rammi um reitina og
+        // „Búa til skýrslu samt". Aldrei læsing.
+        if (window.Vidvaranir) {
+          const vv = [], S = () => document.getElementById('_ctc-section') || section;
+          const q = (sel) => () => S().querySelector(sel);
+          const MAN = ['jan', 'feb', 'mar', 'apr', 'maí', 'jún', 'júl', 'ágú', 'sep', 'okt', 'nóv', 'des'];
+          const sk = String((skodunInp && skodunInp.value) || '').trim(), mn = String((manudurInp && manudurInp.value) || '').trim(), dg = String((dagsInp && dagsInp.value) || '').trim();
+          if (!sk) vv.push({ t: 'Skoðunaraðila vantar', nanar: 'Annars fer sjálfgefið nafn (Hákon) á skýrsluna.', el: q('#_ctc-skodun') });
+          // 17.12.2026 (Agnar: „viðvörun í gerð skýrslu og útgáfu reiknings ef þessir reitir eru tómir“): úttektartexti og „Fyrir hönd“.
+          // 24.12.2026 (verk 00ac7e87): leitað var að reitnum INNI í #_ctc-section, en hann býr í systkininu #_ctc-notes, svo viðvörunin
+          // kom alltaf. Lesið er það sem skýrslan (168) prentar undir „Annað“: `notes` í ferðinni.
+          if (!String(loadTripState(coId).notes || '').trim()) vv.push({ t: 'Úttektartexta („Annað“) vantar', nanar: 'Skýrslan sýnir þá „—“ undir Annað. Skrifaðu hann, t.d. „Öll 4 slökkvitæki yfirfarin og vottuð í lagi.“', el: () => document.querySelector('#_ctc-notes-ta') });
+          let _undir = ''; try { _undir = window.VisitWorkflowBord ? VisitWorkflowBord.syndUndirritun(coId) : String((JSON.parse(localStorage.getItem('slokk_trip_' + coId) || '{}')).undirritun || '').trim(); } catch (_) {}
+          if (!_undir) vv.push({ t: '„Fyrir hönd“ (undirritun) vantar', nanar: 'Annars fer sjálfgefið nafn (Agnar Sigurðsson) á skýrsluna.' });
+          const fyrri = (window.SlokkVisitDate && SlokkVisitDate.get) ? SlokkVisitDate.get(coId) : {};
+          if (fyrri.manudurFyrri) vv.push({ t: 'Framkvæmdarmánuðurinn „' + fyrri.manudurFyrri + '“ er úr fyrri heimsókn', nanar: 'Skýrslan fær ' + (fyrri.sjalf ? fyrri.manudur + ' ' + fyrri.year : 'mánuðinn sem er núna') + '. Veldu mánuðinn aftur ef hann á við.', el: q('#_ctc-manudur') });
+          if (fyrri.dagsFyrri) vv.push({ t: 'Dagsetningin „' + fyrri.dagsFyrri + '“ er úr fyrri heimsókn', nanar: 'Hún er ekki notuð. Skrifaðu hana aftur ef hún á við.', el: q('#_ctc-dags') });
+          const mIx = mn ? MAN.findIndex((m) => mn.toLowerCase().indexOf(m) === 0) : -1;
+          if (!mn && fyrri.sjalf) vv.push({ t: 'Skýrslan verður fyrir ' + fyrri.manudur + ' ' + fyrri.year, nanar: 'Enginn framkvæmdarmánuður er valinn og ' + (fyrri.sjalf === 'opin' ? 'úttektin hófst á síðasta ári' : fyrri.sjalf === 'dags' ? 'dagsetningin er frá síðasta ári' : 'skoðun síðasta árs er sú nýjasta') + '. Var skoðunin gerð á þessu ári? Veldu þá mánuðinn.', el: q('#_ctc-manudur') });
+          else if (!mn) vv.push({ t: 'Framkvæmdarmánuð vantar', nanar: 'Annars fær skýrslan mánuðinn sem er núna.', el: q('#_ctc-manudur') });
+          else if (mIx < 0) vv.push({ t: 'Framkvæmdarmánuðurinn „' + mn + '“ skilst ekki', nanar: 'Skrifaðu heiti mánaðar, t.d. Maí.', el: q('#_ctc-manudur') });
+          const dm = /^(\d{1,2})[.\/-](\d{1,2})(?:[.\/-](\d{2,4}))?\.?$/.exec(dg);
+          if (dg && (!dm || +dm[1] < 1 || +dm[1] > 31 || +dm[2] < 1 || +dm[2] > 12)) vv.push({ t: 'Dagsetningin „' + dg + '“ skilst ekki', nanar: 'Skrifaðu dag og mánuð, t.d. ' + todayDDMM + '.', el: q('#_ctc-dags') });
+          else if (dm && mIx >= 0 && +dm[2] !== mIx + 1) vv.push({ t: 'Dagsetningin (' + dg + ') er ekki í framkvæmdarmánuðinum (' + mn + ')', el: () => [S().querySelector('#_ctc-dags'), S().querySelector('#_ctc-manudur')].filter(Boolean) });
+          // 25.12.2026 (verk 00ac7e87): „Sleppa“ tekur tækið af reikningnum en skýrslan telur tækjaskrána (og 270 samræmir skrána
+          // við hana), svo talan í skýrslunni má ekki lækka sjálfkrafa. Sagt er frá muninum í staðinn.
+          const slepptu = units.length - activeUnits;
+          if (activeUnits && slepptu > 0) vv.push({ t: slepptu === 1 ? 'Eitt tæki er merkt „Sleppa“' : slepptu + ' tæki eru merkt „Sleppa“', nanar: 'Þau eru ekki á reikningnum en teljast með í skýrslunni. Séu þau ekki lengur á staðnum þarf að merkja þau úrelt í tækjalistanum.', el: () => document.querySelector('.ut-list') });
+          if (!activeUnits) vv.push({ t: 'Engin tæki eru í ferðinni', nanar: 'Skýrslan verður þá án tækja.', el: () => document.querySelector('.ut-list') });
+          if (!(await Vidvaranir.spyrja('ctc-skyrsla:' + coId, vv, { titill: 'Áður en skýrslan er búin til', afram: 'Búa til skýrslu samt' }))) return;
+        }
+        // tvísmellur opnar skýrsluna ekki tvisvar (og dagsetningar tækjanna reiknast aðeins einu sinni)
+        skyrsluBtn.disabled = true; setTimeout(() => { try { skyrsluBtn.disabled = false; } catch (_) {} }, 2500);
         // Save inspector + custom date first so the report picks them up.
+        vistaUndirritun();
         if (skodunInp || manudurInp || dagsInp) {
           const st = loadTripState(coId);
           if (skodunInp)  st.skodunaradili     = skodunInp.value;
@@ -1685,47 +1972,57 @@
             name: prod.nafn || 'Vara',
             qty: 1,
             unit_price_ex_vat: Number(prod.verd_an_vsk) || 0,
-            vsk_pct: Number(prod.vsk_prosenta) || 24,
+            vsk_pct: prod.vsk_prosenta == null ? 24 : Number(prod.vsk_prosenta),
             vorur_id: prod.id || null
           });
           saveTripState(coId, st);
           _lastKey = '';
           render();
-        });
+          // Notandinn kemur aftur á sömu úttektarlínu og sér það sem var bætt við: línan er skrunuð í sjónmál (aðeins
+          // ef hún er utan skjás) og lýst upp stutta stund. Engin breyting á hæð — aðeins bakgrunnslitur.
+          const nyIdx = st.extras.length - 1;
+          requestAnimationFrame(() => {
+            const linan = document.querySelector('#_ctc-section ._ctc-extra-qty[data-i="' + nyIdx + '"]');
+            const tr = linan && linan.closest('tr');
+            if (!tr) return;
+            const r = tr.getBoundingClientRect();
+            if (r.top < 0 || r.bottom > window.innerHeight) tr.scrollIntoView({ block: 'center' });
+            tr.style.transition = 'background-color .5s';
+            tr.style.backgroundColor = '#fff3c4';
+            setTimeout(() => { tr.style.backgroundColor = ''; }, 1800);
+          });
+          try { if (window.Toast && Toast.show) Toast.show((prod.nafn || 'Vara') + ' bætt við úttektina'); } catch (_) {}
+        }, { context: 'inspection' });
       });
     }
     // Wire per-extra qty / price / remove controls.
+    // 24.11.2026: input/change vista aðeins; EIN endurteikning eftir að fókus
+    // fer út úr kostnaðarreitunum (teiknaEftirInnslatt) — annars blikkar taflan.
     section.querySelectorAll('._ctc-extra-qty').forEach(inp => {
-      const onChange = () => {
+      const persist = () => {
         const i = +inp.dataset.i;
-        const v = Math.max(0, parseInt(inp.value, 10) || 0);
         const st = loadTripState(coId);
         if (Array.isArray(st.extras) && st.extras[i]) {
-          st.extras[i].qty = v;
+          st.extras[i].qty = Math.max(0, parseInt(inp.value, 10) || 0);
           saveTripState(coId, st);
         }
-        _lastKey = '';
-        render();
       };
-      inp.addEventListener('change', onChange);
-      inp.addEventListener('blur', onChange);
-      inp.addEventListener('input', () => { const i = +inp.dataset.i; const st = loadTripState(coId); if (Array.isArray(st.extras) && st.extras[i]) { st.extras[i].qty = Math.max(0, parseInt(inp.value, 10) || 0); saveTripState(coId, st); } });
+      inp.addEventListener('input', persist);
+      inp.addEventListener('change', persist);
+      inp.addEventListener('blur', () => { persist(); teiknaEftirInnslatt(); });
     });
     section.querySelectorAll('._ctc-extra-price').forEach(inp => {
-      const onChange = () => {
+      const persist = () => {
         const i = +inp.dataset.i;
-        const v = Math.max(0, parseFloat(inp.value) || 0);
         const st = loadTripState(coId);
         if (Array.isArray(st.extras) && st.extras[i]) {
-          st.extras[i].unit_price_ex_vat = v;
+          st.extras[i].unit_price_ex_vat = Math.max(0, parseFloat(inp.value) || 0);
           saveTripState(coId, st);
         }
-        _lastKey = '';
-        render();
       };
-      inp.addEventListener('change', onChange);
-      inp.addEventListener('blur', onChange);
-      inp.addEventListener('input', () => { const i = +inp.dataset.i; const st = loadTripState(coId); if (Array.isArray(st.extras) && st.extras[i]) { st.extras[i].unit_price_ex_vat = Math.max(0, parseFloat(inp.value) || 0); saveTripState(coId, st); } });
+      inp.addEventListener('input', persist);
+      inp.addEventListener('change', persist);
+      inp.addEventListener('blur', () => { persist(); teiknaEftirInnslatt(); });
     });
     section.querySelectorAll('._ctc-extra-rm').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1754,10 +2051,9 @@
         saveTripState(coId, st);
         return v;
       };
-      const onChange = () => { persist(); _lastKey = ""; render(); };
-      inp.addEventListener("change", onChange);
-      inp.addEventListener("blur", onChange);
       inp.addEventListener("input", persist);
+      inp.addEventListener("change", persist);
+      inp.addEventListener("blur", () => { persist(); teiknaEftirInnslatt(); });
     });
     section.querySelectorAll("._ctc-extra-disc").forEach(inp => {
       const persist = () => {
@@ -1766,17 +2062,17 @@
         const st = loadTripState(coId);
         if (Array.isArray(st.extras) && st.extras[i]) { st.extras[i].disc_pct = v; saveTripState(coId, st); }
       };
-      const onChange = () => { persist(); _lastKey = ""; render(); };
-      inp.addEventListener("change", onChange);
-      inp.addEventListener("blur", onChange);
       inp.addEventListener("input", persist);
+      inp.addEventListener("change", persist);
+      inp.addEventListener("blur", () => { persist(); teiknaEftirInnslatt(); });
     });
     // 2026-07-31: ritanlegt PER STK-verð (line_price) — bara fyrir þessa ferð.
-    // input=vista (engin render → bendillinn hoppar ekki); change/blur=vista+render
-    // svo línu-samtalan + heildin uppfærist. Tómur reitur → SKRIFAR sjálfgefna
-    // verðið (data-def) í stað þess að EYÐA lyklinum — 227 deep-merge eyðir aldrei
-    // lyklum í skýinu, svo eyddur lykill léti gamalt yfirverð rísa upp aftur á hinu
-    // tækinu (sama gildra og line_disc leysir með því að skrifa 0). 0 er geymt sem 0.
+    // input/change=vista (engin render → bendillinn hoppar ekki); blur=vista +
+    // teiknaEftirInnslatt svo línu-samtalan + heildin uppfærist EINU sinni þegar
+    // fókus fer út. Tómur reitur → SKRIFAR sjálfgefna verðið (data-def) í stað
+    // þess að EYÐA lyklinum — 227 deep-merge eyðir aldrei lyklum í skýinu, svo
+    // eyddur lykill léti gamalt yfirverð rísa upp aftur á hinu tækinu (sama
+    // gildra og line_disc leysir með því að skrifa 0). 0 er geymt sem 0.
     section.querySelectorAll("._ctc-line-price").forEach(inp => {
       const persist = () => {
         const key = inp.dataset.lk;
@@ -1787,72 +2083,58 @@
         st.line_price[key] = raw === "" ? def : Math.max(0, parseFloat(raw) || 0);
         saveTripState(coId, st);
       };
-      const onChange = () => { persist(); _lastKey = ""; render(); };
-      inp.addEventListener("change", onChange);
-      inp.addEventListener("blur", onChange);
       inp.addEventListener("input", persist);
+      inp.addEventListener("change", persist);
+      inp.addEventListener("blur", () => { persist(); teiknaEftirInnslatt(); });
     });
 
     // Wire driving input (per-trip price).
     const driveInp = section.querySelector('#_ctc-drive');
     if (driveInp) {
-      const onDrive = () => {
-        const v = parseFloat(driveInp.value) || 0;
+      const persist = () => {
         const st = loadTripState(coId);
-        st.drive = v;
+        st.drive = parseFloat(driveInp.value) || 0;
         saveTripState(coId, st);
-        _lastKey = '';
-        render();
       };
-      driveInp.addEventListener('change', onDrive);
-      driveInp.addEventListener('blur', onDrive);
-      // Per-keystroke save (no render → no cursor jump); total recomputes on blur.
-      driveInp.addEventListener('input', () => { const st = loadTripState(coId); st.drive = parseFloat(driveInp.value) || 0; saveTripState(coId, st); });
+      driveInp.addEventListener('input', persist);
+      driveInp.addEventListener('change', persist);
+      driveInp.addEventListener('blur', () => { persist(); teiknaEftirInnslatt(); });
     }
     // Wire driving quantity input (number of trips).
     const driveQtyInp = section.querySelector('#_ctc-drive-qty');
     if (driveQtyInp) {
-      const onDriveQty = () => {
-        const v = Math.max(0, parseInt(driveQtyInp.value, 10) || 0);
+      const persist = () => {
         const st = loadTripState(coId);
-        st.driveQty = v;
+        st.driveQty = Math.max(0, parseInt(driveQtyInp.value, 10) || 0);
         saveTripState(coId, st);
-        _lastKey = '';
-        render();
       };
-      driveQtyInp.addEventListener('change', onDriveQty);
-      driveQtyInp.addEventListener('blur', onDriveQty);
-      driveQtyInp.addEventListener('input', () => { const st = loadTripState(coId); st.driveQty = Math.max(0, parseInt(driveQtyInp.value, 10) || 0); saveTripState(coId, st); });
+      driveQtyInp.addEventListener('input', persist);
+      driveQtyInp.addEventListener('change', persist);
+      driveQtyInp.addEventListener('blur', () => { persist(); teiknaEftirInnslatt(); });
     }
     // Wire Skýrslugerð input.
     const skyrsluInp = section.querySelector('#_ctc-skyrslu');
     if (skyrsluInp) {
-      const onSkyrslu = () => {
-        const v = parseFloat(skyrsluInp.value) || 0;
+      const persist = () => {
         const st = loadTripState(coId);
-        st.skyrslugerd = v;
+        st.skyrslugerd = parseFloat(skyrsluInp.value) || 0;
         saveTripState(coId, st);
-        _lastKey = '';
-        render();
       };
-      skyrsluInp.addEventListener('change', onSkyrslu);
-      skyrsluInp.addEventListener('blur', onSkyrslu);
-      skyrsluInp.addEventListener('input', () => { const st = loadTripState(coId); st.skyrslugerd = parseFloat(skyrsluInp.value) || 0; saveTripState(coId, st); });
+      skyrsluInp.addEventListener('input', persist);
+      skyrsluInp.addEventListener('change', persist);
+      skyrsluInp.addEventListener('blur', () => { persist(); teiknaEftirInnslatt(); });
     }
-    // Wire Afsláttur (%) input.
+    // Wire Afsláttur (%) input (heildarafsláttur neðst).
     const discInp = section.querySelector('#_ctc-discount');
     if (discInp) {
-      const onDisc = () => {
-        const v = Math.max(0, Math.min(100, Math.round(Number(discInp.value) || 0)));
+      const persist = () => {
         const st = loadTripState(coId);
-        st.discount_pct = v;
+        st.discount_pct = Math.max(0, Math.min(100, Math.round(Number(discInp.value) || 0)));
         saveTripState(coId, st);
-        _lastKey = '';
-        render();
       };
-      discInp.addEventListener('change', onDisc);
-      discInp.addEventListener('blur', onDisc);
-      discInp.addEventListener('input', () => { const st = loadTripState(coId); st.discount_pct = Math.max(0, Math.min(100, Math.round(Number(discInp.value) || 0))); saveTripState(coId, st); });
+      discInp.addEventListener('input', persist);
+      discInp.addEventListener('change', persist);
+      discInp.addEventListener('blur', () => { persist(); teiknaEftirInnslatt(); });
     }
   }
 

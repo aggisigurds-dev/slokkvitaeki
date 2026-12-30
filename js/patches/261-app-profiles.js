@@ -78,21 +78,26 @@
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
     shield: '<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
     brush: '<path d="M19 3l-8.5 8.5M14.5 3.5l6 6M10 12c-2.5 0-4 1.5-4 4 0 1.5-1 2.5-3 3 4 1.5 9 .5 9-4z"/>',
-    cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>'
+    cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+    // 04.12.2026 (Binni Firestarter, Joker): Reikningur/Úðakerfi/Stigleiðsla fengu allar sjálfgefna skjalið
+    receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+    drop: '<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/>',
+    ladder: '<path d="M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8"/>'
   };
   var B48_PGMAP = {
     'krofu-yfirlit': 'money', income: 'money', 'br-krofur': 'money', 'br-krofuyfirlit': 'money', 'br-skuldunautar': 'money',
     'br-fjarmalyfirlit': 'money', 'br-gerdreikninga': 'money', 'br-reikningagerd': 'money',
-    'bokhalds-yfirlit': 'chart', kostnadur: 'chart', 'br-efniskostnadur': 'chart',
-    'reikninga-postur': 'mail', tolvupostar: 'mail', erindi: 'inbox', vasinn: 'inbox', hreyfingarlisti: 'list', 'br-hreyfingar': 'list',
+    'bokhalds-yfirlit': 'chart', kostnadur: 'chart', 'br-efniskostnadur': 'chart', 'br-timagangur': 'chart',
+    'tilbuin-verk': 'check', dagbok: 'list', anastasia: 'mail', 'reikninga-postur': 'mail', tolvupostar: 'mail', erindi: 'inbox', vasinn: 'inbox', hreyfingarlisti: 'list', 'br-hreyfingar': 'list',
     companies: 'building', rekstrarfelog: 'building', 'br-verkkaupar': 'building', vidskiptavinir: 'users',
     sala: 'cart', bord: 'grid', 'minar-sidur': 'grid', arsskodun: 'check', 'br-yfirferd': 'check',
     thjonustuverk: 'wrench', 'thjonustu-verkstaedi': 'wrench', 'br-verkstadir': 'wrench',
-    brunayfirlit: 'flame', brunaskra: 'flame', slokkvikerfi: 'bell',
+    brunayfirlit: 'flame', brunaskra: 'flame', kerfisskodun: 'flame', slokkvikerfi: 'bell',
     'br-vinnubok': 'doc', 'br-eydublod': 'doc', 'br-skyrslustod': 'doc', 'br-drogstod': 'inbox',
     'br-maeting': 'clock', 'br-dagurinn': 'sun', 'br-nlsh': 'hospital', 'br-jarvis': 'cpu',
     'br-raddminni': 'mic', 'br-kerfisheilsa': 'shield', 'br-thjonustugatt': 'users', turbopaint: 'brush', '3dwork': 'cube', brunaaaetlun: 'flame',
-    'br-driveleit': 'search', 'br-postleit': 'mail', 'br-efnisnotkun': 'cube', 'br-fra-verkstad': 'wrench', adalmal: 'list'
+    'br-driveleit': 'search', 'br-postleit': 'mail', 'br-multitool': 'wrench', 'br-efnisnotkun': 'cube', 'br-fra-verkstad': 'wrench', adalmal: 'list',
+    'gera-rukkun': 'receipt', 'kerfi-vatnsudakerfi': 'drop', 'kerfi-stigleidsla': 'ladder'
   };
   function pgIcon(p) {
     var t = (p && B48_PGMAP[p.k]) || (p && p.minarId ? 'grid' : 'doc');
@@ -111,6 +116,9 @@
     { k: 'vidskiptavinir',   label: 'Viðskiptavinir',        short: 'Kúnnar',     emoji: '👤' },
     { k: 'sala',             label: 'Sala',                  emoji: '💵' },
     { k: 'bord',             label: 'Þjónustuborð',          short: 'Borð',       emoji: '🔧' },   // Þjónustuborð 2 (368), kveikt 11.09.2026
+    { k: 'anastasia',        label: 'Anastasia · póstsvör til viðskiptavina', short: 'Anastasia', emoji: '✉️' },   // 562 (12.12.2026) — ósvaraður kúnnapóstur úr hólfunum fimm, flokkar, verkferli, kennsla
+    { k: 'dagbok',           label: 'Dagbók · hvað er gert í kerfinu', short: 'Dagbók', emoji: '📒' },   // 581 (18.12.2026) — aðeins stjórnendur (STJORNANDA_SIDUR); kveikjur í grunni skrá hver gerði hvað
+    { k: 'tilbuin-verk',     label: 'Tilbúin verk · afgreiða í símanum', short: 'Tilbúin', emoji: '⚡' },   // 515 (17.11.2026) — símasíða Afgreiðslu (forunnin verk, takkinn framkvæmir)
     { k: 'samthykkja',       label: 'Samþykkja',             short: 'Samþykkja',  emoji: '✅' },   // 446 (08.10.2026) — símasíða Samþykkja-hamsins
     { k: 'tolvupostar',      label: 'Tölvupóstar',           short: 'Póstar',     emoji: '✉️' },   // 449 (09.10.2026) — símasíða Tölvupósta-hamsins
     { k: 'erindi',           label: 'Erindi · tilbúin svör',  short: 'Erindi',     emoji: '📨' },   // 449c (19.10.2026) — erindi úr pósti: gögn, eyður og svartexti Claude
@@ -121,7 +129,8 @@
     // 19.09.2026: 'thjonustubord' (gamla mobíl-borðið, 306) tekið úr listanum — það teiknar ekkert lengur og var
     // því hak sem gaf auðan skjá. pagesFor() vísar eldri vistunum á 'bord'.
     { k: 'arsskodun',        label: 'Fyrirtæki í þjónustu',  short: 'Þjónusta',   emoji: '🏢' },
-    { k: 'thjonustuverk',    label: 'Þjónustuverk',          short: 'Þj.verk',    emoji: '🛠' },
+    // 24.11.2026 (Öpp-villa 5): 'thjonustuverk' (172) er í djúpdvala — 465 sendir smell á verkbord
+    // utan appsins. pagesFor() fellir eldri vistun. ÞjónustuVerkstæði (lifandi síða) stendur.
     { k: 'thjonustu-verkstaedi', label: 'ÞjónustuVerkstæði', short: 'Verkstæði', emoji: '🔧' },
     // 05.10.2026 (Agnar: „taka hinar tvær útfærslurnar úr umferð, fyrst gamli síminn hafi verið að pikka upp gömlu
     // útgáfuna"): 'brunayfirlit' (Brunakerfi yfirlit, 272) tekið úr listanum — 'brunaskra' (Brunakerfis skoðun, 385)
@@ -129,10 +138,15 @@
     // 21.09.2026: þriðji þjónustuflokkurinn (385). Hér svo hægt sé að haka síðuna inn í app — annars vísar app-hamur henni frá.
     { k: 'slokkvikerfi',     label: 'Slökkvikerfis skoðun',  short: 'Slökkvikerfi', emoji: '🍳' },
     { k: 'brunaskra',        label: 'Brunakerfis skoðun',    short: 'Brunaskoðun', emoji: '🚨' },
+    // 04.12.2026 (Agnar: Binni Firestarter — „úðakerfisþjónusta, Stigaleiðsluþjónusta … gera reikning"): 549 og 548.
+    { k: 'kerfi-vatnsudakerfi', label: 'Úðakerfisþjónusta',   short: 'Úðakerfi',   emoji: '💦' },
+    { k: 'kerfi-stigleidsla',   label: 'Stigleiðsluþjónusta', short: 'Stigleiðsla', emoji: '🪜' },
+    { k: 'gera-rukkun',    label: 'Gera reikning · útkall, búðarsala, úttekt', short: 'Reikningur', emoji: '🧾' },
     { k: 'rekstrarfelog',    label: 'Rekstrarfélög',         short: 'Rekstrarf.', emoji: '🏢' },
     // 08.10.2026 (Agnar: „hægt að bæta þessu inn sem page í öpp-valsíðunum“): Bílstjóri sem síða í hvaða appi sem er —
     // 219 leggst undir app-hausinn og botnstikuna (sjá 219 CSS body.appmode #view-bilstjori). Læsta /app/bilstjori/ er óbreytt.
     { k: 'bilstjori',        label: 'Bílstjóri · leið dagsins', short: 'Bílstjóri', emoji: '🚚' },
+    { k: 'kerfisskodun',     label: 'Kerfisskoðun · öll 4 kerfin (símaapp)', short: 'Kerfisskoðun', emoji: '🔥' },
     // 08.10.2026 (Agnar: „gera öpp-útfærslur á þessum sem ég get valið inn í öpp“): þrjár skrifstofusíður í valið.
     { k: 'birgdir',          label: 'Birgðir',               short: 'Birgðir',    emoji: '📦' },
     { k: 'aksturslisti',     label: 'Aksturslisti',          short: 'Akstur',     emoji: '🚗' },
@@ -149,6 +163,9 @@
     { k: 'br-efniskostnadur', label: 'Efniskostnaður · kostnaðarreikningar (dropp úr síma)', short: 'Efniskostn.', en: 'Receipts', emoji: '📥', url: 'https://brunaholf.netlify.app/?embed=1#efniskostnadur' },
     { k: 'br-maeting',       label: 'Mæting · verkstaðir (Tímavera)', short: 'Mæting', en: 'Attendance', emoji: '🕒', url: 'https://brunaholf.netlify.app/?embed=1#tvmaeting' },
     { k: 'br-fjarmalyfirlit',label: 'Fjármála-yfirlit (Slökkv. + Brunahólf)', short: 'Yfirlit', emoji: '💰', url: 'https://brunaholf.netlify.app/fjarmalyfirlit.html' },
+    // 17.12.2026 (Agnar: „sjá ganginn hjá Brunahólfi … útbúa app version í öpp … setja í fjármál appið"): Gangurinn — hrá Tímavera 2026
+    // borin saman við drög og reikninga, hvað er órukkað. Sjálfstæð V3-síða í brunaholf (timagangur.html), gögn úr /api/verkkaupar?timavera_orukkad=1.
+    { k: 'br-timagangur',    label: 'Gangurinn · Tímavera vs rukkað (Brunahólf)', short: 'Gangurinn', emoji: '📈', url: 'https://brunaholf.netlify.app/timagangur.html?embed=1' },
     // Fleiri Brunahólf-síður (fyrir Brunahólf-appið — allt í iframe, deep-link á tab).
     { k: 'br-dagurinn',      label: 'Dagurinn (Brunahólf)',  short: 'Dagurinn',  emoji: '🌅', url: 'https://brunaholf.netlify.app/?embed=1#dagurinn' },
     { k: 'br-reikningagerd', label: 'Reikningagerð (Brunahólf)', short: 'Reikn.gerð', emoji: '🧾', url: 'https://brunaholf.netlify.app/?embed=1#reikningar' },
@@ -162,6 +179,10 @@
     // hliðin: allt sem verkstjórar skráðu, per verk, og fer beint í Efnislistann við reikningsgerð.
     { k: 'br-efnisnotkun',   label: 'Efnisnotkun · verkstjórar skrá efni á verk', short: 'Efnisnotkun', en: 'Materials', emoji: '🧰', url: 'https://brunaholf.netlify.app/brunathettingar?embed=1' },
     { k: 'br-fra-verkstad',  label: 'Frá verkstað · efnisnotkun per verk', short: 'Frá verkstað', en: 'From site', emoji: '🏗️', url: 'https://brunaholf.netlify.app/?embed=1#verkstadapostur' },
+    // 26.11.2026 (Agnar: „gera öpp útgáfu af þessu og setja inn í appið firestarters"): Starfsmannahamur Apex Ajour í Kjarna —
+    // punktar á teikningu, mynd, flokkur (stærð), starfsmaður, gátlisti og staða, eins og í EG Ajour-appinu. Síðan er sjálf
+    // símaskjár (eigin haus og stika), því touch: true. Kjarni leyfir rammann (frame-ancestors *.netlify.app, next.config.mjs).
+    { k: 'apex-starfsmenn',  label: 'Apex · skráningar á teikningu (eins og Ajour)', short: 'Apex', en: 'Apex', emoji: '📍', url: 'https://kjarni.vercel.app/kjarni/skraning/starfsmadur', touch: true },
     // Verkkaupar er SJÁLFSTÆÐ síða (ekki hash-flipi í index.html) — því bein slóð
     // án ?embed=1#… . Hún er þegar app-útlit (eigin haus, engin hliðarstika).
     { k: 'br-verkkaupar',    label: 'Verkkaupar (Brunahólf)', short: 'Verkkaupar', emoji: '🤝', url: 'https://brunaholf.netlify.app/verkkaupar.html' },
@@ -186,6 +207,10 @@
     // Póstleit í öllum vinnupósthólfum + póstsaga eftir kennitölu.
     { k: 'br-driveleit',    label: 'Drive-leit (Brunahólf)',          short: 'Drive-leit', emoji: '🔎', url: 'https://brunaholf.netlify.app/?embed=1#driveleit' },
     { k: 'br-postleit',     label: 'Póstleit (Brunahólf)',            short: 'Póstleit',   emoji: '✉️', url: 'https://brunaholf.netlify.app/?embed=1#postleit' },
+    // 23.12.2026 (Agnar: „app page fyrir multitool af brunaholf og setja í öpp. The Box"): Skjala-multitool úr Brunahólfi —
+    // Drive-skrár, möppur, kennitölur og skjalaflokkun á einum stað. Sjálfstæð síða (multitool.html, ekki hash-flipi í
+    // index.html) með eigin haus og mjóa framsetningu undir 900/700 px, svo bein slóð eins og hjá Kerfisheilsu og Raddminni.
+    { k: 'br-multitool',    label: 'Skjala-multitool (Brunahólf)',    short: 'Multitool',  en: 'Doc multitool', emoji: '🗂️', url: 'https://brunaholf.netlify.app/multitool.html?embed=1', touch: true },
     // 14.10.2026 (Agnar: „TurboPaint layoutið er ekki að virka vel í öpp … vantar botnstikuna og alla aðgerðarhnappana"):
     // `touch: true` = síðan á sitt eigið símaútlit og ramminn hennar fylgir KRÓM-zoominu (353), ekki síðuzoominu (333).
     // Síðuzoom 1,55 gaf rammanum 633 px viðmót (tölvuútlit í smáu letri); 2,6+ gaf 377 px og klippti stikurnar af.
@@ -224,27 +249,36 @@
     return null;
   }
 
-  // ── the apps (phase 1: Fjármál only) ────────────────────────────────────────
+  // ── the apps ────────────────────────────────────────────────────────────────
   var APPS = [
+    { key: 'slokkvitaeki', emoji: '🔥', name: 'Slökkvitæki', color: '#0b0b0d', dark: '#000000', ikon: '22-eldur-metalraud.svg',
+      manifest: '/manifest-slokkvitaeki.json', home: 'bord',
+      blurb: 'Aðalapp Slökkvitækja — Þjónustuborð, Sala, Fyrirtæki í þjónustu, Verkstæði, Kröfur og Brunakerfi',
+      defaults: ['bord', 'sala', 'arsskodun', 'thjonustu-verkstaedi', 'krofu-yfirlit', 'brunaskra', 'slokkvikerfi', 'bilstjori', 'kerfisskodun'] },
     { key: 'fjarmal', emoji: '💰', name: 'Fjármál', color: '#0b0b0d', dark: '#000000',
       manifest: '/manifest-fjarmal.json', home: 'krofu-yfirlit',
       blurb: 'Kröfur, sala, fyrirtæki + Brunahólf reikningagerð',
-      defaults: ['krofu-yfirlit', 'br-fjarmalyfirlit', 'br-krofuyfirlit', 'sala', 'vidskiptavinir', 'thjonustuverk', 'thjonustu-verkstaedi', 'rekstrarfelog', 'br-jarvis', 'br-maeting', 'br-gerdreikninga', 'br-efniskostnadur', 'kostnadur', 'br-vinnubok', 'br-krofur'] },
+      defaults: ['krofu-yfirlit', 'br-fjarmalyfirlit', 'br-timagangur', 'br-krofuyfirlit', 'sala', 'vidskiptavinir', 'thjonustu-verkstaedi', 'rekstrarfelog', 'br-jarvis', 'br-maeting', 'br-gerdreikninga', 'br-efniskostnadur', 'kostnadur', 'br-vinnubok', 'br-krofur'] },
     // Agnar 12.09.2026: „setja þjónustuborð síðuna á skjáinn í símanum" — appið
     // opnast hvort eð er á #bord, svo það heitir nú Þjónustuborð (lykill, id og
     // slóð /app/verkefni/ óbreytt, svo uppsett eintök haldast sama appið).
     { key: 'verkefni', emoji: '📋', name: 'Þjónustuborð', color: '#0b0b0d', dark: '#000000',
       manifest: '/manifest-verkefni.json', home: 'bord',
+      // 17.11.2026 (Agnar: „símaview sér öpp síðu … í þjónustuver öpp og sé fremst þar"; kóðarýni sama dag): Tilbúin verk
+      // (515) fremst — AÐEINS hjá stjórnanda, ákveðið við keyrslu (sjá STJORNANDA_SIDUR / skelSidur). Síðuvalið er
+      // sameiginlegt öllum, svo það er ekki snert; aðrir opna á borðinu eins og áður og sjá ekki flipann.
+      // 12.12.2026 (Agnar: „Vantar sem fyrsti flipi inn í þjónustuver app"): Anastasia (562) fremst, Tilbúin verk næst.
+      stjornandaFremst: 'anastasia', stjornandaLika: ['tilbuin-verk'],
       blurb: 'Þjónustuborð — Master borð, mitt borð og eftirfylgni',
       defaults: ['bord', 'adalmal', 'samthykkja', 'tolvupostar', 'erindi', 'arsskodun', 'reikninga-postur', 'br-thjonustugatt'] },
     { key: 'brunaholf', emoji: '🔥', name: 'Brunahólf', color: '#0b0b0d', dark: '#000000',
       manifest: '/manifest-brunaholf.json', home: 'br-dagurinn',
       blurb: 'Brunahólf-hubbið í símanum — Dagurinn, Krófur, Reikningagerð, Vinnubók, Mæting o.fl.',
-      defaults: ['br-dagurinn', 'br-jarvis', 'br-verkkaupar', 'br-skyrslustod', 'br-driveleit', 'br-postleit', 'br-krofur', 'br-krofuyfirlit', 'br-gerdreikninga', 'br-vinnubok', 'br-maeting', 'turbopaint'] },
+      defaults: ['br-dagurinn', 'br-jarvis', 'br-verkkaupar', 'br-skyrslustod', 'br-driveleit', 'br-postleit', 'br-multitool', 'br-krofur', 'br-krofuyfirlit', 'br-gerdreikninga', 'br-vinnubok', 'br-maeting', 'turbopaint'] },
     // J.A.R.V.I.S. sem sitt eigið app (Agnar 04.11.2026: „gera app útgáfu af þessu og setja í Þjónustuborð öpp"). Ein síða —
     // J.A.R.V.I.S.-HUD-ið (brunaholf jarvis.html?embed=1: Agentanetið, Biðstofa Charlize, Kerfi, Fjármál) á fullum skjá, með
-    // eigið tákn (29-jarvis.svg) og manifest. Aðrar síður má haka við á kortinu. Innbyggt öpp: sami hópur og fjarmal…boss
-    // (316 APP_KEYS, 354 BUILTIN, api/app-manifest, index.html MAN) svo tákn/litir/nafn fylgja „Tákn · litur · síður".
+    // eigið tákn (29-jarvis.svg) og manifest. Aðrar síður má haka við á kortinu. Innbyggðu lyklar lesnir úr APPS
+    // (AppProfiles.isBuiltin) — 316, 354 og /api/app-manifest nota ekki lengur fastan lista sem vantaði nýju öppin.
     { key: 'jarvis', emoji: '🧠', name: 'J.A.R.V.I.S.', color: '#0b0b0d', dark: '#02070b', ikon: '29-jarvis.svg',
       manifest: '/manifest-jarvis.json', home: 'br-jarvis',
       blurb: 'Agentanetið, Biðstofa Charlize, Kerfi og Fjármál á fullum skjá í símanum',
@@ -274,12 +308,23 @@
       manifest: '/manifest-brunakerfi.json', home: 'brunaskra',
       blurb: 'Skoðunarmanna-app: fyrirtækin, skoðunarskýrslur og verð — skráð á staðnum',
       defaults: ['brunaskra', 'slokkvikerfi', 'arsskodun', 'sala', 'turbopaint', 'brunaaaetlun'] },
+    // Binni Firestarter (Agnar 04.12.2026): þjónustuapp Binna — ársskoðun slökkvitækja, brunakerfi, slökkvikerfi, úðakerfi,
+    // stigleiðsla, Kröfu yfirlit, borðið hans, Vasinn, Sala og Gera reikning (548). Opnar á borðinu; `bordNafn` stillir
+    // Þjónustuborðið á Binna í HANS síma (aðeins sé hann innskráður sem Binni og ekkert borð valið áður — sjá bordEiganda).
+    { key: 'binni', emoji: '🔥', name: 'Binni Firestarter', color: '#0b0b0d', dark: '#000000', ikon: '22-eldur-metalraud.svg',
+      manifest: '/manifest-binni.json', home: 'bord', bordNafn: 'Binni', hausNafn: 'Binni',
+      blurb: 'Þjónusta á staðnum: ársskoðun, brunakerfi, slökkvikerfi, úðakerfi, stigleiðsla — og reikningur á staðnum',
+      defaults: ['bord', 'gera-rukkun', 'arsskodun', 'brunaskra', 'slokkvikerfi', 'kerfi-vatnsudakerfi', 'kerfi-stigleidsla', 'krofu-yfirlit', 'sala', 'vasinn'] },
     // Bílstjóri er STANDALONE: engin botn-nav-skel (patch 219 á heilan
     // læstan fullskjá). Kortið gefur bara Opna / Setja upp / Afrita hlekk —
     // engin „Síður í appinu"-listi. ?app=bilstjori ræsir læsta Bílstjórann.
     { key: 'bilstjori', emoji: '🚚', name: 'Bílstjóri', color: '#111318', dark: '#000000',
       manifest: '/manifest-bilstjori.json', standalone: true,
       blurb: 'Ökumanns-app: leið dagsins, tækjaúttekt og skýrslur í símanum',
+      defaults: [] },
+    { key: 'kerfisskodun', emoji: '🔥', name: 'Kerfisskoðun', color: '#111318', dark: '#000000',
+      manifest: '/manifest-kerfisskodun.json', standalone: true,
+      blurb: 'Skoðunarapp: brunaviðvörunar-, úða-, stigleiðslu- og slökkvikerfi',
       defaults: [] },
     // Framkvæmda-yfirlit fyrir Agnar (ósk 8.8.): sama efni og Fjármál-appið að
     // hluta en breiðara — tekur líka Tekjur/Bókhald/Verkefnalisti/Rekstrarfélög
@@ -686,6 +731,9 @@
     arr = arr.map(function (k) { return (k === 'thjonustubord' || k === 'verkbord') ? 'bord' : k; });
     // 05.10.2026: gamla 'brunayfirlit' → aðalútgáfan 'brunaskra' (sjá PAGES). De-dup að neðan fellir tvítekningu.
     arr = arr.map(function (k) { return k === 'brunayfirlit' ? 'brunaskra' : k; });
+    // 24.11.2026 (Öpp-villa 5): Þjónustuverk er í djúpdvala. Vistaðar stillingar og gömul defaults
+    // höfðu flipann; smellur sýndi toast og opnaði Þjónustuborðið utan appsins. Felldur við lestur.
+    arr = arr.filter(function (k) { return k !== 'thjonustuverk'; });
     // 08.10.2026 (Agnar: „setja hana inn í öpp Þjónustuborð“): Samþykkja-síðan (446) fer á Þjónustuborðs-appið við lestur,
     // á eftir borðinu, svo vistaðar stillingar þurfi enga handavinnu. Má taka út í síðuvalinu eins og hverja aðra.
     if (key === 'verkefni' && arr.indexOf('samthykkja') < 0 && !(c && c.__samt446)) { var bi = arr.indexOf('bord'); arr = arr.slice(0, bi + 1).concat(['samthykkja'], arr.slice(bi + 1)); }
@@ -747,8 +795,10 @@
     var a = APP_BY_KEY[key]; if (!a) return null;
     var ov = loadOverrides()[key] || {};
     var e = {
-      key: a.key, manifest: a.manifest, home: a.home, standalone: a.standalone, defaults: a.defaults, custom: !!a.custom,
+      key: a.key, manifest: a.manifest, home: a.home, stjornandaFremst: a.stjornandaFremst || null, stjornandaLika: a.stjornandaLika || null, standalone: a.standalone, defaults: a.defaults, custom: !!a.custom,
       emoji: ov.emoji || a.emoji, name: ov.name || a.name, blurb: ov.blurb || a.blurb,
+      // 04.12.2026: styttra nafn Í HAUSNUM (sími: „Binni Firestarter" klipptist í „Binni Fi"). Nafn úr ritlinum ræður samt.
+      hausNafn: ov.name ? null : (a.hausNafn || null),
       // 2026-09-08: táknið úr safninu fylgir sömu leið og hitt útlitið, svo það
       // birtist samstundis á spjaldi, haus, splash OG í manifestinu.
       ikon: ov.ikon || a.ikon || null,
@@ -763,7 +813,8 @@
     if (!e.manifest && a.custom) e.manifest = customManifestUrl(e);
     // 19.09.2026: innbyggðu öppin fara líka um fallið (kyrrstætt manifest + yfirskrift Agnars) — SAMA slóð og
     // <head>-veljarinn setur, svo hlekkurinn breytist ekki eftir ræsingu. Tónlist (/spotify/) er utan þessa.
-    if (!a.custom && ['fjarmal', 'verkefni', 'brunaholf', 'brunakerfi', 'bilstjori', 'boss', 'jarvis'].indexOf(a.key) !== -1) e.manifest = customManifestUrl(e);
+    // 24.11.2026 (Öpp-villa 13): allir í APPS án custom, ekki fastur listi sem vantaði skyrslustod/threedwork/verkstjorar.
+    if (!a.custom) e.manifest = customManifestUrl(e);
     return e;
   }
   function versionLine() {
@@ -834,7 +885,7 @@
         }
         insertOnce('__brky1', 'br-krofuyfirlit', 'krofu-yfirlit');
         insertOnce('__brtv1', 'br-maeting', 'vidskiptavinir');
-        insertOnce('__tvk1',  'thjonustuverk', 'arsskodun');
+        // __tvk1 (thjonustuverk) er óvirkt 24.11.2026 — síðan er í djúpdvala og pagesFor() fellir lykilinn.
         insertOnce('__vkp1',  'br-verkkaupar', 'br-dagurinn', 'brunaholf');
         // NB flögg í ANNARRI kynslóð (__rf2/__jv2) — fyrstu flöggin brunnu í
         // gallanum hér að ofan, svo þau eru ónothæf til að greina „ógert".
@@ -843,6 +894,7 @@
         insertOnce('__jv2b',  'br-jarvis',     'br-dagurinn', 'brunaholf');
         insertOnce('__tvks1', 'thjonustu-verkstaedi', 'thjonustuverk');
         insertOnce('__yfd1',  'br-yfirferd', 'br-fjarmalyfirlit', 'boss');
+        insertOnce('__tgn1',  'br-timagangur', 'br-fjarmalyfirlit', 'fjarmal');   // Gangurinn í Fjármál (17.12.2026)
         insertOnce('__ds1',   'br-drogstod', 'krofu-yfirlit', 'boss');   // Drög-stöð í Boss (05.09.2026)
         insertOnce('__efk1',  'br-efniskostnadur', 'br-gerdreikninga', 'fjarmal');   // Efniskostnaður/dropp í Fjármál (06.09.2026)
         insertOnce('__efk2',  'br-efniskostnadur', 'br-drogstod', 'boss');           // … og í Boss
@@ -852,6 +904,9 @@
         // skráningarsíðan í Boss-appið, rétt á eftir BH Kröfum (vantar hana, fara þær aftast).
         insertOnce('__fvk1',  'br-fra-verkstad', 'br-krofuyfirlit', 'boss');
         insertOnce('__fvk2',  'br-efnisnotkun',  'br-fra-verkstad', 'boss');
+        // 26.11.2026 (Agnar: „setja inn í appið firestarters"): Apex-skráningar á eftir NLSH í Firestarters og Firestarters EN.
+        insertOnce('__apex1', 'apex-starfsmenn', 'br-nlsh', 'xfirestarters');
+        insertOnce('__apex2', 'apex-starfsmenn', 'br-nlsh', 'xfirestartersen');
         // 02.11.2026 (Agnar: „gera kannski bara sér borð/glugga fyrir þessi aðalmál"): Aðalmál (492) strax á eftir
         // Þjónustuborðinu í Boss- og Þjónustuborðs-appinu (aftast ef borðið vantar).
         insertOnce('__adm1',  'adalmal', 'bord', 'boss');
@@ -865,6 +920,9 @@
         insertOnce('__pl1',   'br-postleit',  'br-driveleit',   'brunaholf');
         insertOnce('__dl2',   'br-driveleit', 'br-skyrslustod', 'xthebox');
         insertOnce('__pl2',   'br-postleit',  'br-driveleit',   'xthebox');
+        // Skjala-multitool (23.12.2026): í Brunahólf-appið og notendabúna appið „The Box", rétt á eftir Póstleit.
+        insertOnce('__mt1',   'br-multitool', 'br-postleit',    'brunaholf');
+        insertOnce('__mt2',   'br-multitool', 'br-postleit',    'xthebox');
         // __bord1 (11.09.2026): Þjónustuborð 2 ('bord', patch 368) kemur í stað gamla mobíl-borðsins
         // ('thjonustubord', 306) í öllum vistuðum öppum og fer á undan 'verkbord' í Verkefni og Boss.
         // Flaggið brennur aðeins ef einhver vistuð app-stilling er til (annars sjá `defaults` um það).
@@ -1061,12 +1119,12 @@
     document.body.appendChild(d);
     var host = d.querySelector('#_pe-heim-host');
     host.innerHTML = hystAfOdru()
-      ? '<div style="margin:14px 0 0"><a href="' + esc(chromeHlekkur(a)) + '" target="_blank" rel="noopener" style="display:inline-block;padding:12px 16px;border-radius:10px;background:#11141c;color:#fff;font-weight:800;text-decoration:none">Opna í Chrome ›</a></div>'
+      ? '<div style="margin:14px 0 0"><a href="' + esc(chromeHlekkur(a)) + '" data-chrome="1" style="display:inline-block;padding:12px 16px;border-radius:10px;background:#11141c;color:#fff;font-weight:800;text-decoration:none">Opna í Chrome ›</a></div>'
       : '<div style="margin:12px 0 0;padding:12px 13px;border-radius:12px;background:#fef9c3;color:#713f12;font-size:13.5px;line-height:1.55">' +
       '<b>Setja upp aftur</b> (nýtt tákn/litur strax, eða táknið týnt):<ol style="margin:6px 0 8px;padding-left:20px">' +
       '<li>Ýttu á <b>Opna í Chrome</b>.</li><li>Fjarlægðu gamla appið: haltu fingri á tákninu → <b>Fjarlægja / Uninstall</b>.</li>' +
       '<li>Í Chrome: endurhlaðaðu og veldu <b>Setja upp</b> (eða ⋮ → „Setja upp app").</li></ol>' +
-      '<a href="' + esc(chromeHlekkur(a)) + '" target="_blank" rel="noopener" style="display:inline-block;padding:10px 14px;border-radius:10px;background:#11141c;color:#fff;font-weight:800;text-decoration:none">Opna í Chrome ›</a></div>';
+      '<a href="' + esc(chromeHlekkur(a)) + '" data-chrome="1" style="display:inline-block;padding:10px 14px;border-radius:10px;background:#11141c;color:#fff;font-weight:800;text-decoration:none">Opna í Chrome ›</a></div>';
     d.addEventListener('click', function (e) { if (e.target === d) d.remove(); });
     d.querySelector('#_app-inst-guide-x').addEventListener('click', function () { d.remove(); });
   }
@@ -1112,19 +1170,11 @@
   }
   function toast(msg) { if (window.Toast && Toast.show) Toast.show(msg); else try { alert(msg); } catch (_) {} }
 
-  // Brunahólf Fjármála-yfirlit viewport: pinch + hard-zoom reflow. 166 used to
-  // write width=390 in appmode (getViewMode → mobile) which froze Android zoom.
+  // Viewport-meta á EINN ritara: 336 (SlokkViewportUnlock.sync). HUB_VP er __HUB_VP
+  // (breitt útlit). Þessi pappi skrifar ekki sjálfur — annars flöktir 980↔412.
   var HUB_VP = window.__HUB_VP || 'width=device-width, initial-scale=1, user-scalable=yes, viewport-fit=cover';  // window.__HUB_VP: breitt útlit á síma, ákveðið í <head> (index.html, 05.10.2026)
   function setHubViewport() {
-    try {
-      var vp = document.querySelector('meta[name="viewport"]');
-      if (!vp) {
-        vp = document.createElement('meta');
-        vp.setAttribute('name', 'viewport');
-        (document.head || document.documentElement).appendChild(vp);
-      }
-      if (vp.getAttribute('content') !== HUB_VP) vp.setAttribute('content', HUB_VP);
-    } catch (_) {}
+    try { if (HUB_VP && window.SlokkViewportUnlock && SlokkViewportUnlock.sync) SlokkViewportUnlock.sync(); } catch (_) {}
   }
 
   // ── styles ───────────────────────────────────────────────────────────────────
@@ -1188,6 +1238,14 @@
       // Skjár: Fylki-spjaldið var 760px-eyja á risastórum gráum fleti. Breiðara
       // svo Stílstjóri geti málað síðuna. Sími/Tafla halda 760px. Aðrar síður ósnertar.
       'html[data-viewmode="desktop"] #' + VIEW_ID + ' .op-main{max-width:min(1280px,calc(100% - 40px))}',
+      // 16.12.2026 (verkefni 85d58d29): á síma komu öppin fyrst á y≈6.900 px (Stýriborð 2.620 px + Fylki 3.578 px á undan).
+      // Öppin fyrst, stillingaspjöldin tvö neðst. Tölvusýnin óbreytt.
+      // dökkur sýnarbakgrunnur: almennu h1-reglurnar (.view h1, !important) gerðu titilinn ólæsilegan
+      'html body #' + VIEW_ID + '#' + VIEW_ID + ' .op-h1{color:#fff !important;-webkit-text-fill-color:#fff !important}',
+      'html body #' + VIEW_ID + '#' + VIEW_ID + ' .op-sub{color:#c9ced6 !important;-webkit-text-fill-color:#c9ced6 !important}',
+      'html.slokk-phone-dev #' + VIEW_ID + ' .op-main{display:flex;flex-direction:column}',
+      'html.slokk-phone-dev #' + VIEW_ID + ' .op-main > #_op-styri{order:2}',
+      'html.slokk-phone-dev #' + VIEW_ID + ' .op-main > details.mx-box{order:3}',
       '#' + VIEW_ID + ' .op-kick{font-family:' + B48_MONO + ';font-size:10px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#aab1bb !important;margin:0 0 4px}',
       '#' + VIEW_ID + ' .op-h1{margin:0 0 4px;font-family:' + B48_DISP + ';font-size:32px;font-weight:800;color:#fff;letter-spacing:.005em;line-height:1.1;text-shadow:0 1px 0 rgba(0,0,0,.6),0 2px 10px rgba(0,0,0,.4)}',
       '#' + VIEW_ID + ' .op-sub{margin:0 0 20px;font-family:' + B48_SANS + ';font-size:13px;color:#c9ced6}',
@@ -1197,6 +1255,20 @@
       '#' + VIEW_ID + ' .op-ic{width:52px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:28px;flex:none;color:#fff;border:1px solid #000;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 2px 6px rgba(0,0,0,.5)}',
       '#' + VIEW_ID + ' .op-nm{font-family:' + B48_DISP + ';font-size:21px;font-weight:800;color:#fff;line-height:1.1;text-shadow:0 1px 0 rgba(0,0,0,.6)}',
       '#' + VIEW_ID + ' .op-bl{font-family:' + B48_SANS + ';font-size:12.5px;color:#c9ced6;margin-top:3px}',
+      '#' + VIEW_ID + ' .op-urlbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:9px 0 0;padding:7px 10px;border-radius:7px;background:rgba(15,18,26,.07);border:1px solid rgba(20,24,34,.14);font-family:' + B48_MONO + ';font-size:11.5px}',
+      '#' + VIEW_ID + ' .op-urlbar a{color:#8a1414;font-weight:700;text-decoration:none;word-break:break-all;display:inline-flex;align-items:center;gap:4px}',
+      '#' + VIEW_ID + ' .op-urlbar a:hover{text-decoration:underline;color:#b3261e}',
+      '#' + VIEW_ID + ' .op-urlbar a svg{width:13px;height:13px;flex:none}',
+      '#' + VIEW_ID + ' .op-vett{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;margin:0 0 18px}',
+      '#' + VIEW_ID + ' .op-vcard{background:' + B48_METAL + ';border:1px solid #000;border-radius:10px;padding:13px 14px;color:#eef1f4;box-shadow:0 16px 36px -20px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.14);display:flex;flex-direction:column;gap:8px}',
+      '#' + VIEW_ID + ' .op-vhead{display:flex;align-items:center;justify-content:space-between;gap:10px}',
+      '#' + VIEW_ID + ' .op-vtitle{font-family:' + B48_DISP + ';font-size:19px;font-weight:800;color:#fff;line-height:1.15}',
+      '#' + VIEW_ID + ' .op-vsub{font-family:' + B48_SANS + ';font-size:12px;color:#c9ced6}',
+      '#' + VIEW_ID + ' .op-vlinks{display:flex;flex-direction:column;gap:5px;padding:8px 10px;border-radius:7px;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.1)}',
+      '#' + VIEW_ID + ' .op-vlink{display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:' + B48_MONO + ';font-size:11.5px}',
+      '#' + VIEW_ID + ' .op-vlink a{color:#93c5fd !important;font-weight:600;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}',
+      '#' + VIEW_ID + ' .op-vlink a:hover{text-decoration:underline;color:#bfdbfe !important}',
+      '#' + VIEW_ID + ' .op-vcopy{flex:none;height:26px;padding:0 10px;border-radius:6px !important;border:1px solid rgba(20,24,34,.28) !important;background:' + B48_SILVER + ' !important;color:#1c2028 !important;box-shadow:inset 0 1px 0 #fff !important;font-family:' + B48_MONO + ';font-size:10.5px;font-weight:700;cursor:pointer}',
       '#' + VIEW_ID + ' .op-acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}',
       '#' + VIEW_ID + ' .op-btn{font-family:' + B48_SANS + ' !important;font-size:13px;font-weight:600;padding:0 14px;border-radius:7px !important;border:1px solid rgba(20,24,34,.28) !important;background:' + B48_SILVER + ' !important;color:#1c2028 !important;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(0,0,0,.12) !important;text-shadow:none !important;cursor:pointer;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1.1}',
       '#' + VIEW_ID + ' .op-btn svg{width:15px;height:15px;flex:none;color:#525b6b}',
@@ -1246,7 +1318,8 @@
       'body.appmode .view,body.appmode .view.active{margin-left:0 !important;width:100vw !important;max-width:100vw !important;left:0 !important}',
       'html[data-bstal-banner="on"][data-thm-preset="brunastal"] body.appmode .view.active:not(#view-field):not(#view-counter):not(#view-workshop){margin-left:0 !important;width:100vw !important;max-width:100vw !important}',
       'body.appmode .main-panel{margin-left:0 !important;margin-right:0 !important;max-width:none !important}',
-      'body.appmode .view.active{padding-top:50px !important;padding-bottom:116px !important}',
+      // 24.11.2026 (Öpp-villa 19): .view padding-top/bottom í appham á 353 (mæld haus- og stikuhæð).
+      // Föst 50/116 px hér börðust við 48/52/86/94 í 314/316/333.
       // App-síðurnar sitja á STEEL-GRÁA bakgrunni skjáborðsþemunnar (Brunastál),
       // ekki flötu hvítu. Áður þvingaðum við hvítt (til að dökka gradientinn frá
       // 229-sala-theme-bridge blæddi ekki inn) — en það drap grámann sem síðurnar
@@ -1257,9 +1330,9 @@
       // (Ósk Agnars 2026-08-22: „settu gráa upprunalega bakgrunninn aftur á þær".)
       // Launcher (#view-opp) heldur sínum eigin dökka gradient.
       'body.appmode .view.active:not(#view-opp){background:linear-gradient(180deg,#aeb4be 0px,#9ba1ad 340px,#9ba1ad 100%) !important}',
-      // Beat patch 230's ON+':not(#id)…{padding-top:160px}` (id-level specificity) when the
-      // Brunastál banner attr is present — otherwise the content sits 160px below my header.
-      'html[data-bstal-banner="on"][data-thm-preset="brunastal"] body.appmode .view.active:not(#view-field):not(#view-counter):not(#view-workshop){padding-top:50px !important;padding-bottom:116px !important}',
+      // Beat patch 230's ON+':not(#id)…{padding-top:160px}` when the Brunastál banner attr is
+      // present. Fyllingin sjálf er mæld í 353 (inline) í sama tifi og skelin (sjá buildShell).
+      'html[data-bstal-banner="on"][data-thm-preset="brunastal"] body.appmode .view.active:not(#view-field):not(#view-counter):not(#view-workshop){padding-top:unset!important}',
       '#_app-hdr{position:fixed;top:0;left:0;right:0;height:50px;z-index:2147481001;display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;color:#fff;border-bottom:1px solid #000;box-shadow:0 2px 10px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18)}',
       '#_app-hdr .nm{font-family:' + B48_DISP + ';font-size:18px;font-weight:800;flex:1;min-width:0;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 1px rgba(0,0,0,.55)}',
       '#_app-hdr button{font-family:' + B48_SANS + ' !important;font-size:12.5px;font-weight:600;height:34px;padding:0 11px;border-radius:7px !important;border:1px solid #000 !important;background:' + B48_MBTN + ' !important;color:#e3e7ee !important;cursor:pointer;flex:none;display:inline-flex !important;align-items:center;justify-content:center;gap:6px;text-shadow:none !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 1px 2px rgba(0,0,0,.5) !important}',
@@ -1280,7 +1353,6 @@
       '#_app-nav button .e{font-size:28px;line-height:1;display:inline-flex}',
       '#_app-nav button .e svg{width:1em;height:1em;stroke-width:1.8}',
       'body.appmode-nonav #_app-nav{display:none !important}',
-      'body.appmode.appmode-nonav .view.active{padding-bottom:24px !important}',
       'body.appmode-nonav #_app-frame{bottom:0 !important}',
       '#_app-nav button.on{color:#fff !important;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04)) !important;box-shadow:inset 0 2px 0 #c22f26 !important}',
       '#_app-nav button.on .e{color:#ff7a70}',
@@ -1301,6 +1373,20 @@
       'body.appmode .view h1{font-size:30px !important}',
       'body.appmode .view h2,body.appmode .view h3{font-size:21px !important}',
       '#_app-nav button{font-size:14.5px}',
+      // 16.12.2026 (verkefni 3c2fe9ce): á síma mest fjórir flipar (í röð notandans, 528) og „Meira"; ⚙ og uppsetning þangað
+      // svo heiti appsins og stærðartakkarnir fái hausinn (heitið klipptist í „Binn…" á 390 px).
+      'body.appmode #_app-nav._med-meira ._app-tab:nth-child(n+5 of ._app-tab):not(#_m1){display:none !important}',
+      '#_app-nav button._app-meira{order:99}',
+      '#_app-nav._med-meira:has(._app-tab:nth-child(n+5 of ._app-tab).on) ._app-meira{color:#fff !important;box-shadow:inset 0 2px 0 #c22f26 !important}',
+      'body.appmode.app-meira #_app-hdr #_app-pages,body.appmode.app-meira #_app-hdr #_app-inst2{display:none !important}',
+      'body.appmode.app-meira #_sz-step button{width:44px !important;min-width:44px !important;max-width:44px !important}',
+      '#_app-meira-blad{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147481400;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}',
+      '#_app-meira-blad .m-box{width:100%;max-height:100%;overflow-y:auto;box-sizing:border-box;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px;background:' + B48_METAL + ';border-top:1px solid #000;box-shadow:0 -6px 20px rgba(0,0,0,.45)}',
+      '#_app-meira-blad button{min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 4px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.06);color:#e3e7ee;font:600 13px ' + B48_SANS + ';text-align:center;line-height:1.2;cursor:pointer}',
+      '#_app-meira-blad button .e{font-size:24px;line-height:1;display:inline-flex}',
+      '#_app-meira-blad button .e svg,#_app-meira-blad button>svg{width:24px;height:24px}',
+      '#_app-meira-blad button.on{color:#fff;box-shadow:inset 0 2px 0 #c22f26}',
+      'html.app-krom-zoomed #_app-meira-blad .m-box{zoom:var(--app-krom-zoom)}',
       // Fyrirtæki í þjónustu-taflan (#ars-main) í appmode: litlu hringlaga
       // hnapparnir (forgangur ❗ / akstur 🚗 / merkja ✓ / staða) teygðust í
       // 50px sporöskjur af thumb-target reglunni (.view button{min-height:50px})
@@ -1310,7 +1396,8 @@
       // 8 .ky-abtn + month ◀▶ into sausages and the 52px input blows the
       // always-visible minnispunktur. Patch 166 owns compact sizes; we only
       // stop the hammer here (same pattern as #ars-main above).
-      'body.appmode #view-krofu-yfirlit .ky-abtn,body.appmode #view-krofu-yfirlit .ky-navbtn,body.appmode #view-krofu-yfirlit .ky-mcopy,body.appmode #view-krofu-yfirlit .filter-chip,body.appmode #view-krofu-yfirlit ._ky-sync,body.appmode #view-krofu-yfirlit ._ky-exp{min-height:0 !important;padding-top:0 !important;padding-bottom:0 !important}',
+      // 17.11.2026 (Öpp-villa 18, mælt): ℹ-skýringartakkinn (._ky-sky, 41 á síðunni) var ekki í listanum og teygðist í 22×42 px sporöskju.
+      'body.appmode #view-krofu-yfirlit .ky-abtn,body.appmode #view-krofu-yfirlit .ky-navbtn,body.appmode #view-krofu-yfirlit .ky-mcopy,body.appmode #view-krofu-yfirlit .filter-chip,body.appmode #view-krofu-yfirlit ._ky-sync,body.appmode #view-krofu-yfirlit ._ky-exp,body.appmode #view-krofu-yfirlit ._ky-sky{min-height:0 !important;padding-top:0 !important;padding-bottom:0 !important}',
       'body.appmode #view-krofu-yfirlit input._ky-note{min-height:28px !important;height:28px !important;font-size:16px !important;padding:2px 8px !important}',
       'body.appmode #view-krofu-yfirlit input._ky-search,body.appmode #view-krofu-yfirlit select._ky-sort{min-height:44px !important;font-size:16px !important}',
       // Full lárétt skrun á töflunni svo hægt sé að ná alla leið að „2026"-dálknum.
@@ -1504,9 +1591,16 @@
           '<span class="op-pgcount" data-app="' + a.key + '">' + sel.length + ' valdar</span>' +
           '<span class="op-pgchev">' + B48_IK.chev + '</span>' +
         '</summary><div class="op-pages">' + pageRows + '</div></details>');
+      var fullUrl = appLink(a.key);
+      var aliasUrl = a.key === 'bilstjori' ? (location.origin + '/?driver') : (a.key === 'kerfisskodun' ? (location.origin + '/?kerfi') : '');
+      var urlBar = '<div class="op-urlbar">' +
+        '<a href="' + esc(fullUrl) + '" target="_blank" rel="noopener">' + B48_IK.hlekkur + esc(fullUrl) + ' ' + B48_IK.ut + '</a>' +
+        (aliasUrl ? '<span style="color:#7a828e">·</span><a href="' + esc(aliasUrl) + '" target="_blank" rel="noopener">' + esc(aliasUrl) + ' ' + B48_IK.ut + '</a>' : '') +
+      '</div>';
       return '<div class="op-card">' +
         '<div class="op-top"><div class="op-ic" style="' + (a.key === 'boss' ? BOSS_BG_CSS : ('background:linear-gradient(180deg,' + esc(a.color) + ',' + esc(a.dark) + ')')) + '">' + (a.key === 'boss' ? bossCrownSvg(30) : ikonHtml(a, 30)) + '</div>' +
           '<div><div class="op-nm">' + esc(a.name) + '</div><div class="op-bl">' + esc(a.blurb) + '</div></div></div>' +
+        urlBar +
         '<div class="op-acts">' +
           '<button class="op-btn prim _op-open" data-app="' + a.key + '" type="button">' + B48_IK.opna + 'Opna</button>' +
           '<button class="op-btn _app-install _op-install" data-app="' + a.key + '" data-always="1" type="button">' + B48_IK.nidur + 'Setja upp í síma</button>' +
@@ -1538,8 +1632,31 @@
         '</div>'
       : '';
     var ver = versionLine();
+    var org = location.origin;
+    var vettvangsHtml =
+      '<div class="op-vett">' +
+        '<div class="op-vcard">' +
+          '<div class="op-vhead"><div><div class="op-kick" style="margin:0">Símaapp · Slökkvitæki</div><div class="op-vtitle">Bílstjóri</div></div>' +
+            '<a class="op-btn prim" href="' + esc(org + '/?driver') + '" target="_blank" rel="noopener" style="text-decoration:none">' + B48_IK.opna + 'Opna</a></div>' +
+          '<div class="op-vsub">Leið dagsins, tækjaúttekt (Vinnublað · Hópar · Eitt) og skýrslutenging.</div>' +
+          '<div class="op-vlinks">' +
+            '<div class="op-vlink"><a href="' + esc(org + '/?driver') + '" target="_blank" rel="noopener">' + esc(org + '/?driver') + '</a><button type="button" class="op-vcopy" data-copy="' + esc(org + '/?driver') + '">Afrita</button></div>' +
+            '<div class="op-vlink"><a href="' + esc(org + '/app/bilstjori/') + '" target="_blank" rel="noopener">' + esc(org + '/app/bilstjori/') + '</a><button type="button" class="op-vcopy" data-copy="' + esc(org + '/app/bilstjori/') + '">Afrita</button></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="op-vcard">' +
+          '<div class="op-vhead"><div><div class="op-kick" style="margin:0">Símaapp · Öll 4 kerfin</div><div class="op-vtitle">Kerfisskoðun</div></div>' +
+            '<a class="op-btn prim" href="' + esc(org + '/?kerfi') + '" target="_blank" rel="noopener" style="text-decoration:none">' + B48_IK.opna + 'Opna</a></div>' +
+          '<div class="op-vsub">Brunaviðvörunarkerfi, úðakerfi, stigleiðslur og slökkvikerfi.</div>' +
+          '<div class="op-vlinks">' +
+            '<div class="op-vlink"><a href="' + esc(org + '/?kerfi') + '" target="_blank" rel="noopener">' + esc(org + '/?kerfi') + '</a><button type="button" class="op-vcopy" data-copy="' + esc(org + '/?kerfi') + '">Afrita</button></div>' +
+            '<div class="op-vlink"><a href="' + esc(org + '/app/kerfisskodun/') + '" target="_blank" rel="noopener">' + esc(org + '/app/kerfisskodun/') + '</a><button type="button" class="op-vcopy" data-copy="' + esc(org + '/app/kerfisskodun/') + '">Afrita</button></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
     v.innerHTML = '<div class="op-main"><div class="op-kick">Slökkvitæki · ræsir</div><h1 class="op-h1">Öpp</h1>' +
       '<p class="op-sub">Léttar, símavænar útgáfur með völdum síðum — hver með eigin hlekk og hægt að setja upp í símann.</p>' +
+      vettvangsHtml +
       matrixHtml() +
       falinLina +
       cards +
@@ -1572,14 +1689,18 @@
     v.querySelectorAll('._op-install').forEach(function (b) { b.addEventListener('click', function () {
       // ALDREI nota deferredPrompt sem var fangaður HÉR á launcher-síðunni —
       // beforeinstallprompt er bundinn við manifestið sem gilti þegar hann
-      // kviknaði (aðal-appið á "/"), svo prompt() setti upp AÐALAPPIÐ þó
+      // kviknaði (aðal-appið), svo prompt() setti upp AÐALAPPIÐ þó
       // setManifest() skipti hlekknum eftirá (rót „Fjármál varð aðalappið").
-      // Farðu alltaf á eigin /app/<key>/ scope — þar fangar vafrinn RÉTTA
-      // manifestið og ?install=1 opnar uppsetningargluggann sjálfkrafa.
-      location.href = appLink(b.dataset.app) + '?install=1';
+      // Inni í uppsettu aðalappi opnast Chrome (intent). Í vafranum förum við
+      // á /app/<key>/?install=1 þar sem rétt manifest gildir.
+      uppsetjaApp(b.dataset.app);
     }); });
     v.querySelectorAll('._op-link').forEach(function (b) { b.addEventListener('click', function () {
       var url = appLink(b.dataset.app);
+      try { navigator.clipboard.writeText(url); toast('Hlekkur afritaður'); } catch (_) { toast(url); }
+    }); });
+    v.querySelectorAll('.op-vcopy').forEach(function (b) { b.addEventListener('click', function () {
+      var url = b.getAttribute('data-copy') || '';
       try { navigator.clipboard.writeText(url); toast('Hlekkur afritaður'); } catch (_) { toast(url); }
     }); });
     v.querySelectorAll('._op-panel').forEach(function (b) { b.addEventListener('click', function () { openControlPanel(b.dataset.app); }); });
@@ -1611,7 +1732,7 @@
         return;
       }
       // 320 ekki hlaðinn (t.d. eldri skyndiminnisútgáfa) — gamla hegðunin.
-      if (p.url) { window.open(p.url, '_blank', 'noopener'); return; }
+      if (p.url) { if (window.TurboPaintBru) TurboPaintBru.opna(p.url); else window.open(p.url, '_blank', 'noopener'); return; }
       try { if (window.App && App.switchView) App.switchView(p.k); else location.hash = '#' + p.k; }
       catch (_) { location.hash = '#' + p.k; }
     }); });
@@ -1628,9 +1749,57 @@
     }); });
   }
 
+  // ── róla innskráðs notanda (17.11.2026, kóðarýni) ─────────────────────────────
+  // Tilbúin verk (515) eru aðeins fyrir stjórnanda — sama regla og /api/afgreidsla (_radgjafinn-hlid: rola 'Admin').
+  // Síðuvalið (app_profiles_json) er SAMEIGINLEGT öllum, svo ekkert er vistað: rólan ræður við keyrslu hvort síðan sést
+  // og hvort hún er fremst. Rólan kemur úr innskráningarstöðunni sem 475 sækir einu sinni (window.__hubNotandiP).
+  // Óþekkt róla (stöðuna vantar, net, óinnskráður) = EKKI stjórnandi: síðan sést þá ekki og enginn fær 403-skilaboð.
+  var STJORNANDA_SIDUR = { 'tilbuin-verk': 1, anastasia: 1, dagbok: 1 };
+  var _rola;          // undefined = ekki komin · '' = ekki stjórnandi · annars rolan
+  var _rolaT0 = Date.now();
+  function erStjornandi() { return _rola === 'Admin'; }
+  // 04.12.2026 (Binni Firestarter): app með `bordNafn` stillir Þjónustuborðið (350, vb_starfsmadur) á þann starfsmann — AÐEINS
+  // sé hann sjálfur innskráður og ekkert borð valið áður á tækinu. Annars óbreytt: borðið er áfram valið í fellivalinu.
+  function bordEiganda(st, n) {
+    try {
+      var a = ACTIVE && APP_BY_KEY[ACTIVE]; if (!a || !a.bordNafn) return;
+      var nafn = st && st.authed && st.user && String(st.user.nafn || '').trim();
+      if (!nafn || nafn.split(' ')[0] !== a.bordNafn) return;
+      if (localStorage.getItem('vb_starfsmadur')) return;
+      var B = window.BordStarfsmadur;
+      // 350 er `defer` og keyrir oft Á EFTIR því að innskráningarstaðan (475, úr skyndiminni) skilar sér — mælt 04.12:
+      // BordStarfsmadur var ekki til við kaldræsingu og borðið varð „Agnar". Reynt aftur í allt að 10 s.
+      if (!B || !B.set) { n = (n || 0) + 1; if (n <= 40) setTimeout(function () { bordEiganda(st, n); }, 250); return; }
+      if (!B.list || B.list().indexOf(a.bordNafn) !== -1) B.set(a.bordNafn);
+    } catch (_) {}
+  }
+  function saekjaRolu() {
+    if (_rola !== undefined || saekjaRolu.b) return;
+    var p = window.__hubNotandiP; if (!p || typeof p.then !== 'function') return;
+    saekjaRolu.b = true;
+    p.then(function (st) { _rola = st && st.authed && st.user && st.user.rola ? String(st.user.rola) : ''; bordEiganda(st); }, function () { _rola = ''; })
+      .then(function () {
+        // Kom rólan eftir að skelin var byggð (hægt net): byggja aftur. Stjórnandi sem var enn á fyrstu síðunni fer á sína.
+        try {
+          if (!ACTIVE || isStandalone(ACTIVE) || _skelSidur == null) return;
+          var a = effectiveApp(ACTIVE); if (!a) return;
+          var ny = skelSidur(a);
+          if (ny.join('|') === _skelSidur) return;
+          var varFyrst = !_curPage || _skelSidur.split('|')[0] === _curPage;
+          buildShell();
+          if (varFyrst && erStjornandi() && a.stjornandaFremst && ny[0] === a.stjornandaFremst) goPage(ny[0]);
+        } catch (_) {}
+      });
+  }
+
   // ── app-mode shell (bottom nav + header) ─────────────────────────────────────
   var _curPage = null;
   var _bootAt = Date.now();
+  // 24.11.2026 (Öpp-villa 6): lásinn byrjar EINU SINNI. buildShell (vaktari, AppSettings.onChange)
+  // má ekki endurstilla hann. Fyrsta snerting sleppir honum, sama mörk og 218 userTouched.
+  ['mousedown', 'keydown', 'touchstart', 'pointerdown'].forEach(function (evt) {
+    window.addEventListener(evt, function () { _bootAt = Date.now() - 13000; }, { capture: true, passive: true, once: true });
+  });
   // Síðurnar í botnstikunni, í þeirri röð sem skelin sýnir þær.
   function skelSidur(a) {
     var pages = pagesFor(a.key); if (!pages.length) pages = a.defaults.slice();
@@ -1638,11 +1807,21 @@
     // fremst í valdar síður. „Síður í appinu"-hökin vistast í PAGES-röð, svo t.d.
     // Verkefnalista-appið (verkbord) fékk krofu-yfirlit fremst þegar það var valið
     // með — og opnaðist ranglega á Fjármála-skjánum. Hífum home fremst í nav + boot.
+    // Síður stjórnandans (Tilbúin verk) sjást aðeins honum — líka þótt þær standi í vistaða listanum.
+    pages = pages.filter(function (k) { return !STJORNANDA_SIDUR[k] || erStjornandi(); });
     if (a.home && pages.indexOf(a.home) > 0) {
       pages = [a.home].concat(pages.filter(function (k) { return k !== a.home; }));
     }
+    var fr = a.stjornandaFremst;
+    if (fr && erStjornandi() && pageByKey(fr)) {
+      var fremst = [fr].concat((a.stjornandaLika || []).filter(function (k) { return k !== fr && pageByKey(k); }));
+      pages = fremst.concat(pages.filter(function (k) { return fremst.indexOf(k) < 0; }));
+    }
     return pages;
   }
+  // Síðurnar sem appið leyfir þessum notanda (fókuslásinn og ?page= nota sama lista og skelin, svo síða stjórnandans
+  // kastist ekki til baka hjá honum og opnist ekki hjá öðrum).
+  function leyfdarSidur(key) { var a = effectiveApp(key); return a ? skelSidur(a) : []; }
   // 05.10.2026: skelin er byggð við ræsingu af SKYNDIMINNI AppSettings (85). Hafi síðulistinn breyst á annarri vél
   // sat gamli listinn í botnstikunni þar til appið var opnað í ANNAÐ sinn (mælt: 3 flipar á skjánum, 8 í minni).
   // Nú er skelin endurbyggð þegar listinn sem hún var byggð af er ekki lengur sá sem gildir.
@@ -1659,22 +1838,21 @@
     });
   }
   function buildShell() {
-    _bootAt = Date.now();
     var a = effectiveApp(ACTIVE); if (!a) return;
     styles();
     setHubViewport();
     document.body.classList.add('appmode');
     document.body.setAttribute('data-app', a.key);
-    // 19.09.2026 (Agnar: „bláa sé svart og þetta appelsínugula uppi líka svart"): stöðustika símans tók litinn úr
-    // <meta theme-color> aðalsíðunnar (#C93C1D, eldrautt) í ÖLLUM öppum. Nú fylgir hún haus appsins.
-    try { var _tc = document.querySelector('meta[name="theme-color"]'); if (_tc) _tc.setAttribute('content', a.key === 'boss' ? '#0a0a0b' : (a.color || '#0b0b0d')); } catch (_) {}
+    // Rammi símans (stöðustika + Android-hnappar) er alltaf svartur. Appelsínuguli
+    // aðalliturinn (#C93C1D) mátti ekki leka í kerfisstikurnar.
+    try { var _tc = document.querySelector('meta[name="theme-color"]'); if (_tc) _tc.setAttribute('content', '#000000'); } catch (_) {}
     var pages = skelSidur(a);
     _skelSidur = pages.join('|');
 
     var isBoss = a.key === 'boss';
     var hdr = document.getElementById('_app-hdr') || document.createElement('div');
     hdr.id = '_app-hdr'; hdr.style.display = ''; hdr.style.background = isBoss ? BOSS_BG_CSS.replace('background:', '') : ('linear-gradient(180deg,' + a.color + ',' + a.dark + ')');
-    hdr.innerHTML = '<div class="nm">' + (isBoss ? bossCrownSvg(26) + '<span style="' + BOSS_GOLD_CSS + '">' + esc(a.name) + '</span>' : ikonHtml(a, 22) + ' ' + esc(a.name)) + '</div>' +
+    hdr.innerHTML = '<div class="nm">' + (isBoss ? bossCrownSvg(26) + '<span style="' + BOSS_GOLD_CSS + '">' + esc(a.name) + '</span>' : ikonHtml(a, 22) + ' ' + esc(a.hausNafn || a.name)) + '</div>' +
       // Textinn situr í ._applbl svo 316 geti falið hann og skilið EFTIR
       // táknið eitt í 36px reitnum (sjá athugasemd þar). Áður var klippt á
       // miðjum streng og hausinn sýndi „⚙ Þ" og „⤓ Se".
@@ -1710,14 +1888,21 @@
     document.body.classList.toggle('appmode-nonav', pages.length < 2);
 
     nav.querySelectorAll('._app-tab').forEach(function (b) { b.addEventListener('click', function () { goPage(b.dataset.k); }); });
+    lokaMeira();
+    var meira = pages.length > 5 && !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+    document.body.classList.toggle('app-meira', meira);
+    nav.classList.toggle('_med-meira', meira);
+    if (meira) {
+      var mt = document.createElement('button');
+      mt.type = 'button'; mt.className = '_app-meira'; mt.setAttribute('aria-haspopup', 'menu');
+      mt.innerHTML = '<span class="e">' + b48Svg('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>') + '</span>' + (a.lang === 'en' ? 'More' : 'Meira');
+      mt.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); vixlaMeira(a); });
+      nav.appendChild(mt);
+    }
     hdr.querySelector('#_app-inst2').addEventListener('click', function () {
-      // Uppsetning gildir aðeins innan eigin /app/<key>/ scope-s. Ef komið var
-      // inn um gamla ?app=<key> hlekkinn er síðan UTAN scope-sins og prompt-inn
-      // (ef einhver) tilheyrir aðalappinu — hoppa þá fyrst á réttu slóðina.
-      if ((location.pathname || '').indexOf('/app/' + a.key + '/') !== 0) {
-        location.href = appLink(a.key) + '?install=1'; return;
-      }
-      setManifest(a.manifest); doInstall();
+      // Uppsetning gildir aðeins innan eigin /app/<key>/ scope-s. Inni í öðru
+      // uppsettu appi fer slóðin í Chrome (WebAPK grípur annars hlekkinn).
+      uppsetjaApp(a.key);
     });
     hdr.querySelector('#_app-exit').addEventListener('click', function () { location.href = location.origin + '/'; });
     var _pgBtn = hdr.querySelector('#_app-pages');
@@ -1725,10 +1910,37 @@
 
     setManifest(a.manifest);   // install captures THIS app
     syncFrameBottom();
+    // 353 mælir .view padding í sama tifi og skelin, áður en málað er (Öpp-villa 19).
+    try { if (window.AppKrom && AppKrom.measure) AppKrom.measure(); } catch (_) {}
     // Endurbygging (vaktarinn) á EKKI að hoppa til baka á fyrstu síðu — nema
     // núverandi síða hafi verið tekin úr appinu (þá förum við á home/fyrstu).
-    goPage((_curPage && pages.indexOf(_curPage) !== -1) ? _curPage : pages[0]);
+    // 30.12.2026: endurhleðsla eða bein slóð (/app/<app>/#sala) lenti alltaf á fyrstu síðu. Nefni slóðin innbyggða síðu appsins
+    // er hún opnuð við FYRSTU byggingu; rammasíður (#f-…) á restoreFromHash og djúptenglar (#company/12) haldast óbreyttir.
+    var _afSlod = '';
+    if (!_curPage) { try { var _h = (location.hash || '').replace(/^#/, ''); var _hp = _h && pages.indexOf(_h) !== -1 ? pageByKey(_h) : null; if (_hp && !_hp.url && !_hp.minarId) _afSlod = _h;
+      // Rammaslóð (#f-…) á síðu sem þetta app á ekki skildi stundum eftir AUÐAN skjá (mælt 2 af 4): slóðin er hreinsuð og heimasíðan opnast.
+      if (_h.indexOf('f-') === 0 && pages.indexOf(_h.slice(2)) === -1) history.replaceState(history.state, '', '#' + pages[0]);
+    } catch (_) {} }
+    goPage((_curPage && pages.indexOf(_curPage) !== -1) ? _curPage : (_afSlod || pages[0]));
     hideSplash();
+  }
+  function lokaMeira() { var b = document.getElementById('_app-meira-blad'); if (b) b.remove(); }
+  function vixlaMeira(a) {
+    if (document.getElementById('_app-meira-blad')) { lokaMeira(); return; }
+    var nav = document.getElementById('_app-nav'); if (!nav) return;
+    // röðin lesin úr stikunni sjálfri svo eigin uppröðun notandans (528) haldist
+    var rest = Array.prototype.slice.call(nav.querySelectorAll('._app-tab')).slice(4);
+    var blad = document.createElement('div'); blad.id = '_app-meira-blad';
+    blad.innerHTML = '<div class="m-box" role="menu">' +
+      rest.map(function (b) { return '<button type="button" role="menuitem" data-k="' + esc(b.dataset.k) + '"' + (b.classList.contains('on') ? ' class="on"' : '') + '>' + b.innerHTML + '</button>'; }).join('') +
+      (a.standalone ? '' : '<button type="button" role="menuitem" data-ad="sidur"><span class="e">' + B48_IK.tannhjol + '</span>' + (a.lang === 'en' ? 'Icon · pages' : 'Tákn · litur · síður') + '</button>') +
+      '<button type="button" role="menuitem" data-ad="setja"><span class="e">' + B48_IK.nidur + '</span>' + (a.lang === 'en' ? 'Install' : 'Setja upp') + '</button></div>';
+    blad.addEventListener('click', function (e) {
+      var t = e.target.closest('button'); lokaMeira(); if (!t) return;
+      if (t.dataset.k) goPage(t.dataset.k); else if (t.dataset.ad === 'sidur') openControlPanel(ACTIVE); else uppsetjaApp(a.key);
+    });
+    document.body.appendChild(blad);
+    blad.style.bottom = Math.round(nav.getBoundingClientRect().height) + 'px';
   }
   // Iframe-botninn = raunhæð navsins (var harðkóðað 150px — 3ja raða nav er ~225px
   // svo neðsti hluti síðunnar lenti Á BAK VIÐ navið og virtist klipptur).
@@ -1758,9 +1970,10 @@
         var navDead = !nav || !nav.isConnected || !nav.querySelector('._app-tab');
         var hdrDead = !hdr || !hdr.isConnected;
         if (navDead || hdrDead) { buildShell(); return; }
-        if (getComputedStyle(nav).display === 'none') nav.style.display = 'grid';
+        if (getComputedStyle(nav).display === 'none') nav.style.display = 'flex';   // 17.11.2026 (lota 9, Öpp-villa 12): stikan er flex-lína (CSS #_app-nav) — 'grid' án dálka staflaði hnöppunum lóðrétt yfir hálfan skjáinn
         if (getComputedStyle(hdr).display === 'none') hdr.style.display = 'flex';
         syncFrameBottom();
+        festaYsta();   // sýnir sem vafðar eru eftir ræsingu (ysta lagið) — sjá festaYsta
       } catch (_) {}
     }, 1500);
   }
@@ -1788,18 +2001,55 @@
     }
   }, true);
   // Táknið á HEIMASKJÁ símans er hluti af uppsetta appinu — Android uppfærir það sjálft á 1–3 dögum. Strax: setja upp aftur.
+  // Aðalappið á scope /pwa/. Sé ÞAÐ uppsett (eða eldra eintak með scope "/") grípur
+  // WebAPK hlekki á /app/<key>/ og beforeinstallprompt kemur aldrei. intent:// með
+  // package=com.android.chrome og top-level location (ekki target=_blank) opnar
+  // alvöru Chrome, þar sem hvert app fær eigið WebAPK.
+  function iOdruUppsettuAppi(key) {
+    var stand = false;
+    try { stand = !!((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone); } catch (_) {}
+    if (!stand) return false;
+    var path = location.pathname || '/';
+    return !(key && path.indexOf('/app/' + key + '/') === 0);
+  }
+  function chromeSlod(key) { return appLink(key) + '?install=1'; }
+  function chromeIntent(httpsUrl) {
+    var bare = String(httpsUrl || '').replace(/^https?:\/\//, '');
+    return 'intent://' + bare + '#Intent;scheme=https;package=com.android.chrome;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=' + encodeURIComponent(httpsUrl) + ';end';
+  }
+  function opnaIChrome(httpsUrl) {
+    if (/android/i.test(navigator.userAgent)) { location.href = chromeIntent(httpsUrl); return; }
+    location.href = httpsUrl;
+  }
+  function uppsetjaApp(key) {
+    var url = chromeSlod(key);
+    if (iOdruUppsettuAppi(key)) { opnaIChrome(url); return; }
+    if ((location.pathname || '').indexOf('/app/' + key + '/') !== 0) { location.href = url; return; }
+    var a = effectiveApp(key);
+    if (a) setManifest(a.manifest);
+    doInstall();
+  }
   function chromeHlekkur(a) {
-    var slod = appLink(a.key) + '?install=1';
-    if (/android/i.test(navigator.userAgent)) return 'intent://' + slod.replace(/^https?:[/][/]/, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+    var slod = chromeSlod(a && a.key);
+    if (/android/i.test(navigator.userAgent)) return chromeIntent(slod);
     return slod;
   }
+  window.SlokkUppsetning = { opna: uppsetjaApp, iOdru: iOdruUppsettuAppi, slod: chromeSlod, intent: chromeIntent };
+  // target=_blank á intent:// helst inni í WebAPK. Top-level location fer út í Chrome.
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[data-chrome]');
+    if (!a) return;
+    e.preventDefault();
+    var href = a.getAttribute('href');
+    if (href) location.href = href;
+  }, true);
   function heimaskjarHtml(a, vistad) {
     return '<div class="_pe-heim">' + (vistad ? '✓ <b>Táknið er vistað</b> og sést strax inni í appinu. ' : '') +
       '<b>Táknið á heimaskjá símans breytist EKKI strax.</b> Android leyfir vefappi ekki að skipta sjálft um tákn á heimaskjánum — síminn sækir nýja táknið sjálfur á 1–3 dögum. Til að fá það strax þarf að setja appið upp aftur:' +
       '<ol><li>Ýttu á <b>Opna í Chrome</b> hér fyrir neðan.</li>' +
       '<li>Fjarlægðu gamla appið: haltu fingri á tákninu (heimaskjár eða forritalisti) → <b>Fjarlægja / Uninstall</b>.</li>' +
       '<li>Í Chrome: endurhlaðaðu síðuna og veldu <b>Setja upp</b> (eða ⋮ → „Setja upp app"). Táknið lendir þá á heimaskjánum.</li></ol>' +
-      '<a href="' + esc(chromeHlekkur(a)) + '" target="_blank" rel="noopener">Opna í Chrome ›</a></div>';
+      '<a href="' + esc(chromeHlekkur(a)) + '" data-chrome="1">Opna í Chrome ›</a></div>';
   }
   function openControlPanel(key) {
     var a = effectiveApp(key); if (!a) return;
@@ -1918,6 +2168,25 @@
     });
   }
 
+  // Iframe-síður breyttu ekki hash, svo 277 (sem ýtir bakk-færslu þegar hash breytist
+  // eftir snertingu) sá þær ekki. #f-<lykill> er ekki view-slug — 218 hunar óþekkt.
+  var _historyQuiet = false;
+  function frameHash(k) { return '#f-' + k; }
+  function frameKeyFromLocation() {
+    var h = location.hash || '';
+    return h.indexOf('#f-') === 0 ? h.slice(3) : '';
+  }
+  function rememberFrame(k) {
+    if (_historyQuiet || !ACTIVE) return;
+    var want = frameHash(k);
+    if ((location.hash || '') === want) return;
+    // Djúptengill (#company/123, #device=) helst þar til notandi snertir — sama og 218.
+    var touched = false;
+    try { touched = !!(window.UrlRouting && UrlRouting.userTouched && UrlRouting.userTouched()); } catch (_) {}
+    var h = (location.hash || '').replace(/^#/, '');
+    if (!touched && h && h.indexOf('f-') !== 0 && (h.indexOf('/') !== -1 || h.indexOf('=') !== -1)) return;
+    try { history.replaceState(history.state, '', want); } catch (_) {}
+  }
   function goPage(k) {
     _curPage = k;
     var p = pageByKey(k);
@@ -1926,10 +2195,14 @@
       hideFrame();
       if (window.MinarSidur && window.MinarSidur.openPage) window.MinarSidur.openPage(p.minarId);
       else navTo('minar-sidur');
-    } else if (p && p.url) showFrame(p);      // external (Brunahólf) page → iframe
+    } else if (p && p.url) { showFrame(p); rememberFrame(k); }      // external (Brunahólf) page → iframe
     else { hideFrame(); navTo(k); }    // native slökkvitæki view
     var nav = document.getElementById('_app-nav');
     if (nav) nav.querySelectorAll('._app-tab').forEach(function (b) { b.classList.toggle('on', b.dataset.k === k); });
+    // 17.11.2026 (Öpp-villa 8, mælt): milli iframe-síðna breytist hvorki hash né sýn, svo 333 sá nýja 'f:<k>'-lykilinn
+    // ekki fyrr en í 700 ms vaktinni — ramminn birtist ~750 ms í stærð fyrri síðu og hoppaði svo. Nú strax, eftir að
+    // flipaljósið er komið á (333 les lykilinn af því).
+    try { if (window.AppPageZoom && AppPageZoom.endurmeta) AppPageZoom.endurmeta(); } catch (_) {}
   }
   // 02.11.2026: EN-app (lang:'en') sendir ?lang=en inn á römmuðu síðuna (brunathettingar.html les það) — sett á undan #hash.
   function withLang(url) {
@@ -1953,13 +2226,98 @@
   function showFrame(p) {
     var f = frameEl(), ifr = f.querySelector('iframe');
     var src = withLang(p.url);
-    if (ifr.getAttribute('data-src') !== src) { ifr.src = src; ifr.setAttribute('data-src', src); }
+    if (ifr.getAttribute('data-src') !== src) {
+      ifr.setAttribute('data-src', src);
+      // location.replace bætir ekki færslu í sögu RAMMANS. ifr.src gerði það, og
+      // fyrsta bakk fór þá inn í rammanum í stað app-síðunnar (hash #f-…).
+      var navigated = false;
+      try {
+        if (ifr.contentWindow && ifr.contentWindow.location) {
+          ifr.contentWindow.location.replace(src);
+          navigated = true;
+        }
+      } catch (_) {}
+      if (!navigated) ifr.src = src;
+    }
     // Snertisíður (touch: true) fá krómzoomið á rammann — 353 les klasann. Sjá PAGES.
     f.classList.toggle('_app-frame-touch', !!p.touch);
     f.style.display = 'block';
     try { syncFrameBottom(); } catch (_) {}
   }
   function hideFrame() { var f = document.getElementById('_app-frame'); if (f) f.style.display = 'none'; }
+  function merkjaFlipa(k) {
+    var nav = document.getElementById('_app-nav');
+    if (nav) nav.querySelectorAll('._app-tab').forEach(function (b) { b.classList.toggle('on', b.dataset.k === k); });
+  }
+  // 16.12.2026 (Öpp-villa 1, mælt í símahermi): margar sýnir vefja App.switchView YTRA við þennan pappa og skila án
+  // þess að kalla áfram (368 borðið, 446, 449, 449c, 491, 492, 515, 562, 419 …). Grein 261 sá þær aldrei: ramminn lá
+  // yfir síðunni og flipaljósið benti á aðra. Ysti vafningurinn tekur aðeins við þegar grein 261 keyrði EKKI.
+  var _sedd = 0, _ysti = null, _ystiTilraunir = 0;
+  // Innbyggð síða appsins er komin á skjáinn: ramminn víkur og flipaljósið fylgir.
+  function innbyggdKomin(view) {
+    var k = (view === 'verkbord' || view === 'verkefni' || view === 'thjonustubord') ? 'bord' : view;
+    var p = pageByKey(k);
+    if (!p || p.url || leyfdarSidur(ACTIVE).indexOf(k) === -1) return;
+    _curPage = k;
+    hideFrame();
+    merkjaFlipa(k);
+    try { if (window.AppPageZoom && AppPageZoom.endurmeta) AppPageZoom.endurmeta(); } catch (_) {}
+  }
+  // Takmarkaður fjöldi: 495 vefur sig líka utan um, og tveir sem keppa um ysta lagið mættu aldrei hlaðast upp.
+  function festaYsta() {
+    if (!ACTIVE || isStandalone(ACTIVE) || !window.App || typeof window.App.switchView !== 'function') return;
+    if (window.App.switchView === _ysti || _ystiTilraunir >= 4) return;
+    _ystiTilraunir++;
+    var innri = window.App.switchView;
+    _ysti = function (view) {
+      var fyrir = _sedd;
+      var r = innri.apply(this, arguments);
+      // Ræsilásinn (12 s án snertingar) stendur óbreyttur: ræsilandari færir ekki flipann.
+      if (fyrir === _sedd) { _sedd++; if (Date.now() - _bootAt >= 12000) { try { innbyggdKomin(view); } catch (_) {} } }
+      return r;
+    };
+    for (var k in innri) { try { _ysti[k] = innri[k]; } catch (_) {} }
+    window.App.switchView = _ysti;
+  }
+  // Sýnin sem sést núna — sú sem slóðin nefnir ef hún er sýnileg, annars fyrsta virka.
+  function synAskja() {
+    var sest = function (v) { return !!v && v.classList.contains('active') && v.style.display !== 'none'; };
+    var h = (location.hash || '').replace(/^#/, '');
+    try { if (h && window.UrlRouting && UrlRouting.resolveView) h = UrlRouting.resolveView(h); } catch (_) {}
+    if (h && sest(document.getElementById('view-' + h))) return h;
+    var allar = document.querySelectorAll('.view.active,[id^="view-"].active');
+    for (var i = 0; i < allar.length; i++) if (sest(allar[i])) return String(allar[i].id).replace(/^view-/, '');
+    return '';
+  }
+  // Bakk/hash: #f-<lykill> opnar iframe-síðuna aftur. Annað hash = innbyggð síða
+  // (218 kallar switchView). Ramminn er falinn hér svo hann liggi ekki yfir.
+  // switchView-greinin sjálf (fókuslás) er ósnert.
+  function restoreFromHash() {
+    if (!ACTIVE || isStandalone(ACTIVE)) return;
+    var fk = frameKeyFromLocation();
+    if (fk) {
+      var p = pageByKey(fk);
+      if (!(p && p.url)) return;
+      if (leyfdarSidur(ACTIVE).indexOf(fk) === -1) return;
+      if (_curPage === fk) {
+        var fr = document.getElementById('_app-frame');
+        if (!fr || fr.style.display === 'none') showFrame(p);
+        return;
+      }
+      _historyQuiet = true;
+      try { goPage(fk); } finally { _historyQuiet = false; }
+      return;
+    }
+    var f = document.getElementById('_app-frame');
+    if (f && f.style.display !== 'none') {
+      hideFrame();
+      // Sé sýnin undir rammanum þegar virk kallar 218 ekki á switchView — flipaljósið og _curPage fylgja hér.
+      // (setTimeout: borðið o.fl. hlusta sjálf á hashchange og skipta um sýn á eftir þessum hlustara.)
+      setTimeout(function () { var s = synAskja(); if (s) innbyggdKomin(s); }, 0);
+    }
+  }
+  window.addEventListener('hashchange', restoreFromHash);
+  window.addEventListener('popstate', function () { setTimeout(restoreFromHash, 0); });
 
   // ── switchView hook: launcher opens here; app mode is a focus-lock ───────────
   function patchSwitchView() {
@@ -1974,7 +2332,8 @@
       // app mode: if someone navigates to a page NOT in the app, snap back
       // (standalone apps like Bílstjóri handle their own lock in patch 219)
       if (ACTIVE && !isStandalone(ACTIVE)) {
-        var allowed = pagesFor(ACTIVE); if (!allowed.length) allowed = (APP_BY_KEY[ACTIVE] || {}).defaults || [];
+        _sedd++;   // ysti vafningurinn (festaYsta) lætur þetta þá standa
+        var allowed = leyfdarSidur(ACTIVE); if (!allowed.length) allowed = (APP_BY_KEY[ACTIVE] || {}).defaults || [];
         var _app = APP_BY_KEY[ACTIVE] || {};
         var _home = (_app.home && allowed.indexOf(_app.home) !== -1) ? _app.home : allowed[0];
         // Óheimil síða (t.d. sjálfgefinn krofu-yfirlit-landari á boot) → snappa á
@@ -1987,6 +2346,12 @@
           if (Date.now() - _bootAt < 12000) { setTimeout(function () { if (_curPage) goPage(_curPage); }, 0); }
           else {
             _curPage = view;
+            // 24.11.2026 (Öpp-villa 1): bakk, hash og innri tenglar kalla switchView
+            // beint, ekki goPage. Án hideFrame() situr #_app-frame yfir innbyggðri
+            // síðu og flipinn bendir á aðra síðu en sést. Iframe-síða (url) er
+            // ósnert — hana opnar goPage/showFrame.
+            var _sid = pageByKey(view);
+            if (!_sid || !_sid.url) hideFrame();
             var nv = document.getElementById('_app-nav');
             if (nv) nv.querySelectorAll('._app-tab').forEach(function (b) { b.classList.toggle('on', b.dataset.k === view); });
           }
@@ -2046,6 +2411,9 @@
       // seinna og shellið byggðist þá ALDREI; vaktarinn tekur líka við eftirá.
       (function tick() {
         if (document.querySelector('.vnav-btn') && window.App && window.App.switchView) {
+          // Rólan ræður fremstu síðunni (stjórnandi → Tilbúin verk) — beðið í mest 3 s, svo opnað sem ekki-stjórnandi.
+          saekjaRolu();
+          if (_rola === undefined && Date.now() - _rolaT0 < 3000) { setTimeout(tick, 120); return; }
           // ?page=<lykill> — notað af símaramma-forskoðuninni í Öpp-fylkinu svo
           // ramminn lendi á RÉTTU síðunni en ekki heimasíðu appsins.
           //
@@ -2055,9 +2423,19 @@
           // buildShell var því kastað til baka — mælt: lenti á krofu-yfirlit.
           try {
             var want = new URLSearchParams(location.search).get('page');
-            if (want && pageByKey(want) && pagesFor(ACTIVE).indexOf(want) !== -1) _curPage = want;
+            if (want && pageByKey(want) && leyfdarSidur(ACTIVE).indexOf(want) !== -1) _curPage = want;
+            // #f-<lykill> er iframe-síða úr bakk-sögunni. Hún ræður yfir sjálfgefinni heimasíðu.
+            if (!_curPage) {
+              var fk0 = frameKeyFromLocation();
+              if (fk0 && pageByKey(fk0) && pageByKey(fk0).url && leyfdarSidur(ACTIVE).indexOf(fk0) !== -1) _curPage = fk0;
+            }
+            // Stjórnandi opnar á sinni fremstu síðu (Tilbúin verk). Á meðan beðið var eftir rólunni gat ræsilandarinn
+            // smellt á heimasíðuna (borðið) og sett _curPage — mælt 17.11: flipinn var fremstur en borðið opið.
+            var _aR = effectiveApp(ACTIVE);
+            if (!_curPage && _aR && _aR.stjornandaFremst && erStjornandi() && pageByKey(_aR.stjornandaFremst)) _curPage = _aR.stjornandaFremst;
           } catch (_) {}
           buildShell();
+          festaYsta();
           startShellGuard(); return;
         }
         setTimeout(tick, 250);
@@ -2074,6 +2452,10 @@
     pagesFor: pagesFor,
     saveAsApp: saveAsApp,
     pageByKey: pageByKey,
-    allPages: allPages
+    allPages: allPages,
+    stjornandaSida: function (k) { return !!STJORNANDA_SIDUR[k]; },   // leitin (56) sýnir þær aðeins stjórnanda
+    isApp: function (key) { return !!APP_BY_KEY[key]; },
+    isBuiltin: function (key) { var a = APP_BY_KEY[key]; return !!(a && !a.custom); },
+    builtinKeys: function () { return APPS.filter(function (a) { return a && !a.custom; }).map(function (a) { return a.key; }); }
   };
 })();

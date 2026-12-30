@@ -84,6 +84,8 @@
       node.dispatchEvent(new Event('input', { bubbles: true }));
       node.dispatchEvent(new Event('change', { bubbles: true }));
     };
+    // Hvaða röð var valin (id vantar = úr Fyrirtækjaskrá): nafn og kennitala duga ekki til að þekkja einn stað af mörgum á sömu kennitölu.
+    virkur.dispatchEvent(new CustomEvent('fl:valinn', { bubbles: true, detail: { id: r.id || null, nafn: r.nafn || '', kt: r.kt || '', addr: r.addr || '' } }));
     setInn(virkur, r.nafn);
     setInn(el(m.kt), r.kt ? ktSnid(r.kt) : '');
     setInn(el(m.addr), r.addr);
@@ -100,7 +102,7 @@
       // Leitar í nafni, heimilisfangi OG kennitölu — heimilisfangið er það sem
       // Agnar saknaði og það er aðeins til hjá okkur, ekki í nafnleit RSK.
       if (fold(nafn).indexOf(f) < 0 && fold(adr).indexOf(f) < 0 && !(d.length >= 3 && tolur(kt).indexOf(d) >= 0)) continue;
-      okkar.push({ hluti: 'Okkar kúnnar', nafn, kt, addr: adr });
+      okkar.push({ hluti: 'Okkar kúnnar', id: c.id, nafn, kt, addr: adr });
     }
     radir = okkar;
     valid = radir.length ? 0 : -1;

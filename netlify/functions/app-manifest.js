@@ -23,7 +23,7 @@ export default async (req) => {
   if (!/^[a-z]{1,24}$/.test(key)) return j(400, { error: 'key' });
 
   // 19.09.2026 (Agnar: „finn ekki lengur option að breyta tákni á eldri öppunum, og opnunarlit"): INNBYGGÐU öppin
-  // (fjarmal, verkefni, brunaholf, brunakerfi, bilstjori, boss) áttu kyrrstæð manifest-*.json, svo tákn og litir
+  // (fjarmal, verkefni, brunaholf, brunakerfi, bilstjori, boss, jarvis, verkstjorar, skyrslustod, threedwork, binni) eiga kyrrstæð manifest-*.json, svo tákn og litir
   // sem Agnar valdi í „🎨 Tákn · litur · síður" náðu ALDREI á heimaskjáinn né opnunarskjáinn (Fjármál var stillt á
   // #0000ff í grunninum en manifestið sagði áfram #0e7a4f). Nú er kyrrstæða manifestið GRUNNUR og yfirskriftin
   // (app_profiles_overrides_json) lögð ofan á. id/start_url/scope eru ÓBREYTT — sama uppsetta appið uppfærist.
@@ -49,10 +49,12 @@ export default async (req) => {
     scope: path,
     display: 'standalone',
     // 14.10.2026 (Agnar: „öppin virka ekki í landscape spjaldtölvu, virka bara í portrait"): snúningurinn er opinn.
-    // Aðeins Bílstjóri (manifest-bilstjori.json) læsir í landscape — hann er spjaldtölvuapp í bílnum.
+    // 15.12.2026: Bílstjóri (manifest-bilstjori.json) notar líka „any" svo hann festist ekki á hlið í síma.
     orientation: 'any',
     background_color: dark,
-    theme_color: color,
+    // Kerfisrammi (stöðustika og Android-hnappar) er svartur. Haus appsins
+    // notar áfram sinn lit; theme_color má ekki leka appelsínugulum rammanum.
+    theme_color: '#000000',
     lang: 'is',
     icons: ikonar(app),
   };
@@ -66,7 +68,7 @@ export default async (req) => {
   });
 };
 
-const BUILTIN = new Set(['fjarmal', 'verkefni', 'brunaholf', 'brunakerfi', 'bilstjori', 'boss', 'jarvis']);
+const BUILTIN = new Set(['slokkvitaeki', 'fjarmal', 'verkefni', 'brunaholf', 'brunakerfi', 'bilstjori', 'kerfisskodun', 'boss', 'jarvis', 'verkstjorar', 'skyrslustod', 'threedwork', 'binni']);
 async function builtin(req, key) {
   let base = null;
   try { const r = await fetch(new URL('/manifest-' + key + '.json', req.url)); if (r.ok) base = await r.json(); } catch (_) { base = null; }
@@ -77,7 +79,7 @@ async function builtin(req, key) {
   const name = clean(o.name, 45);
   if (name) { m.name = name; m.short_name = name.split(' · ')[0].slice(0, 12); }
   if (clean(o.blurb, 120)) m.description = clean(o.blurb, 120);
-  if (hex(o.color)) m.theme_color = hex(o.color);
+  m.theme_color = '#000000';
   if (hex(o.dark)) m.background_color = hex(o.dark);
   const ik = ikonSett(o.ikon);
   if (ik) m.icons = ik;

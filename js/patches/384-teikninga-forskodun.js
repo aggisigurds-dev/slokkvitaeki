@@ -194,9 +194,21 @@
     d._sidur = doc.numPages;
     return url;
   }
+  // 18.11.2026 (Agnar, Álhella 7, 52 blöð: „Ekki hægt að ýta á þarna, og frosnar allt"): með intent 'print' keyrir pdf.js
+  // alla síðuna í einni örverkakeðju — smellir komast ekki að fyrr en síðan er búin. gefaAd setur hvern kafla (≈15 ms) í
+  // nýtt verk í atburðalykkjunni (MessageChannel: enginn 4 ms lágmarksbiðtími eins og setTimeout).
+  const gefaAd = (() => {
+    let ras = null; const bid = [];
+    return (afram) => {
+      if (!ras) { try { ras = new MessageChannel(); ras.port1.onmessage = () => { const f = bid.shift(); if (f) f(); }; } catch (_) { ras = false; } }
+      if (!ras) { setTimeout(afram, 0); return; }
+      bid.push(afram); ras.port2.postMessage(0);
+    };
+  })();
   async function thumbAf(d) {
     if (!d) return '';
-    if (d.thumb) return d.thumb;
+    const th = (window.RvkSmamynd ? window.RvkSmamynd(d) : d).thumb;   // 374: aldrei útrunnin FotoWeb-cache-slóð
+    if (th) return th;
     if (_thumbs.has(d.infoUrl)) return _thumbs.get(d.infoUrl);
     if (beintTif(d)) { const u = await TeiknTif.mynd(d.infoUrl, 320); _thumbs.set(d.infoUrl, u); return u; }
     if (!beintPdf(d)) return '';
@@ -213,9 +225,12 @@
     const cx = cv.getContext('2d');
     cx.fillStyle = '#fff';
     cx.fillRect(0, 0, cv.width, cv.height);
-    await sida.render({ canvasContext: cx, viewport: vp, intent: 'print' }).promise;
+    const verk = sida.render({ canvasContext: cx, viewport: vp, intent: 'print' });
+    verk.onContinue = gefaAd;
+    await verk.promise;
     const url = cv.toDataURL('image/jpeg', 0.72);
     _thumbs.set(d.infoUrl, url);
+    try { doc.destroy(); } catch (_) {}   // skjalið lifði annars í vinnuþræðinum — 52 opin skjöl eftir einn lista
     return url;
   }
   let thumbKedja = Promise.resolve();
@@ -233,7 +248,8 @@
         im.onerror = () => { im.removeAttribute('src'); };
         im.src = src;
       };
-      if (d.thumb) { setja(d.thumb); return; }
+      const th = (window.RvkSmamynd ? window.RvkSmamynd(d) : d).thumb;
+      if (th) { setja(th); return; }
       thumbKedja = thumbKedja.then(() => thumbAf(d)).then(setja).catch(() => {});
     });
   }
@@ -575,7 +591,8 @@
     }
     const q = ['plan=' + encodeURIComponent(plan)];
     if (S.coId) q.push('uttekt=' + encodeURIComponent(S.coId));
-    window.open(TURBOPAINT + '?' + q.join('&'), '_blank', 'noopener');
+    // 24.12.2026: TurboPaint sækir nafn og tæki staðarins í þennan flipa (566) — noopener sleit á milli
+    if (window.TurboPaintBru) TurboPaintBru.opna(TURBOPAINT + '?' + q.join('&')); else window.open(TURBOPAINT + '?' + q.join('&'), '_blank');
   }
   function saekjaFrumrit() {
     const d = S.valin; if (!d) return;
@@ -629,11 +646,17 @@
     let n = 0;
     const bida = setInterval(() => {
       const m = document.getElementById('modal-floorplan'), flipar = document.getElementById('fp-haedir');
-      if (++n > 40) { clearInterval(bida); return; }
-      if (!m || !flipar || n < 6) return;                              // ~1,8 sek: svar þjónsins um hæðirnar er komið
+      if (++n > 66) { clearInterval(bida); segja('⚠ Teikniglugginn svaraði ekki. Ekkert breyttist — reyndu aftur.'); return; }
+      // 25.12.2026: beðið eftir svari þjónsins um hæðirnar (áður aðeins 1,8 sek; á hægu neti vissi glugginn þá ekki af teikningunni sem fyrir var)
+      if (!m || !flipar || n < 6 || FloorPlan.__soknLokid !== FloorPlan.companyId) return;
       clearInterval(bida);
       const p = FloorPlan.plans[FloorPlan.companyId];
-      if (p && p.imageUrl) { const ny = flipar.querySelector('[data-h="ny"]'); if (ny) ny.click(); }
+      // 25.12.2026: hér var smellt á „+ Hæð“. Sá takki opnar valmynd (484) síðan 25.10., svo engin hæð varð til og blaðið lenti
+      // ofan á teikningunni sem tækin voru merkt á.
+      if (p && p.imageUrl) {
+        if (!window.TeiknBord || !TeiknBord.nyHaed) { segja('⚠ Teikniglugginn er ekki tilbúinn. Ekkert breyttist — reyndu aftur.'); return; }
+        TeiknBord.nyHaed();
+      }
       setTimeout(() => {
         const im = new Image(); let url = '';
         im.onload = () => {
@@ -645,11 +668,13 @@
           segja('📌 ' + (d.lysing || 'Teikningin') + ' er komin í úttektarteikninguna — merktu tækin og ýttu á Vista.');
         };
         im.onerror = () => segja('⚠ Náði ekki í teikninguna fyrir úttektina.');
-        // Beint PDF / TIF: blob-slóðin lifir aðeins í þessum flipa og má EKKI vistast sem imageUrl á þjóninn — þar fer gagnaslóð.
-        myndSlod(d).then(async u => {
-          if (beintPdf(d) || beintTif(d)) { try { const b = await (await fetch(u)).blob(); u = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); }); } catch (_) {} }
-          url = u;
-          if (window.TeiknGaedi && TeiknGaedi.bindSrc) TeiknGaedi.bindSrc(im, u);
+        myndSlod(d).then(u => {
+          // Forskoðunin getur verið blob, en uppruninn fyrir vistun er opinbera skjalasafnið.
+          url = MYND + '?url=' + encodeURIComponent(d.infoUrl);
+          if (u !== url && (beintPdf(d) || beintTif(d))) {
+            im._sja = url;
+            im.src = u;
+          } else if (window.TeiknGaedi && TeiknGaedi.bindSrc) TeiknGaedi.bindSrc(im, u);
           else if (window.TeiknSja && TeiknSja.bindSrc) TeiknSja.bindSrc(im, u);
           else im.src = u;
         }).catch(() => segja('⚠ Náði ekki í teikninguna fyrir úttektina.'));

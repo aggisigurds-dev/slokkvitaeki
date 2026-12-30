@@ -40,6 +40,7 @@
     { k: 'neydarlysing', heiti: 'Neyðarlýsing', stutt: 'Neyð' },
     { k: 'utljos', heiti: 'Útljós / leiðamerkingar', stutt: 'Útljós' },
     { k: 'reyklosun', heiti: 'Reyklosun', stutt: 'Reykl' },
+    { k: 'stigleidsla', heiti: 'Stigleiðsla', stutt: 'Stigl' },
     { k: 'eldvarnarteppi', heiti: 'Eldvarnarteppi', stutt: 'Teppi' },
     { k: 'brunathettingar', heiti: 'Brunaþéttingar', stutt: 'Þétt' },
     { k: 'eldvarnaeftirlit', heiti: 'Eldvarnaeftirlit (árlegt)', stutt: 'Eftirl' },
@@ -89,7 +90,11 @@
   }
   const villuTexti = (e) => String((e && (e.message || e.details || e.hint)) || e || 'óþekkt villa').slice(0, 200);
   function skraVandamal(hvar, e) { try { if (typeof window.logProblem === 'function') window.logProblem('flokkun_' + hvar, villuTexti(e)); } catch (_) {} }
-  function bodaBreytingu(detail) { try { document.dispatchEvent(new CustomEvent('flokkun-breytt', { detail })); } catch (_) {} }
+  // 28.12.2026: 534 og 450 sóttu sömu tvær sýnirnar hvor í sínu lagi á hverjum prófíl. Eitt svar dugar báðum, mest í 15 sek., og hver
+  // skrift á töflu sem sýnirnar lesa tæmir það strax (rest-samnyting boðar allar skriftir; óskyld /api/-köll og stillingar gera það ekki).
+  const STADUR_MS = 15000, _stadir = new Map();
+  document.addEventListener('gogn-skrifud', (e) => { if (/stadur|flokk|kerfi|thjonust|fyrirtaeki|samning|uttaeki/.test((e.detail && e.detail.tafla) || '')) _stadir.clear(); });
+  function bodaBreytingu(detail) { _stadir.clear(); try { document.dispatchEvent(new CustomEvent('flokkun-breytt', { detail })); } catch (_) {} }
 
   /* ── KRÖFUR (flokkar_krofur) — sóttar einu sinni ─────────────────────────────────────────────────────────── */
   let _krofur = null, _krofurP = null;
@@ -141,6 +146,16 @@
   async function stadur(fid) {
     fid = parseInt(fid, 10);
     if (!(fid > 0)) throw new Error('Ógilt fyrirtækjanúmer');
+    let x = _stadir.get(fid);
+    if (!x || Date.now() - x.kl > STADUR_MS) {
+      const ny = x = { kl: Date.now(), p: saekjaStad(fid) };
+      _stadir.set(fid, ny);
+      ny.p.catch(() => { if (_stadir.get(fid) === ny) _stadir.delete(fid); });
+    }
+    const g = await x.p;   // hver kallari fær sitt eintak af röðunum
+    return Object.assign({}, g, { flokkun: g.flokkun && Object.assign({}, g.flokkun), kerfi: g.kerfi.map((r) => Object.assign({}, r)) });
+  }
+  async function saekjaStad(fid) {
     const c = await tengdur();
     const [f, k, kr] = await Promise.all([
       c.from('v_stadur_flokkun').select(DALKAR_FL).eq('fyrirtaeki_id', fid).maybeSingle(),

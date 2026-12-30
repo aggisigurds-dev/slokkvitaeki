@@ -492,6 +492,16 @@ ${P}.modal-hd h2{
   font-size: 17px !important;
   font-weight: 700 !important;
 }
+/* 14.12.2026: app.css neglir hvítan haus á .modal.open, en 230 litar allt í hausnum hvítt — titill og ✕ sáust ekki,
+   hvorki í tölvu né síma. Aðeins textaliturinn, aðeins á þeim haus sem er þvingaður hvítur. */
+html body .modal.open > .modal-hd h2,
+html body .modal.open > .modal-hd h2 *,
+html body .modal.open > .modal-hd h3,
+html body .modal.open > .modal-hd .modal-x{
+  color: #11141c !important;
+  -webkit-text-fill-color: #11141c !important;
+  text-shadow: none !important;
+}
 ${P}.modal .modal-ft,
 ${P}.modal-ft{
   background: #fbfcfe !important;
@@ -502,6 +512,11 @@ ${P}.modal-ft{
 /* ============================================================
    Section labels (.sec-label, .nav-section-label inside content)
    ============================================================ */
+html[data-viewmode="mobile"] .view :is(table:not(.dtbl):not(.no-skin) thead th, .dtbl thead th, .pill, .status-chip, .status-pill, .kpi-label, .kpi-sub, .sec-label),
+body.appmode .view :is(table:not(.dtbl):not(.no-skin) thead th, .dtbl thead th, .pill, .status-chip, .status-pill, .kpi-label, .kpi-sub, .sec-label){
+  font-size: 12px !important;
+  letter-spacing: .04em !important;
+}
 ${P}.view .sec-label{
   font-size: 10.5px !important;
   font-weight: 700 !important;

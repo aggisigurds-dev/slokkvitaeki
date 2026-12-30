@@ -39,7 +39,7 @@
   // 06.10.2026 (Agnar: „breyta stærðarstillunni svo ég geti minnkað meira“): lágmark 24 → 10 px.
   const STAERD_MIN = 10;
   const STAERD_MAX = 160;
-  const STIMPLAR = [
+  const DEF_STIMPLAR = [
     { id: 'neyðarútgangur', nafn: 'Neyðarútgangur', stutt: 'NÚ', litur: '#15803d', glyff: 'exit' },
     { id: 'ut', nafn: 'Út', stutt: 'ÚT', litur: '#15803d', glyff: 'exit' },
     { id: 'hose', nafn: 'Slöngumerki', stutt: 'SL', litur: '#c93c1d', glyff: 'hose' },
@@ -52,9 +52,11 @@
     { id: 'bjalla', nafn: 'Viðvörunarbjalla', stutt: 'BJ', litur: '#c93c1d', glyff: 'alarm' },
     { id: 'segull', nafn: 'Segulloki', stutt: 'SG', litur: '#c93c1d', glyff: 'magnet' },
     // Agnar 15.10.2026 (skýringar Trönuhrauns 10): BO = björgunarop — opnanlegur gluggi sem flóttaleið.
-    { id: 'bjorgunarop', nafn: 'Björgunarop', stutt: 'BO', litur: '#15803d', glyff: 'window' }
+    { id: 'bjorgunarop', nafn: 'Björgunarop', stutt: 'BO', litur: '#15803d', glyff: 'window' },
+    // Agnar 10.12.2026 (Bríetartún, 45 íbúðir): herbergi/íbúð með stöðu — bank breytir stöðu, hald = númer (557)
+    { id: 'herbergi', nafn: 'Herbergi / íbúð', stutt: 'HB', litur: '#15803d', glyff: 'pin' }
   ];
-  const TAEKI_TAKN = [
+  const DEF_TAEKI_TAKN = [
     { id: 'lettvatn', nafn: 'Léttvatn', stutt: 'LÉ', litur: '#e11d2e', glyff: 'extinguisher' },
     { id: 'duft', nafn: 'Duft', stutt: 'DF', litur: '#e11d2e', glyff: 'extinguisher' },
     { id: 'co2', nafn: 'CO₂', stutt: 'CO', litur: '#e11d2e', glyff: 'extinguisher' },
@@ -66,7 +68,7 @@
   // tegund, stada: 'bid' } — telst aldrei tæki. „Tengja við tæki" í ræmunni gerir það að skráðu tæki (unitId = uttaeki.id);
   // TurboPaint tengir það sjálfkrafa við óstaðsett tæki sömu tegundar við „Vista í úttekt". `tegund` = heiti tegundar eins
   // og tækin eru skráð (uttaeki.type), sama og TEGUND_HEITI í kjarni sjalftenging.ts.
-  const BUNADUR = [
+  const DEF_BUNADUR = [
     { id: 'lettvatn', nafn: 'Slökkvitæki — léttvatn', stutt: 'LÉ', tegund: 'Léttvatn' },
     { id: 'duft', nafn: 'Slökkvitæki — duft', stutt: 'DF', tegund: 'ABC Duft' },
     { id: 'co2', nafn: 'Slökkvitæki — CO₂', stutt: 'CO', tegund: 'CO2' },
@@ -77,6 +79,29 @@
     { id: 'segull', nafn: 'Segulloki', stutt: 'SG', tegund: 'Segulloki' },
     { id: 'annad', nafn: 'Annað tæki', stutt: 'TÆ', tegund: 'Annað tæki' }
   ];
+  // ── Táknasafn stillanlegt (Agnar 26.11.2026: „bakenda-stillingar … breyta, bæta við táknum, hide, add, svo ég þurfi ekki
+  // stöðugt Claude í að laga 24/7"). STIMPLAR/BUNADUR eru nú SAMSETT: kóða-sjálfgefið (DEF_*) + yfirlög notandans úr Vidmot
+  // (þjóns-vistun, eins á öllum vélum — 532 skrifar þau). Ritillinn (532) breytir þessu; 433 virkar þótt 532 hlaðist ekki.
+  // Ný tákn eru alltaf BÚNAÐUR (tegund úr þekktum lista → rétt tákn á striga sjálfkrafa, 434 fjold()); Merki má fela/
+  // endurnefna/lita/raða en ekki bæta við (nýtt stimpil-id teiknaðist sem „annað" á striga). TAEKI_TAKN er ekki stillanlegt.
+  let STIMPLAR = DEF_STIMPLAR.slice(), BUNADUR = DEF_BUNADUR.slice();
+  const TAEKI_TAKN = DEF_TAEKI_TAKN;
+  function samsett(DEF, key) {
+    const o = (window.Vidmot && Vidmot.lesa(key, null)) || {};
+    const breytt = (o && o.breytt) || {}, falin = new Set((o && o.falin) || []), ny = Array.isArray(o && o.ny) ? o.ny : [], rodin = Array.isArray(o && o.rod) ? o.rod : null;
+    let L = DEF.map(d => Object.assign({}, d, breytt[d.id] || {}));
+    ny.forEach(n => { if (n && n.id && !L.some(x => x.id === n.id)) L.push(Object.assign({}, n)); });
+    L = L.filter(x => !falin.has(x.id));
+    if (rodin) L.sort((a, b) => { const ia = rodin.indexOf(a.id), ib = rodin.indexOf(b.id); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib); });
+    return L;
+  }
+  function beitaPalette() {
+    try { STIMPLAR = samsett(DEF_STIMPLAR, 'teikning.merki'); BUNADUR = samsett(DEF_BUNADUR, 'teikning.bunadur'); }
+    catch (e) { console.warn('[433] palette', e); STIMPLAR = DEF_STIMPLAR.slice(); BUNADUR = DEF_BUNADUR.slice(); }
+  }
+  beitaPalette();
+  // val frá annarri vél (Vidmot) tekur gildi við næstu teikningu; ritillinn hér heima kallar endurteikna() strax eftir vistun
+  try { document.addEventListener('vidmot-breytt', () => { beitaPalette(); try { stikaBunadar(); stikaStimpla(); } catch (_) {} }); } catch (_) {}
 
   const S = {
     drag: null, bid: null, valinn: null, slepptSmellur: false, vistun: 0,
@@ -306,16 +331,18 @@
   function nafnMerkis(m) {
     if (!m) return 'Merki';
     // auðkenni + staður (Álfhella 9, 19.10.2026: lesið af aðaluppdrætti) fremst, svo það sem merkið er
-    if (m.audkenni || m.stadur) return [m.audkenni, m.stadur].filter(Boolean).join(' — ') + ' · ' + nafnMerkis(Object.assign({}, m, { audkenni: null, stadur: null }));
+    if (m.audkenni || m.stadur) return [m.audkenni, window.BgrMal ? BgrMal.ord(m.stadur) : m.stadur].filter(Boolean).join(' — ') + ' · ' + nafnMerkis(Object.assign({}, m, { audkenni: null, stadur: null }));
     if (erNytt(m)) return 'Nýtt · ' + (m.tegund || 'tæki') + ' (í bið — bíður samþykkis eiganda)';
     if (erStimpil(m)) {
+      if (m.sign === 'herbergi') return 'Herbergi ' + (m.nr || '') + ' · ' + ((window.TeiknHerbergi && TeiknHerbergi.stodur[m.stada || 'eftir'] || {}).nafn || 'Eftir');
       const def = STIMPLAR.find(s => s.id === m.sign);
       return (def && def.nafn) || 'Merki';
     }
     const taknDef = m.takn && (TAEKI_TAKN.find(s => s.id === m.takn) || STIMPLAR.find(s => s.id === m.takn));
     const F = FP();
     const u = F && F.units && F.units.find(q => q && q.id === m.unitId);
-    const grunn = u ? (String(u.type || 'Tæki') + (u.serial ? ' · ' + u.serial : '')) : 'Tæki';
+    // 24.12.2026: merki sem vísar á tæki sem er farið af tækjalista staðarins hét bara „Tæki". Nú segir valmyndin hvað er að; merkið stendur þar til einhver fjarlægir það.
+    const grunn = u ? (String(u.type || 'Tæki') + (u.serial ? ' · ' + u.serial : '')) : (F && F.units && F.units.length ? 'Tækið er ekki lengur á tækjalista staðarins' : 'Tæki');
     return taknDef ? (grunn + ' · ' + taknDef.nafn) : grunn;
   }
 
@@ -344,7 +371,13 @@
     const id = unitId || ('s:' + def.id + ':' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
     p.markers = p.markers.filter(m => m.unitId !== id);
     const m = { unitId: id, kind: 'sign', sign: def.id, x, y, color: def.litur, rot: rot || 0 };
+    // Sérsmíðað merki (532): ber sitt glyff beint svo það teiknist rétt (434). AÐEINS á merki sem er EKKI innbyggt —
+    // innbyggð merki (reykskynjari o.fl.) halda sinni sérmeðferð (punktur/raunsætt) gegnum lykilinn í 434.
+    if (def.glyff && !DEF_STIMPLAR.some(d => d.id === def.id)) m.glyff = def.glyff;
+    if (def.id === 'herbergi') m.stada = 'eftir';
     p.markers.push(m);
+    // nýr herbergiskassi: 557 spyr strax um númerið
+    if (def.id === 'herbergi') { try { document.dispatchEvent(new CustomEvent('teikn-herbergi-nytt', { detail: m })); } catch (_) {} }
     skraUndo({ teg: 'stimpill', merki: afritMerki(m) });
     try { if (window.TeiknBord && TeiknBord.samstilla) TeiknBord.samstilla(); } catch (_) {}
     endurteikna();
@@ -739,6 +772,16 @@
     stillaDraug();
   }
 
+  // Aðeins fingurinn sem tók merkið færir það: annar fingur á skjánum (klemma, lófi) kippti merkinu til sín og það vistaðist þar
+  function rettFingur(e) { const d = S.drag || S.bid || S.stadsetja; return !d || d.pointerId == null || e.pointerId == null || d.pointerId === e.pointerId; }
+  // Kerfið tók snertinguna af okkur (tilkynning, bakkbending): merkið fer á sinn fyrri stað, hálf færsla vistast ekki
+  function haettaDrag() {
+    clearTimeout(S.lp); S.lp = 0;
+    const d = S.drag; S.drag = null; S.bid = null; S.stadsetja = null;
+    felaDraug();
+    if (d && d.teg === 'faera' && d.merki) { d.merki.x = d.fraX; d.merki.y = d.fraY; S.slepptSmellur = true; endurteikna(); }
+  }
+
   function lokaDrag(e) {
     clearTimeout(S.lp); S.lp = 0;
     const bid = S.bid; S.bid = null;
@@ -848,7 +891,7 @@
       else if (listi && listi.parentNode === panel) panel.insertBefore(rod, listi);
       else panel.appendChild(rod);
     }
-    const fingur = BUNADUR.map(s => s.id).join(',') + ((window.TeiknTakn && TeiknTakn.fingrafar) ? TeiknTakn.fingrafar() : '');
+    const fingur = BUNADUR.map(s => s.id + ':' + (s.nafn || '') + ':' + (s.stutt || '')).join(',') + ((window.TeiknTakn && TeiknTakn.fingrafar) ? TeiknTakn.fingrafar() : '');
     if (rod.dataset.ok === fingur && rod.querySelector('.fp-stimpill')) return;
     rod.dataset.ok = fingur;
     rod.title = 'Hvar tæki og búnaður á að vera — óskráð þar til það er tengt við tæki (Tengja við tæki í ræmunni, eða sjálfkrafa í TurboPaint við „Vista í úttekt“).';
@@ -891,7 +934,7 @@
       if (listi && listi.parentNode === panel) panel.insertBefore(rod, listi);
       else panel.appendChild(rod);
     }
-    const fingur = STIMPLAR.map(s => s.id).join(',') + ((window.TeiknTakn && TeiknTakn.fingrafar) ? TeiknTakn.fingrafar() : '');
+    const fingur = STIMPLAR.map(s => s.id + ':' + (s.nafn || '') + ':' + (s.stutt || '') + ':' + (s.litur || '')).join(',') + ((window.TeiknTakn && TeiknTakn.fingrafar) ? TeiknTakn.fingrafar() : '');
     if (rod.dataset.ok === fingur && rod.querySelector('.fp-stimpill')) return;
     rod.dataset.ok = fingur;
     rod.innerHTML = '<div class="fp-stimpil-lbl">Merki</div>' + STIMPLAR.map(s =>
@@ -1048,9 +1091,15 @@
     }
     // Staðsetning: efst í spjaldinu, rétt undir flipunum (483) — sést í ÖLLUM flipum og án þess að velja merki. Áður var
     // sleðinn neðst í Merki-flipanum (undir ellefu stimplum) og falinn í Tæki og Búnaði, svo hann fannst ekki.
+    // 16.12.2026 (Agnar: „Stærð tækis glugginn virkar ekki, get ekki minnkað tækið"): 542 setur samanbrots-hausinn
+    // #_sb-staerd beint FYRIR framan sleðann. Þessi lína krafðist þess að sleðinn væri strax á eftir flipunum, færði hann
+    // því upp fyrir hausinn, 542 færði hausinn aftur fyrir framan — mælt 70 færslur á 3 sek. Smellur á hausinn og dráttur
+    // á sleðanum lentu á hnút sem var tekinn úr trénu í miðri hreyfingu. Hausinn á milli er gildur staður.
     const flipar = document.getElementById('fp-pn-tabs');
+    const fyrir = wrap.previousElementSibling;
+    const rettur = wrap.parentNode === panel && (fyrir === flipar || (fyrir && fyrir.id === '_sb-staerd' && fyrir.previousElementSibling === flipar));
     if (flipar && flipar.parentNode === panel) {
-      if (wrap.parentNode !== panel || flipar.nextElementSibling !== wrap) panel.insertBefore(wrap, flipar.nextSibling);
+      if (!rettur) panel.insertBefore(wrap, flipar.nextSibling);
     } else if (!wrap.parentNode) {
       const rod = document.getElementById('fp-stimpil');
       const adgerd = document.getElementById('fp-merki-adgerd');
@@ -1100,7 +1149,7 @@
       if (!panel) return;
       let box = document.getElementById('fp-merki-adgerd');
       const m = S.valinnMerki;
-      const lyk = (m ? String(m.unitId) + ':' + (m.sign || '') + ':' + (m.takn || '') + ':' + (m.rot || 0) + ':' + (m.vantar ? 'v' : '') + ':' + (m.staerd || '') + ':' + (erStimpil(m) ? 's' : erNytt(m) ? 'n' + ((FP() && FP().units) || []).length : 't') : '') + '|' + (S.valinn || '');
+      const lyk = (m ? String(m.unitId) + ':' + (m.sign || '') + ':' + (m.takn || '') + ':' + (m.rot || 0) + ':' + (m.vantar ? 'v' : '') + ':' + (m.staerd || '') + ':' + (m.sign === 'herbergi' ? (m.nr || '') + (m.stada || '') : '') + ':' + (erStimpil(m) ? 's' : erNytt(m) ? 'n' + ((FP() && FP().units) || []).length : 't') : '') + '|' + (S.valinn || '');
       if (!m) {
         if (box && !box.hidden) { box.hidden = true; box.dataset.ok = lyk; }
         return;
@@ -1313,7 +1362,8 @@
   function tikk() {
     if (S._tikk) return;
     const m = document.getElementById('modal-floorplan');
-    if (!m || !m.isConnected) return;
+    // closeFP felur gluggann en fjarlægir hann ekki: án .open-prófsins keyrði öll merkjastikan áfram við hverja DOM-breytingu í appinu
+    if (!m || !m.isConnected || (m.style.display === 'none' && !m.classList.contains('open'))) return;
     S._tikk = true;
     try {
       still();
@@ -1330,9 +1380,9 @@
     }
   }
 
-  document.addEventListener('pointermove', e => { if (S.drag || S.bid) faeraDrag(e); }, true);
-  document.addEventListener('pointerup', e => { if (S.drag || S.bid || S.stadsetja) lokaDrag(e); }, true);
-  document.addEventListener('pointercancel', e => { if (S.drag || S.bid || S.stadsetja) lokaDrag(e); }, true);
+  document.addEventListener('pointermove', e => { if ((S.drag || S.bid) && rettFingur(e)) faeraDrag(e); }, true);
+  document.addEventListener('pointerup', e => { if ((S.drag || S.bid || S.stadsetja) && rettFingur(e)) lokaDrag(e); }, true);
+  document.addEventListener('pointercancel', e => { if ((S.drag || S.bid || S.stadsetja) && rettFingur(e)) haettaDrag(); }, true);
   document.addEventListener('pointerdown', e => {
     if (S.valmynd && !S.valmynd.contains(e.target)) lokaValmynd();
   }, true);
@@ -1363,15 +1413,20 @@
   }, true);
 
   window.TeiknMerking = {
-    grip, iDragi, setjaTaeki, setjaStimpil, setjaEitt, setjaBunad, tengjaBunad, breytaBunad, ostadsettTaeki, vistaAdThjoni, erStimpil, erNytt, nyttTalning, stimplar: STIMPLAR, bunadur: BUNADUR,
+    grip, iDragi, setjaTaeki, setjaStimpil, setjaEitt, setjaBunad, tengjaBunad, breytaBunad, ostadsettTaeki, vistaAdThjoni, erStimpil, erNytt, nyttTalning, get stimplar() { return STIMPLAR; }, get bunadur() { return BUNADUR; },
     tikk, afturkalla, eydaMerki, snuaMerki, afritaMerki, opnaValmynd, finnaMerki,
     stimpilPx: merkiStaerd, skjaStaerd, passaBreidd, setjaStaerd: skraStaerd, sjalfStaerd, breytaTakn, endurstillaStaerd,
     staerdLykill: () => String(vistudStaerd()),
     velja: m => { S.valinnMerki = m || null; stikaValid(); },
     // Vinnumyndin (445): hvaða stimpill er vopnaður á ræmunni, hvaða merki er valið, og frágangur færslu.
     vopn: () => S.valinn,
+    // 557: „Vista + næsta" heldur Herbergi vopnuðu svo næsta bank setji næsta kassa
+    vopna: id => { S.valinn = id || null; S.valinnMerki = null; stikaValid(); },
     valid: () => S.valinnMerki,
-    faert
+    faert,
+    // Táknasafn-ritillinn (532): sjálfgefnu listarnir (til að bera saman við yfirlög) og endurteiknun eftir vistun.
+    sjalfgefid: { merki: DEF_STIMPLAR, bunadur: DEF_BUNADUR, taeki: DEF_TAEKI_TAKN },
+    endurteikna: () => { beitaPalette(); try { stikaBunadar(); stikaStimpla(); } catch (_) {} }
   };
 
   if (!vefja()) { let n = 0; const i = setInterval(() => { if (vefja() || ++n > 80) clearInterval(i); }, 150); }

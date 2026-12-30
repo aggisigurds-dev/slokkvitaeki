@@ -256,7 +256,7 @@
     for (const it of items) {
       const payload = {
         serial:   it.serial.trim(),
-        type:     it.type   || null,
+        type:     it.type   || 'Óþekkt',   // skylda í grunninum: tóm tegund má ekki stöðva móttökuna
         size:     it.size   || null,
         client:   customerName,
         phone:    customerPhone || null,
@@ -265,6 +265,7 @@
         notes:    it.notes  || null,
       };
       if (it.existingId) {
+        if (!it.type) delete payload.type;   // tækið heldur tegundinni sem er skráð
         const { error } = await c.from('uttaeki').update(payload).eq('id', it.existingId);
         if (error) throw error;
         taekiResults.push({ ...it, id: it.existingId });
@@ -1893,11 +1894,11 @@
     const c = sb();
     if (!c) return [];
     // Geymd gildi, ekki birtingartexti — sjá skýringu í fetchC360.
-    const { data, error } = await c.from('verkbeidnir')
+    // Blaðsíðuflett — 799 raðir 04.12.2026 og vex um ~200 á 4 mán.; stakt kall stoppar við 1000.
+    const data = await DB.fetchAll((from, to) => c.from('verkbeidnir')
       .select('*')
       .in('status', ['collected'])
-      .order('customer', { ascending: true });
-    if (error) throw error;
+      .order('customer', { ascending: true }).order('id').range(from, to));
     const oreiknud = await sottOgOreiknad(c, data || []);   // kastar ef sölur nást ekki
     // Group by customer
     const byCust = new Map();

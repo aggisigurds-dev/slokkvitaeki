@@ -27,7 +27,8 @@
 
   // Aðeins lyklar sem SANNANLEGA eru afrit af þjóninum (lesið í 153, 85, 295/431, 375/433).
   var SKYNDIMINNI = [
-    /^ars_snapshot_v1$/, /^slokk_app_settings_v1$/, /^company_mail_cache_v2$/, /^fp_\d+$/
+    /^ars_snapshot_v1$/, /^slokk_app_settings_v1$/, /^company_mail_cache_v2$/, /^fp_\d+$/,
+    /^bupp_skrar_v\d+_\d+$/   // 16.12.2026: svar teikningasafnsins per félag (~45 KB), safnaðist upp óhreinsað og fyllti geymsluna
   ];
   function erSkyndiminni(k) { for (var i = 0; i < SKYNDIMINNI.length; i++) if (SKYNDIMINNI[i].test(k)) return true; return false; }
 
@@ -49,8 +50,20 @@
     return { n: n, kb: Math.round(frelsad / 1024) };
   }
 
+  function staerstuHopar() {
+    var g = {}, alls = 0;
+    for (var i = 0; i < LS.length; i++) {
+      var k = LS.key(i), n = ((LS.getItem(k) || '').length + k.length) * 2, h = k.replace(/\d+/g, '#').slice(0, 40);
+      alls += n; g[h] = (g[h] || 0) + n;
+    }
+    return Math.round(alls / 1024) + ' KB: ' + Object.keys(g).sort(function (x, y) { return g[y] - g[x]; }).slice(0, 8)
+      .map(function (h) { return h + '=' + Math.round(g[h] / 1024); }).join(', ');
+  }
+
   function segja(h) {
     if (sagt) return; sagt = true;
+    // 16.12.2026: skrá HVAÐ tekur plássið, svo næsta fylling verði ekki ágiskun (viðvörunin sagði „0 lyklar hreinsaðir“).
+    try { if (window.logProblem) window.logProblem('localstorage_hopar', staerstuHopar()); } catch (_) {}
     var m = '⚠ Geymsla vafrans var full — ' + h.n + ' skyndiminnislyklar hreinsaðir (' + h.kb + ' KB). Vistun gengur aftur.';
     try { console.warn('[461-geymsluvordur] ' + m); } catch (_) {}
     var reynt = 0, t = setInterval(function () {

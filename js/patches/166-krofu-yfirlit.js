@@ -407,16 +407,9 @@
     // slokk-phone-dev + data-viewmode, not a numeric viewport width.
     void mode;
     if (!isPhoneDevice()) return;
-    try {
-      let vp = document.querySelector('meta[name="viewport"]');
-      if (!vp) {
-        vp = document.createElement('meta');
-        vp.setAttribute('name', 'viewport');
-        (document.head || document.documentElement).appendChild(vp);
-      }
-      const open = window.__HUB_VP || 'width=device-width, initial-scale=1, user-scalable=yes, viewport-fit=cover';  // window.__HUB_VP: breitt útlit á síma, ákveðið í <head> (index.html, 05.10.2026)
-      if (vp.getAttribute('content') !== open) vp.setAttribute('content', open);
-    } catch (_) {}
+    // 336 er eini ritarinn. open er __HUB_VP (breitt útlit) — skrifað ekki hér.
+    const open = window.__HUB_VP || 'width=device-width, initial-scale=1, user-scalable=yes, viewport-fit=cover';  // window.__HUB_VP: breitt útlit á síma, ákveðið í <head> (index.html, 05.10.2026)
+    try { if (open && window.SlokkViewportUnlock && SlokkViewportUnlock.sync) SlokkViewportUnlock.sync(); } catch (_) {}
   }
   // save=true AÐEINS þegar notandinn velur sjálfur (rofinn / setViewMode) — sjá b5bb83da í loadViewMode.
   function applyViewMode(mode, rerender, save) {
@@ -591,6 +584,10 @@
     try { return (window.Vidmot && Vidmot.lesa(SORT_V, null)) || 'updated_desc'; } catch (_) { return 'updated_desc'; }
   }
   function saveSort(v) { try { if (window.Vidmot) Vidmot.setja(SORT_V, v); } catch (_) {} }   // aðeins úr change-hlustara
+  // 21.12.2026 (Agnar: „hverjir fengu engan póst eða rafræn skjöl … sía"): valið „✉ Enginn póstur" vistast á þjóninn (eins á öllum vélum).
+  const EP_V = 'krofur.enginpostur';
+  function loadEP() { try { return !!(window.Vidmot && Vidmot.lesa(EP_V, false)); } catch (_) { return false; } }
+  function saveEP(v) { try { if (window.Vidmot) Vidmot.setja(EP_V, v ? true : null); } catch (_) {} }   // aðeins úr smellihlustara
 
   // Sýnarsíu-flipar. Fyrstu FJÓRIR eru óbreyttir og keyra allir undir hörðu
   // síunni `greitt_med = 'reikningur'` í load(). FIMMTI — 'sesthvergi'
@@ -604,6 +601,9 @@
     ['greiddar',   '✅ Greiddar'],
     ['allt',       '📚 Allt'],
     ['sesthvergi', '🔍 Sést hvergi'],
+    // 18.12.2026 (Agnar: flipi sem sýnir það sem er í vinnslu þvert á þjónustur): sjálfstæð leið
+    // eins og 'sesthvergi' — les hvorki `solur` né snertir kröfu/Payday-flæðið, sjá loadIVinnslu.
+    ['ivinnslu',   '🔧 Í vinnslu'],
   ];
   // Sami flipa-borði fyrir allar sýnir — ein uppspretta svo þeir reki ekki í
   // sundur. Skilar NÁKVÆMLEGA sama HTML og áður fyrir flipana fjóra.
@@ -619,6 +619,8 @@
                  // Sýnarsía: 'krofur' (útistandandi, eins og áður) · 'osendar' ·
                  // 'greiddar' · 'allt' (bæði ógreiddar OG greiddar).
                  viewFilter: 'krofur',
+                 // „✉ Enginn póstur": aðeins sendar kröfur sem hvorki fóru rafrænt né í pósti (afhendingarstaða úr /api/rafraent-stada).
+                 enginPostur: loadEP(), epN: null, afhAlltSott: false, afhAlltIGangi: false, afhAlltVilla: false,
                  // Síma/app: hvaða kröfu-raðir eru opnar (aðgerðir + minnispunktur).
                  openSales: new Set() };
 
@@ -642,9 +644,16 @@
       if (resp && resp.attached_report) patch.send = true;
       // 21.09.2026 (úttekt): setti „í vinnslu"-árið skilyrðislaust → eftirá-reikningur á félagi sem var LOKIÐ stökk
       // aftur í blátt. Sama vörn og 266 markReport/markInvoice: ári sem er lokið er ekki hreyft.
-      let lokid = false;
-      try { const a = ((window.AppSettings && AppSettings.path && AppSettings.path('arsskodun_customers')) || {})[String(sale.customer_id)] || {}; lokid = +a.last_year_inspected === +ArsWorkflow.curYear; } catch (_) {}
-      ArsWorkflow._write(sale.customer_id, patch, lokid ? {} : { field_inspected_year: ArsWorkflow.curYear });
+      // 24.12.2026 (áramót): krafa sem varð til í fyrra tilheyrir úttekt þess árs þótt hún sé send í janúar; annars ræður opna úttektin
+      // (266 verkAr). Án þessa kveikti desemberkrafa send í janúar „í vinnslu" á nýja árinu hjá félagi sem var lokið.
+      const nu = +ArsWorkflow.curYear, soluAr = +String(sale.created_at || '').slice(0, 4) || nu;
+      let a = {};
+      try { a = ((window.AppSettings && AppSettings.path && AppSettings.path('arsskodun_customers')) || {})[String(sale.customer_id)] || {}; } catch (_) {}
+      // Reikningur gerður í janúar á opna úttekt fyrra árs lokaði henni um leið (266); sending kröfunnar tilheyrir þá líka fyrra ári.
+      const lokadIFyrra = +a.last_year_inspected === nu - 1 && +a.field_inspected_year !== nu && (a['steps_' + (nu - 1)] || {}).reikningur === true;
+      const arid = lokadIFyrra ? nu - 1 : soluAr < nu ? soluAr : (ArsWorkflow.verkAr ? ArsWorkflow.verkAr(sale.customer_id) : nu);
+      const lokid = +a.last_year_inspected >= arid || +a.field_inspected_year > arid;
+      ArsWorkflow._write(sale.customer_id, patch, lokid ? {} : { field_inspected_year: arid }, arid);
     } catch (_) {}
   }
 
@@ -652,6 +661,50 @@
     const start = new Date(d.getFullYear(), d.getMonth(), 1);
     const end = new Date(d.getFullYear(), d.getMonth() + 1, 1);
     return { start, end };
+  }
+
+  // Skýrsluskjöl staðanna (customer_documents) og, þar sem staður á fleiri en eina ársins, pör þeirra við reikninga.
+  // 24.12.2026: flett, því „Allt" var komið í 1.042 raðir og PostgREST klippir þegjandi við 1.000. Villa er merkt (skjolVilla,
+  // porVilla) svo „náðist ekki" líti hvergi út eins og „engin skýrsla til".
+  async function saekjaSkyrsluskjol(SB, coIds, bIds) {
+    _state.docsByCo = {}; _state.docsByBase = {}; _state.porSkyrslu = []; _state.skjolVilla = false; _state.porVilla = false;
+    const segja = (hvad, e) => { console.warn('[166] ' + hvad, e); try { window.logProblem && logProblem('ky_fylgigogn_failed', hvad + ': ' + ((e && e.message) || e)); } catch (_) {} };
+    const ors = [];
+    if (coIds.length) ors.push('fyrirtaeki_id.in.(' + coIds.join(',') + ')');
+    if (bIds.length) ors.push('customer_base_id.in.(' + bIds.join(',') + ')');
+    if (!ors.length) return;
+    let skjol;
+    try {
+      skjol = await DB.fetchAll((from, to) => SB.from('customer_documents')
+        .select('id,customer_base_id,fyrirtaeki_id,year,doc_type,drive_file_id,storage_path,doc_date,skodun_ar_man,created_at,k:skyrsla_vidbot->>k')
+        // 30.09.2026 (Agnar, R-001009 Akrotiri ehf.: „þetta er reikningur fyrir
+        // brunakerfisúttektinni"): leitin tók AÐEINS doc_type='uttektarskyrsla', svo
+        // 📄 Skýrsla sagði „Engin úttektarskýrsla fundin fyrir 2026" þótt skýrslan væri
+        // til — hún var doc_type='brunakerfi'. Úttekt á brunakerfi eða slökkvikerfi er
+        // úttekt; skýrslan hennar er úttektarskýrslan. Öll þrjú eru skoðunarskýrslur og
+        // eiga öll að geta fylgt reikningnum.
+        // 03.12.2026 (prófun á lifandi síðu, R-001432 / R-001433): skýrsla úr vinnuformi úðakerfis (539) og stigleiðslu (543)
+        // ber doc_type = kóða kerfisins og fannst því aldrei — „Engin úttektarskýrsla fundin“ þótt hún væri vistuð sama dag.
+        // Tegundirnar koma úr sölunum sjálfum (source), svo næsta þjónustukerfi þarf enga breytingu hér.
+        .in('doc_type', ['uttektarskyrsla', 'brunakerfi', 'slokkvikerfi'].concat(kerfisTegundir()))
+        .or('is_duplicate.is.null,is_duplicate.eq.false')
+        .or(ors.join(',')).order('id').range(from, to));
+    } catch (e) { _state.skjolVilla = true; segja('skýrsluskjöl', e); return; }
+    const hopar = {};
+    skjol.forEach(d => {
+      if (d.fyrirtaeki_id != null) (_state.docsByCo[String(d.fyrirtaeki_id)] = _state.docsByCo[String(d.fyrirtaeki_id)] || []).push(d);
+      if (d.customer_base_id != null) (_state.docsByBase[String(d.customer_base_id)] = _state.docsByBase[String(d.customer_base_id)] || []).push(d);
+      const h = [d.fyrirtaeki_id != null ? d.fyrirtaeki_id : 'b' + d.customer_base_id, d.year, d.doc_type].join('|');
+      (hopar[h] = hopar[h] || []).push(d.id);
+    });
+    const iVali = Object.values(hopar).filter(h => h.length > 1).flat();
+    try {
+      for (let i = 0; i < iVali.length; i += 200) {
+        const r = await SB.from('document_pairs').select('report_doc_id,solur_id,status,reikn:customer_documents!invoice_doc_id(invoice_number)').in('report_doc_id', iVali.slice(i, i + 200));
+        if (r.error) throw r.error;
+        _state.porSkyrslu.push(...(r.data || []));
+      }
+    } catch (e) { _state.porVilla = true; segja('pör skýrslna', e); }
   }
 
   async function load(filterMonth, retry) {
@@ -691,6 +744,8 @@
     // listinn sýndi annað en sían sagði — og „Senda valdar" vann þá á RÖNGU mengi. Hver sókn fær númer; eldri
     // sókn sem klárast á eftir nýrri skrifar hvorki gögn né teiknar.
     const rid = (_state.req = (_state.req || 0) + 1);
+    _state.afh = null; // ný sókn → afhendingarstaðan lesin upp á nýtt
+    _state.afhAlltSott = false; _state.afhAlltVilla = false; _state.epN = null;   // „Enginn póstur"-sían les allt upp á nýtt
 
     // ── 🔍 Sést hvergi (2026-09-09) — FIMMTA sýnin, sjálfstæð leið ───────────
     // Hún les allt ANNAÐ en `greitt_med='reikningur'` og má því ALDREI fara í
@@ -701,6 +756,13 @@
       await loadHvergi(SB, main, thmWrap);
       return;
     }
+    // ── 🔧 Í vinnslu (18.12.2026) — SJÖTTA sýnin, sjálfstæð leið eins og sesthvergi ──
+    // Les EKKERT úr `solur` — dregur saman "í vinnslu" þvert á fyrirtæki-í-þjónustu og
+    // kerfin fjögur (sjá loadIVinnslu), svo hin flæðin (kröfur/Payday) eru ósnert.
+    if ((_state.viewFilter || 'krofur') === 'ivinnslu') {
+      await loadIVinnslu(SB, main, thmWrap);
+      return;
+    }
 
     // ONLY reikningur — that's the "krafa í heimabanka 10 dagar" choice.
     // 'greitt_sidar' is excluded — it has its own page (Til að rukka).
@@ -708,15 +770,17 @@
     const vf = _state.viewFilter || 'krofur';
     const r = await DB.fetchAll((from, to) => {
       let q = SB.from('solur')
-        .select('id,num,customer_nafn,customer_id,customer_base_id,customer_kt,samtals,greitt_med,athugasemdir,krafa_note,created_at,updated_at,paid_at,invoiced_at,krafa_sent_at,dk_invoice_id,is_credit,credit_of,source')
+        .select('id,num,customer_nafn,customer_id,customer_base_id,customer_kt,krafa_netfang,samtals,greitt_med,athugasemdir,krafa_note,created_at,updated_at,paid_at,invoiced_at,krafa_sent_at,dk_invoice_id,is_credit,credit_of,source')
         .eq('greitt_med', 'reikningur');
       if (vf === 'krofur')        q = q.is('paid_at', null).neq('status', 'void'); // útistandandi — void telst ALDREI skuld (2026-08-14, R-000232)
       else if (vf === 'osendar')  q = q.is('paid_at', null).is('krafa_sent_at', null).is('invoiced_at', null).is('dk_invoice_id', null).neq('status', 'void'); // ósendar — ógild sala er aldrei krafa (13.09.2026: prufan R-000597 sat hér)
       // 15.10.2026 (Agnar: „bæta við í filter ógreiddar"): SENDAR kröfur sem bíða greiðslu — krafa_sent_at, invoiced_at eða
       // dk_invoice_id sett, paid_at autt. „Kröfur" = allt útistandandi (sendar + ósendar); „Ósendar" + „Ógreiddar" skipta því í tvennt.
       else if (vf === 'ogreiddar') q = q.is('paid_at', null).neq('status', 'void').or('krafa_sent_at.not.is.null,invoiced_at.not.is.null,dk_invoice_id.not.is.null');
-      else if (vf === 'greiddar') q = q.not('paid_at', 'is', null);              // greiddar kröfur
-      // 'allt' → engin paid_at-sía (bæði ógreiddar OG greiddar)
+      else if (vf === 'greiddar') q = q.not('paid_at', 'is', null).or('status.is.null,status.neq.void'); // greiddar kröfur
+      // 'allt' → engin paid_at-sía (bæði ógreiddar OG greiddar) — en ógild sala (void) er aldrei krafa, hvorki greidd né ógreidd.
+      // 24.12.2026: „Allt" sýndi R-001076 (void drög Arnarhvolls) með virkum „Senda kröfu"-takka við hliðina á greidda R-001082.
+      else if (vf === 'allt')     q = q.or('status.is.null,status.neq.void');
       return q.order('updated_at', { ascending: false }).order('id').range(from, to);
     }).then(data => ({ data, error: null }), error => ({ data: null, error }));
     if (rid !== _state.req) return;   // nýrri sókn er farin af stað — þessi er úrelt
@@ -771,6 +835,18 @@
     if (baseSet.length) {
       const bb = await iBunkum('customers_base', 'id,kennitala,netfang', 'id', baseSet);
       (bb.data || []).forEach(b => { _state.baseMap[b.id] = b; });
+    }
+    // 16.12.2026 (2aa4ef23): leiðrétting á sendum reikningi — skýrslan fylgir SKOÐUNARÁRI gamla reikningsins (517).
+    const RSl = window.ReikningurSolu;
+    if (RSl && RSl.leidrettirNum) {
+      const nums = Array.from(new Set((_state.all || []).map(s => RSl.leidrettirNum(s)).filter(Boolean)));
+      if (nums.length) {
+        const o = await iBunkum('solur', 'id,num,customer_id,customer_kt,created_at,is_credit', 'num', nums);
+        (_state.all || []).forEach(s => {
+          const n = RSl.leidrettirNum(s), orig = n && RSl.upprunaleg(s, n, o.data);
+          if (orig && orig.created_at) s.uttektar_ar = String(new Date(orig.created_at).getFullYear());
+        });
+      }
     }
     // 2026-06-30: byggja kt → fyrirtaeki[] map fyrir úttektarskýrslu-lookup.
     // CompanyAttachments er per-fyrirtaeki, en sölur hafa oft bara customer_kt
@@ -868,10 +944,8 @@
     // svo 📄 Skýrsla-takkinn og Senda-glugginn sjái skýrslur sem eru EKKI
     // vistaðar sem fyrirtækjaviðhengi. Keyrir EFTIR nafna-endurheimtina svo
     // úttektar-sölur án customer_id/kt (bara nafn) fái sínar skýrslur líka.
-    // Additive og fail-safe: villa hér (t.d. RLS) skilur bara eftir tóm map
-    // og viðhengja-leiðin (CompanyAttachments) virkar áfram óbreytt.
-    _state.docsByCo = {}; _state.docsByBase = {};
-    try {
+    // Villa hér (t.d. RLS) fellir ekki listann: viðhengja-leiðin (CompanyAttachments) virkar áfram og _state.skjolVilla segir frá.
+    {
       const coIds = new Set(cidSet.map(String));
       Object.values(_state.fyrirtIdsByKt || {}).forEach(arr => arr.forEach(id => coIds.add(String(id))));
       const bIds = new Set(baseSet.map(String));
@@ -881,27 +955,8 @@
         if (r.coId != null) coIds.add(String(r.coId));
         if (r.baseId != null) bIds.add(String(r.baseId));
       });
-      const ors = [];
-      if (coIds.size) ors.push('fyrirtaeki_id.in.(' + Array.from(coIds).join(',') + ')');
-      if (bIds.size) ors.push('customer_base_id.in.(' + Array.from(bIds).join(',') + ')');
-      if (ors.length) {
-        const dr = await SB.from('customer_documents')
-          .select('id,customer_base_id,fyrirtaeki_id,year,doc_type,drive_file_id,storage_path')
-          // 30.09.2026 (Agnar, R-001009 Akrotiri ehf.: „þetta er reikningur fyrir
-          // brunakerfisúttektinni"): leitin tók AÐEINS doc_type='uttektarskyrsla', svo
-          // 📄 Skýrsla sagði „Engin úttektarskýrsla fundin fyrir 2026" þótt skýrslan væri
-          // til — hún var doc_type='brunakerfi'. Úttekt á brunakerfi eða slökkvikerfi er
-          // úttekt; skýrslan hennar er úttektarskýrslan. Öll þrjú eru skoðunarskýrslur og
-          // eiga öll að geta fylgt reikningnum.
-          .in('doc_type', ['uttektarskyrsla', 'brunakerfi', 'slokkvikerfi'])
-          .or('is_duplicate.is.null,is_duplicate.eq.false')
-          .or(ors.join(','));
-        (dr.data || []).forEach(d => {
-          if (d.fyrirtaeki_id != null) (_state.docsByCo[String(d.fyrirtaeki_id)] = _state.docsByCo[String(d.fyrirtaeki_id)] || []).push(d);
-          if (d.customer_base_id != null) (_state.docsByBase[String(d.customer_base_id)] = _state.docsByBase[String(d.customer_base_id)] || []).push(d);
-        });
-      }
-    } catch (_) {}
+      await saekjaSkyrsluskjol(SB, Array.from(coIds), Array.from(bIds));
+    }
     // 05.10.2026: slökkvikerfisreikningur (386) → NÁKVÆMLEGA skýrslan sem skoðunin vísar á (sala_id → doc_id), svo staður
     // með fleiri en eitt eldhúskerfi sendi rétta skýrslu með hverjum reikningi. Lítil tafla; villa skilur eftir tómt kort.
     _state.skDocBySala = {};
@@ -967,6 +1022,18 @@
       // Án VSK: upphæð Payday-spegilsins þar sem hann las, annars upphaed_an_vsk sölunnar.
       _state.paydayUnpaidAnVsk = _state.paydayUnpaid.reduce((a, s) => a + (spegillOk && anVskPayday.has(String(s.dk_invoice_id)) ? anVskPayday.get(String(s.dk_invoice_id)) : (parseFloat(s.upphaed_an_vsk) || 0)), 0);
       _state.osendar      = rows.filter(s => s.status !== 'void' && !s.krafa_sent_at && !s.invoiced_at && !s.dk_invoice_id); // aldrei send · ógild sala telst aldrei krafa (13.09.2026)
+      // 25.12.2026 (verk f6da76ab): krafa á bið er ekki „ósend“. Sama sýn og 489, Þjónustuborðið, Rekstrarreikningur og Fjármála-yfirlit lesa.
+      // Hún sést áfram undir síunni „Ósendar“ og fjöldinn stendur á spjaldinu. Bregðist sýnin telst allt með og CG-S02 er ekki skráð.
+      _state.osendarBid = [];
+      let bidLas = false;
+      try {
+        const ma = await SB.from('v_krafa_ekki_send_adgerd').select('num');
+        if (ma.error) throw ma.error;
+        const leyfd = new Set((ma.data || []).map(x => String(x.num)));
+        _state.osendarBid = _state.osendar.filter(s => !leyfd.has(String(s.num)));
+        _state.osendar = _state.osendar.filter(s => leyfd.has(String(s.num)));
+        bidLas = true;
+      } catch (e) { try { if (window.logProblem) window.logProblem('krofu-bid', String((e && e.message) || e).slice(0, 200)); } catch (_) {} }
       // 2026-09-12 (Verkefnalisti 9037f691 — „Agnar þorir ekki að senda kröfur af ótta við villur"): forskoðun
       // úr v_krofu_forskodun (sama skilgreining á ósendri kröfu og hér að ofan). ⛔ = kemst ekki rétt til skila
       // (void, 999999-9999, ógild eða óþekkt kt, ótengd sala, tvíýtt úttekt); ⚠ = skoða fyrst (bíður á
@@ -981,7 +1048,7 @@
       }
       // 664205fc: gildin fara í sameiginlega CG-safnið sem Skýrslur í Brunahólfi lesa.
       const summa = a => a.reduce((s, x) => s + (parseFloat(x.samtals) || 0), 0);
-      cgSkra('CG-S02', summa(_state.osendar));
+      if (bidLas) cgSkra('CG-S02', summa(_state.osendar));
       if (spegillOk) { cgSkra('CG-S01', summa(_state.paydayUnpaid)); cgSkra('CG-S03', summa(_state.paydayDrog)); }
       if (_state.forskodun) cgSkra('CG-S04', summa(_state.osendar.filter(s => (_state.forskodun.get(String(s.id)) || {}).source === 'uttekt')));
     } catch (_) { _state.paydayUnpaid = _state.paydayUnpaid || []; _state.osendar = _state.osendar || []; _state.paydayDrog = _state.paydayDrog || []; _state.paydayUnpaidAnVsk = null; }
@@ -998,6 +1065,11 @@
   let _autoSyncing = false;
   async function maybeAutoSync() {
     if (_autoSyncing) return;
+    // Óinnskráður vafrar fékk 401 á báðum POST-unum við opnun. Skrifað er ekkert
+    // fyrr en notandi er skráður inn; handvirki 🔄-takkinn er óbreyttur.
+    var inn = null;
+    try { inn = window.__hubNotandiP ? await window.__hubNotandiP : null; } catch (_) { inn = null; }
+    if (!inn || !inn.authed) return;
     let last = 0; try { last = +localStorage.getItem('_ky_paysync_at') || 0; } catch (_) {}
     if (Date.now() - last < 30 * 60 * 1000) return;   // throttle: 30 mín
     _autoSyncing = true;
@@ -1115,7 +1187,7 @@
   // völdum mánuði á hverri vél. Skrifað aðeins þegar gildið breytist eða 30 mín eru liðnar (skyndiminni á tæki).
   const CG_KY = {
     'CG-S01': { label: '⏳ Ógreiddar kröfur í Payday', formula: 'Σ samtals: reikningar í Payday (dk_invoice_id) sem spegillinn telur ekki drög, ógreiddir, ekki kredit — Kröfuyfirlit Slökkvitækja' },
-    'CG-S02': { label: '📤 Ósendar kröfur', formula: 'Σ samtals: reikningar án krafa_sent_at, invoiced_at og dk_invoice_id, ógreiddir, ekki kredit — Kröfuyfirlit Slökkvitækja' },
+    'CG-S02': { label: '📤 Ósendar kröfur', formula: 'Σ samtals: reikningar án krafa_sent_at, invoiced_at og dk_invoice_id, ógreiddir, ekki kredit og ekki á bið (v_krafa_ekki_send_adgerd) — Kröfuyfirlit Slökkvitækja' },
     'CG-S03': { label: '📝 Drög í Payday — ósend', formula: 'Σ samtals: reikningar í Payday sem spegillinn telur DRAFT — Kröfuyfirlit Slökkvitækja' },
     'CG-S04': { label: '📤 Ósendar úttektarkröfur', formula: 'Σ samtals: ósendar kröfur með source=uttekt (v_krofu_forskodun) — Kröfuyfirlit Slökkvitækja' },
   };
@@ -1273,6 +1345,11 @@
     return midarHead('Innheimta · ' + esc(midarMonthName(m)) + ' ' + m.getFullYear(), 'Kröfu yfirlit',
       '<b>' + allLen + '</b> sölur · <b>' + coLen + '</b> fyrirtæki · ' + esc(midarNowStr()) + ' — krafa í heimabanka, safnað saman í lok mánaðar', tools);
   }
+  // „ · á bið 1 (27.424 kr)“ — ósent sem er á bið er ekki í tölunni en hverfur ekki heldur (25.12.2026)
+  function osentBidTexti() {
+    const b = _state.osendarBid || [];
+    return b.length ? ' · á bið ' + b.length + ' (' + fmtKr(b.reduce((a, s) => a + (parseFloat(s.samtals) || 0), 0)) + '), ekki með í tölunni' : '';
+  }
   function midarExpCard(key, label, count, total, tone, sub, cgId) {
     const open = _state.expandCard === key;
     return '<button type="button" class="_ky-exp kym-exp kym-tone-' + tone + (open ? ' is-open' : '') + '" data-exp="' + key + '" aria-expanded="' + open + '" title="Smelltu til að sjá listann">' +
@@ -1291,7 +1368,7 @@
         'Með VSK' + (_state.paydayUnpaidAnVsk != null ? ' · án VSK ' + fmtKr(_state.paydayUnpaidAnVsk) : '') + ' · allir mánuðir', 'CG-S01'),
       o.paydayDrog.length ? midarExpCard('drog', 'Drög í Payday — ósend', o.paydayDrog.length, o.paydayDrogTotal, 'violet', 'Aðeins drög — sendu þau úr Payday', 'CG-S03') : '',
       midarExpCard('osendar', 'Ósendar kröfur', o.osendarRows.length, o.osendarTotal, 'blue',
-        'Allir mánuðir' + (_state.forskodun ? ' · þar af úttektir ' + fmtKr(o.osendarRows.filter(s => (_state.forskodun.get(String(s.id)) || {}).source === 'uttekt').reduce((a, s) => a + (parseFloat(s.samtals) || 0), 0)) + ' (CG-S04)' : ''), 'CG-S02'),
+        'Allir mánuðir' + (_state.forskodun ? ' · þar af úttektir ' + fmtKr(o.osendarRows.filter(s => (_state.forskodun.get(String(s.id)) || {}).source === 'uttekt').reduce((a, s) => a + (parseFloat(s.samtals) || 0), 0)) + ' (CG-S04)' : '') + osentBidTexti(), 'CG-S02'),
     ].filter(Boolean);
     return `
         <div class="kym-kpis kym-kpis--${cards.length + 1}">
@@ -1319,11 +1396,18 @@
     }).join('');
     return '<div class="kym-tabs" role="tablist" aria-label="Sýn">' + tabs + '</div>';
   }
+  // „✉ Enginn póstur" — sía ofan á flipann: aðeins sendar kröfur sem hvorki fóru rafrænt né í pósti (sjá enginPosturSala).
+  const EP_SKYRING = 'Sýnir aðeins sendar kröfur þar sem rafræna reikningnum var hafnað og enginn póstur fór („⚠ Fór ekki" / „⚠ Hafnað"), drög sem fóru aldrei og „⚠ Ekki rafrænt" án netfangs. Óstaðfest (Payday tók við) og kröfur frá því fyrir 14.09.2026 teljast ekki með.';
+  function epChipHtml(klasi, stillt) {
+    const on = !!_state.enginPostur;
+    return '<button type="button" class="_ky-engpostur ' + klasi + (on ? ' is-on is-active' : '') + '" aria-pressed="' + on + '" title="' + esc(EP_SKYRING) + '"' + (stillt || '') + '>✉ Enginn póstur' + (_state.epN != null ? ' · ' + _state.epN : '') + '</button>';
+  }
   function midarToolbarHtml() {
     return `
         <div class="kym-toolbar">
           ${midarTabsHtml()}
           <button class="_ky-sync kym-sync" type="button" title="Uppfæra úr Payday: sækja stöðu reikninga (drög / send / greitt) og merkja greiddar kröfur sjálfkrafa">${MIC.sync}<span>Sækja stöðu úr Payday</span></button>
+          ${epChipHtml('kym-ep')}
           <label class="kym-search">${MIC.search}<input class="_ky-search" type="search" aria-label="Leita" placeholder="Leita (nafn · kt · R-nr)…" value="${esc(_state.search)}"></label>
         </div>
         <div class="kym-hint">${MIC.info}<span>Útistandandi kröfur per fyrirtæki sem þarf að setja í heimabankann. Merktu greitt með „Greitt" — eða „Sækja stöðu úr Payday" merkir greiddar sjálfkrafa.</span></div>`;
@@ -1365,7 +1449,9 @@
   }
   const MID_SORT_LBL = { updated_desc: 'nýlega breytt efst', created_desc: 'nýjast stofnað efst', created_asc: 'elst stofnað efst', amount_desc: 'hæsta upphæð efst', amount_asc: 'lægsta upphæð efst' };
   function midarSectionHtml(shownLen, coLen, q, shownTotal) {
-    const sub = q
+    const sub = _state.enginPostur
+      ? shownLen + ' af ' + coLen + ' fyrirtækjum · aðeins kröfur sem hvorki fóru rafrænt né í pósti'
+      : q
       ? shownLen + ' af ' + coLen + ' fyrirtækjum passa við „' + esc(_state.search) + '"'
       : coLen + ' fyrirtæki · ' + (MID_SORT_LBL[_state.sort] || MID_SORT_LBL.updated_desc);
     return '<div class="kym-section"><div><h2>Per fyrirtæki</h2><span>' + sub + '</span></div><b>' + midarNum(shownTotal) + ' <small>kr</small></b></div>';
@@ -1375,13 +1461,135 @@
     const res = resolveSkyrsla(s);
     return res.found
       ? '<button type="button" class="_ky-skyrsla kym-doc is-found" data-id="' + s.id + '" title="' + skyrslaNafn(s) + ' ' + esc(res.year) + ' — opna og yfirfara áður en krafan er send (fylgir kröfunni sem viðhengi)">' + MIC.clip + '<span>Skýrsla</span></button>'
-      : '<button type="button" class="_ky-skyrsla kym-doc is-missing" data-id="' + s.id + '" data-missing="1" title="Engin ' + skyrslaNafn(s).toLowerCase() + ' fundin fyrir ' + esc(res.year) + '">' + MIC.clip + '<span>Skýrsla</span></button>';
+      : '<button type="button" class="_ky-skyrsla kym-doc is-missing" data-id="' + s.id + '" data-missing="1" title="' + esc(enginSkyrslaTexti(s, res)) + '">' + MIC.clip + '<span>Skýrsla</span></button>';
   }
+  // ── Afhendingarstaða rafræna reikningsins (verk e2aa1b5b) — AÐEINS LESTUR, /api/rafraent-stada ──
+  // Merki á senda kröfu: sent í pósti / hafnað / ekki rafrænt / óstaðfest, með því sem hægt er að gera. „Móttekið" er ekki til: engin
+  // kvittun frá miðlara berst kerfinu. Bregðist sóknin stendur listinn óbreyttur (engin merki).
+  const AFH_BUNKI = 100;
+  function afhReitur(s) {
+    return s.krafa_sent_at ? '<button type="button" class="_ky-afh" data-id="' + esc(s.id) + '" hidden></button>' : '';
+  }
+  function afhNetfang(s) {
+    const f = s.customer_id ? (_state.fyrirtMap || {})[s.customer_id] : null;
+    const b = s.customer_base_id ? (_state.baseMap || {})[s.customer_base_id] : null;
+    return String(s.krafa_netfang || (f && f.netfang) || (b && b.netfang) || '').trim();
+  }
+  function afhMerki(v, s) {
+    if (!v) return null;
+    if (v.s === 'sent') {
+      const d = new Date(v.at), t2 = n => String(n).padStart(2, '0'), dags = t2(d.getDate()) + '.' + t2(d.getMonth() + 1);
+      return { texti: '✉ Sent ' + dags, litur: ['#0b6b3a', '#e3f4ea'], skyring: 'Reikningurinn var sendur í tölvupósti ' + dags + '.' + d.getFullYear() + '.\n\nEkki senda hann aftur nema viðskiptavinurinn biðji um það.' };
+    }
+    const netfang = afhNetfang(s);
+    const senda = netfang
+      ? 'Netfang er skráð (' + netfang + '): sendu reikninginn með „Senda".'
+      : 'Finnist ekkert netfang: biddu um það, skráðu það á viðskiptavininn og sendu reikninginn með „Senda".';
+    if (v.s === 'hafnad' && v.postur === true) return { texti: '✉ Fór í pósti', litur: ['#845400', '#fbf0d9'], skyring: 'Rafræna reikningnum var hafnað. Reikningurinn fór í tölvupósti.\n\nÞurfi viðskiptavinurinn rafrænt: sendu það handvirkt úr Payday.' };
+    if (v.s === 'hafnad') return { texti: v.postur === false ? '⚠ Fór ekki' : '⚠ Hafnað', litur: ['#b42318', '#fbe4e1'], skyring: 'Rafræna reikningnum var hafnað' + (v.postur === false ? ' og enginn póstur fór — aðeins krafan er í bankanum.' : '.') + '\n\n' + senda };
+    if (v.s === 'sleppt') return { texti: '⚠ Ekki rafrænt', litur: ['#845400', '#fbf0d9'], skyring: 'Viðskiptavinurinn hefur áður hafnað rafrænum reikningi, svo hann var ekki reyndur. Með skráðu netfangi fór reikningurinn í pósti, annars aðeins krafan.\n\n' + (netfang ? 'Netfang er nú skráð (' + netfang + '). Leiki vafi á að hann hafi borist: sendu hann með „Senda".' : senda) };
+    if (v.s === 'bidur') return { texti: '⏳ Óstaðfest', litur: ['#3a4250', '#e8ecf2'], skyring: 'Payday tók við rafræna reikningnum, en kvittun um móttöku berst ekki til kerfisins.\n\nSjáðu „Saga" á reikningnum í Payday.' };
+    return null; // drög hafa eigið merki; óþekkt fær ekkert
+  }
+  function teiknaAfhendingu(main) {
+    const cache = _state.afh;
+    if (!cache) return;
+    main.querySelectorAll('._ky-afh[data-id]').forEach(el => {
+      const s = (_state.all || []).find(x => String(x.id) === el.dataset.id);
+      const m = s && afhMerki(cache.get(el.dataset.id), s);
+      if (!m) return;
+      el.textContent = m.texti;
+      el.title = m.skyring;
+      el.setAttribute('aria-label', 'Afhending ' + (s.num || '') + ': ' + m.texti.replace(/^\S+\s/, '') + ' — skýring');
+      el.style.cssText = 'display:inline-block;align-self:flex-start;margin-top:3px;padding:2px 6px;border:0;border-radius:3px;min-height:24px!important;height:auto!important;min-width:0!important;width:auto!important;font:700 12px "IBM Plex Sans",system-ui,sans-serif;line-height:1.3;text-align:left;white-space:nowrap;cursor:pointer;color:' + m.litur[0] + ';background:' + m.litur[1];
+      el.hidden = false;
+      el.onclick = () => alert((s.num || '') + ' — afhending\n\n' + m.skyring);
+    });
+  }
+  // Strax eftir „Senda": merkið víkur (ráðleggingin gæti verið orðin röng) og staðan er lesin upp á nýtt.
+  function afhEftirSendingu(id) {
+    const main = document.getElementById('ky-main');
+    if (!main) return;
+    main.querySelectorAll('._ky-afh[data-id="' + id + '"]').forEach(el => { el.hidden = true; el.style.display = 'none'; el.onclick = null; });
+    _state.afh = null;
+    _state.afhAlltSott = false;
+    fyllaAfhendingu(main);
+    if (_state.enginPostur) render();   // sían les stöðuna upp á nýtt og sendi reikningurinn dettur út af listanum
+  }
+  // „✉ Enginn póstur" (21.12.2026): kröfunni var HVORKI skilað rafrænt NÉ í pósti. Sömu merki og hér að ofan:
+  // „⚠ Fór ekki" / „⚠ Hafnað" (rafræna reikningnum hafnað, enginn póstur), drög sem fóru aldrei, og „⚠ Ekki rafrænt" án netfangs.
+  // „✉ Fór í pósti", „✉ Sent", „⏳ Óstaðfest" (Payday tók við) og eldra en 14.09.2026 (staða óþekkt) teljast EKKI með.
+  function enginPosturSala(s) {
+    if (!s || !s.krafa_sent_at) return false;
+    const v = _state.afh && _state.afh.get(String(s.id));
+    if (!v) return false;
+    if (v.s === 'hafnad') return v.postur !== true;
+    if (v.s === 'drog') return true;
+    if (v.s === 'sleppt') return !afhNetfang(s);
+    return false;
+  }
+  // Sækir afhendingarstöðuna fyrir ALLAR sendar kröfur sýnarinnar (ekki bara þær sem eru teiknaðar) og teiknar svo aftur.
+  async function afhSaekjaAllt() {
+    if (_state.afhAlltSott || _state.afhAlltIGangi) return;
+    const rid = _state.req;
+    _state.afhAlltIGangi = true;
+    // Aldrei samstillt: er skyndiminnið þegar fullt klárast sóknin strax og render() kallaði á okkur inni í sér — innri teikningin
+    // sýndi þá réttan lista og ytri teikningin skrifaði „Sæki…" yfir hann (mælt á lifandi síðu 21.12.2026).
+    await Promise.resolve();
+    const cache = _state.afh || (_state.afh = new Map());
+    const ids = Array.from(new Set((_state.all || []).filter(s => s.krafa_sent_at).map(s => String(s.id)))).filter(id => !cache.get(id));
+    let villa = false;
+    try {
+      for (let i = 0; i < ids.length; i += AFH_BUNKI) {
+        const bunki = ids.slice(i, i + AFH_BUNKI);
+        const r = await fetch('/api/rafraent-stada?ids=' + bunki.join(','), { credentials: 'same-origin' });
+        const j = await r.json();
+        if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+        bunki.forEach(id => cache.set(id, (j.stada || {})[id] || null));
+      }
+    } catch (_) { villa = true; }
+    _state.afhAlltIGangi = false;
+    if (rid !== _state.req) return;   // ný sókn tók við — þessi á ekkert erindi lengur
+    _state.afhAlltSott = !villa; _state.afhAlltVilla = villa;
+    render();
+  }
+  async function fyllaAfhendingu(main) {
+    const cache = _state.afh || (_state.afh = new Map());
+    teiknaAfhendingu(main);
+    const vantar = Array.from(new Set(Array.from(main.querySelectorAll('._ky-afh[data-id]'), el => el.dataset.id))).filter(id => !cache.has(id));
+    vantar.forEach(id => cache.set(id, null)); // í sókn — næsta teikning spyr ekki aftur
+    for (let i = 0; i < vantar.length; i += AFH_BUNKI) {
+      const bunki = vantar.slice(i, i + AFH_BUNKI);
+      try {
+        const r = await fetch('/api/rafraent-stada?ids=' + bunki.join(','), { credentials: 'same-origin' });
+        const j = await r.json();
+        if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+        bunki.forEach(id => cache.set(id, (j.stada || {})[id] || null));
+        teiknaAfhendingu(main);
+      } catch (e) {
+        vantar.slice(i).forEach(id => cache.delete(id));
+        console.warn('[166] afhendingarstaða', e && e.message);
+        return;
+      }
+    }
+  }
+
   function renderCompanyMidar(grp) {
     const sales = grp.sales.slice().sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
     const totalStr = String(Math.round(grp.sum));
     const sendableIds = sales.filter(isSendable).map(s => s.id);
-    const ident = companyIdentity(grp);
+    // 16.12.2026 (Agnar: „Center Hótel reikningarnir 2 eru báðir undir Klöpp"): kröfur eru flokkaðar á KENNITÖLU greiðanda, svo allir staðir
+    // Center Hótel lenda í EINU spjaldi — en haus spjaldsins bar nafn fyrstu kröfunnar („… - Klöpp") og línurnar sýndu aðeins R-númer, svo
+    // R-001636 (Miðgarður) leit út fyrir að vera Klapparreikningur. Nú ber spjald með fleiri en einum stað nafn greiðanda (sameiginlegt
+    // forskeyti staðanna) og hver lína sýnir staðinn sem hún er fyrir.
+    const stadaNofn = Array.from(new Set(sales.map(s => String(s.customer_nafn || '').trim()).filter(Boolean)));
+    const fleiriStadir = stadaNofn.length > 1;
+    let hausNafn = grp.display;
+    if (fleiriStadir) {
+      const forskeyti = Array.from(new Set(stadaNofn.map(n => n.split(' - ')[0].trim())));
+      hausNafn = forskeyti.length === 1 ? forskeyti[0] : (((_state.baseMap || {})[(sales[0] || {}).customer_base_id] || {}).nafn || grp.display);
+    }
+    const ident = companyIdentity(fleiriStadir ? Object.assign({}, grp, { display: hausNafn }) : grp);
     const ag = midarAging(sales);
     const rows = sales.map(s => {
       const da = daysAgo(s.created_at);
@@ -1394,7 +1602,7 @@
               ${isSendable(s)
                 ? `<input type="checkbox" class="_ky-pick kym-pick" data-id="${s.id}" data-amount="${Math.round(parseFloat(s.samtals) || 0)}" aria-label="Velja kröfu ${esc(s.num || '')} í Payday-sendingu" title="Velja kröfu í Payday-sendingu">`
                 : '<span class="kym-pick-sp" aria-hidden="true"></span>'}
-              <div class="kym-num"><b>${esc(s.num || '')}</b><time datetime="${esc(String(s.created_at || '').slice(0, 10))}">${fmtDate(s.created_at)}</time></div>
+              <div class="kym-num"><b>${esc(s.num || '')}</b><time datetime="${esc(String(s.created_at || '').slice(0, 10))}">${fmtDate(s.created_at)}</time>${fleiriStadir ? '<small class="kym-stadur" title="' + esc(s.customer_nafn || '') + '">' + esc(String(s.customer_nafn || '').replace(/^.*? - /, '')) + '</small>' : ''}${afhReitur(s)}</div>
               <span class="kym-age kym-age-${k}">${da == null ? '—' : (da === 0 ? 'í dag' : da + ' d.')}</span>
               <div class="kym-docs">
                 <button type="button" class="_ky-email kym-doc" data-id="${s.id}" title="Senda reikning og/eða úttektarskýrslu í tölvupósti">${MIC.mail}<span>Senda</span></button>
@@ -1410,7 +1618,7 @@
               <div class="kym-more">
                 <button type="button" class="kym-more-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Fleiri aðgerðir — ${esc(s.num || '')}" title="Breyta · Ný sala · Afturkalla · Bakfæra" onclick="window.KyMidar&&KyMidar.more(event)">${MIC.dots}</button>
                 <div class="kym-menu" role="menu" aria-label="Aðgerðir fyrir ${esc(s.num || '')}" hidden>
-                  <button type="button" role="menuitem" class="_ky-open-editor kym-mi" data-num="${esc(s.num)}" title="Opna í sölu-editor">${MIC.edit}Breyta sölu</button>
+                  <button type="button" role="menuitem" class="_ky-open-editor kym-mi" data-num="${esc(s.num)}" title="Breyta reikningnum — sendur reikningur fer í breytingaham (afturkallað í Payday og kreditfært við staðfestingu)">${MIC.edit}Breyta sölu</button>
                   <button type="button" role="menuitem" class="_ky-nyjan kym-mi" data-kt="${esc(s.customer_kt || '')}" data-nafn="${esc(s.customer_nafn || '')}" title="Ný sala fyrir þennan viðskiptavin (opnar Sölu með kt tilbúið)">${MIC.plus}Ný sala fyrir viðskiptavin</button>
                   <div class="kym-mi-sep" role="separator"></div>
                   ${s.dk_invoice_id ? `<button type="button" role="menuitem" class="_ky-afturkalla kym-mi kym-mi--warn" data-id="${s.id}" title="Afturkalla kröfuna í Payday (fella niður kröfu + reikning)">${MIC.ban}Afturkalla í Payday</button>` : ''}
@@ -1427,7 +1635,7 @@
             : ''}
           <div class="kym-co-info">
             <div class="kym-co-name"><strong class="kym-co-nm">${ident.nameHtml}</strong><small class="kym-co-meta">${ident.metaHtml}</small></div>
-            <div class="kym-co-age">${ag.bar}<span>${sales.length} ${sales.length === 1 ? 'krafa' : 'kröfur'}${grp.olderSum > 0 ? ' · <span class="kym-older">eldra: ' + fmtKr(grp.olderSum) + '</span>' : ''} · elsta <b class="kym-ink-${ag.kind}">${esc(ag.label)}</b></span></div>
+            <div class="kym-co-age">${ag.bar}<span>${sales.length} ${sales.length === 1 ? 'krafa' : 'kröfur'}${fleiriStadir ? ' · ' + stadaNofn.length + ' staðir' : ''}${grp.olderSum > 0 ? ' · <span class="kym-older">eldra: ' + fmtKr(grp.olderSum) + '</span>' : ''} · elsta <b class="kym-ink-${ag.kind}">${esc(ag.label)}</b></span></div>
           </div>
           <div class="kym-co-sum"><span>Krafa</span><b>${midarNum(grp.sum)} <small>kr</small></b></div>
           <button class="_ky-copy-total kym-icon" data-value="${esc(totalStr)}" type="button" aria-label="Afrita upphæð" title="Afrita upphæð">${MIC.copy}</button>
@@ -1531,7 +1739,7 @@
     const V = 'html body #view-krofu-yfirlit ';
     const MONO = '"JetBrains Mono",ui-monospace,monospace';
     const DISPLAY = '"Playfair Display",Georgia,serif';
-    const METAL = 'linear-gradient(145deg,#08080a 0%,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709 100%)';
+    const METAL = 'radial-gradient(90% 80% at 12% 0%,rgba(148,163,184,.16) 0%,rgba(15,23,42,0) 60%),radial-gradient(70% 70% at 92% 100%,rgba(59,130,246,.08) 0%,transparent 65%),linear-gradient(180deg,#121621 0%,#0b0e15 58%,#080a0f 100%)';
     const METAL_BTN = 'linear-gradient(180deg,#3d4048 0%,#1c1e23 100%)';
     const SILVER = 'linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%)';
     const GREEN = 'linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%)';
@@ -1543,8 +1751,9 @@
       r: 'linear-gradient(180deg,#ff9d95 0%,#e25555 40%,#971515 60%,#b52020 100%)',
     };
     const css = [
-      // haus
-      V + '.kym-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin:6px 0 18px;-webkit-font-smoothing:antialiased}',
+      // haus. 25.12.2026 (bb05f981): á eigin málmplötu. Titillinn treysti á dökka hallann efst á síðunni, en greiðsluröndin fyrir ofan ýtir
+      // honum niður á ljósa stálið (mælt í 1440 px: „Innheimta“ 1,6:1, undirlínan 2,1:1). Í ≤ 1100 px ræður 399.
+      V + '.kym-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin:6px 0 14px;padding:12px 16px;background:' + METAL + ';border:1px solid rgba(255,255,255,.10);border-radius:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 30px -14px rgba(0,0,0,.8);-webkit-font-smoothing:antialiased}',
       V + '.kym-head-left{display:flex;flex-direction:column;gap:6px;min-width:0}',
       V + '.kym-kicker{display:flex;align-items:center;gap:10px;font-family:' + MONO + ';font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#f0584c}',
       V + '.kym-kicker i{width:26px;height:2px;background:#f0584c}',
@@ -1562,7 +1771,7 @@
       // lykiltölur
       V + '.kym-kpis{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}',
       V + '.kym-kpis--3{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr))}',
-      V + '.kym-hero{display:flex;flex-direction:column;gap:12px;padding:18px 22px;background:' + METAL + ';border-top:3px solid #f0584c;border-radius:2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 30px -14px rgba(0,0,0,.7);-webkit-font-smoothing:antialiased}',
+      V + '.kym-hero{display:flex;flex-direction:column;gap:12px;padding:18px 22px;background:' + METAL + ';border:1px solid rgba(255,255,255,.10);border-top:3px solid #f0584c;border-radius:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 30px -14px rgba(0,0,0,.8);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}',
       V + '.kym-lbl{font-family:' + MONO + ';font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}',
       V + '.kym-hero .kym-lbl{color:#f0584c}',
       V + '.kym-big{font-family:' + DISPLAY + ';font-size:46px;font-weight:800;line-height:1;letter-spacing:-.02em;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.6)}',
@@ -1592,6 +1801,9 @@
       V + '.kym-tab:not(.is-active):hover{background:rgba(255,255,255,.6)!important}',
       V + '.kym-sync{height:40px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;border:1px solid rgba(52,168,98,.55);border-radius:3px;background:' + GREEN + ';color:#fff;font:700 13px "IBM Plex Sans",system-ui,sans-serif;text-shadow:0 1px 1px rgba(0,0,0,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 14px -5px rgba(22,140,72,.65);cursor:pointer}',
       V + '.kym-sync:hover{filter:brightness(1.2)}',
+      V + '.kym-ep{height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border:1px solid #b42318;border-radius:3px;background:#fff;color:#b42318;font:700 13px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer;white-space:nowrap}',
+      V + '.kym-ep:hover{background:#fbe4e1}',
+      V + '.kym-ep.is-on{background:#b42318;color:#fff}',
       V + '.kym-search{flex:1 1 220px;display:flex;align-items:center;gap:9px;height:40px;padding:0 12px;background:#eef1f6;border:1px solid rgba(20,24,34,.18);border-radius:3px;box-shadow:inset 0 2px 5px rgba(0,0,0,.14);color:#5b6472}',
       V + '.kym-search input{flex:1;min-width:0;height:auto!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;font:400 13px "IBM Plex Sans",system-ui,sans-serif!important;color:#11141c!important;outline:none}',
       V + '.kym-hint{display:flex!important;align-items:center;gap:8px;margin:0 2px 16px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;font-size:12.5px!important;color:#1f2530!important}',
@@ -1635,13 +1847,14 @@
       V + '.kym-num{flex:none;width:100px;display:flex;flex-direction:column;line-height:1.25}',
       V + '.kym-num b{font-family:' + MONO + ';font-size:13px;font-weight:700;color:#11141c}',
       V + '.kym-num time{font-family:' + MONO + ';font-size:11px;color:#5b6472}',
+      V + '.kym-num .kym-stadur{font-size:11px;font-weight:600;color:#1f3a5f;max-width:100px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       V + '.kym-age{flex:none;min-width:52px;text-align:center;font-family:' + MONO + ';font-size:11px;font-weight:700;padding:3px 6px;border-radius:2px}',
       V + '.kym-age-g{background:#e3f4ea;color:#0b6b3a}' + V + '.kym-age-a{background:#fbf0d9;color:#845400}' + V + '.kym-age-r{background:#fbe4e1;color:#b42318}',
       V + '.kym-docs{flex:none;display:flex;align-items:stretch;height:34px;border:1px solid rgba(20,24,34,.16);border-radius:3px;overflow:hidden;background:linear-gradient(180deg,#fdfdfe 0%,#e8ebf1 100%)}',
       V + '.kym-doc{display:inline-flex;align-items:center;gap:6px;padding:0 11px;border:0;border-radius:0;background:transparent;color:#3a4250;font:600 12px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer;white-space:nowrap}',
       V + '.kym-doc+.kym-doc{border-left:1px solid rgba(20,24,34,.12)}',
       V + '.kym-doc:hover{background:rgba(255,255,255,.7)}',
-      V + '.kym-doc.is-found{color:#0b6b3a}' + V + '.kym-doc.is-missing{color:#6b7483}' + V + '.kym-doc.is-missing svg{opacity:.5}',
+      V + '.kym-doc.is-found{color:#0b6b3a}' + V + '.kym-doc.is-missing{color:#5b6472}' + V + '.kym-doc.is-missing svg{opacity:.5}',
       V + '.kym-note{flex:1 1 140px;min-width:80px;height:auto!important;padding:2px 4px 3px!important;border:0!important;border-bottom:1px dashed #cfd5de!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;font:400 12.5px "IBM Plex Sans",system-ui,sans-serif!important;color:#2b313c!important;outline:none}',
       V + '.kym-note:focus,' + V + '.kym-note:hover:focus{border:0!important;border-bottom:1px solid #c92a2a!important;background:#fbfcfe!important}',
       V + '.kym-note::placeholder{color:#8a93a3}',
@@ -1699,6 +1912,10 @@
       '@container (max-width: 1080px){' + V + '.kym-row{flex-wrap:wrap}' + V + '.kym-note{order:9;flex:1 1 100%;margin-left:29px}' + V + '.kym-amt{margin-left:auto}}',
       '@media (max-width: 1280px){' + V + '.kym-kpis,' + V + '.kym-kpis--3,' + V + '.kym-kpis--4{grid-template-columns:repeat(2,minmax(0,1fr))}' + V + '.kym-hero,' + V + '.kym-greidslur{grid-column:1/-1}}',
       '@media (max-width: 760px){' + V + '.kym-kpis,' + V + '.kym-kpis--3,' + V + '.kym-kpis--4{grid-template-columns:minmax(0,1fr)}}',
+      // Leturgólf á síma/í appi (16.12.2026): miðarnir standa þar líka — ekkert undir 12 px
+      ...['html[data-viewmode="mobile"] body ', 'html body.appmode '].map((h) => ['.kym-kicker', '.kym-lbl', '.kym-cg', '.kym-greidslur .kg-h', '.kym-greidslur .kg-d', '.kym-co-meta', '.kym-co-sum span', '.kym-num time', '.kym-age', '.kym-section span']
+        .map((x) => h + '#view-krofu-yfirlit ' + x).join(',') + '{font-size:12px!important;letter-spacing:.04em!important}' +
+        h + '#view-krofu-yfirlit .kym-greidslur .kg-d{letter-spacing:0!important}' + h + '#view-krofu-yfirlit .kym-greidslur .kg-r{grid-template-columns:80px minmax(0,1fr) auto!important}'),
     ].join('\n');
     const st = document.createElement('style');
     st.id = 'ky-midar-css';
@@ -1813,12 +2030,26 @@
       const rec = (_state.nameKt || {})[keyName(g.display)];
       return (s0.customer_kt) || (fy && fy.kennitala) || (baseRow && baseRow.kennitala) || (rec && rec.kt) || '';
     }
-    const shown = !q ? companies : companies.filter(g => {
+    let shown = !q ? companies : companies.filter(g => {
       if (normName(g.display).indexOf(q) !== -1) return true;
       if (qDigits.length >= 3 && ktDigits(coKt(g)).indexOf(qDigits) !== -1) return true;
       if (g.sales.some(s => String(s.num || '').toLowerCase().indexOf(q) !== -1)) return true;
       return false;
     });
+    // ── „✉ Enginn póstur" (21.12.2026): ofan á flipann/leitina — aðeins kröfurnar sem hvorki fóru rafrænt né í pósti.
+    let epTxt = '';
+    _state.epN = _state.afhAlltSott ? all.filter(enginPosturSala).length : null;
+    if (_state.enginPostur) {
+      if (_state.afhAlltVilla) { shown = []; epTxt = 'Náði ekki að sækja afhendingarstöðuna. Smelltu á „Enginn póstur" tvisvar til að reyna aftur.'; }
+      else if (!_state.afhAlltSott) { shown = []; epTxt = 'Sæki afhendingarstöðu sendra krafna…'; afhSaekjaAllt(); }
+      else {
+        shown = shown.map(g => {
+          const ss = g.sales.filter(enginPosturSala);
+          return ss.length ? Object.assign({}, g, { sales: ss, sum: ss.reduce((a, x) => a + (parseFloat(x.samtals) || 0), 0) }) : null;
+        }).filter(Boolean);
+        if (!shown.length) epTxt = 'Engin send krafa í þessari sýn fór án pósts og rafræns reiknings.';
+      }
+    }
 
     const monthLabel = _state.month.getFullYear() + ' · ' +
       ['Janúar','Febrúar','Mars','Apríl','Maí','Júní','Júlí','Ágúst','September','Október','Nóvember','Desember'][_state.month.getMonth()];
@@ -1845,7 +2076,7 @@
         ${midarToolbarHtml()}
         ${shown.length
           ? midarSectionHtml(shown.length, companies.length, q, shownTotal) + shown.map(renderCompanyMidar).join('')
-          : midarEmpty(q ? 'Ekkert fyrirtæki passar við „' + esc(_state.search) + '"' : 'Engar útistandandi kröfur')}
+          : midarEmpty(epTxt ? esc(epTxt) : q ? 'Ekkert fyrirtæki passar við „' + esc(_state.search) + '"' : 'Engar útistandandi kröfur')}
       </main></div></div>
       <div id="ky-bulkbar" class="kym-bulk"></div>`;
     } else
@@ -1884,7 +2115,7 @@
         <div class="ky-exprow">
           ${expCardHtml('payday', '⏳', 'Ógreiddar í Payday', paydayUnpaid.length, paydayUnpaidTotal, '#b45309', '#fff7ed', '#fed7aa', 'Með VSK' + (_state.paydayUnpaidAnVsk != null ? ' · í Payday án VSK: ' + fmtKr(_state.paydayUnpaidAnVsk) : '') + ' · allir mánuðir, ekki hluti af Heildarkröfum', 'CG-S01')}
           ${paydayDrog.length ? expCardHtml('drog', '📝', 'Drög í Payday — ósend', paydayDrog.length, paydayDrogTotal, '#7c3aed', '#f5f3ff', '#ddd6fe', 'Aðeins drög — sendu þau úr Payday', 'CG-S03') : ''}
-          ${expCardHtml('osendar', '📤', 'Ósendar kröfur', osendarRows.length, osendarTotal, '#1d4ed8', '#eff6ff', '#bfdbfe', 'Allir mánuðir — ekki hluti af Heildarkröfum' + (_state.forskodun ? ' · þar af úttektir ' + fmtKr(osendarRows.filter(s => (_state.forskodun.get(String(s.id)) || {}).source === 'uttekt').reduce((a, s) => a + (parseFloat(s.samtals) || 0), 0)) + ' (CG-S04)' : ''), 'CG-S02')}
+          ${expCardHtml('osendar', '📤', 'Ósendar kröfur', osendarRows.length, osendarTotal, '#1d4ed8', '#eff6ff', '#bfdbfe', 'Allir mánuðir — ekki hluti af Heildarkröfum' + (_state.forskodun ? ' · þar af úttektir ' + fmtKr(osendarRows.filter(s => (_state.forskodun.get(String(s.id)) || {}).source === 'uttekt').reduce((a, s) => a + (parseFloat(s.samtals) || 0), 0)) + ' (CG-S04)' : '') + osentBidTexti(), 'CG-S02')}
         </div>
         ${_state.expandCard === 'payday' ? expDetailHtml('payday', '⏳ Ógreiddar kröfur í Payday', paydayUnpaid, paydayUnpaidTotal, '#b45309')
           : _state.expandCard === 'drog' ? expDetailHtml('drog', '📝 Drög í Payday — ósend (aldrei farin til kúnna; sendu úr Payday)', paydayDrog, paydayDrogTotal, '#7c3aed')
@@ -1894,6 +2125,7 @@
         <div class="ky-filterbar" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:14px">
           ${filterChipsHtml()}
           <button class="_ky-sync" type="button" title="Uppfæra úr Payday: sækja stöðu reikninga (drög / send / greitt) og merkja greiddar kröfur sjálfkrafa" style="padding:6px 10px;border-radius:8px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;border:1px solid #0f7a43;background:linear-gradient(180deg,#17945a,#0f6e3a);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 3px 8px -4px rgba(0,0,0,.4)">🔄 Payday</button>
+          ${epChipHtml('filter-chip', ' style="padding:6px 10px;font-size:12px"')}
           <input class="_ky-search ky-navbtn darkfield" type="search" placeholder="🔍 Leita (nafn · kt · R-nr)…" value="${esc(_state.search)}" style="flex:1 1 160px;min-width:130px;margin-left:auto;padding:7px 11px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;font:inherit;font-size:13px">
         </div>
 
@@ -1907,15 +2139,19 @@
         ${shown.length
           ? (getViewMode() === 'table' ? renderTable(shown)
              : shown.map(renderCompany).join(''))
-          : (q
+          : (epTxt
+              ? '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:40px;text-align:center;color:#475569;font-style:italic">' + esc(epTxt) + '</div>'
+            : q
               ? '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:40px;text-align:center;color:#94a3b8;font-style:italic">Ekkert fyrirtæki passar við „' + esc(_state.search) + '"</div>'
               : '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:40px;text-align:center;color:#94a3b8;font-style:italic">Engar útistandandi kröfur 🎉</div>')}
 
       </main></div></div>
       <div id="ky-bulkbar"></div>`;
 
+    if (window.TeyaBanki) TeyaBanki.setja(main);   // 16.12.2026 (12ba9ff2): posinn á móti bankanum (576)
     if (_aftur) _aftur();   // skrun + fókus aftur á sinn stað, í sama tifi og teikningin
     saekjaGreidslur(false); // síðustu greiðslur úr Payday (20 s þak; aðeins dálkurinn uppfærist)
+    fyllaAfhendingu(main);  // afhendingarstaða rafrænna reikninga á sendum kröfum (verk e2aa1b5b)
 
     main.querySelector('._ky-sort')?.addEventListener('change', e => {
       _state.sort = e.target.value;
@@ -1945,6 +2181,14 @@
       _state.viewFilter = b.dataset.vf;
       _state.selected.clear();
       load(_state.month || new Date());
+    }));
+    // „✉ Enginn póstur": kveikt/slökkt (vistast á þjón); smellt aftur eftir villu reynir upp á nýtt
+    main.querySelectorAll('._ky-engpostur').forEach(b => b.addEventListener('click', () => {
+      _state.enginPostur = !_state.enginPostur;
+      saveEP(_state.enginPostur);
+      _state.afhAlltVilla = false;
+      _state.selected.clear();
+      render();
     }));
     // Stækkanleg samantektarspjöld — víxla opnun/lokun á listanum
     main.querySelectorAll('._ky-exp').forEach(b => b.addEventListener('click', () => {
@@ -1995,7 +2239,7 @@
         bak.addEventListener('click', e => { if (e.target === bak) loka(); });
         bak.querySelector('._x').addEventListener('click', loka);
         bak.querySelector('._v').addEventListener('click', async () => {
-          const val = (txt.value || '').trim();
+          const val = medLeidrettingu(sala.krafa_note, (txt.value || '').trim());
           const SB = getSB();
           if (!SB) { adv.textContent = '⚠ Engin gagnabankatenging — ekki vistað'; return; }
           adv.textContent = 'Vista…';
@@ -2016,8 +2260,10 @@
     main.querySelectorAll('._ky-note').forEach(inp => {
       inp.dataset.vistad = (inp.value || '').trim();
       const vistaNote = async () => {
-        const val = (inp.value || '').trim();
+        let val = (inp.value || '').trim();
         if (inp.dataset.vistad === val) return;             // óbreytt → sleppa
+        const medM = medLeidrettingu(((_state.all || []).find(x => String(x.id) === String(inp.dataset.id)) || {}).krafa_note, val);
+        if (medM !== val) { val = medM; inp.value = val; }
         const SB = getSB();
         if (!SB) {
           inp.style.borderBottomColor = '#fca5a5';
@@ -2089,7 +2335,7 @@
         if (!s) return;
         const res = resolveSkyrsla(s);
         if (!res.found) {
-          const msg = 'Engin ' + skyrslaNafn(s).toLowerCase() + ' fundin fyrir ' + res.year;
+          const msg = enginSkyrslaTexti(s, res);
           if (window.Toast && Toast.show) Toast.show('📄 ' + msg); else alert(msg);
           return;
         }
@@ -2139,7 +2385,9 @@
             body: JSON.stringify(Object.assign({
               sale_id: id,
               attach_report: choice.attach,
-              report_storage_path: (choice.attach && choice.path) || undefined,
+              // 17.11.2026: engin slóð úr vafranum — payday-push velur skýrsluna út frá SÖLUNNI á sendistund (_skyrsla-solu.cjs).
+              force_skyrsla: choice.force_skyrsla || undefined,   // aðeins ef notandinn hakaði sjálfur við „senda samt"
+              email_override: choice.email_override || undefined,   // aðeins ef notandinn staðfesti tillöguna
             }, auka || {})),
           });
           let r = await senda();
@@ -2151,6 +2399,27 @@
             r = await senda({ force_duplicate: true });
             j = await r.json().catch(() => ({}));
           }
+          // 17.11.2026 (óháð rýni): valin skýrsla náðist ekki úr geymslu — krafan fer ALDREI þegjandi án hennar. Spurt hvort
+          // senda eigi án skýrslu; „Hætta við" sendir ekkert.
+          if (r.status === 409 && j && j.gate === 'skyrsla_nidurhal') {
+            const msg = '⚠ Skýrslan fylgdi EKKI.\n\n' + String(j.error || '') + '\n\nSenda kröfuna ÁN skýrslu? (Veldu „Hætta við" til að reyna aftur síðar eða búa til nýja skýrslu.)';
+            const an = (window.Confirm && Confirm.show) ? await Confirm.show(msg, { okText: 'Senda án skýrslu', cancelText: 'Hætta við' }) : confirm(msg);
+            if (!an) { b.disabled = false; b.textContent = 'Krafa send'; await load(_state.month); return; }
+            b.textContent = '⏳ Sendir…';
+            r = await senda({ attach_report: false });
+            j = await r.json().catch(() => ({}));
+          }
+          // 17.11.2026: skýrslan stemmir ekki við söluna (staðurinn sjálfur skipti um kt OG nafn). Sá sem veit betur
+          // staðfestir og sendir samt — hann festist aldrei. „Hætta við" sendir ekkert.
+          if (r.status === 409 && j && j.gate === 'skyrsla_stemmir') {
+            const msg = '⚠ Úttektarskýrslan stemmir ekki við söluna.\n\n' + String(j.error || '') +
+              '\n\nSenda kröfuna SAMT með þessari skýrslu? (Veldu „Hætta við" til að búa fyrst til nýja skýrslu eða senda án skýrslu.)';
+            const samt = (window.Confirm && Confirm.show) ? await Confirm.show(msg, { okText: 'Senda samt', cancelText: 'Hætta við' }) : confirm(msg);
+            if (!samt) { b.disabled = false; b.textContent = 'Krafa send'; await load(_state.month); return; }
+            b.textContent = '⏳ Sendir…';
+            r = await senda({ force_skyrsla: true });
+            j = await r.json().catch(() => ({}));
+          }
           if (!r.ok || !j.ok) {
             // XML hafnað og endurtilraun án XML mistókst líka → glugginn strax (málið er á borðinu).
             if (j && j.retriedWithoutElectronic) { synaXmlHofnun(sale, j); b.disabled = false; return; }
@@ -2158,7 +2427,7 @@
           }
           markWorkflowSent(sale, j);
           if (j.fellBackToNonElectronic) synaXmlHofnun(sale, j);
-          else if (window.Toast && Toast.show) Toast.show('🏦 ✓ Krafa send í Payday' + deliveryNote(j));
+          tilkynnaSendingu(sale, j);
           await load(_state.month);
         } catch (e) {
           alert('Payday push villa: ' + (e.message || e));
@@ -2182,7 +2451,9 @@
     main.querySelectorAll('._ky-open-editor').forEach(b => {
       b.addEventListener('click', () => {
         const num = b.dataset.num;
-        if (window.SaleEditor && SaleEditor.openByNum) SaleEditor.openByNum(num);
+        // 17.12.2026 (580): „Breyta" á SENDUM reikningi fer beint í breytingaham (leiðrétting → Staðfesta breytingu); ósendur opnast eins og áður.
+        if (window.BreytaReikningi && BreytaReikningi.opna) BreytaReikningi.opna(num);
+        else if (window.SaleEditor && SaleEditor.openByNum) SaleEditor.openByNum(num);
       });
     });
     main.querySelectorAll('._ky-view-invoice').forEach(b => {
@@ -2195,13 +2466,13 @@
         const s = (_state.all || []).find(x => String(x.id) === String(b.dataset.id));
         if (!s) return;
         if (!window.ReceiptSender || !ReceiptSender.compose) {
-          if (window.Toast && Toast.show) Toast.show('Póst-ritillinn hlóðst ekki — endurhladdu síðunni.');
+          if (window.Toast && Toast.show) Toast.show('Póst-ritillinn hlóðst ekki — endurhladdu síðuna.');
           return;
         }
         const res = resolveSkyrsla(s);
         const nr = s.num || '';
         const email = await emailForSale(s);
-        ReceiptSender.compose({ kodi: 'SV-02',
+        const sendi = await ReceiptSender.compose({ kodi: 'SV-02',
           title: 'Senda — ' + (s.customer_nafn || ''),
           to: email,
           subject: 'Reikningur ' + nr + ' — Slökkvitæki ehf',
@@ -2214,6 +2485,7 @@
               build: () => skyrslaAttachment(res) },
           ],
         });
+        if (sendi) afhEftirSendingu(s.id);
       });
     });
     main.querySelectorAll('._ky-nyjan').forEach(b => {
@@ -2392,7 +2664,9 @@
       if (bb && bb.kennitala) return false;
       return !((_state.nameKt || {})[keyName(s.customer_nafn)]);
     }).length;
-    bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:100060;background:#0f172a;color:#fff;box-shadow:0 -8px 24px rgba(0,0,0,.28);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap';
+    // 30.12.2026: 99990 = undir gluggunum (sá lægsti hér er á 99999, kreditglugginn á 100010). Á 100060 lá stikan ofan á söluritlinum (100040) með „Senda valdar í Payday"
+    // á sama stað og „Staðfesta breytingu".
+    bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99990;background:#0f172a;color:#fff;box-shadow:0 -8px 24px rgba(0,0,0,.28);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap';
     bar.innerHTML =
       '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">'
       + '<span style="font-weight:800;font-size:15px">🏦 ' + sel.length + ' ' + (sel.length === 1 ? 'krafa valin' : 'kröfur valdar') + '</span>'
@@ -2410,6 +2684,36 @@
     });
     bar.querySelector('#_ky-bulk-draft').addEventListener('click', () => sendSelectedQueue('draft'));
     bar.querySelector('#_ky-bulk-send').addEventListener('click', () => sendSelectedQueue('send'));
+  }
+
+  // Fjöldasending: hvaða völdu kröfur skila kúnnanum AÐEINS kröfu (ekkert netfang og rafrænu hafnað)? Forskoðun hjá payday-push, þrjár í einu,
+  // mest 15 s. Skilar texta í staðfestinguna, eða '' ef engin er. Svari athugunin ekki um allar er það sagt.
+  async function adeinsKrafaTexti(sel) {
+    const bid = sel.slice(), adeins = []; let svorud = 0, runnid = false;
+    const lina = async () => {
+      while (bid.length && !runnid) {
+        const s = bid.shift(), a = await synaAfhendingu(null, s);
+        if (a) svorud++;
+        if (a && a.adeinsKrafa) adeins.push(s);
+      }
+    };
+    await Promise.race([Promise.all([lina(), lina(), lina()]), new Promise(r => setTimeout(r, 15000)).then(() => { runnid = true; })]);
+    return (adeins.length ? '\n\nEkkert netfang og rafrænum reikningi hafnað: kúnninn fær aðeins kröfu (' + adeins.length + '):\n' +
+        adeins.map(s => '• ' + (s.num || '?') + ' ' + (s.customer_nafn || '')).join('\n') + '\nHættu við og sendu þær stakar til að velja netfang.' : '') +
+      (svorud < sel.length ? '\n\nEkki tókst að athuga afhendingu á ' + (sel.length - svorud) + ' af ' + sel.length + '.' : '');
+  }
+
+  // Sölur sem payday-push festir skýrslu á; búðarsala fær hana aldrei.
+  function faerSkyrslu(s) { return ['uttekt', 'vinnublad', 'slokkvikerfi', 'brunakerfi'].includes(String((s && s.source) || '')) || erKerfisSala(s); }
+  // Fjöldasending (24.12.2026): sagt fyrir sendingu hvaða kröfur finna enga skýrslu ársins, og eftir á, úr svari payday-push,
+  // hvaða kröfur fóru án hennar og hvers vegna. Áður fóru þær þegjandi.
+  function anSkyrsluTexti(sel) {
+    const an = sel.filter(s => faerSkyrslu(s) && !resolveSkyrsla(s).found);
+    return !an.length ? '' : '\n\n' + (_state.skjolVilla ? 'Skýrslulistinn náðist ekki, svo óvíst er hvort skýrsla fylgir' : 'Engin skýrsla ársins fannst fyrir') + ' (' + an.length + '):\n' +
+      an.map(s => '• ' + (s.num || '?') + ' ' + (s.customer_nafn || '')).join('\n');
+  }
+  function skyrslaVantadi(s, j) {
+    return !faerSkyrslu(s) || (j && j.attached_report) ? '' : ' — ⚠ ENGIN skýrsla fylgdi' + (j && j.attach_skip_reason ? ' (' + j.attach_skip_reason + ')' : '');
   }
 
   async function sendSelectedQueue(mode) {
@@ -2434,12 +2738,24 @@
     const note = mode === 'draft'
       ? 'Aðeins DRÖG verða stofnuð í Payday — þú sendir þau handvirkt þaðan.'
       : 'Reikningar SENDAST sjálfkrafa (rafrænt ef kúnni tekur við því, annars í tölvupósti).';
-    if (!confirm((mode === 'draft' ? 'Stofna drög fyrir ' : 'Senda ') + sel.length + ' ' + (sel.length === 1 ? 'kröfu' : 'kröfur') + ' í Payday?\n\nEin og ein, ~6 sek á milli. ' + note)) return;
-    _state.sending = true; _state.stop = false;
     const bar = document.getElementById('ky-bulkbar');
+    let adeins = '';
+    if (mode !== 'draft') {
+      _state.sending = true;   // stikan stendur kyrr og tvísmellur gerir ekkert á meðan athugað er
+      const sendTakki = bar && bar.querySelector('#_ky-bulk-send');
+      if (sendTakki) { sendTakki.disabled = true; sendTakki.textContent = 'Athuga afhendingu…'; }
+      try { adeins = await adeinsKrafaTexti(sel); } catch (_) {}
+      _state.sending = false;
+      // Hak sem var tekið af (eða „Hreinsa“) á meðan athugað var má aldrei fara út: listinn er bundinn í `sel` áður en biðin hófst.
+      const nu = new Set(selectedSales().map(s => String(s.id)));
+      if (nu.size !== sel.length || sel.some(s => !nu.has(String(s.id)))) { updateBulkBar(); alert('Valið breyttist á meðan afhendingin var athuguð. Ekkert var sent. Ýttu aftur á „Senda“.'); return; }
+    }
+    if (!confirm((mode === 'draft' ? 'Stofna drög fyrir ' : 'Senda ') + sel.length + ' ' + (sel.length === 1 ? 'kröfu' : 'kröfur') + ' í Payday?\n\nEin og ein, ~6 sek á milli. ' + note + adeins + anSkyrsluTexti(sel))) { updateBulkBar(); return; }
+    _state.sending = true; _state.stop = false;
     const DELAY = 6000;
     const results = [];
     function renderProgress(done, statusText) {
+      const bar = document.getElementById('ky-bulkbar');   // sótt í hvert sinn: endurteiknist listinn er gamla stikan horfin og „Stöðva“ með
       if (!bar) return;
       const pct = Math.round((done / sel.length) * 100);
       bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:100060;background:#0f172a;color:#fff;box-shadow:0 -8px 24px rgba(0,0,0,.28);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap';
@@ -2476,7 +2792,7 @@
           }
           markWorkflowSent(sale, j);
           if (j.fellBackToNonElectronic) synaXmlHofnun(sale, j);
-          sent++; results.push({ num: sale.num, ok: true, dlv: deliveryNote(j) });
+          sent++; results.push({ num: sale.num, ok: true, dlv: deliveryNote(j) + skyrslaVantadi(sale, j) });
           _state.selected.delete(String(sale.id));
         }
       } catch (e) {
@@ -2498,9 +2814,26 @@
 
   // Hvernig var afhent — lesið úr payday-push svarinu (delivery/email_used/
   // fellBackToNonElectronic) svo notandinn sjái strax hvert reikningurinn fór.
+  // Barst kúnnanum ekkert? Rafrænu hafnað eða sleppt (eða engin leið) OG enginn póstur. Drög eru ekki sending.
+  function ekkertAfhent(j) { return !!(j && j.mode !== 'draft' && !j.email_used && (j.fellBackToNonElectronic || j.rafraent_sleppt || j.delivery === 'none')); }
+  function oafhentTexti(sale, j) {
+    return '⚠ ' + ((sale && sale.num) || 'Salan') + ': aðeins krafan var stofnuð í banka.\n\nReikningurinn fór EKKI til viðskiptavinarins' +
+      (j && (j.fellBackToNonElectronic || j.rafraent_sleppt) ? ' (rafrænum reikningi er hafnað og ekkert netfang er skráð)' : ' (ekkert netfang er skráð)') +
+      '.\n\nBiddu um netfang, skráðu það á viðskiptavininn og sendu honum reikninginn.';
+  }
+  // Tilkynning eftir staka sendingu. Barst ekkert kúnnanum er sagt það með glugga sem þarf að loka; XML-glugginn
+  // (synaXmlHofnun) sér um það sjálfur nema payday-push hafi sleppt málinu (bord_sleppt → enginn gluggi).
+  function tilkynnaSendingu(sale, j) {
+    if (j.fellBackToNonElectronic && !j.bord_sleppt) return;
+    if (ekkertAfhent(j)) return alert(oafhentTexti(sale, j));
+    if (window.Toast && Toast.show) Toast.show('🏦 ✓ Krafa send í Payday' + deliveryNote(j));
+  }
+
   function deliveryNote(j) {
     if (!j) return '';
-    if (j.fellBackToNonElectronic) return ' — rafrænt hafnað, sent í pósti' + (j.email_used ? ' á ' + j.email_used : '');
+    if (ekkertAfhent(j)) return ' — ⚠ aðeins krafa stofnuð, reikningurinn fór EKKI til viðskiptavinar. Biddu um netfang og sendu hann';
+    if (j.fellBackToNonElectronic) return j.mode === 'draft' ? ' — rafrænt hafnað, stofnað sem drög (ekkert sent)' : ' — rafrænt hafnað, sent í pósti á ' + j.email_used;
+    if (j.rafraent_sleppt) return ' — rafrænt sleppt (kúnni hafnar rafrænu)' + (j.email_used ? ', ✉ ' + j.email_used : '');
     if (j.delivery === 'both') return ' — ⚡ rafrænt + ✉ ' + (j.email_used || 'póstafrit');
     if (j.delivery === 'electronic') return ' — ⚡ rafrænt (ekkert póstafrit)';
     if (j.delivery === 'email') return ' — ✉ ' + (j.email_used || 'tölvupóstur');
@@ -2550,6 +2883,9 @@
   // heldur áfram. Vörður: tools/audit-payday-xml-skraning.cjs.
   function synaXmlHofnun(sale, j) {
     j = j || {};
+    // Agnar 02.12.2026: „Payday hafnaði aðeins XML … vill þetta ekki lengur á borðið hjá mér.“ Reikningurinn
+    // fór (póstur eða krafa í netbanka) og payday-push stofnaði ekkert mál → enginn gluggi heldur.
+    if (j.bord_sleppt) return;
     let box = document.getElementById('_ky-xml-hofnun');
     if (!box) {
       box = document.createElement('div');
@@ -2580,8 +2916,9 @@
     const paydayUrl = created && created.id ? 'https://app.payday.is/is/invoice/' + encodeURIComponent(created.id) + '/' : null;
     const hvad = j.retriedWithoutElectronic
       ? 'Enginn reikningur var búinn til — salan er EKKI merkt send. Athugaðu í Payday.'
-      : 'Reikningur' + (nr ? ' ' + nr : '') + ' fór ÁN XML'
-        + (j.mode === 'draft' ? ' — sem drög.' : j.email_used ? ' — sendur í pósti á ' + j.email_used + '.' : ' — enginn tölvupóstur fór, aðeins krafa í netbanka.');
+      : (j.mode !== 'draft' && !j.email_used)
+        ? 'Aðeins krafan fór í netbanka. Reikningur' + (nr ? ' ' + nr : '') + ' fór EKKI til viðskiptavinarins (ekkert netfang skráð). Biddu um netfang og sendu hann.'
+        : 'Reikningur' + (nr ? ' ' + nr : '') + ' fór ÁN XML' + (j.mode === 'draft' ? ' — sem drög.' : ' — sendur í pósti á ' + j.email_used + '.');
     const rad = document.createElement('div');
     rad.className = '_ky-xml-rad';
     rad.style.cssText = 'border:1px solid #fecaca;background:#fef2f2;border-radius:8px;padding:10px 12px;margin:8px 0;font-size:13px;line-height:1.45';
@@ -2610,7 +2947,7 @@
     // fix is the same either way) — email fallback shouldn't depend on kt
     // already being present.
     const recovered = (_state.nameKt || {})[keyName(grp.display)] || null;
-    const email = (fy && fy.netfang) || (baseRow && baseRow.netfang) || (recovered && recovered.netfang) || null;
+    const email = firstSale.krafa_netfang || (fy && fy.netfang) || (baseRow && baseRow.netfang) || (recovered && recovered.netfang) || null;
     const ktHtml = directKt
       ? '<span style="color:#475569;font-family:ui-monospace,Menlo,monospace;font-size:11px">' + esc(directKt) + '</span>'
       : recovered
@@ -2653,9 +2990,25 @@
   // (solur.customer_id). Kennitala / customer_base_id er EKKI einkvæm — 19 kt
   // ná yfir 78 staði (Center Hótel, Pizzan, Heimaleiga). Fyrsta systkini-skýrsla
   // málaði Arnarhvoll með Skjaldbreið. Skilar {found, ...} — aldrei giskað.
-  function skyrslaNafn(s) { const src = String((s && s.source) || '').toLowerCase(); return src === 'slokkvikerfi' ? 'Slökkvikerfisskýrsla' : src === 'brunakerfi' ? 'Brunakerfisskýrsla' : 'Úttektarskýrsla'; }
+  // 03.12.2026: reikningur úr sameiginlega spjaldinu „Skýrsla og reikningur“ (546) ber source = kóða kerfisins og lykilinn
+  // „[kóði:tímabil]“ í krafa_note. Slík sala fær AÐEINS skýrslu síns kerfis — aldrei slökkvitækjaskýrslu staðarins.
+  const KERFIS_NOFN = { vatnsudakerfi: 'Vatnsúðakerfisskýrsla', stigleidsla: 'Stigleiðsluskýrsla', neydarlysing: 'Neyðarlýsingarskýrsla' };
+  const EKKI_KERFI = { '': 1, uttekt: 1, slokkvikerfi: 1, brunakerfi: 1, vinnublad: 1, pos: 1, sala: 1, bud: 1 };
+  function kerfisLykill(s) { const src = String((s && s.source) || '').toLowerCase(); const m = /\[([a-z0-9_]+):([^\]]+)\]/i.exec(String((s && s.krafa_note) || '')); return m && m[1].toLowerCase() === src ? m[2] : ''; }
+  function erKerfisSala(s) { const src = String((s && s.source) || '').toLowerCase(); return !EKKI_KERFI[src] && !!(KERFIS_NOFN[src] || kerfisLykill(s)); }
+  function kerfisTegundir() { const t = new Set(Object.keys(KERFIS_NOFN)); (_state.all || []).forEach(s => { if (erKerfisSala(s)) t.add(String(s.source).toLowerCase()); }); return Array.from(t); }
+  // 03.12.2026 (prófun 2): tvær ársfjórðungsskýrslur sama árs hétu báðar „Vatnsúðakerfisskýrsla 2026" í sendiglugga og sem viðhengi.
+  // Lykill „2026-Q3" → „ Q3"; ársskýrsla (lykill „2026") fær ekkert viðskeyti.
+  function kerfisTimabil(s) { const m = /^\d{4}-(.+)$/.exec(kerfisLykill(s)); return m ? ' ' + m[1] : ''; }
+  function skyrslaNafn(s) { const src = String((s && s.source) || '').toLowerCase(); return src === 'slokkvikerfi' ? 'Slökkvikerfisskýrsla' : src === 'brunakerfi' ? 'Brunakerfisskýrsla' : erKerfisSala(s) ? (KERFIS_NOFN[src] || 'Skoðunarskýrsla') + kerfisTimabil(s) : 'Úttektarskýrsla'; }
+  // 16.12.2026 (2aa4ef23): „Leiðrétting á R-…" stöðvar tvírukkun (517) — nótan má breytast, merkið helst fremst.
+  function medLeidrettingu(fyrri, ny) {
+    const RS = window.ReikningurSolu;
+    const num = RS && RS.leidrettirNum ? RS.leidrettirNum({ krafa_note: fyrri }) : '';
+    return num && RS.leidrettirNum({ krafa_note: ny }) !== num ? 'Leiðrétting á ' + num + (ny ? ' · ' + ny : '') : ny;
+  }
   function resolveSkyrsla(s) {
-    const yr = String(new Date(s.created_at || Date.now()).getFullYear());
+    let yr = String(s.uttektar_ar || new Date(s.created_at || Date.now()).getFullYear());
     const candidateIds = [];
     if (s.customer_id) candidateIds.push(s.customer_id);
     const rec = (_state.nameKt || {})[keyName(s.customer_nafn)] || null;
@@ -2671,18 +3024,17 @@
     const slokkvikerfi = String(s.source || '').toLowerCase() === 'slokkvikerfi';
     // 05.10.2026: brunakerfisreikningur fær AÐEINS brunakerfisskýrslu (R-001081 / R-001082 fengu slökkvitækjaskýrsluna)
     const brunakerfi = String(s.source || '').toLowerCase() === 'brunakerfi';
-    // 1) fyrirtækjaviðhengi (Supabase samningar-bucket) — slökkvitækjaskýrslur; slökkvikerfis- og brunakerfisskýrslur eru aldrei þar
-    if (!slokkvikerfi && !brunakerfi) try {
-      if (window.CompanyAttachments && CompanyAttachments.list) {
-        for (const coId of candidateIds) {
-          const atts = CompanyAttachments.list(coId) || [];
-          // 05.10.2026: viðhengi með brunakerfis-/slökkvikerfisnafni er aldrei slökkvitækjaskýrsla (gömul kind 'skyrsla')
-          const hit = atts.find(a => a && a.kind === 'skyrsla' && String(a.year || '') === yr && !/brunakerfi|brunavi[ðd]v[öo]run|sl[öo]kkvikerfi/i.test(String(a.name || '')));
-          if (hit) return { found: true, kind: 'att', coId, att: hit, year: yr };
-        }
-      }
-    } catch (_) {}
-    // 2) customer_documents — AÐEINS þessi staður. Base/kt-víðar raðir eru
+    // 03.12.2026: sala úr vinnuformi þjónustukerfis (úðakerfi, stigleiðsla …) er afgreidd HÉR, á undan fyrirtækjaviðhengjunum
+    // (þar eru slökkvitækjaskýrslur): skýrsla SAMA kerfis, staðar og tímabils (lykillinn í krafa_note = skyrsla_vidbot.k);
+    // án lykils aðeins þegar kerfið á eina skýrslu það ár. Aldrei skýrsla úr öðru kerfi.
+    if (erKerfisSala(s)) {
+      const kerfisTeg = String(s.source || '').toLowerCase(), lyk = kerfisLykill(s), minar = [];
+      candidateIds.forEach(id => ((_state.docsByCo || {})[String(id)] || []).forEach(d => { if (d.doc_type === kerfisTeg && d.storage_path && !minar.includes(d)) minar.push(d); }));
+      const sama = minar.filter(d => String(d.year || '') === yr);
+      const hitt = (lyk && minar.find(d => String(d.k || '') === lyk)) || (sama.length === 1 && (!lyk || !sama[0].k) ? sama[0] : null);
+      return hitt ? { found: true, kind: 'doc', doc: hitt, year: yr, nafn: skyrslaNafn(s) } : { found: false, year: yr, villa: !!_state.skjolVilla };
+    }
+    // 1) customer_documents — AÐEINS þessi staður. Base/kt-víðar raðir eru
     // notaðar aðeins þegar kt-in á einn stað (ótvírætt). Annars: engin skýrsla.
     const docs = [];
     candidateIds.forEach(id => ((_state.docsByCo || {})[String(id)] || []).forEach(d => { if (!docs.includes(d)) docs.push(d); }));
@@ -2693,20 +3045,55 @@
       if (rec && rec.baseId != null && !baseIds.includes(rec.baseId)) baseIds.push(rec.baseId);
       baseIds.forEach(id => ((_state.docsByBase || {})[String(id)] || []).forEach(d => { if (!docs.includes(d)) docs.push(d); }));
     }
-    // Forgangur: 'uttektarskyrsla' gengur fyrir, svo ekkert sem finnst í dag breytist.
-    // Brunakerfis-/slökkvikerfis-skýrsla er notuð þegar engin úttektarskýrsla er til —
-    // þá er HÚN skýrsla úttektarinnar (Agnar 30.09.2026, R-001009).
-    const gild = docs.filter(d => String(d.year || '') === yr && (d.drive_file_id || d.storage_path));
+    // 05.10.2026 (Agnar: „skýrslurnar haldast við reikningana úr sínu kerfi"): hver reikningur fær AÐEINS skýrslu úr sínu
+    // kerfi. Annar reikningur (ársskoðun, söluborð) fær aðeins úttektarskýrslu.
+    const teg = slokkvikerfi ? 'slokkvikerfi' : brunakerfi ? 'brunakerfi' : 'uttektarskyrsla';
+    const arsins = y => docs.filter(d => d.doc_type === teg && String(d.year || '') === y && (d.drive_file_id || d.storage_path));
+    let gild = arsins(yr);
+    // Leiðrétting yfir áramót: skýrsla kerfisins getur verið merkt ári nýju sölunnar, ekki þeirrar gömlu — sama varaleið og payday-push,
+    // og aðeins þegar lesturinn tókst og ekkert skjal er til fyrir gamla árið (heldur ekki á Drive).
+    const arNyju = String(new Date(s.created_at || Date.now()).getFullYear());
+    if ((slokkvikerfi || brunakerfi) && arNyju !== yr && !gild.length && !_state.skjolVilla && arsins(arNyju).some(d => d.storage_path)) { yr = arNyju; gild = arsins(yr); }
+    // 2) fyrirtækjaviðhengi (Supabase samningar-bucket) — slökkvitækjaskýrslur; slökkvikerfis- og brunakerfisskýrslur eru aldrei þar
+    if (!slokkvikerfi && !brunakerfi) try {
+      if (window.CompanyAttachments && CompanyAttachments.list) {
+        for (const coId of candidateIds) {
+          const atts = CompanyAttachments.list(coId) || [];
+          // 05.10.2026: viðhengi með brunakerfis-/slökkvikerfisnafni er aldrei slökkvitækjaskýrsla (gömul kind 'skyrsla')
+          // 17.11.2026 (tveir raunreikningar): reikningur endurgerður á NÝJA kt eftir kredit tók gömlu skýrsluna (gamalt nafn,
+          // gömul kt) af því hún var sú eina/fyrsta. Nú: skýrsla á sömu kt og reikningurinn gengur fyrir, svo nýjasta; stemmi
+          // kt skýrslunnar ekki er það merkt (ktMisraemi) og sendiglugginn segir frá — payday-push stöðvar þá sendinguna.
+          const ktS = String(kt || '').replace(/\D/g, '');
+          const ktN = a => { const m = /(\d{6})-(\d{4})/.exec(String((a && a.name) || '')); return m ? m[1] + m[2] : ''; };
+          const cand = atts.filter(a => a && a.kind === 'skyrsla' && !a.leyst_af && String(a.year || '') === yr && !/brunakerfi|brunavi[ðd]v[öo]run|sl[öo]kkvikerfi/i.test(String(a.name || '')))
+            .sort((a, b) => String((b && b.uploaded_at) || '').localeCompare(String((a && a.uploaded_at) || '')));
+          const hit = cand.find(a => ktS.length === 10 && ktN(a) === ktS) || cand[0];
+          if (hit) return { found: true, kind: 'att', coId, att: hit, year: yr, val: { fjoldi: Math.max(cand.length, gild.length), astaeda: 'vidhengi' },
+            ktMisraemi: (ktS.length === 10 && ktN(hit) && ktN(hit) !== ktS) ? { skyrsla: ktN(hit), reikningur: ktS } : null };
+        }
+      }
+    } catch (_) {}
+    // 3) skýrsluskjal ársins. Vísi skoðunin sjálf á skýrslu ræður hún; annars velur 517 (par við reikninginn → nýjasta skoðun →
+    // hæsta id), sama fall og payday-push notar. `val` segir sendiglugganum hve margar komu til greina og hvað réð.
     const tengd = slokkvikerfi ? (_state.skDocBySala || {})[String(s.id)]
       : brunakerfi ? ((_state.bkDocBySala || {})[String(s.id)] || (_state.bkDocByNum || {})[String(s.num)]) : null;
-    // 05.10.2026 (Agnar: „skýrslurnar haldast við reikningana úr sínu kerfi"): hver reikningur fær AÐEINS skýrslu úr sínu
-    // kerfi. Annar reikningur (ársskoðun, söluborð) fær aðeins úttektarskýrslu — eldri varaleiðin (fyrsta skjal af hvaða tegund sem er) greip áður brunakerfis-/
-    // slökkvikerfisskýrslu staðarins. Sú varaleið var fyrir R-001009 (brunakerfisreikning), sem fer nú um brunakerfi-greinina.
-    const doc = slokkvikerfi ? (gild.find(d => tengd != null && String(d.id) === tengd) || gild.find(d => d.doc_type === 'slokkvikerfi'))
-      : brunakerfi ? (gild.find(d => tengd != null && String(d.id) === tengd) || gild.find(d => d.doc_type === 'brunakerfi'))
-      : gild.find(d => d.doc_type === 'uttektarskyrsla');
-    if (doc) return { found: true, kind: 'doc', doc, year: yr, nafn: skyrslaNafn(s) };
-    return { found: false, year: yr };
+    const beint = tengd != null && gild.find(d => String(d.id) === tengd);
+    const v = beint ? { skjal: beint, fjoldi: gild.length, astaeda: 'tengd' } : window.ReikningurSolu ? ReikningurSolu.veljaSkyrslu(s, gild, _state.porSkyrslu) : { skjal: gild[0] };
+    if (v.skjal) return { found: true, kind: 'doc', doc: v.skjal, year: yr, nafn: skyrslaNafn(s), val: { fjoldi: v.fjoldi, astaeda: v.astaeda, hinar: gild.filter(d => d !== v.skjal) } };
+    return { found: false, year: yr, villa: !!_state.skjolVilla };
+  }
+  function enginSkyrslaTexti(s, res) {
+    return res.villa ? 'Skýrslulistinn náðist ekki, svo ekki er vitað hvort skýrsla er til. Endurhladdu síðuna.' : 'Engin ' + skyrslaNafn(s).toLowerCase() + ' fundin fyrir ' + res.year;
+  }
+  // Fleiri en ein gild skýrsla ársins → hver var valin og hvers vegna (sendiglugginn). '' þegar ekkert val þurfti.
+  function valTexti(s, res) {
+    const v = res && res.val; if (!v || !(v.fjoldi > 1)) return '';
+    const heiti = d => 'skjal ' + d.id + (d.skodun_ar_man || d.doc_date ? ' (' + String(d.skodun_ar_man || d.doc_date).split('-').reverse().join('.') + ')' : ' (engin dagsetning)');
+    const af = { tengd: 'skoðunin sjálf vísar á hana', par: 'hún er pöruð við ' + (s.num || 'þennan reikning'), dagsetning: 'skoðunardagsetning hennar er nýjust af þeim sem eru skráðar',
+      id: 'hún var skráð síðast (skoðunardagsetning sker ekki úr)', geymsla: 'hinar eru aðeins á Drive og verða ekki festar við kröfu', vidhengi: 'hún er í skjölum fyrirtækisins', thjonn: 'hún er sú sem Payday festir við kröfuna' }[v.astaeda];
+    return v.fjoldi + ' skýrslur ' + res.year + ' koma til greina. Valin: ' + (res.kind === 'att' ? '„' + (res.att.name || '') + '“' : heiti(res.doc)) + ', af því að ' + af + '.' +
+      (v.hinar && v.hinar.length ? ' Ekki valin: ' + v.hinar.map(heiti).join(', ') + '.' : '') +
+      (_state.porVilla && (v.astaeda === 'dagsetning' || v.astaeda === 'id') ? ' Pörun við reikninga náðist ekki og réð því engu.' : '');
   }
   // Open the resolved report in a new tab (attachment → public storage URL /
   // preview; customer_documents → storage URL else Drive viewer).
@@ -2752,6 +3139,7 @@
 
   // Netfang kúnnans til að forfylla Senda-gluggann (má alltaf breyta þar).
   async function emailForSale(s) {
+    if (s && s.krafa_netfang) return String(s.krafa_netfang).trim();   // slegið inn á þennan reikning (600)
     const SB = getSB(); if (!SB) return '';
     const kt = String((s && s.customer_kt) || '').replace(/\D/g, '');
     if (kt.length === 10 && kt !== '9999999999') {
@@ -2780,27 +3168,26 @@
     const lab = compact ? 'Skýr.' : 'Skýrsla';
     return res.found
       ? kyAbtn('_ky-skyrsla', 'data-id="' + s.id + '"', '📄', lab, '#0f7a43', skyrslaNafn(s) + ' ' + res.year + ' — opna og yfirfara áður en krafan er send (fylgir kröfunni sem viðhengi)', true)
-      : kyAbtn('_ky-skyrsla', 'data-id="' + s.id + '" data-missing="1"', '📄', lab, '#a6adbb', 'Engin ' + skyrslaNafn(s).toLowerCase() + ' fundin fyrir ' + res.year, false);
+      : kyAbtn('_ky-skyrsla', 'data-id="' + s.id + '" data-missing="1"', '📄', lab, '#a6adbb', enginSkyrslaTexti(s, res), false);
   }
   function skyrslaIconFor(s) {
     const res = resolveSkyrsla(s);
     return res.found
       ? kyIcon('_ky-skyrsla', 'data-id="' + s.id + '"', '📄', '#0f7a43', skyrslaNafn(s) + ' ' + res.year + ' — opna og yfirfara', true)
-      : kyIcon('_ky-skyrsla', 'data-id="' + s.id + '" data-missing="1"', '📄', '#a6adbb', 'Engin ' + skyrslaNafn(s).toLowerCase() + ' fundin fyrir ' + res.year, false);
+      : kyIcon('_ky-skyrsla', 'data-id="' + s.id + '" data-missing="1"', '📄', '#a6adbb', enginSkyrslaTexti(s, res), false);
   }
   // 🏦 Senda-gluggi (kemur í stað confirm): sýnir kröfuna + skýrslu-stöðuna.
   // Skýrsla til → hak „fylgir sem viðhengi" (sjálfgefið á, má afhaka) + 👁 opna.
   // Engin skýrsla → heiðarleg lína; sending samt leyfð (ALLTAF LEYFA VISTUN).
   function openKrafaSendDialog(sale) {
     return new Promise(resolve => {
-      const res = resolveSkyrsla(sale || {});
+      let res = resolveSkyrsla(sale || {});
       const old = document.getElementById('_ky-send-modal'); if (old) old.remove();
       const wrap = document.createElement('div');
       wrap.id = '_ky-send-modal';
       wrap.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:100070;display:flex;align-items:center;justify-content:center;padding:20px;font-family:\'IBM Plex Sans\',-apple-system,\'Segoe UI\',sans-serif';
-      // payday-push festir skýrslu á úttektar-, slökkvikerfis-, brunakerfis- OG vinnublaðskröfur (vinnublað 20.10.2026); aðrar sölur aldrei
-      const isUttekt = !!(sale && (sale.source === 'uttekt' || sale.source === 'slokkvikerfi' || sale.source === 'brunakerfi' || sale.source === 'vinnublad'));
       const skNafn = skyrslaNafn(sale);
+      const valReitur = () => { const t = valTexti(sale || {}, res); return t && '<div style="margin-top:8px;padding:8px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:12px;color:#78350f;line-height:1.45;overflow-wrap:anywhere">⚠ ' + esc(t) + '</div>'; };
       let reportHtml;
       if (res.found) {
         reportHtml =
@@ -2809,19 +3196,24 @@
               '<input type="checkbox" id="_ky-send-attach" checked style="width:17px;height:17px;accent-color:#0f7a43;cursor:pointer;flex-shrink:0">' +
               '<span>📄 ' + skNafn + ' ' + esc(res.year) + ' fylgir kröfunni sem viðhengi</span>' +
             '</label>' +
+            '<div id="_ky-send-val">' + valReitur() + '</div>' +
             '<div style="margin-top:9px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
               '<button type="button" id="_ky-send-open" style="padding:7px 12px;border:1px solid #0f7a43;background:#fff;color:#0f7a43;border-radius:8px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:700">👁 Opna og yfirfara skýrsluna</button>' +
-              (!isUttekt ? '<span style="font-size:11.5px;color:#b45309">NB: Payday festir skýrsluna aðeins á úttektar- og slökkvikerfiskröfur.</span>' : '') +
+              (!faerSkyrslu(sale) ? '<span style="font-size:11.5px;color:#b45309">NB: Payday festir skýrsluna aðeins á úttektar- og slökkvikerfiskröfur.</span>' : '') +
             '</div>' +
           '</div>';
       } else {
-        reportHtml = '<div style="margin:14px 0;padding:12px 14px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;font-size:13px;color:#64748b">📄 Engin ' + skNafn.toLowerCase() + ' fundin fyrir ' + esc(res.year) + ' — sending er samt leyfð.</div>';
+        reportHtml = '<div style="margin:14px 0;padding:12px 14px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;font-size:13px;color:#64748b">📄 ' + esc(enginSkyrslaTexti(sale, res)) + ' — sending er samt leyfð.</div>';
       }
       wrap.innerHTML =
-        '<div style="background:#fff;border-radius:16px;padding:22px 24px;max-width:520px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,.35)">' +
+        '<div style="background:#fff;border-radius:16px;padding:22px 24px;max-width:520px;width:100%;max-height:calc(100dvh - 40px);overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.35)">' +
           '<div style="font-size:17px;font-weight:800;color:#11141c;margin-bottom:4px">🏦 Senda kröfu í Payday</div>' +
           '<div style="font-size:13px;color:#334155">' + esc((sale && sale.num) || '') + ' · ' + esc((sale && sale.customer_nafn) || '') + ' · <b class="ky-num">' + fmtKr(sale && sale.samtals) + '</b></div>' +
           reportHtml +
+          '<div id="_ky-send-leidr"></div>' +
+          '<div id="_ky-send-reikn"></div>' +
+          '<div id="_ky-send-skyrsla"></div>' +
+          '<div id="_ky-send-afh"></div>' +
           '<div style="font-size:12px;color:#64748b;margin-bottom:16px">Sendist sjálfkrafa (rafrænt ef kúnni tekur við því, annars í tölvupósti). Viltu bara DRÖG? Hakaðu við kröfuna og notaðu „📤 Í Payday sem drög".</div>' +
           '<div style="display:flex;justify-content:flex-end;gap:8px">' +
             '<button type="button" id="_ky-send-cancel" style="padding:9px 16px;border:1px solid #cbd5e1;background:#fff;color:#475569;border-radius:9px;cursor:pointer;font:inherit;font-size:13px;font-weight:600">Hætta við</button>' +
@@ -2832,13 +3224,252 @@
       const done = (v) => { wrap.remove(); resolve(v); };
       wrap.addEventListener('click', e => { if (e.target === wrap) done(null); });
       wrap.querySelector('#_ky-send-cancel').addEventListener('click', () => done(null));
-      wrap.querySelector('#_ky-send-go').addEventListener('click', () => {
+      const go = wrap.querySelector('#_ky-send-go');
+      let afh = null;   // svar afhendingarathugunar (synaAfhendingu); null = ókomið
+      go.addEventListener('click', async () => {
+        // 24.12.2026: ýtt áður en svarið kom → beðið eftir því (mest 8 s). Fái kúnninn aðeins kröfu birtist viðvörunin og þarf að ýta aftur.
+        if (!afh) {
+          const texti = go.textContent;
+          go.disabled = true; go.textContent = 'Athuga afhendingu…';
+          await Promise.race([afhP, new Promise(r => setTimeout(r, 8000))]);
+          if (!wrap.isConnected) return;
+          go.disabled = !!(afh && afh.ekkertAdRukka); go.textContent = texti;
+          const nytt = afh; afh = afh || {};
+          if (nytt && (nytt.adeinsKrafa || nytt.ekkertAdRukka)) return;
+        }
         const cb = wrap.querySelector('#_ky-send-attach');
-        done({ attach: cb ? !!cb.checked : true, path: (res.att && res.att.path) || (res.doc && res.doc.storage_path) || null });
+        // Varanetfangið fer AÐEINS með ef notandinn hakaði sjálfur við það (ágiskun, aldrei sjálfgefið).
+        const tOk = wrap.querySelector('#_ky-send-tillaga-ok');
+        const tIn = wrap.querySelector('#_ky-send-tillaga');
+        const annar = wrap.querySelector('._ky-nf-val:checked');   // netfang af öðrum stað sömu kennitölu, hakað af notanda
+        const tNf = annar ? annar.value : (tOk && tOk.checked && tIn) ? String(tIn.value || '').trim() : '';
+        const gilt = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(tNf);
+        if (tOk && tOk.checked && !annar && !gilt) { tIn.focus(); tIn.style.borderColor = '#b91c1c'; return; }   // hakað en ógilt: áður fór krafan þegjandi án netfangs
+        done({
+          attach: cb ? !!cb.checked : true,
+          path: (res.att && res.att.path) || (res.doc && res.doc.storage_path) || null,
+          email_override: gilt ? tNf : null,
+          force_skyrsla: !!(wrap.querySelector('#_ky-sk-samt') && wrap.querySelector('#_ky-sk-samt').checked),   // aðeins hak notandans
+        });
       });
       const ob = wrap.querySelector('#_ky-send-open');
       if (ob) ob.addEventListener('click', () => { openSkyrsla(res).catch(e => alert('Villa: ' + (e.message || e))); });
+      if (sale && sale.id) synaLeidrettingu(wrap.querySelector('#_ky-send-leidr'), wrap.querySelector('#_ky-send-go'), sale);
+      const afhP = (sale && sale.id ? synaAfhendingu(wrap.querySelector('#_ky-send-afh'), sale) : Promise.resolve(null)).then(a => { afh = a || {}; if (afh.ekkertAdRukka) { go.dataset.nullkr = '1'; go.disabled = true; } });
+      if (sale && sale.id) synaReikning(wrap.querySelector('#_ky-send-reikn'), sale);
+      if (sale && sale.id && (sale.source === 'uttekt' || sale.source === 'vinnublad')) synaSkyrslu(wrap.querySelector('#_ky-send-skyrsla'), sale).then(v => {
+        // Festi þjónninn aðra skýrslu en hér var valin (t.d. nýrra viðhengi á annarri kennitölu) opnar takkinn HANA og reiturinn nefnir hana.
+        const slod = res.found && ((res.att && res.att.path) || (res.doc && res.doc.storage_path)), box = wrap.querySelector('#_ky-send-val');
+        if (!v || !v.path || !v.lysing || !box || v.path === slod) return;
+        res = Object.assign({}, res, { kind: 'att', att: { path: v.path, name: v.lysing.nafn }, val: { fjoldi: res.val && res.val.fjoldi, astaeda: 'thjonn' } });
+        box.innerHTML = valReitur();
+      });
     });
+  }
+
+  // 16.12.2026 (verkefni 2aa4ef23): leiðrétting á sendum reikningi — takkinn læstur þar til sá gamli er kreditfærður.
+  // Sami dómur og payday-push (517), sem hafnar sendingunni hvort sem er; hér sést ástæðan ÁÐUR en ýtt er.
+  async function synaLeidrettingu(box, takki, sale) {
+    const RS = window.ReikningurSolu, sb = getSB();
+    if (!box || !takki || !sb || !RS || !RS.saekjaLeidrettingu || !RS.leidrettirNum(sale)) return;
+    takki.disabled = true;
+    const d = await RS.saekjaLeidrettingu(sb, sale);
+    if (!box.isConnected) return;
+    if (d && d.stodvar) {
+      takki.style.opacity = '.45'; takki.style.cursor = 'not-allowed'; takki.textContent = '🔒 Sending læst';
+      box.innerHTML = '<div class="_ky-leidr-las" style="margin:0 0 12px;padding:11px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;font-size:12.5px;color:#991b1b;line-height:1.45">🔒 <b>' + esc(d.texti) + '</b></div>';
+      return;
+    }
+    takki.disabled = takki.dataset.nullkr === '1';   // 0 kr lásinn stendur þótt þetta svar komi á eftir
+    if (d) box.innerHTML = '<div class="_ky-leidr-ok" style="margin:0 0 12px;padding:9px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;font-size:12.5px;color:#14532d">✓ ' + esc(d.num) + ' er kreditfærður — nýi reikningurinn má fara.' +
+      (d.greiddur ? ' <b>⚠ ' + esc(d.num) + ' er þegar greiddur: endurgreiðsla eða inneign er þín ákvörðun.</b>' : '') + '</div>';
+  }
+
+  // 17.11.2026 (Agnar: „svo það sé ekki alltaf vesen“): sendiskjárinn sýnir HVAÐA skýrsla fylgir (nafn, kt, dagsetning,
+  // tæki) og hvort hún stemmir við söluna — svarið kemur frá payday-push (skyrsla_athugun, _skyrsla-solu.cjs), sama val og
+  // sami dómur og sendingin sjálf notar. Stemmi hún ekki: rauður reitur, ástæðurnar og takki „Búa til nýja skýrslu"
+  // (516 SkyrslaSolu.endurnyja). Sendingin stöðvast þá með þessari skýrslu; „án skýrslu" er áfram í boði. Bilun í
+  // athuguninni breytir engu öðru í glugganum.
+  // 17.11.2026 (517 — Agnar: „ennþá vitlaus kennitala á bölv reikningnum"): reikningurinn sem fer út. Payday býr hann til
+  // úr SÖLUNNI (R-númer · kt · nafn · upphæð — sýnt hér svo það sjáist fyrir sendingu). PDF-afritið sem appið geymir (opnast
+  // á fyrirtækjaspjaldinu, fer í tölvupóst) er borið við söluna með sömu reglu og alls staðar (ReikningurSolu): rautt ef það
+  // er á annarri kt / öðru R-númeri eða salan er kreditfærð, gult ef upphæð eða nafn víkur. „Endurgera PDF" = 233 (nýtt afrit,
+  // það gamla merkt „leyst af hólmi", engu eytt). Payday-sendingin sjálf notar ekki PDF-afritið og er því ekki stöðvuð hér.
+  async function synaReikning(box, sale) {
+    if (!box || !window.ReikningurSolu) return;
+    const RS = window.ReikningurSolu;
+    const sb = getSB();
+    if (!sb) return;
+    let s = null, docs = [], km = {};
+    try {
+      const r = await sb.from('solur').select('*').eq('id', sale.id).single();
+      s = r && r.data;
+      if (!s || !s.num) return;
+      const out = await Promise.all([
+        sb.from('customer_documents').select('id,invoice_number,storage_path,amount,is_duplicate,doc_type').eq('invoice_number', s.num).then(x => (x && x.data) || [], () => []),
+        RS.saekjaKredit(sb, [s.num]),
+      ]);
+      docs = out[0]; km = out[1] || {};
+    } catch (_) { return; }
+    if (!box.isConnected) return;
+    const vid = (s.customer_id && window.CompanyAttachments && CompanyAttachments.list) ? (CompanyAttachments.list(s.customer_id) || []) : [];
+    const pdf = RS.velja(s, vid, docs);
+    const dom = RS.bera(s, pdf, { kredit: km[s.num] || null });
+    const ktd = RS.ktTolur(s.customer_kt);
+    const hvad = '<b>' + esc(s.num) + '</b> · ' + esc(s.customer_nafn || '') + (ktd.length === 10 ? ' · kt ' + ktd.slice(0, 6) + '-' + ktd.slice(6) : '') +
+      ' · ' + esc(Math.round(Number(s.samtals) || 0).toLocaleString('de-DE')) + ' kr';
+    const stodva = dom.misraemi.filter(m => m.stodvar), vara = dom.misraemi.filter(m => !m.stodvar && m.svid !== 'vantar');
+    let h;
+    if (!stodva.length && !vara.length) {
+      h = '<div class="_ky-rk-ok" style="margin:-6px 0 12px;padding:9px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;font-size:12.5px;color:#14532d">' +
+        '🧾 Reikningurinn: ' + hvad + ' — Payday býr hann til úr sölunni.' + (pdf ? ' <b>✓ PDF-afritið stemmir.</b>' : ' Ekkert PDF-afrit vistað í appinu.') + '</div>';
+    } else {
+      const lit = stodva.length ? { bg: '#fef2f2', bd: '#fecaca', c: '#991b1b', t: '⚠ PDF-afrit reikningsins stemmir EKKI við söluna' } : { bg: '#fffbeb', bd: '#fde68a', c: '#78350f', t: '⚠ Athugaðu PDF-afrit reikningsins' };
+      const kredit = dom.misraemi.some(m => m.svid === 'kredit');
+      const mega = !kredit && RS.urelt(dom) && s.customer_id && !s.krafa_sent_at && window.UttektInvoicePdf && UttektInvoicePdf.saveForSale;
+      h = '<div class="_ky-rk-villa" style="margin:-6px 0 12px;padding:11px 14px;background:' + lit.bg + ';border:1px solid ' + lit.bd + ';border-radius:10px;font-size:12.5px;color:' + lit.c + ';line-height:1.45">' +
+        '<b>' + (kredit ? '⚠ Þessi reikningur var kreditfærður' : lit.t) + '.</b><div style="margin:4px 0 2px">🧾 ' + hvad + '</div>' +
+        '<ul style="margin:6px 0 8px 18px;padding:0">' + stodva.concat(vara).map(m => '<li>' + esc(m.texti) + '</li>').join('') + '</ul>' +
+        (kredit ? '<div>Ekki senda — búðu til nýjan reikning í staðinn.</div>'
+          : '<div style="margin-bottom:8px">Payday býr reikninginn til úr sölunni sjálfri (hér að ofan), svo krafan fer á rétta kennitölu — en PDF-afritið sem opnast á fyrirtækjaspjaldinu og fer í tölvupósti er rangt.</div>') +
+        (mega ? '<button type="button" class="_ky-rk-ny" style="padding:7px 12px;border:1px solid currentColor;background:#fff;color:inherit;border-radius:8px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:700">🧾 Endurgera PDF-afrit úr sölunni</button>' : '') +
+      '</div>';
+    }
+    box.innerHTML = h;
+    const nb = box.querySelector('._ky-rk-ny');
+    if (nb) nb.addEventListener('click', async () => {
+      nb.disabled = true; nb.textContent = '⏳ Teikna nýtt PDF…';
+      try { await UttektInvoicePdf.saveForSale(s.customer_id, s, { adeinsEfTil: true }); } catch (e) { alert('PDF-afritið vistaðist ekki: ' + ((e && e.message) || e)); }
+      synaReikning(box, sale);
+    });
+  }
+
+  async function synaSkyrslu(box, sale) {
+    if (!box) return;
+    let j = null;
+    try {
+      j = window.SkyrslaSolu ? await SkyrslaSolu.athuga(sale.id) : null;
+    } catch (_) { j = null; }
+    if (!box.isConnected) return;
+    if (!j || !j.skyrsla) { box.innerHTML = ''; return; }
+    const r = j.skyrsla, L = r.lysing;
+    const dags = x => { const d = String(x || '').slice(0, 10).split('-'); return d.length === 3 ? d[2] + '.' + d[1] + '.' + d[0] : ''; };
+    if (!L) { box.innerHTML = ''; return; }   // engin skýrsla — reiturinn að ofan segir það þegar
+    const hvad = '<b>' + esc(L.fyrirtaeki || L.nafn || 'Úttektarskýrsla') + '</b>' + (L.kt ? ' · kt ' + esc(L.kt) : '') +
+      (L.dags ? ' · vistuð ' + esc(dags(L.dags)) : '') + (L.taeki != null ? ' · ' + esc(String(L.taeki)) + ' tæki' : '');
+    const stodva = (r.misraemi || []).filter(m => m.stodvar), vara = (r.misraemi || []).filter(m => !m.stodvar && m.svid !== 'engin');
+    let h;
+    if (r.stemmir) {
+      h = '<div class="_ky-sk-ok" style="margin:-6px 0 12px;padding:9px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;font-size:12.5px;color:#14532d">' +
+        '📄 Fylgir: ' + hvad + ' — <b>✓ stemmir við söluna</b> (kennitala, nafn, staður).</div>';
+    } else {
+      const lit = stodva.length ? { bg: '#fef2f2', bd: '#fecaca', c: '#991b1b', t: '⚠ Skýrslan stemmir EKKI við söluna' } : { bg: '#fffbeb', bd: '#fde68a', c: '#78350f', t: '⚠ Athugaðu skýrsluna' };
+      h = '<div class="_ky-sk-villa" style="margin:-6px 0 12px;padding:11px 14px;background:' + lit.bg + ';border:1px solid ' + lit.bd + ';border-radius:10px;font-size:12.5px;color:' + lit.c + ';line-height:1.45">' +
+        '<b>' + lit.t + '.</b><div style="margin:4px 0 2px">📄 ' + hvad + '</div>' +
+        '<ul style="margin:6px 0 8px 18px;padding:0">' + stodva.concat(vara).map(m => '<li>' + esc(m.texti) + '</li>').join('') + '</ul>' +
+        (stodva.length ? '<div style="margin-bottom:8px">Sending með þessari skýrslu stöðvast. Búðu til nýja — hún fær nafn, kennitölu og tæki sölunnar og fylgir þá kröfunni; sú gamla er merkt „leyst af hólmi", engu eytt.</div>' : '') +
+        (stodva.length ? '<label style="display:flex;align-items:flex-start;gap:7px;margin:0 0 8px;cursor:pointer;font-weight:600">' +
+          '<input type="checkbox" id="_ky-sk-samt" style="width:15px;height:15px;margin-top:2px;cursor:pointer;flex-shrink:0">' +
+          '<span>Ég hef farið yfir skýrsluna og hún er rétt (t.d. staðurinn fékk nýjan greiðanda) — senda hana samt.</span></label>' : '') +
+        (j.customer_id ? '<button type="button" class="_ky-sk-ny" style="padding:7px 12px;border:1px solid currentColor;background:#fff;color:inherit;border-radius:8px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:700">📄 Búa til nýja skýrslu</button>' : '') +
+      '</div>';
+    }
+    box.innerHTML = h;
+    const nb = box.querySelector('._ky-sk-ny');
+    if (nb) nb.addEventListener('click', () => {
+      nb.disabled = true; nb.textContent = '⏳ Opna skýrslugerð…';
+      const hv = document.getElementById('_ky-send-cancel'); if (hv) hv.click();   // = „Hætta við“ (ekkert sent); sendu aftur þegar skýrslan er vistuð
+      SkyrslaSolu.endurnyja(j.customer_id, { astaeda: 'sendiskjar' }).catch(e => alert('Skýrslugerðin opnaðist ekki: ' + ((e && e.message) || e)));
+    });
+    return r;
+  }
+
+  // 17.11.2026 (lota 9): sendiskjárinn spyr payday-push (dry — ekkert fer út, Payday ekki kallað) hvernig krafan
+  // afhendist: (a) kt sem hefur hafnað rafrænum reikningi → XML sleppt, sagt fyrirfram; (b) ekkert netfang → viðvörun
+  // og, sé lén kúnnans þekkt, TILLAGA bokhald@<lén> merkt sem ágiskun. Hakið er AF sjálfgefið; ekkert er notað nema
+  // notandinn haki við. Bilun í athuguninni breytir engu — glugginn virkar þá eins og áður.
+  // 24.12.2026 (úttekt: 13 ógreiddar kröfur höfðu farið á kúnna sem fékk hvorki rafrænan reikning né póst): eigi (a) og (b) BÆÐI við segir ein
+  // viðvörun það berum orðum og netföng af öðrum stöðum sömu kennitölu bjóðast sem óhökuð tillaga. Án `box` (fjöldasending) aðeins svarið.
+  // Skilar { adeinsKrafa, ekkertAdRukka } eða null ef athugunin svaraði ekki. force_duplicate á aðeins við dry: tvítakaspurningin kemur við sendingu.
+  async function synaAfhendingu(box, sale) {
+    let j = null;
+    try {
+      const r = await fetch('/api/payday-push', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sale_id: sale.id, dry: true, attach_report: false, force_duplicate: true }),
+      });
+      j = await r.json().catch(() => null);
+      if (j && j.gate === 'ekkert_ad_rukka') {
+        if (box && box.isConnected) box.innerHTML = '<div class="_ky-afh-null" style="margin:0 0 10px;padding:10px 12px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;font-size:12.5px;color:#7f1d1d">' + esc(j.error) + '</div>';
+        return { adeinsKrafa: false, ekkertAdRukka: true };
+      }
+      if (!r.ok || !j || !j.ok) return null;
+    } catch (_) { return null; }
+    const svar = { adeinsKrafa: !!(j.rafraent_sleppt && !j.has_email), ekkertAdRukka: false };
+    if (!box) return svar;
+    const annars = j.has_email ? [] : await netfongAnnarraStada((j.payload && j.payload.customer && j.payload.customer.ssn) || sale.customer_kt, sale.customer_id);
+    if (!box.isConnected) return svar;
+    const dags = x => { const d = String(x || '').slice(0, 10).split('-'); return d.length === 3 ? d[2] + '.' + d[1] + '.' + d[0] : ''; };
+    let h = '';
+    if (j.rafraent_sleppt && j.has_email) {
+      h += '<div class="_ky-afh-rafr" style="margin:0 0 10px;padding:10px 12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;font-size:12.5px;color:#1e3a8a">' +
+        '⚡ <b>Rafrænt sleppt</b> — Payday hafnaði rafrænum reikningi fyrir þessa kennitölu' +
+        (j.rafraent_sleppt.hafnad_fyrst ? ' (fyrst ' + esc(dags(j.rafraent_sleppt.hafnad_fyrst)) + ')' : '') +
+        '. Krafan fer í banka og reikningurinn í tölvupósti.</div>';
+    }
+    if (!j.has_email) {
+      h += svar.adeinsKrafa
+        ? '<div class="_ky-afh-netfang _ky-afh-adeins" style="margin:0 0 10px;padding:11px 14px;background:#fef2f2;border:1px solid #f87171;border-radius:10px;font-size:12.5px;line-height:1.45;color:#7f1d1d">' +
+          '<b style="font-size:13.5px">Ekkert netfang og rafrænum reikningi hafnað: kúnninn fær aðeins kröfu.</b><br>' +
+          'Reikningurinn og skýrslan berast honum ekki.' + (j.rafraent_sleppt.hafnad_fyrst ? ' Payday hafnaði rafrænum reikningi fyrst ' + esc(dags(j.rafraent_sleppt.hafnad_fyrst)) + '.' : '')
+        : '<div class="_ky-afh-netfang" style="margin:0 0 10px;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;font-size:12.5px;color:#78350f">' +
+          '✉ <b>Ekkert netfang skráð</b> — reikningurinn og skýrslan berast kúnnanum ekki nema hann taki við rafrænum reikningi; aðeins krafa í banka.';
+      if (annars.length) {
+        h += '<div style="margin-top:8px;font-weight:700">Netfang á öðrum stað með sömu kennitölu (hakaðu við til að senda reikninginn þangað):</div>' +
+          annars.map(a => '<label style="display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer">' +
+            '<input type="checkbox" class="_ky-nf-val" value="' + esc(a.netfang) + '" style="width:18px;height:18px;cursor:pointer;flex-shrink:0">' +
+            '<span style="overflow-wrap:anywhere"><b>' + esc(a.netfang) + '</b><br>' + esc(a.stadur) + '</span></label>').join('');
+      }
+      const t = j.netfang_tillaga;
+      if (t && t.netfang) {
+        h += '<div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">' +
+          '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700">' +
+            '<input type="checkbox" id="_ky-send-tillaga-ok" style="width:16px;height:16px;cursor:pointer;flex-shrink:0">' +
+            '<span>Senda reikninginn líka á:</span></label>' +
+          '<input id="_ky-send-tillaga" type="email" value="' + esc(t.netfang) + '" style="padding:6px 9px;border:1px solid #fcd34d;border-radius:7px;font:inherit;font-size:13px;color:#11141c;background:#fff">' +
+          '<span style="font-size:11.5px;color:#92400e">⚠ Ágiskun: lénið ' + esc(t.len || '') + ' hefur sést í pósti við þessa kennitölu. Staðfestu netfangið áður en þú hakar við.</span>' +
+        '</div>';
+      }
+      h += '</div>';
+    }
+    box.innerHTML = h;
+    // Eitt netfang í einu: ný hökun tekur hina af. Ekkert er hakað fyrr en notandinn gerir það.
+    const hok = Array.from(box.querySelectorAll('._ky-nf-val, #_ky-send-tillaga-ok'));
+    hok.forEach(c => c.addEventListener('change', () => { if (c.checked) hok.forEach(x => { if (x !== c) x.checked = false; }); }));
+    return svar;
+  }
+
+  // Netföng af ÖÐRUM stöðum sömu kennitölu (fyrirtaeki), mest fjögur. Aðeins lestur og aðeins sýnt sem tillaga. Göngukúnna-kennitalan og okkar
+  // eigin netföng koma aldrei. Bili lesturinn er engin tillaga sýnd og viðvörunin stendur ein.
+  async function netfongAnnarraStada(ktHra, stadurId) {
+    const SB = getSB(), kt = String(ktHra || '').replace(/\D/g, '');
+    if (!SB || kt.length !== 10 || kt === '9999999999') return [];
+    try {
+      const r = await SB.from('fyrirtaeki').select('id,nafn,heimilisfang,netfang').or('kennitala.eq.' + kt + ',kennitala.eq.' + kt.slice(0, 6) + '-' + kt.slice(6))
+        .is('deleted_at', null).not('netfang', 'is', null).order('id').limit(40);
+      if (r.error) return [];
+      const ut = [], sed = new Set();
+      (r.data || []).forEach(f => {
+        if (stadurId != null && String(f.id) === String(stadurId)) return;
+        String(f.netfang || '').split(/[,;\s]+/).forEach(n => {
+          const lykill = n.toLowerCase();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(n) || /@(?:eldklar|brunaholf)\./.test(lykill) || sed.has(lykill)) return;
+          sed.add(lykill);
+          ut.push({ netfang: n, stadur: [f.nafn, f.heimilisfang].filter(Boolean).join(', ') });
+        });
+      });
+      return ut.slice(0, 4);
+    } catch (_) { return []; }
   }
 
   // ── 📱 Sími — same company cards as Skjár / Brunahólf (not 2-col tiles) ──
@@ -2888,7 +3519,7 @@
       return `
         <tr class="ky-trow">
           <td>${isSendable(s) ? `<input type="checkbox" class="_ky-pick" data-id="${s.id}" data-amount="${Math.round(parseFloat(s.samtals) || 0)}" title="Velja kröfu í Payday-sendingu" style="width:15px;height:15px;cursor:pointer;accent-color:#2f5fe0">` : ''}</td>
-          <td class="ky-num" style="color:#1d4ed8;font-weight:700;white-space:nowrap">${esc(s.num || '')}</td>
+          <td class="ky-num" style="color:#1d4ed8;font-weight:700;white-space:nowrap">${esc(s.num || '')}<div>${afhReitur(s)}</div></td>
           <td class="ky-num" style="color:#64748b;white-space:nowrap">${fmtDate(s.created_at)}</td>
           <td>${agingPill(da)}</td>
           <td style="color:#64748b;overflow-wrap:anywhere;max-width:200px">${esc(grp.display)}</td>
@@ -2971,6 +3602,7 @@
                 <div style="width:96px;flex-shrink:0;line-height:1.2">
                   <div class="ky-num" style="color:#1d4ed8;font-weight:700">${esc(s.num || '')}</div>
                   <div class="ky-num" style="color:#64748b;font-size:11px">${fmtDate(s.created_at)}</div>
+                  ${afhReitur(s)}
                 </div>
                 ${agingPill(da)}
                 <div style="display:flex;gap:6px;flex-shrink:0">
@@ -2988,9 +3620,9 @@
                     ${(_state.paydayDraftIds && s.dk_invoice_id && _state.paydayDraftIds.has(String(s.dk_invoice_id))) ? '<span class="ky-drog-pill" title="Aðeins drög í Payday — krafan hefur ekki farið til kúnna. Sendu hana úr Payday." style="align-self:center;font-size:11px;font-weight:800;color:#6d28d9;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:99px;padding:2px 8px;white-space:nowrap">📝 Drög</span>' : ''}
                     ${kyAbtn('_ky-krafa-toggle', 'data-id="' + s.id + '"' + (s.krafa_sent_at ? ' data-on="1"' : ''), '🏦', s.krafa_sent_at ? 'Krafa send' : 'Senda Kröfu', '#0f7a43', s.krafa_sent_at ? ('Krafa send ' + fmtDate(s.krafa_sent_at) + ' — smelltu til að afhaka') : 'Senda kröfu í Payday (drag)', !!s.krafa_sent_at)}
                     ${kyAbtn('_ky-mark-paid', 'data-id="' + s.id + '"' + (s.paid_at ? ' data-on="1"' : ''), '✓', 'Greitt', '#0f7a43', s.paid_at ? ('Greitt ' + fmtDate(s.paid_at) + ' — smelltu til að afhaka') : 'Merkja sem greitt', !!s.paid_at)}
-                    ${kyAbtn('_ky-open-editor', 'data-num="' + esc(s.num) + '"', '✎', 'Breyta', '#c2410c', 'Opna í sölu-editor', false)}
-                    ${kyAbtn('_ky-kredit', 'data-id="' + s.id + '"', '↩', 'Bakfæra', '#dc2626', 'Bakfæra (kreditfæra) reikninginn', false)}
-              ${s.dk_invoice_id ? kyAbtn('_ky-afturkalla', 'data-id="' + s.id + '"', '⊘', 'Afturkalla', '#b45309', 'Afturkalla kröfuna í Payday (fella niður kröfu + reikning)', false) : ''}
+                    ${kyAbtn('_ky-open-editor', 'data-num="' + esc(s.num) + '"', '✎', 'Breyta', '#9a3412', 'Opna í sölu-editor', false)}
+                    ${kyAbtn('_ky-kredit', 'data-id="' + s.id + '"', '↩', 'Bakfæra', '#b42318', 'Bakfæra (kreditfæra) reikninginn', false)}
+              ${s.dk_invoice_id ? kyAbtn('_ky-afturkalla', 'data-id="' + s.id + '"', '⊘', 'Afturkalla', '#92400e', 'Afturkalla kröfuna í Payday (fella niður kröfu + reikning)', false) : ''}
                     ${kyAbtn('_ky-nyjan', 'data-kt="' + esc(s.customer_kt || '') + '" data-nafn="' + esc(s.customer_nafn || '') + '"', '＋', 'Nýr', '#0f7a43', 'Ný sala fyrir þennan viðskiptavin (opnar Sölu með kt tilbúið)', false)}
                   </div>
                 </div>
@@ -3126,7 +3758,33 @@
           b.classList.toggle('active', b.getAttribute('data-view') === NAV_KEY));
       } catch (_) {}
     }
-    load();
+    return load();
+  }
+
+  // 07.12.2026 (Agnar: „ég var að afhenda … setja í reikning en ég finn hann ekki" · „það á að gerast þegar ég klára
+  // sölu"): sala á reikning sem er kláruð í afhendingu (121) eða á kassa fer ALDREI sjálf í Payday — hún beið í Ósendar
+  // og gleymdist (13 ósendar 07.12, sú elsta frá júní). Afhendingarglugginn opnar nú Ósendar með sölunni leitaðri og
+  // VALINNI, svo „Senda valdar" sendir hana um sömu leið og sömu varnir (tvítakagátt, rafrænn reikningur, fylgiskjal).
+  async function opnaOsenda(num, id) {
+    _state.viewFilter = 'osendar';
+    _state.enginPostur = false;   // sían „Enginn póstur“ sýnir aðeins sendar kröfur og faldi þá ósendu; vistaða valið er ósnert
+    _state.search = String(num || '');
+    _state.selected = new Set();
+    await show();
+    const s = (_state.all || []).find((x) => (id != null && String(x.id) === String(id)) || (num && x.num === num));
+    if (s && isSendable(s)) { _state.selected.add(String(s.id)); render(); }
+    return !!s;
+  }
+
+  // 30.12.2026 (Agnar: „hafðu kanski frekar að það fari bara frekar í kröfuyfirlit"): sala á reikning (söluborð pos.js, afhending 121) sendir
+  // kröfuna ekki sjálf, eins og hún gerði frá 07.12.2026. Hún bíður í Ósendar. Svo hún gleymist ekki segir reiturinn í „Sala kláruð" og
+  // „Sótt og selt" frá því og takkinn opnar hana valda hér (opnaOsenda). `loka` lokar glugganum áður en Kröfu yfirlit opnast.
+  function bidurIReit(reitur, num, id, loka) {
+    if (!reitur) return;
+    reitur.innerHTML = '<b>Krafa ' + esc(num || '') + ' bíður ósend í Kröfu yfirliti.</b><br>Ekkert hefur verið sent til viðskiptavinarins.' +
+      '<button type="button" data-ky-opna style="display:block;width:100%;min-height:44px;margin-top:8px;background:#fff;color:#141822;border:1px solid #8a94a3;border-radius:8px;padding:10px 14px;font:inherit;font-size:14px;cursor:pointer;font-weight:700">Opna í Kröfu yfirliti</button>';
+    reitur.querySelector('[data-ky-opna]').addEventListener('click', () => { try { if (loka) loka(); } catch (_) {} opnaOsenda(num, id); });
+    try { refreshBadge(); } catch (_) {}
   }
 
   // 2026-06-13: keep the nav button alive. It must never be in sidebar_hidden
@@ -3159,6 +3817,8 @@
   setTimeout(refreshBadge, 2500);
   setTimeout(refreshBadge, 8000);
   document.addEventListener('sale-edited', () => setTimeout(refreshBadge, 600));
+  // 17.12.2026 (580): „Breyta reikningi" er búin — listinn endurhlaðinn svo nýi reikningurinn sjáist ósendur strax.
+  document.addEventListener('krofur-breytt', () => { try { if (_state && _state.month !== undefined) load(_state.month); } catch (_) {} setTimeout(refreshBadge, 600); });
 
   // 2026-08-25: Stílstjóri (262) saved accidental paint on this page only
   // (gray app-main, black title on the fire band, white/blue hero). Those
@@ -3303,6 +3963,8 @@
   const HV_SOTT = /\[?\s*S[óo]tt\s*(\d{4}-\d{2}-\d{2})?/i;
 
   let _hv = { felog: [], nofn: [], busy: false, villa: '', taldar: 0 };
+  // 18.12.2026: slokk = [{id,nafn,kr}] úr Fyrirtæki í þjónustu; kerfi = {lykill: {titill, rows:[{id,nafn,heiti,kr}], villa}}
+  let _iv = { slokk: [], slokkVilla: '', kerfi: {} };
 
   function hvErFelag(nafn) { return HV_FELAG.test(String(nafn || '')); }
   function hvSott(s) {
@@ -3325,7 +3987,7 @@
       //   ógreitt (paid_at null) OG aldrei sent (krafa_sent_at / invoiced_at /
       //   dk_invoice_id öll null) OG status ≠ 'void' OG samtals > 0.
       const r = await DB.fetchAll((from, to) => SB.from('solur')
-        .select('id,num,customer_nafn,customer_id,customer_base_id,customer_kt,samtals,greitt_med,status,athugasemdir,krafa_note,created_at,updated_at,paid_at,invoiced_at,krafa_sent_at,dk_invoice_id,is_credit,credit_of,source')
+        .select('id,num,customer_nafn,customer_id,customer_base_id,customer_kt,krafa_netfang,samtals,greitt_med,status,athugasemdir,krafa_note,created_at,updated_at,paid_at,invoiced_at,krafa_sent_at,dk_invoice_id,is_credit,credit_of,source')
         .or('greitt_med.is.null,greitt_med.neq.reikningur')
         .is('paid_at', null).is('krafa_sent_at', null).is('invoiced_at', null).is('dk_invoice_id', null)
         .or('status.is.null,status.neq.void')
@@ -3544,6 +4206,160 @@
     main.querySelectorAll('._hv-greitt').forEach(b => b.addEventListener('click', () => hvAdgerd(b, 'greitt')));
   }
 
+  // ── 🔧 Í vinnslu (18.12.2026, Agnar: "sýnir það sem er í þjónustuverkstæði eða í vinnslu,
+  // skv. fyrirtæki í þjónustu, brunakerfisþjónustu og hinar þjónusturnar") ───────────────────
+  // Les/skrifar ENGIN sölu- eða kröfugögn (solur, customer_documents, Payday) — tvær,
+  // algjörlega sjálfstæðar heimildir:
+  //   1) Fyrirtæki í þjónustu (slökkvitæki): EIN "í vinnslu"-regla, 476-i-vinnslu-kjarni.js —
+  //      sama fall sem Þjónustuverkstæðisborðið og Fjármála-yfirlitið lesa (sjá 304 skjölun).
+  //      Upphæðin er `estimated_yearly` (153) — ÁÆTLUÐ, Í REYND NÆRRI "m. vsk" (sjá 153:596-603:
+  //      hún nálgast rauntöluna sem er samtals MEÐ vsk af úttektinni).
+  //   2) Kerfin fjögur (slökkvikerfi/brunakerfi/vatnsúðakerfi/stigleiðsla): Thjonustuskra.skrar
+  //      skráin sem 385 fyllir sjálft út fyrir hvert FLOKKUR sem kallar buaTil() — ekkert breytt
+  //      í 388/549 til að ná í þau. `stada(r).k==='vinnsla'` er SAMA "í vinnslu"-reglan sem
+  //      litar þjónustuskrárnar sjálfar. verd(r) er ÁN VSK fyrir slökkvikerfi/vatnsúðakerfi/
+  //      stigleiðslu, en M. VSK fyrir brunakerfi (sjá VSK-athugasemd við kerfiKr hér neðar).
+  //      ATH (ráðgjöf sala-reikningar): brunakerfi.radir() keyrir FLOKKUR.saekja() sem endar í
+  //      YfirsynRond.geymaBru() (523) — sú ketja GETUR skrifað app_settings.yfirsyn_bru. Það er
+  //      núverandi hegðun 388/523, ekki ný hér, og snertir hvorki solur né customer_documents.
+  // ATH VSK-GRUNNUR: slökkvitækja-talan er (áætluð) MEÐ vsk, kerfa-upphæðirnar ERU ÁN vsk —
+  // ÓLÍKIR grunnar. Birt í SITT HVORU lagi með skýrum merkingum; ENGIN samtala þvert á þau tvö,
+  // svo villandi "nákvæm" heildartala sé ekki sýnd (sjá ráðgjöf 18.12.2026).
+  async function loadIVinnslu(SB, main, thmWrap) {
+    _iv.slokk = []; _iv.slokkVilla = ''; _iv.kerfi = {};
+    try {
+      if (window.Arsskodun && Arsskodun.loadAll && window.Companies && window.IVinnslu && IVinnslu.er) {
+        if (!(Arsskodun._cache && Arsskodun._cache.list && Arsskodun._cache.list.length)) await Arsskodun.loadAll();
+        // 18.12.2026 (leiðrétt eftir ráðgjöf sala-reikningar): IVinnslu.er() les _verkst
+        // (tæki á verkstæði) — án þess að bíða eftir hlada() fyrst gæti það mengi ekki verið
+        // komið við fyrstu teikningu þessa flipa (hann er ekki á 476:227-238's endurteiknunar-
+        // lista fyrir ivinnslu:breytt), svo fyrirtæki sem EINGÖNGU eiga tæki á verkstæðinu
+        // (ekkert flagg/drög) gætu vantað þar til notandi ýtir ↻ handvirkt.
+        await IVinnslu.hlada();
+        const L = (Arsskodun._cache && Arsskodun._cache.list) || [];
+        const arsInfo = id => { const row = L.find(x => String(x.id) === String(id)); return (row && row._ars) || {}; };
+        _iv.slokk = (Companies.list || [])
+          .filter(co => co && !co.deleted_at && co.er_i_thjonustu !== false && IVinnslu.er(co.id))
+          // 18.12.2026 (leiðrétt eftir ráðgjöf): `Math.round(x) || null` breytir LÖGMÆTU 0
+          // (unnið en ekkert kostar) í null líka — `0 || null` er `null` í JS. Athuga null/
+          // undefined beint í staðinn svo raunverulegt 0 kr sýnist „0 kr", ekki „—".
+          .map(co => { const est = arsInfo(co.id).estimated_yearly; return { id: co.id, nafn: co.nafn || ('#' + co.id), kr: (est == null ? null : Math.round(+est)) }; })
+          .sort((a, b) => (b.kr || 0) - (a.kr || 0));
+      } else {
+        _iv.slokkVilla = 'Ársskoðunarlistinn (Fyrirtæki í þjónustu) er ekki hlaðinn — opnaðu þá síðu einu sinni og reyndu aftur.';
+      }
+    } catch (e) { _iv.slokkVilla = String((e && e.message) || e); }
+
+    const skrar = (window.Thjonustuskra && Thjonustuskra.skrar) || {};
+    for (const key of Object.keys(skrar)) {
+      const s = skrar[key];
+      try {
+        const rows = await s.radir();
+        const vinnsla = rows.filter(r => { try { return s.stada(r).k === 'vinnsla'; } catch (_) { return false; } })
+          .map(r => ({ id: r.fyrirtaeki_id, nafn: r.nafn || ('#' + r.fyrirtaeki_id), heiti: r.heiti || '', kr: s.verd(r) }))
+          .sort((a, b) => (b.kr || 0) - (a.kr || 0));
+        // 18.12.2026 (leiðrétt eftir ráðgjöf kodafraedingur): vsk-grunnur lesinn af SKRÁNINGUNNI
+        // sjálfri (s.verdVsk, sem 385 fyllir út úr FLOKKUR.verdVsk) — EKKI giskað út frá `key`.
+        // `key` er FLOKKUR.key ('slokkvikerfi'/'brunaskra'/'kerfi-vatnsudakerfi'/'kerfi-
+        // stigleidsla'), ekki mannamálsheitið "brunakerfi" sem fyrri útgáfa bar ranglega saman
+        // við — sá samanburður small aldrei, svo vsk-leiðréttingin frá 2c2cb4ca var dauður kóði.
+        _iv.kerfi[key] = { titill: s.titill, rows: vinnsla, villa: '', verdVsk: s.verdVsk || null };
+      } catch (e) {
+        _iv.kerfi[key] = { titill: s.titill, rows: [], villa: String((e && e.message) || e), verdVsk: s.verdVsk || null };
+      }
+    }
+    renderIVinnslu(main, thmWrap);
+  }
+
+  function ivRowHtml(r) {
+    const krTxt = r.kr == null ? '—' : fmtKr(r.kr);
+    return '<div class="_iv-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 13px;border-bottom:1px solid rgba(20,24,34,.06)">' +
+      '<a href="#" class="_ky-co-link" data-co-id="' + esc(r.id) + '" style="color:#1d4ed8;font-weight:700;text-decoration:none;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(r.nafn) + (r.heiti ? ' <span style="color:#64748b;font-weight:500">· ' + esc(r.heiti) + '</span>' : '') + '</a>' +
+      '<span class="ky-num" style="font-weight:700;white-space:nowrap">' + krTxt + '</span>' +
+      '</div>';
+  }
+  function ivSectionHtml(titill, lysing, rows, villa) {
+    const kr = rows.reduce((s, r) => s + (r.kr || 0), 0);
+    const vantar = rows.filter(r => r.kr == null).length;
+    return '<div class="_iv-section" style="background:#fff;border:1px solid rgba(20,24,34,.08);border-radius:14px;margin-bottom:14px;overflow:hidden">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;background:#f8fafc;border-bottom:1px solid rgba(20,24,34,.08)">' +
+        '<div><b style="font-size:13.5px">' + esc(titill) + '</b><div style="font-size:11.5px;color:#64748b">' + esc(lysing) + '</div></div>' +
+        '<div style="text-align:right"><div class="ky-num" style="font-weight:800;font-size:15px">' + fmtKr(kr) + '</div>' +
+          '<div style="font-size:11px;color:#64748b">' + rows.length + ' fyrirtæki' + (vantar ? ' · ' + vantar + ' án verðs' : '') + '</div></div>' +
+      '</div>' +
+      (villa ? '<div style="padding:10px 15px;color:#b91c1c;font-size:12.5px;font-weight:700">⚠️ ' + esc(villa) + '</div>' : '') +
+      (!villa && !rows.length ? '<div style="padding:14px 15px;color:#64748b;font-size:12.5px">Ekkert í vinnslu núna.</div>' : '') +
+      rows.map(ivRowHtml).join('') +
+      '</div>';
+  }
+  function renderIVinnslu(main, thmWrap) {
+    main = main || document.getElementById('ky-main');
+    if (!main) return;
+    const slokkKr = _iv.slokk.reduce((s, r) => s + (r.kr || 0), 0);
+    const kerfiKeys = Object.keys(_iv.kerfi);
+    // 18.12.2026 (leiðrétt eftir ráðgjöf sala-reikningar, SVO leiðrétt aftur eftir ráðgjöf
+    // kodafraedingur): verd(r) ER EKKI "án vsk" fyrir ÖLL fjögur kerfin — brunakerfi setur
+    // verd_fast=virdiKerfis (388), sem er STAÐFEST m. vsk (388:310 verdVsk:'m. vsk', úr
+    // customer_documents.amount/solur.samtals eða drög×1,24). Fyrri lagfæring bar `k` (FLOKKUR.
+    // key — 'slokkvikerfi'/'brunaskra'/'kerfi-vatnsudakerfi'/'kerfi-stigleidsla') saman við
+    // STRENGINN 'brunakerfi', sem ALDREI er lykill í skránni — sá samanburður small því aldrei
+    // og vsk-leiðréttingin var dauður kóði. Lesið núna af SJÁLFRI skráningunni (s.verdVsk, sem
+    // 385 fyllir úr FLOKKUR.verdVsk) í staðinn fyrir að giska af lyklinum.
+    const kerfiKr = kerfiKeys.reduce((s, k) => {
+      const deilir = _iv.kerfi[k].verdVsk ? 1.24 : 1;
+      return s + _iv.kerfi[k].rows.reduce((s2, r) => s2 + (r.kr != null ? r.kr / deilir : 0), 0);
+    }, 0);
+    const kerfiN = kerfiKeys.reduce((s, k) => s + _iv.kerfi[k].rows.length, 0);
+    main.innerHTML = `
+      <div class="thm"><div class="app-page"><main class="app-main">
+
+        <div class="page-title">
+          <div class="page-title__lead">
+            <span class="page-title__icon">🔧</span>
+            <div>
+              <h1>Í vinnslu</h1>
+              <p>Allt sem er á borðinu núna, þvert á þjónustur — smelltu á fyrirtæki til að klára</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat-card stat-card--amber"><span class="stat-card__icon">🧯</span><div><div class="stat-card__label">Slökkvitæki · ${_iv.slokk.length} fyrirtæki · áætlað m. vsk</div><div class="stat-card__value ky-num">${fmtKr(slokkKr)}</div></div></div>
+          <div class="stat-card"><span class="stat-card__icon">🔥</span><div><div class="stat-card__label">Kerfin fjögur · ${kerfiN} fyrirtæki · án vsk (brunakerfi deilt 1,24)</div><div class="stat-card__value ky-num">${fmtKr(kerfiKr)}</div></div></div>
+        </div>
+
+        <div class="ky-filterbar" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:14px">
+          ${filterChipsHtml()}
+          <button class="_iv-reload ky-navbtn" type="button" title="Endurhlaða" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;cursor:pointer;font:inherit;font-size:12px;font-weight:700;color:#475569">↻ Endurhlaða</button>
+        </div>
+
+        <div class="ky-hint" style="font-size:12.5px;color:#1e293b;margin-bottom:14px;padding:11px 15px;background:#fff;border:1px solid rgba(20,24,34,.08);border-radius:14px;box-shadow:0 8px 22px -16px rgba(25,35,60,.18);line-height:1.5">
+          🔧 <b>Í vinnslu</b> = sama regla og annars staðar í appinu (skoðun hafin, óklárað drög, eða tæki/kerfi merkt í vinnslu). Slökkvitæki og kerfin fjögur eru sýnd <b>sitt í hvoru lagi</b> — upphæðirnar eru á ólíkum vsk-grunni (slökkvitæki áætlað <b>m. vsk</b>, kerfin <b>án vsk</b>) og eru því <b>ekki lagðar saman</b>. Innan „kerfin fjögur" er brunakerfi sjálft <b>m. vsk</b> (ólíkt hinum þremur) — samtalan hér deilir því með 1,24, en kassinn hans að neðan sýnir áfram raun-töluna m. vsk.
+        </div>
+
+        ${ivSectionHtml('🧯 Fyrirtæki í þjónustu — slökkvitæki', 'Úttekt hafin, óklárað drög eða tæki á verkstæðinu', _iv.slokk, _iv.slokkVilla)}
+        ${kerfiKeys.map(k => ivSectionHtml((_iv.kerfi[k].titill || k) + ' — kerfi' + (_iv.kerfi[k].verdVsk ? ' (' + esc(_iv.kerfi[k].verdVsk) + ')' : ' (án vsk)'), 'Í vinnslu samkvæmt þjónustuskránni', _iv.kerfi[k].rows, _iv.kerfi[k].villa)).join('')}
+        ${!kerfiKeys.length ? '<div class="ky-hint" style="font-size:12px;color:#64748b;padding:10px 15px">Kerfin fjögur eru ekki skráð ennþá (þjónustuskráin er rétt að ræsa sig) — ýttu á ↻ Endurhlaða eftir nokkrar sekúndur.</div>' : ''}
+
+      </main></div></div>
+      <div id="ky-bulkbar"></div>`;
+
+    main.querySelectorAll('._ky-vf').forEach(b => b.addEventListener('click', () => {
+      if (_state.viewFilter === b.dataset.vf) return;
+      _state.viewFilter = b.dataset.vf;
+      _state.selected.clear();
+      load(_state.month || new Date());
+    }));
+    main.querySelector('._iv-reload')?.addEventListener('click', () => load(_state.month || new Date()));
+    main.querySelectorAll('._ky-co-link').forEach(a => {
+      a.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        const id = a.dataset.coId;
+        if (id && typeof window._openCompanySafe === 'function') window._openCompanySafe(id);
+      });
+    });
+  }
+
   // ── Aðgerðir — EIN sala í einu, alltaf með staðfestingu ────────────────────
   function hvSegja(btn, txt, litur) {
     const row = btn.closest('._hv-row');
@@ -3561,7 +4377,7 @@
     }
     const id = btn.dataset.id;
     const s = hvFinna(id);
-    if (!s) { hvSegja(btn, '⚠️ Salan fannst ekki í listanum — endurhlaððu.', '#b91c1c'); return; }
+    if (!s) { hvSegja(btn, '⚠️ Salan fannst ekki í listanum — endurhladdu.', '#b91c1c'); return; }
 
     const heiti = (s.num || '(ekkert nr.)') + ' · ' + (s.customer_nafn || '(ekkert nafn)');
     const gm = String(s.greitt_med || '');
@@ -3632,7 +4448,9 @@
     }
   }
 
-  window.KrofuYfirlit = { show, load, refreshBadge, getViewMode, setViewMode: (m) => applyViewMode(m, true, true), synaXmlHofnun };
+  // erOsend: sala á reikning sem er hvorki send, greidd, kredit né ógild — sama regla og isSendable (07.12.2026, 121 les hana)
+  const erOsend = (s) => !!s && String(s.greitt_med || '') === 'reikningur' && isSendable(s) && !s.is_credit && s.status !== 'void';
+  window.KrofuYfirlit = { show, load, refreshBadge, opnaOsenda, erOsend, bidurIReit, getViewMode, setViewMode: (m) => applyViewMode(m, true, true), synaXmlHofnun };
   console.log('[patch-166] Kröfu yfirlit installed — krafa í heimabanka per fyrirtæki');
 })();
 /* === END KRÖFU YFIRLIT === */

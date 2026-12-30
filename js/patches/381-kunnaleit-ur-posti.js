@@ -72,8 +72,12 @@
       // DB.fetchAll blaðsíðuflettir; `.order` á einkvæman dálk er skilyrði.
       const asRes = p => p.then(data => ({ data, error: null }), error => ({ data: null, error }));
       const [fy, sl] = await Promise.all([
-        asRes(window.DB.fetchAll((from, to) => c.from('fyrirtaeki')
-          .select('id,nafn,kennitala,netfang,er_i_thjonustu').is('deleted_at', null).order('id').range(from, to))),
+        // 16.12.2026 (verk 4a578011): sama sókn og Sala-leitin (114), svo félögin eru ekki sótt tvisvar. Röðin eftir id
+        // skiptir máli („fyrsti vinnur" hér að neðan). Án 114 sækir þetta sjálft eins og áður.
+        asRes(window.LeitarFyrirtaeki
+          ? window.LeitarFyrirtaeki().then(rows => rows.slice().sort((a, b) => a.id - b.id))
+          : window.DB.fetchAll((from, to) => c.from('fyrirtaeki')
+            .select('id,nafn,kennitala,netfang,er_i_thjonustu').is('deleted_at', null).order('id').range(from, to))),
         asRes(window.DB.fetchAll((from, to) => c.from('solur')
           .select('num,customer_nafn,customer_kt,customer_base_id').order('id').range(from, to))),
       ]);

@@ -168,7 +168,10 @@ const THOGULL = { error() {}, warn() {}, log() {} };
 let skraSmidur = null;
 if (fallTexti) {
   try {
-    skraSmidur = new Function('fetch', 'SUPABASE_URL', 'SUPABASE_KEY', 'setTimeout', 'clearTimeout', 'console', fallTexti + '\nreturn skraXmlHofnun;');
+    // Agnar 02.12.2026: skraXmlHofnun kallar á erBaraXmlHofnun — það fylgir með inn í gervikeyrsluna.
+    const baraXmlTexti = (src.match(/function erBaraXmlHofnun\([^)]*\)\s*\{[\s\S]*?\n\}/) || [])[0] || '';
+    if (!baraXmlTexti) brot.push('erBaraXmlHofnun vantar í payday-push.cjs (Agnar 02.12.2026: bara XML-höfnun fer ekki á borðið)');
+    skraSmidur = new Function('fetch', 'SUPABASE_URL', 'SUPABASE_KEY', 'setTimeout', 'clearTimeout', 'console', baraXmlTexti + '\n' + fallTexti + '\nreturn skraXmlHofnun;');
   } catch (e) { brot.push('skraXmlHofnun þýðist ekki utan skrárinnar (' + e.message + ') — vörðurinn þarf að uppfærast með kóðanum'); }
 }
 
@@ -206,9 +209,9 @@ async function hegdunSkra() {
   if (!skraSmidur) return;
   // 7 + 8(b, c, d): hvert það sem gerst getur → rétt spurning, merki með sölu-id, signal á öllu, app_problems kallað
   const TILVIK = [
-    { heiti: 'reikningur án XML, pósturinn fór', sala: SALA(958, 'Berjarimi 12, húsfélag ' + KT), auka: { created: REIKN, fyrirtaeki_id: 193, postur: true, drog: false },
+    { heiti: 'reikningur án XML, pósturinn fór', engiMal: true, sala: SALA(958, 'Berjarimi 12, húsfélag ' + KT), auka: { created: REIKN, fyrirtaeki_id: 193, postur: true, drog: false },
       samantekt: /^Þarf frá þér: .*pósturinn fór/, bannad: /Vantar netfang|drög|mistókst/ },
-    { heiti: 'reikningur án XML, ekkert netfang', sala: SALA(959, 'Berjarimi 14, húsfélag ' + KT), auka: { created: REIKN, fyrirtaeki_id: null, postur: false, drog: false },
+    { heiti: 'reikningur án XML, ekkert netfang', engiMal: true, sala: SALA(959, 'Berjarimi 14, húsfélag ' + KT), auka: { created: REIKN, fyrirtaeki_id: null, postur: false, drog: false },
       samantekt: /^Þarf frá þér: Vantar netfang á Berjarimi 14, húsfélag \[kt\] — .*krafa í banka/, bannad: /pósturinn fór|drög|mistókst/ },
     { heiti: 'drög án XML', sala: SALA(960, 'Berjarimi 16 ' + KT), auka: { created: REIKN, fyrirtaeki_id: null, postur: true, drog: true },
       samantekt: /^Þarf frá þér: .*drög/, bannad: /pósturinn fór|Vantar netfang|mistókst/ },
@@ -226,6 +229,12 @@ async function hegdunSkra() {
       brot.push(nafn + ': app_problems ber ekki severity warn („does not accept") og fingerprint payday_xml_hafnad|<sölu-id> — fékk ' + JSON.stringify([r.app[0].body.severity, r.app[0].body.fingerprint]));
     }
     const merkid = 'payday-xml-sala:' + t.sala.id;
+    // Agnar 02.12.2026: „Payday hafnaði aðeins XML … vill þetta ekki lengur á borðið hjá mér.“
+    if (t.engiMal) {
+      if (r.leit.length || r.mal.length) brot.push(nafn + ': bara XML-höfnun (reikningur fór) leitaði eða stofnaði mál á Þjónustuborðinu — á aðeins að fara í app_problems (Agnar 02.12.2026)');
+      if (r.skilad !== null) brot.push(nafn + ': skilaði ' + String(r.skilad) + ' í stað null (ekkert mál)');
+      continue;
+    }
     if (r.leit.length !== 1 || !r.leit[0].url.includes('tags=cs.' + JSON.stringify([merkid]))) {
       brot.push(nafn + ': leitin að fyrra máli ber ekki merkið ' + merkid + ' — ' + (r.leit[0] ? r.leit[0].url.replace(/^https:\/\/[^/]+/, '') : 'engin leit'));
     } else if (!r.leit[0].url.includes('deleted_at=is.null')) {
@@ -264,7 +273,7 @@ async function hegdunSkra() {
 
   // 8(a): mál til fyrir söluna → id þess, ekkert nýtt mál
   {
-    const r = await keyraSkra({ sala: SALA(962, 'Til fyrir'), auka: { created: REIKN, postur: true, drog: false }, leitSkilar: [{ id: 777 }] });
+    const r = await keyraSkra({ sala: SALA(962, 'Til fyrir'), auka: { created: REIKN, postur: true, drog: true }, leitSkilar: [{ id: 777 }] });
     if (r.skilad !== 777) brot.push('skraXmlHofnun skilar ' + String(r.skilad) + ' þegar mál er til fyrir söluna — á að skila id þess (777): leitin skilar ekki til[0].id');
     if (r.mal.length) brot.push(`skraXmlHofnun stofnaði ${r.mal.length} nýtt mál þótt mál sé til fyrir söluna — tvítekin mál (eitt per sölu)`);
     if (r.app.length !== 1) brot.push('skraXmlHofnun skráði ekki í app_problems þegar mál var til fyrir söluna');
@@ -272,7 +281,7 @@ async function hegdunSkra() {
 
   // 8(c): hvert kall sem hangir fellur á þakinu — signal á leit OG stofnun, ekki bara app_problems
   for (const [hvar, vaent, lysing] of [['leit', null, 'leitin að fyrra máli'], ['mal', null, 'stofnun málsins'], ['app_problems', 5001, 'skráningin í app_problems']]) {
-    const r = await keyraSkra({ sala: SALA(963, 'Hangir'), auka: { created: REIKN, postur: true, drog: false }, hangir: hvar });
+    const r = await keyraSkra({ sala: SALA(963, 'Hangir'), auka: { created: REIKN, postur: true, drog: true }, hangir: hvar });
     if (r.skilad === HANGIR) brot.push('skraXmlHofnun hangir þegar ' + lysing + ' svarar ekki — tímaþakið (ctl.abort) nær ekki til þess kalls; signal vantar');
     else if (r.kastad) brot.push('skraXmlHofnun kastaði þegar ' + lysing + ' hékk: ' + r.kastad.message);
     else if (r.skilad !== vaent) brot.push('skraXmlHofnun skilaði ' + String(r.skilad) + ' þegar ' + lysing + ' hékk (vænt ' + vaent + ')');
@@ -280,7 +289,7 @@ async function hegdunSkra() {
 
   // 4: Supabase niðri → null, ekkert kast
   {
-    const r = await keyraSkra({ sala: SALA(964, 'Niðri'), auka: { created: REIKN, postur: true, drog: false }, kastar: true });
+    const r = await keyraSkra({ sala: SALA(964, 'Niðri'), auka: { created: REIKN, postur: true, drog: true }, kastar: true });
     if (r.kastad || r.skilad !== null) brot.push('skraXmlHofnun gleypir ekki villur þegar Supabase er niðri — ' + (r.kastad ? 'kastaði ' + r.kastad.message : 'skilaði ' + String(r.skilad)));
   }
 }

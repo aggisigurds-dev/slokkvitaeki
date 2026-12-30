@@ -273,7 +273,7 @@
   })();
   setInterval(function () { if (!document.hidden) tick(); }, 1200);
   window.addEventListener('resize', schedule);
-  window.Thett411 = { tick: schedule };   // 12.10.2026: 453 kallar strax við teikningu borðans
+  window.Thett411 = { tick: schedule, samskVixla: function () { try { if (window.Vidmot) Vidmot.setja(SAMSK_LYKILL, !samskOpid()); } catch (_) {} tick(); } };   // 29.11.2026: samskVixla — bein köllun úr 500   // 12.10.2026: 453 kallar strax við teikningu borðans
   // Breytt letur brýtur línur öðruvísi án þess að breiddin breytist — undirskriftin hreinsuð svo næsta tif mælir aftur.
   // Án ResizeObserver gerir stærðarbreyting gluggans það sama.
   function endurmaela() { var m = document.getElementById('companies-main'); if (!m) return; Array.prototype.forEach.call(m.querySelectorAll('.co-banner-note'), function (ta) { ta.__b411sig = null; }); schedule(); }

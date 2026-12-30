@@ -51,12 +51,12 @@
   var TABLE_HEAD = 'linear-gradient(180deg,#2b2f37,#15171c)';
   var SILVER = 'linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%)';
   var PLATE = '#e2e6ec';
-  var PLATE_IMG = 'repeating-linear-gradient(108deg,rgba(255,255,255,.34) 0 1px,transparent 1px 4px),linear-gradient(180deg,#e8ebf0 0%,#dce1e8 100%)';
+  var PLATE_IMG = 'linear-gradient(180deg,#e8ebf0 0%,#dce1e8 100%)';
   var INNER_PLATE = '#eef1f6';
-  var INNER_IMG = 'linear-gradient(180deg,rgba(255,255,255,.9),rgba(20,30,60,.05)),repeating-linear-gradient(108deg,rgba(255,255,255,.5) 0 1px,transparent 1px 4px)';
+  var INNER_IMG = 'linear-gradient(180deg,rgba(255,255,255,.9),rgba(20,30,60,.05))';
   var SAEKJA = 'linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%)';
   var BSTAL = 'linear-gradient(145deg,#0d0102 0%,#380506 20%,#6c0d10 43%,#971515 53%,#420607 74%,#100102 100%)';
-  var GULL = 'linear-gradient(145deg,#171001 0%,#3d2b05 20%,#8a6410 43%,#d3ab4e 53%,#5a3f07 74%,#171001 100%)';
+  var GULL = 'linear-gradient(145deg,#171001 0%,#3d2b05 20%,#8a6410 43%,#8f6a0c 53%,#5a3f07 74%,#171001 100%)';
   var RIVET = 'radial-gradient(circle at 35% 30%,#f4f6f8 0%,#aab1bb 40%,#3b3f46 100%)';
 
   var SHELL = 'background:#fff;border:1px solid #000;border-radius:14px;overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.3)';
@@ -580,7 +580,16 @@
     p('.ut-bulk button,.ut-bulk .ut-selall', 'height:32px!important;min-height:0!important;padding:0 10px!important;font-size:12.5px!important;line-height:1!important;white-space:nowrap!important;flex:0 0 auto!important'),
     p('.ut-bulk input', 'height:32px!important;min-height:0!important;font-size:13px!important;padding:0 8px!important'),
     p('.ut-bulk .ut-bulk-lbl', 'font-size:10.5px!important;white-space:nowrap!important'),
-    p('.ut-bulk .ut-bulk-datewrap', 'gap:6px!important;flex:0 0 auto!important'),
+    // Dagsetningarnar tvær (24.12.2026): 224 setur þær í einn ramma (.ut-bulk-dags) sem stendur í eigin línu undir takkaræmunni (338), hlið við
+    // hlið og alltaf í augsýn. Sama uppröðun og í 404 (tölva); hún þarf að standa hér líka því .ut-bulk button/input hér fyrir ofan eru sértækari.
+    p('.ut-bulk .ut-bulk-dags', 'display:flex!important;flex:1 1 100%!important;flex-wrap:nowrap!important;align-items:flex-start!important;gap:12px!important;min-width:0!important'),
+    p('.ut-bulk .ut-bulk-datewrap', 'display:flex!important;flex:1 1 0!important;flex-wrap:wrap!important;align-content:flex-start!important;gap:4px!important;min-width:0!important;max-width:230px!important;margin:0!important;padding:0!important;border:0!important'),
+    p('.ut-bulk .ut-bulk-dags .dd-date-wrap', 'flex:1000 1 116px!important;min-width:0!important'),
+    p('.ut-bulk .ut-bulk-datewrap .ut-bulk-lbl', 'flex:1 0 100%!important;font-size:10.5px!important'),
+    p('.ut-bulk .dd-date-wrap input.dd-date-text', 'flex:1 1 84px!important;width:84px!important;min-width:0!important;height:32px!important;padding:0 6px!important;font-size:12px!important'),
+    p('.ut-bulk .dd-date-wrap button.dd-date-btn', 'flex:0 0 30px!important;width:30px!important;height:32px!important;padding:0!important'),
+    p('.ut-bulk .ut-bulk-lastset,.ut-bulk .ut-bulk-dateset', 'flex:1 0 auto!important;height:32px!important;padding:0 10px!important;font-size:12px!important;justify-content:center!important;text-align:center!important'),
+    p('.ut-bulk .ut-bulk-cnt', 'flex:none!important;white-space:nowrap!important'),
     // „Í VINNSLU" í eigin röð: á milli hennar og tækjalistans geta staðið teikningaborði/verkbeiðnir, svo hún er ekki
     // hífð upp á fyrirsagnarlínuna (myndi skarast) — röðin er bara þjöppuð.
     p('> div:has(> ._vw-topbtn)', 'margin:2px 0 4px!important;min-height:0!important'),
@@ -625,7 +634,7 @@
   var OV = 'html[data-thm-preset="brunastal"] body > #_bkc-overlay:not(._sks-inni)';
   var HOST = S + '#_sks-bru #_bkc-overlay';
   var cssOv = css.split('\n').filter(function (l) { return l.indexOf(HOST) === 0 && l.indexOf('._sks-inni') < 0; }).map(function (l) { return l.split(HOST).join(OV); }).join('\n') + '\n' + [
-    OV + '{background:#9ba1ad!important;background-image:repeating-linear-gradient(108deg,rgba(255,255,255,.05) 0 1px,transparent 1px 5px),linear-gradient(180deg,#0b0c0e 0px,#1c1e22 120px,#8f96a1 360px,#9ba1ad 100%)!important;font-family:' + SANS + '!important;color:#11141c}',
+    OV + '{background:#9ba1ad!important;background-image:linear-gradient(180deg,#0b0c0e 0px,#1c1e22 120px,#8f96a1 360px,#9ba1ad 100%)!important;font-family:' + SANS + '!important;color:#11141c}',
     OV + ' ._bkc-top{' + HEAD + ';padding:12px 24px!important;gap:14px!important}',
     OV + ' ._bkc-top::before{' + RIVETS_BEFORE + '}',
     OV + ' ._bkc-top::after{' + RIVETS_AFTER + '}',

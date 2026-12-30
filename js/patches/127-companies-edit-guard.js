@@ -112,7 +112,11 @@
   // unrelated widgets (Toast, tooltips, third-party dialogs with
   // "modal" in their className) don't accidentally pause realtime
   // updates for the Companies view.
-  const modalObs = new MutationObserver(() => {
+  // 28.12.2026 (afköst): leitin fór yfir allt skjalið í hverjum ramma meðan prófíll var að teiknast. Nú mest fjórum sinnum á sekúndu,
+  // alltaf með eftirkeyrslu svo síðasta staðan ræður.
+  let _athTimi = 0;
+  const modalObs = new MutationObserver(() => { if (!_athTimi) _athTimi = setTimeout(() => { _athTimi = 0; athugaGlugga(); }, 250); });
+  function athugaGlugga() {
     // 13.10.2026 (afköst): utan Fyrirtækjaborðsins og án breytingar í gangi gerir vaktin ekkert hvort sem gluggi er opinn
     // eða ekki (sjá greinarnar hér að neðan) — en leitin fór samt yfir allt skjalið við hverja DOM-breytingu: 81 ms
     // umferðin þegar mörg borð höfðu verið opnuð (~100 þús. hnútar, CPU-prófíll). Nú hætt strax í því tilviki.
@@ -132,7 +136,7 @@
       const stillFocused = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && isInsideCompaniesView(document.activeElement);
       if (!stillFocused) setEditing(false);
     }
-  });
+  }
   modalObs.observe(document.body, { childList: true, subtree: true });
 
   // Track when grid disappears → detail opened. When grid reappears (user

@@ -146,7 +146,10 @@
     // 10.09.2026: Companies.openDetail skiptir ekki um sýn — Tengiliða-síðan stóð áfram opin
     // FYRIR AFTAN prófílinn (tvær sýnir sýnilegar, mælt á lifandi vef). Sama mynstur og 114/147.
     host.querySelectorAll('[data-open]').forEach((el) => el.addEventListener('click', () => {
-      try { if (window.App && App.switchView) App.switchView('companies'); Companies.openDetail(+el.dataset.open); } catch (_) {}
+      try {
+        if (typeof window._openCompanySafe === 'function' && window.App && window.Companies) window._openCompanySafe(+el.dataset.open);
+        else if (window.App && App.switchView) { App.switchView('companies'); Companies.openDetail(+el.dataset.open); }
+      } catch (_) {}
     }));
     host.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); onAct(b.dataset.act, +b.dataset.id); }));
     vaktaSamhengi(host);
@@ -227,6 +230,8 @@
   }
 
   async function saekjaPosta(netfang) {
+    // 30.12.2026: við endurhleðslu á #tengilidir teiknast listinn áður en gagnatengingin opnast — bíða, ekki gefast upp strax.
+    if (window.DB && !DB.sb && DB.tilbuin) await DB.tilbuin();
     const sb = window.DB && DB.sb;
     if (!sb) throw new Error('engin Supabase-tenging');
     const a = String(netfang || '').toLowerCase().trim();
@@ -542,7 +547,7 @@
     v.innerHTML = '<div class="tgl-wrap">' +
       '<div class="tgl-head"><div><div class="tgl-title">📇 Tengiliðir</div><div class="tgl-sub" id="tgl-subline"></div></div>' +
         '<div class="tgl-tools">' +
-          '<div class="tgl-seg" id="tgl-seg"><button data-f="otengd">Otengt</button><button data-f="pending">Bíður</button><button data-f="linked">Tengt</button><button data-f="all">Allir</button></div>' +
+          '<div class="tgl-seg" id="tgl-seg"><button data-f="otengd">Ótengt</button><button data-f="pending">Bíður</button><button data-f="linked">Tengt</button><button data-f="all">Allir</button></div>' +
           '<input class="tgl-search" id="tgl-q" type="search" placeholder="Leita (netfang · lén · fyrirtæki)…">' +
           '<button class="tgl-btn" id="tgl-refresh">🔄</button>' +
         '</div></div>' +

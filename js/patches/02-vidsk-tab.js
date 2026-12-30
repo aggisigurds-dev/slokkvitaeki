@@ -59,8 +59,11 @@
 
   // ---------- data ----------
   async function loadData() {
-    // Vörnin á heima hér: á þessum tímapunkti Á biðlarinn að vera til.
-    if (!sb()) { console.warn('[Vidsk] Supabase ekki tilbúinn þegar loadData var kallað'); return; }
+    // 14.12.2026: bein opnun eða endurhleðsla á #vidskiptavinir kallar hingað ÁÐUR en biðlarinn er til. Hér var áður
+    // snúið við án þess að merkja neitt → render() kallaði strax aftur → endalaus lykkja sem hleypti engu öðru að,
+    // svo biðlarinn varð aldrei til og síðan fraus. Nú er beðið með tímamæli (vafrinn kemst að á milli), mest 20 s.
+    for (let i = 0; !sb() && i < 100; i++) await new Promise(r => setTimeout(r, 200));
+    if (!sb()) throw new Error('Gagnagrunnurinn náði ekki að tengjast. Endurhlaðið síðuna.');
     const [v, u, j] = await Promise.all([
       // 30.09.2026: ÓBLAÐSÍÐUFLETT. PostgREST skilar hámark 1000 röðum og segir
       // EKKI frá — mælt í dag: vidskiptavinir 479, verkbeidnir 802. Hvorug er
@@ -152,7 +155,11 @@
       (c.netfang || '').toLowerCase().includes(filt)
     );
 
+    // 24.12.2026 (regla: ekkert stórt autt pláss): þemað (230) gerir töflur að display:block, svo taflan fyllti 2/3 af breiddinni; og línan
+    // „Listi · N" var dökkt letur á dökku. Síminn (563) heldur sínum spjöldum.
     main.innerHTML =
+      '<style>html:not([data-viewmode="mobile"]) #vidsk-main table._cl_table{display:table!important;width:100%!important}' +
+      '#vidsk-main ._cl_wrap ._cl_subtitle{display:inline-block;background:#1c1e23;color:#eef1f4!important;padding:4px 10px;border-radius:3px}</style>' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px;">' +
         '<div>' +
           '<div style="font-size:22px;font-weight:600;">Viðskiptavinir</div>' +
@@ -184,10 +191,10 @@
                     : '—';
                   return '<tr data-vk-name="' + esc(c.nafn) + '" style="cursor:pointer;">' +
                     '<td><strong>' + esc(c.nafn) + '</strong></td>' +
-                    '<td>' + esc(c.kennitala || '—') + '</td>' +
-                    '<td>' + esc(c.simi || '—') + '</td>' +
-                    '<td>' + cnt + '</td>' +
-                    '<td>' + lastTxt + '</td>' +
+                    '<td' + (c.kennitala ? '' : ' class="_tomt"') + '>' + esc(c.kennitala || '—') + '</td>' +
+                    '<td' + (c.simi ? '' : ' class="_tomt"') + '>' + esc(c.simi || '—') + '</td>' +
+                    '<td' + (cnt ? '' : ' class="_tomt"') + '>' + cnt + '</td>' +
+                    '<td' + (last ? '' : ' class="_tomt"') + '>' + lastTxt + '</td>' +
                     '<td style="color:#888;">›</td>' +
                   '</tr>';
                 }).join('')
@@ -243,7 +250,7 @@
     async load() { await loadData(); render(); },
     async render() {
       ensureViewContainer();
-      if (!State.loaded) { await loadData(); }
+      if (!State.loaded) { try { await loadData(); } catch (_) {} }   // villan birtist í render()
       render();
     },
     refresh() { State.loaded = false; return Vidskiptavinir.render(); },

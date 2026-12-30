@@ -137,6 +137,12 @@
     'html[data-viewmode="mobile"] #bstal-banner .ky-vm-lbl,html.slokk-phone-dev #bstal-banner .ky-vm-lbl{display:none!important}',
     'html[data-viewmode="mobile"] #bstal-banner .ky-vm-seg,html.slokk-phone-dev #bstal-banner .ky-vm-seg{padding:6px 6px!important}',
 
+    /* 16.12.2026: Bílstjóri (219) og Kerfisskoðun (553) eru hönnuð á raunbreidd símans. Í Tölvusíðu-ham (980 px) teiknuðust
+       þau á 42 % (letur um 5 dp, mælt) — aðeins hausinn skalaðist. Öll yfirlögin eru í body, svo body fær króm-
+       hlutfallið og hausarnir sleppa sínu eigin. Eigin stærðarstika þeirra (html zoom) margfaldast ofan á eins og áður. */
+    // Aðeins sjálfstæðu sýnirnar: inni í öðru appi (body.appmode) sér 333 um zoomið og hausinn má ekki tvöfaldast.
+    K + 'body.bs-active:not(.appmode),' + K + 'body.bs-active[data-app="bilstjori"],' + K + 'body.ks-active:not(.appmode),' + K + 'body.ks-active[data-app="kerfisskodun"]{zoom:var(--app-krom-zoom)!important}',
+    K + 'body.bs-active:not(.appmode) .topbar' + P4 + ',' + K + 'body.bs-active[data-app="bilstjori"] .topbar' + P4 + '{zoom:1!important}',
     /* ── App-haus: hæfilega stærri í raunstærð ────────────────────────────── */
     K + A + '#_app-hdr' + P4 + '{height:52px!important;gap:5px!important}',
     K + A + '#_app-hdr .nm' + P4 + '{font-size:16px!important}',
@@ -151,6 +157,15 @@
     K + A + '#_app-nav button' + P4 + '{flex:1 0 70px!important;min-width:70px!important;min-height:80px!important;'
       + 'padding:7px 4px!important;font-size:14px!important;gap:4px!important;border-radius:12px!important;line-height:1.15!important}',
     K + A + '#_app-nav button .e' + P4 + '{font-size:30px!important;line-height:1!important}',
+    // 16.12.2026: fjórir flipar + „Meira" deila breiddinni jafnt (engin lárétt skrun á 360 px); hæðin er óbreytt.
+    // Tvö aukaauðkenni: 410 setur flex:0 0 auto með fimm. Breiddin fylgir heitinu (flex:1 1 auto) svo ekkert klippist.
+    K + A + '#_app-nav._med-meira button' + P4 + ':not(#_p353m):not(#_p353n){flex:1 1 auto!important;min-width:52px!important;font-size:12.5px!important;padding-left:3px!important;padding-right:3px!important}',
+    K + A + '#_app-nav._med-meira' + P4 + ':not(#_p353m){gap:4px!important;padding-left:6px!important;padding-right:6px!important}',
+    // Öpp á raunbreidd símans (Slökkvitæki-appið, og öll öpp með ?breidd=mjo) fá ekki króm-zoomið: þar skrunaði stikan
+    // og „Meira" sást 21 af 64 px á 360 (mælt). Sömu hlutföll, 11,5 px letur svo fimm heiti rúmist.
+    '@media (max-width:520px){' + A + '#_app-nav._med-meira button' + P4 + ':not(#_p353m):not(#_p353n){flex:1 1 auto!important;min-width:52px!important;font-size:11.5px!important;padding-left:3px!important;padding-right:3px!important}'
+      + A + '#_app-nav._med-meira' + P4 + ':not(#_p353m){gap:4px!important;padding-left:6px!important;padding-right:6px!important}}',
+    '@media (max-width:370px){' + A + '#_app-hdr .nm' + P4 + '{font-size:14px!important;gap:6px!important}}',   // „Slökkvitæki" missti síðasta stafinn á 360
   ].join('\n');
 
   function mountCss() {
@@ -200,13 +215,54 @@
     if (app) {
       const hr = rect(document.getElementById('_app-hdr'));
       const nr = body.classList.contains('appmode-nonav') ? null : rect(document.getElementById('_app-nav'));
+      const stika = body.getAttribute('data-stika') || 'botn';
+      // 528 færir stikuna. Fyllingin fylgir mældri stöðu, ekki „alltaf neðst“.
+      if (nr && stika === 'efst') {
+        const topE = Math.round(nr.bottom + 6);
+        window.__appHdrPad = Math.round(topE / Z()) + 'px';
+        views().forEach(v => {
+          stamp(v, 'padding-top', window.__appHdrPad);
+          stamp(v, 'padding-bottom', '12px');
+          stamp(v, 'padding-left', '0px');
+          stamp(v, 'padding-right', '0px');
+        });
+        const f = document.getElementById('_app-frame');
+        if (f) stamp(f, 'top', Math.round(nr.bottom / elZoom(f)) + 'px');
+        return;
+      }
+      if (nr && (stika === 'vinstri' || stika === 'haegri')) {
+        const topS = hr ? Math.round(hr.bottom + 4) : 52;
+        window.__appHdrPad = Math.round(topS / Z()) + 'px';
+        const side = Math.round((nr.width + 8) / Z()) + 'px';
+        views().forEach(v => {
+          stamp(v, 'padding-top', window.__appHdrPad);
+          stamp(v, 'padding-bottom', '12px');
+          stamp(v, 'padding-left', stika === 'vinstri' ? side : '0px');
+          stamp(v, 'padding-right', stika === 'haegri' ? side : '0px');
+        });
+        const f = document.getElementById('_app-frame');
+        if (f) {
+          stamp(f, 'top', Math.round((hr ? hr.bottom : 48) / elZoom(f)) + 'px');
+          if (stika === 'vinstri') stamp(f, 'left', Math.round(nr.width / elZoom(f)) + 'px');
+          else stamp(f, 'right', Math.round(nr.width / elZoom(f)) + 'px');
+        }
+        return;
+      }
       const top = hr ? Math.round(hr.bottom + 4) : 52;
       const bot = nr ? Math.round(nr.height + 8) : 24;
       window.__appHdrPad = Math.round(top / Z()) + 'px';        // 314 pinPad les þetta
       const padBot = Math.round(bot / Z()) + 'px';
-      views().forEach(v => { stamp(v, 'padding-top', window.__appHdrPad); stamp(v, 'padding-bottom', padBot); });
+      views().forEach(v => {
+        stamp(v, 'padding-top', window.__appHdrPad);
+        stamp(v, 'padding-bottom', padBot);
+        stamp(v, 'padding-left', '0px');
+        stamp(v, 'padding-right', '0px');
+      });
       const f = document.getElementById('_app-frame');
-      if (f) stamp(f, 'top', Math.round((hr ? hr.bottom : 48) / elZoom(f)) + 'px');   // bottom: 261 syncFrameBottom
+      if (f) {
+        stamp(f, 'top', Math.round((hr ? hr.bottom : 48) / elZoom(f)) + 'px');   // bottom: 261 syncFrameBottom
+        stamp(f, 'left', '0px');
+      }
       // zoom-stikan situr ofan við botnstikuna (í eigin zoom-hnitum: raunhæð ÷ C)
       const zb = Math.round(((nr ? nr.height : 0) / C) + 12) + 'px';
       if (document.documentElement.style.getPropertyValue('--app-zoom-bottom') !== zb) document.documentElement.style.setProperty('--app-zoom-bottom', zb);

@@ -91,6 +91,13 @@
     });
   }
 
+  /* Þjónustur staðarins aðrar en slökkvitæki (312, v_stadur_stada.thjonustur); null = óþekkt enn. */
+  function adrarThjonustur(fid) {
+    var C = window.CanonStadur, l = null;
+    try { l = C && C.thjonusturOf ? C.thjonusturOf(fid) : null; } catch (_) {}
+    return l ? l.filter(function (k) { return k !== 'slokkvitaeki'; }) : null;
+  }
+
   function ensurePlate(main, row) {
     var top = row.parentElement; if (!top || top.parentElement !== main) return;
     var svc = row.querySelector('._co-svc-toggle'); if (!svc) return;
@@ -99,6 +106,14 @@
     // stöðuplatan það yfir og „Skoðun: Júlí" varð „Í þjónustu". Stöðuplatan er aðeins sú sem er EKKI skoðunarmerkið.
     var pl = top.querySelector(':scope > .b405-plata:not(.b405-skodun)');
     if (!pl) { pl = el('span', 'b405-plata'); var back = top.firstElementChild; if (back && back.nextSibling) top.insertBefore(pl, back.nextSibling); else top.appendChild(pl); }
+    // 29.12.2026 (Agnar: „svoldið ruglandi að það standi þarna úr þjónustu þegar fyrirtæki er bara í brunakerfisþjónustu"):
+    // takkinn (280) veit aðeins um slökkvitækjaþjónustuna. „Úr þjónustu" stendur því aðeins þegar staðurinn er í ENGRI þjónustu.
+    if (!inSvc) {
+      var fid = String(window._currentCompanyId || ''), adrar = adrarThjonustur(fid);
+      // 312 hleður aftur öðru hverju; á meðan (null) heldur platan því sem hún vissi um sama stað svo hún blikki ekki í rautt
+      if (adrar === null ? pl.dataset.adrar === fid : adrar.length) { inSvc = true; pl.dataset.adrar = fid; }
+      else delete pl.dataset.adrar;
+    } else delete pl.dataset.adrar;
     var want = inSvc ? 'ok' : 'stal', label = inSvc ? 'Í þjónustu' : 'Úr þjónustu';
     if (pl.dataset.st !== want) { pl.dataset.st = want; pl.innerHTML = '<i class="' + want + '"></i>' + label; }
   }

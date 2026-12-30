@@ -31,7 +31,7 @@
   // 21.09.2026 (úttekt): ártölin voru HARÐKÓÐUÐ (y2024/y2025/y2026, „vantar 2026") — 1. janúar hefði yfirlitið
   // haldið áfram að spyrja um 2026 og aldrei sýnt 2027. Nú rúlla þau: líðandi ár + þrjú á undan (sama og 187).
   var AR_NU=new Date().getFullYear();
-  var YEARS=[AR_NU-3,AR_NU-2,AR_NU-1,AR_NU].map(String);
+  var YEARS=Ar.kassar().map(String);   // í desember er næsta ár síðasti kassinn; líðandi ár = AR_NU
   function _blank(){ return {units:0,y:{},next:null}; }
   function _add(e,u){ e.units++; var y=u.last_insp?String(u.last_insp).slice(0,4):null;
     if(y) e.y[y]=(e.y[y]||0)+1;
@@ -45,7 +45,7 @@
       var rows=[],from=0;
       // 2026-07-30 (Verkefnalisti 93677d13): worksite_id tekið með svo röð geti
       // talið tækin sem eru BEINT tengd sínum stað (sjá coEquipSt að neðan).
-      try{ while(true){ var r=await SB.from('uttaeki').select('client,last_insp,next_insp,worksite_id').order('id').range(from,from+999);
+      try{ while(true){ var r=await SB.from('uttaeki').select('client,last_insp,next_insp,worksite_id').not('status','in','(urelt,onytt)').order('id').range(from,from+999);
         if(r.error)break; rows=rows.concat(r.data||[]); if(!r.data||r.data.length<1000)break; from+=1000; if(from>20000)break; } }catch(e){}
       // Per-staðar sannleikur síðustu skýrslu (PK fyrirtaeki_id) — trompa talninguna.
       // 10.09.2026: hér stóð `.range(0,1999)`. Sú tala er ekki beiðni um 2000
@@ -71,7 +71,15 @@
       rows.forEach(function(u){ if(u.worksite_id==null)return; var k=String(u.worksite_id);
         (ws[k]||(ws[k]=_blank())); _add(ws[k],u); });
       factRows.forEach(function(f){ if(f&&f.fyrirtaeki_id!=null) facts[String(f.fyrirtaeki_id)]=f; });
-      _equip={ match:function(name){ var b=_norm(name); if(base[b])return base[b];
+      // 16.12.2026 (K3): sama talning og Ársskoðun — v_uttaeki_fid_rollup (ArsTaekiTala í 175).
+      var grp={}, grpRows=[];
+      try{
+        var grpSel=function(a,b){ return SB.from('v_uttaeki_fid_rollup').select('fyrirtaeki_id,units').order('fyrirtaeki_id').range(a,b); };
+        grpRows=(window.DB&&DB.fetchAll)?await DB.fetchAll(grpSel):((await grpSel(0,999)).data||[]);
+      }catch(e){ grpRows=[]; }
+      grpRows.forEach(function(r){ if(r&&r.fyrirtaeki_id!=null) grp[String(r.fyrirtaeki_id)]=r; });
+      _equip={ grpOf:function(id){ return id==null?null:(grp[String(id)]||null); }, rollupOk: grpRows.length>0,
+        match:function(name){ var b=_norm(name); if(base[b])return base[b];
         var c=_compact(name); if(comp[c])return comp[c];
         var s=_streetnum(name); if(s&&street[s])return street[s]; return null; },
         wsOf:function(id){ return id==null?null:(ws[String(id)]||null); },
@@ -107,6 +115,9 @@
         if(cu!=null) st.units = cu;
         st.next = CanonStadur.nextDateOf(c.id);
       }
+      // 16.12.2026 (K3): talan sjálf = regla Ársskoðunar (175 ArsTaekiTala), ekki skýrslutalan.
+      var ars = window.ArsTaekiTala ? window.ArsTaekiTala(equip, c.id) : null;
+      if(ars!=null) st = Object.assign({}, st||_blank(), { units:ars });
     }
     return st || null;
   }
@@ -117,19 +128,18 @@
 
   function inServiceList(){
     var cos=(window.Companies&&Companies.list)||[];
-    // 2026-07-09 (audit): sama regla og patch 153 — líka blob-áskrift/tæki og brunakerfi.
-    var arsMap={}, bruMap={};
+    // 2026-07-09 (audit): sama regla og patch 153 — líka blob-áskrift/tæki. 24.12.2026: brunakerfisaðild ein telst ekki með (153).
+    var arsMap={};
     // 2026-09-17: þögnin er RÉTT — lestur með {} sem fallbakk, ekkert skrif. Þetta er
     // AÐEINS síunarleið (hverjir teljast í þjónustu); hún bætir við, hendir engu út og
     // skrifar hvergi. Fyrsta skilyrðið (er_i_thjonustu úr DB) stendur óháð stillingunum.
-    try{ if(window.AppSettings&&AppSettings.path){ arsMap=AppSettings.path('arsskodun_customers')||{}; bruMap=AppSettings.path('brunakerfi_customers')||{}; } }catch(e){}
+    try{ if(window.AppSettings&&AppSettings.path){ arsMap=AppSettings.path('arsskodun_customers')||{}; } }catch(e){}
     return cos.filter(function(c){
       if(c.er_i_thjonustu===true) return true;
       var a=arsMap[String(c.id)];
+      if(window.InServiceClients&&InServiceClients.afskrad&&InServiceClients.afskrad(c,a)) return false;
       if(a&&(a.subscribed===true||(a.equipment&&Object.values(a.equipment).some(function(v){return +v>0})))) return true;
-      if(bruMap[String(c.id)]) return true;
-      if(window.InServiceClients&&InServiceClients.hasCo) return InServiceClients.hasCo(c);
-      return false;
+      return false;   // tæki ein og sér setja stað ekki í þjónustu — sama og 153 (08.09.2026)
     });
   }
 
@@ -150,8 +160,8 @@
       var units=st?st.units:0;
       // d[ár] = úttekt það ár: tæki með last_insp á árinu EÐA skýrsluhlekkur. Elsta árið (dálkur 1) telur aðeins
       // hlekk — óbreytt hegðun frá því 2023 var þar — og telst ekki til „gagna" frekar en áður.
-      var d={}; YEARS.forEach(function(y,i){ d[y]=(i>0&&!!(st&&st.y&&st.y[y]>0))||!!lks[y]; });
-      var dNu=d[YEARS[3]], dEldri=d[YEARS[1]]||d[YEARS[2]];
+      var d={}; YEARS.forEach(function(y,i){ d[y]=(+y>AR_NU-3&&!!(st&&st.y&&st.y[y]>0))||!!lks[y]; });
+      var dNu=d[AR_NU], dEldri=d[AR_NU-1]||d[AR_NU-2];
       var hasData=units>0||dNu||dEldri;
       var next=st?st.next:null; var overdue=!!(next&&next<today&&hasData);
       var cls=!hasData?'none':(dNu?'done':(dEldri?'need':'other'));

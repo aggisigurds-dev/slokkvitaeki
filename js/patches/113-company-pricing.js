@@ -202,7 +202,7 @@
             if (priceInp) { priceInp.focus(); priceInp.select(); }
           });
         } else {
-          alert('Vörulisti ekki tilbúinn — endurhladdu síðunni.');
+          alert('Vörulisti ekki tilbúinn — endurhladdu síðuna.');
         }
         return;
       }

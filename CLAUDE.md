@@ -57,6 +57,17 @@ It contains everything Claude Code needs to know to be useful immediately.
 > `../brunaholf/docs/REIKNINGALOTA.md` (félögin, flæðin, afslættirnir, pósturinn) og opna
 > Drög-stöðina `brunaholf.netlify.app/#drogstod`. Sparar að útskýra allt upp á nýtt.
 
+## 🏛️ GAGNALÍKANIÐ — átta reglur sem ganga framar hinum (29.11.2026)
+
+Agnar 29.11.2026 eftir þrjá mánuði af samstillingu sem rak alltaf aftur í sundur: „gera þetta almennilega … fleiri tegundir af
+þjónustum bætast við … endurskipuleggja grunninn, hunsa reglur og búa til nýjar." Stjórnarskráin er **`docs/GAGNALIKAN.md`**.
+Stutta útgáfan: **R1** staðurinn (`fyrirtaeki`, kt + stadur_nr) er einingin · **R2** hver þjónusta er röð í `thjonusta(fyrirtaeki_id, kerfi)`,
+aldrei boolean á staðnum og aldrei blobb · **R3** þjónustutegund er röð í `kerfi` (gögn, ekki kóði) · **R4** staðreynd er atburður í
+`stadur_atburdir` með heimild · **R5** staða er reiknuð í `v_thjonusta_stada` / `v_stadur_stada`, aldrei geymd · **R6** allir lesa viewin
+(312 CanonStadur í vafranum) · **R7** skrif fara um `thjonusta_setja()`; kveikjur renna gömlu skrifunum (`er_i_thjonustu`, blobbin) inn á
+meðan plástrarnir eru færðir · **R8** ósamræmi er listi (`v_stadur_osamraemi`), ekki mál. Þar sem eldri regla hér, í RAFKERFI.md eða
+agent-skrá stangast á við þessar átta, gilda þessar. Ný þjónustutegund = ein röð í `kerfi` + `thjonusta_setja()`; þurfi meira er það brot á R3.
+
 ## ⛔ ÞRJÁR REGLUR — lesist fyrst
 
 Agnar eyðir of miklum tíma í að endurtaka sig, staðfesta aftur og biðja um sama
@@ -73,8 +84,19 @@ node tools/minni.cjs solur              # bara það efni
 node tools/minni.cjs --leit "payday krafa"   # leit þvert á öll efnin (yfir 200) — þegar þú veist ekki hvað efnið heitir
 node tools/minni.cjs --ferskt           # beint úr Supabase
 node tools/minni.cjs --skra "<staðreynd>" --topic <efni>
+node tools/minni.cjs --skra "<staðreynd um EITT félag>" --topic taeki --scope kunni --kt <kt>   # kúnnaminni (aldrei í git)
 node tools/minni.cjs --uppfaera         # endurskrifa docs/MINNISBOK.md + committa
 ```
+
+**`--ferskt`, `--skra` og `--uppfaera` þurfa innskráningu (lagað 03.12.2026).** Anon-lykillinn missti aðgang að minninu við
+RLS-lokunina 23.11.2026 og þessi þrjú flögg svöruðu 401 á öllum vélum; bókin var ekki endurskrifuð 20.11.–03.12. Tólið reynir
+nú í röð: `SB_JWT` · `HUB_USER=<kaka lotunnar>` (kaflinn „Innskráning lotunnar", uid 10) · `luna-bridge/.env`. Svari það samt
+401 segir villan hvað vantar.
+
+**Öll önnur tól sem lesa Supabase (04.12.2026):** `node --require ./tools/_sb-preload.cjs tools/<tól>.cjs` lætur anon-köll tólsins
+bera starfsmannatákn (röðin í `tools/_innskraning.cjs`: `SB_JWT` · `SUPABASE_SERVICE_ROLE_KEY` · `HUB_USER` · GitHub OIDC → `/api/ci-toki`
+· `luna-bridge/.env`). Í lotu: `HUB_USER=<kaka> node --require …` í SAMA skipanakalli (umhverfi Bash lifir ekki milli kalla; kakan fer
+aldrei í skrá). `audit-all.cjs` gerir þetta sjálft fyrir alla verði, og CI fær táknið án geymds leyndarmáls (`id-token: write` í audit.yml).
 
 **Þessi regla er nú þvinguð, ekki beðin um.** `SessionStart`-hookur í
 `.claude/settings.json` keyrir `minni.cjs` sjálfkrafa við upphaf hverrar lotu.
@@ -119,6 +141,81 @@ sagt hreint út.
 
 Þriðja línan er sérstaklega mikilvæg: **ósannreynd fullyrðing um bilun kostar
 alveg jafn mikinn tíma og ósannreynd fullyrðing um lagfæringu.**
+
+---
+
+## ✅ FAST UMBOÐ — það sem þú gerir ÁN þess að spyrja Agnar (16.11.2026)
+
+**Mælt 16.11.2026:** af 1.583 skeytum Agnars í 49 lotum voru um 350 (22 %) aðeins leyfi til að halda áfram.
+Sama dag enduðu loturnar á einni vél 19 af 36 umferðum á spurningu („Má ég birta lagfæringuna?" sjö sinnum,
+ein lota spurði sömu spurningar þrisvar í röð) og stóðu svo kyrrar. Orð hans um kvöldið: „þarf að fara inn á
+hvert session á nokkurra mínútna fresti til að segja halda áfram, því allt er stopp" og „setja allt á
+verkefnalista í stað þess að laga það". Hann samþykkti umboðið („Ja hljómar vel") og það var víkkað sama kvöld.
+
+**Gerðu þetta án þess að spyrja:**
+
+1. **Haltu áfram milli skrefa** í verki sem hann bað um. Ekki „á ég að halda áfram?" eða „viltu að ég taki næsta skref?".
+2. **Sameinaðu (merge) þína eigin grein** þegar öll próf standast og öryggisnetið sýnir ekkert nýtt rautt frá
+   þinni breytingu (berðu saman við hreint `git worktree` — sumt er rautt fyrir).
+3. **Birtu það sem hann bað um** — nýja virkni jafnt sem lagfæringu — þegar það er prófað enda á milli („aldrei
+   smíðað en óprófað"). `[deploy]` í haus-commit, staðfest með `build.json`. Ekki enda á „Má ég birta?".
+4. **Lagaðu villu sem þú finnur** í því sem þú ert að vinna við, ef lagfæringin er afturkræf. Ekki spyrja „á ég
+   að laga hana?" og ekki setja hana á Verkefnalistann í staðinn.
+
+**Ekki enda umferð á spurningu sem svarið er augljóst „já" við.** Spurning í lok umferðar (líka í `wrap_up`)
+stöðvar lotuna þar til hann kemur aftur, oft klukkustundum síðar og úr síma. Spyrðu aðeins um það sem er á
+listanum hér að neðan, eða þegar valið er raunverulega hans og þú getur ekki lesið það úr gögnunum.
+**Þvingað síðan 02.12.2026:** endi svar á leyfisspurningu („Á ég að …?", „Má ég …?") sem snertir ekkert á listanum gefur
+Stop-hookurinn (`../brunaholf/tools/_halda-afram.cjs`) lotunni eina áminningu og hún heldur áfram (`../brunaholf/docs/HOOKAR.md`).
+
+**Spyrðu ALLTAF fyrst (óbreytt):** póstur eða SMS út úr húsi · kröfur, reikningar, kredit og annað sem snertir
+peninga · eyðing gagna · verðbreytingar · breytingar á borði eða stillingum annarra starfsmanna.
+
+**⛔ VERKEFNALISTAÞAK:** Verkefnalistinn (`verkefnalisti`) er listi AGNARS fyrir hans beiðnir. Lotur og agentar
+stofna EKKI verk þar nema hann biðji um það — mest EITT á lotu fyrir það sem er utan verksins og of stórt til
+að laga núna. Mælt 16.11: 175 verk biðu, 137 ný á 14 dögum en 21 kláruð. Orð hans: „Ég vil geta sett á
+verkefnalista en ekki að ég fái mörg hundruð atriði á verkefnalistann á móti." Það sem þú finnur og lagar ekki fer
+í lokasvarið og `charlize_knowledge`. (Þetta kemur í stað gömlu grunnreglu 3 „villa/bug/gat → röð í verkefnalisti".)
+
+**🚰 KRANVÖRNIN ER NÚNA Í GRUNNINUM (21.11.2026, `sql/kranvorn.sql`).** Þakið og tvítekningarvörnin eru ekki
+lengur heiðursorð — kveikjur á `thjonustubeidni` og `verkefnalisti` framkvæma þær. Það sem þú þarft að vita:
+- **Mál sem er þegar til verður ekki til aftur.** Sami `channel_ref`, sami `ai:lykill` eða sama félag með sama
+  erindi opið → þitt mál fer EKKI inn, nóta með öllum þínum texta fer á málið sem er til og tagið
+  `kranvorn:maelt:<n>` hækkar. Þriðja mælingin merkir málið `important` + `kranvorn:fyrir-agnar`.
+- **Verk á Verkefnalistann** fer aðeins inn sé `category='villa'`, markmið nefnt í `description`, skjámynd á
+  verkinu, eða `[AGNAR]`-merkið fremst (Afgreiðslan setur það). Annars fer röðin EKKI inn og textinn bíður í
+  `kranvorn_log`. PostgREST skilar þá engri röð — það er ekki villa í kóðanum þínum, það er þakið.
+- **Vaktarping** (`created_by` með vakt/audit/cron/sjalfprof) verður mál aðeins ef það snertir peninga,
+  kennitölu eða kúnna sem bíður. Annars fer það á `heilsuspjald`.
+- **Mál úr pósti eldri en 21 dags** verður ekki til (`app_kv` → `kranvorn.postur_dagar`).
+- Maður sem skrifar sjálfur (`created_by` ekki vélarnafn) sleppur ALLTAF inn. Allt er afturkræft:
+  `select kranvorn_af()` slekkur, `select kranvorn_a()` kveikir. Vörður: `tools/audit-kranvorn.cjs`.
+- Mælt 20.11: ~310 ný mál á 21 degi, 2 frá manni. Stærsti kraninn (`ai-uppfaerslur`, 3–7 „AI-tillaga" á dag
+  kl. 06:23) keyrir á ANNARRI VÉL og er ekki í þessu repói — þess vegna er vörnin í grunninum.
+
+**Eftir á:** segðu í einni línu hvað var sameinað eða birt og hvernig það var sannreynt. SAMÞYKKISÞAKIÐ hér að
+neðan gildir áfram. Commit og push aðeins þegar prófin sýna „fail 0" (keðjaðu með `if`, ekki `;`).
+
+---
+
+## 👁️ ÓÐINN — fyrst til hans, svo (kannski) til Agnars (16.11.2026)
+
+Agnar réð agentinn `odin` 16.11.2026 sem umsjónarmann samþykkta og Verkefnalistans, og kennir honum regla fyrir
+reglu hvernig hann vill að mál séu afgreidd („bit by bit … in the beginning easier obvious samþykktir, then more and more").
+
+**Áður en þú stofnar samþykkismál á Agnar, verk á Verkefnalistann, eða tilkynnir bilun** flettir þú upp í reglubókinni:
+
+```sql
+select id, heiti, thegar, adgerd, urskurdur, heimild, thak_kr, agent, skill, skref from odin_reglur where virk order by flokkur, id;
+```
+
+- Regla á við og `heimild = 'sjalfur'` → gerðu það sem reglan segir og skráðu úrskurðinn í `odin_urskurdir` (`gert = true`). Ekkert mál á Agnar.
+- Regla á við og `heimild = 'leggja_til'` → undirbúðu verkið (Afgreiðsla / „Tilbúin verk") svo Agnar ýti einu sinni. Skráðu úrskurð með `gert = false`.
+- Engin regla → þá fyrst mál á Agnar (innan SAMÞYKKISÞAKS), með einni já/nei-línu og spurningunni hvort svarið eigi að verða regla.
+
+**Þegar Agnar segir „Óðinn: …"** er hann að kenna reglu: skráðu hana í `odin_reglur` með orðum hans orðrétt í `heimildarord`
+(`heimild = 'leggja_til'` nema hann segi skýrt að Óðinn megi afgreiða sjálfur) og segðu honum í einni línu hvað var skráð.
+Heimild `sjalfur` veitir aðeins Agnar. Öll rútínan og mörkin: `.claude/agents/odin.md`.
 
 ---
 
@@ -173,7 +270,7 @@ með tölum, `fyrirtaeki_id` sé félag í spilinu. Skilaboð: sé póstmálið 
 merkinu BÆTT VIÐ það mál — ekki stofna tvítak og ekki færa það af Master.
 
 **Þak — þetta er ekki nýtt samþykktarborð:**
-1. Mest **7 opin forgangsmál og 5 skilaboð**. Sé fullt tekurðu merkið af því sísta áður en þú bætir við.
+1. Mest **12 opin forgangsmál og 8 skilaboð** (Agnar 25.11.2026: ræður við um 20 mál á dag, C#2863; leiðrétt 24.12.2026: hér stóð „7 og 5“). Sé fullt tekurðu merkið af því sísta áður en þú bætir við.
 2. Aðeins það sem er MÆLT sama dag í gögnunum, með tölunni í málinu. Ekkert „gæti verið“.
 3. Ekkert sem annað opið mál segir þegar (leitaðu á nafni, kennitölu og R-númeri).
 4. Ekki spurning til Agnars um kerfið og ekki tilboð um aukavinnu. Aðgerðin er hans: bóka, hringja, svara, ákveða.
@@ -181,6 +278,29 @@ merkinu BÆTT VIÐ það mál — ekki stofna tvítak og ekki færa það af Mas
    þá stendur samantektin ein. Starfsmannamál og annað viðkvæmt fer ALDREI á borðið — það sjá allir starfsmenn.
 6. Þegar aðgerðin er búin lokar Agnar málinu á línunni (✓ Lokið). Lota sem sér að málið er leyst í gögnunum lokar
    því með sönnun (sama lokunarvenja og annars staðar).
+
+---
+
+## 🧱 STJÓRNSTÖÐ — endurskipulagt Þjónustuborð Agnars (07.12.2026, patch 553)
+
+Agnar 07.12.2026: „allt of mikið chaos … kemst enganvegin í gegnum allt og finna það sem skiptir mestu máli" · „vill halda
+yfirlitsglugganum, þjappa flýtitenglunum … dagatalið og punktarnir fyrir neðan er svoldið heilagt, svo má ekki taka það" ·
+„halda samt brunaholf v2 litunum" · „Já hjá Agnari bara, síðan deploy". **Aðeins Agnar** (`Stjornstod.virkt(n)` → `n === 'Agnar'`).
+
+- **Þrír flipar í stað hamastiku + 12 einingaflipa:** *Dagskrá & vikan* (368 teiknar óbreytt: Dagskráin, 4×3 punktarnir, Checklisti,
+  VIP-mál — HEILÖG, ekki snerta) · *Afgreiðsla* (eitt mál í einu: forgangsmál + skilaboð úr `idagMal()` og Tilbúin verk úr 511 —
+  `BordAfgreidsla.opidHtml`, sama /api/afgreidsla, sömu athuganir og tveggja smella framkvæmd) · *Gamli halinn* (opin mál > 14 daga í
+  bunkum, aðeins lesið; mál sem eru þegar í Afgreiðslu eru ekki hér — hver hlutur á EINN stað). „Fleira ▾" kallar gömlu hamina fram.
+- **Yfirsýnarröndin (523) stendur efst óbreytt; Flýtileiðir þjappaðar í eina línu með CSS** (sama virkni). KPI-spjöld og stóru
+  Claude-spjöldin neðst (489/506/493) eru ekki teiknuð hjá Agnari.
+- **Neyðarrofi:** `thjonustubord5.by_staff.Agnar.stjornstod = false` (hnappurinn „Gamla borðið", vistast á þjón) skilar gamla borðinu
+  óbreyttu; „Prófa nýju Stjórnstöðina" kveikir aftur. Flipavalið er Vidmot `stjornstod.flipi`. Útlit: Brunahólf V2 (data-thema="bh2").
+- **Flipinn Kröfur (28.12.2026):** þrír dálkar úr `thjonustubeidni.tags`: `krofur:rukka` (Eftir að rukka) · `krofur:kanna` (Kanna betur) · `stolpi-2026-gloppa` (Var farið 2026?). „+ Skrá" í hausnum er skráning Agnars. Lota sem finnur órukkað verk bætir merkinu á mál sem er til, annars nýtt mál með `summary` = ein lína; ekki `samthykki`. Agnar afgreiðir línuna á staðnum: ✓ Búið (`krofur:buid`) · ✕ Henda út (`krofur:hent`), bæði með `krofur:farid` og status `lokad`; „Sýna það sem er farið“ skilar henni. **Áður en þú skráir órukkað verk: er til mál með `krofur:hent` á sama félagi um sama verk? Þá hefur hann ákveðið að rukka það ekki. Skráðu það ekki aftur.** „Opna mál“ (`Bord368.opnaMal`) birtist ofan við Dagskrána í Stjórnstöðinni.
+- **Tengipunktar í 368** (allir varðir með `window.Stjornstod &&`): `cssText` (css) · `render` (stilla, á eftir 507) · `idagBordi` (html) ·
+  smellur `sj-*` · `Bord368.idagMal` + `Bord368.dagskraFlipi`. 511 flytur út `opidHtml`/`radHtml`. Próf: `test/stjornstod.test.cjs`.
+- **Bjarndís og aðrir starfsmenn:** EKKERT breytt (Agnar bað um Agnar fyrst). Þegar hann vill það: einfalda sýnin (551, `einfalt`)
+  er til fyrir Dagatal + Checklista, og ⚙ „Velja einingar" slekkur/kveikir hami per starfsmann — stillingar annarra starfsmanna
+  krefjast leyfis hans fyrst.
 
 ---
 
@@ -193,30 +313,52 @@ fært, orðrétt. Hver þeirra hleðst AÐEINS þegar hann er kallaður til.
 | Spurningin snýst um … | → Sérfræðingur |
 |---|---|
 | **„Hvar stendur allt?"** — kröfur, póstur, upplýsingareitir, skoðanir, verkefnalistar, samþykktir, tengingar í EINNI keyrslu með þaki frá 07.11.2026 | `node tools/combo-yfirlit.cjs` · `/api/combo-yfirlit` · spjaldið efst á Þjónustuborðinu (499) · mál #1540 |
-| Sölu, reikninga, dkPlus/Payday, afslætti, PDF-vistun, reikninga-póst, úttektartexta | `sala-reikningar` |
+| **„Hvað á ég að einbeita mér að?"** — **aðalfyrirtækjaráðgjafinn, ráðinn 15.11.2026 með umboð** (markmið: 2× tekjur og 3× hagnaður fyrir nóv. 2027; top 10 á morgnana; 2 mánaða planið í `app_kv` `radgjafinn_aaetlun`), forgangsröðun, betri leiðir, gagnrýni á uppbygginguna (síður, útlit, virkni, verkferla), djarfar hugmyndir. Yfirmaður **Avengers-deildarinnar** (fjórar línur hér fyrir neðan + `endurskodandi`, `logfraedingur`); skrifar líka morgunyfirlit Ráðgjafans á borði Agnars (506 · `netlify/functions/_radgjafinn.cjs`) | `tony-stark` 🦾 |
+| **Gagnalíkanið og staða staðar** (29.11.2026): `kerfi` (þjónustutegundir) · `thjonusta` (ein röð per stað og kerfi) · `stadur_atburdir` · `v_thjonusta_stada` / `v_stadur_stada` · `v_stadur_osamraemi` · `thjonusta_setja()`. Nýr lesari les viewin, nýr skrifari kallar fallið, ný þjónustutegund er röð í `kerfi` | `docs/GAGNALIKAN.md` · `docs/STADUR-STADA.md` (+ `elon-musk`) |
+| **Markmiðslistinn** — síðan Markmið: 51 markmið í 8 flokkum, grunnlína, mælir, skref, viðhengi; mælingar í `markmid_maela` + `YTRA` í `markmid.cjs`, morgunmæling 06:20 | `tony-stark` (kaflinn Markmiðslistinn) |
+| Verð keppinauta — hvað aðrir rukka, verðbreytingar, útboð; heldur `competitor_prices`/`service_prices` (Verðsamanburður í hubbnum) ferskum. Aðeins opinberar heimildir | `black-widow` 🕷️ |
+| Innkaup — besta innkaupsverð, birgjar, jafngildar vörur, innflutningur frá EES (verð við komu, tollur, VSK, vottun). Leggur til, pantar aldrei | `hawkeye` 🏹 |
+| Markaðsmál — Facebook/Instagram-færslur, auglýsingar, efnisdagatal, herferðir, vefsíðutexti. Drög; Agnar birtir | `captain-america` 🛡️ |
+| Sala — nýir kúnnar og endurheimt gamalla, Hunter (`#hunter`, `hunter_adilar`), drög að pósti og símtölum. Sendir aldrei | `spider-man` 🕸️ |
+| Sölu, reikninga, Payday, afslætti, PDF-vistun, reikninga-póst, úttektartexta | `sala-reikningar` |
 | Rukkunarmál beggja félaga — reikningalota, hvað er tilbúið að senda, punktar, póstur, tengingar (les ../brunaholf/docs/REIKNINGALOTA.md sjálfur, stjórnar sala-reikningar / bokari; póstvörðurinn er kafli í rukkari.md) | `rukkari` 🦆 |
 | Fylla úttektarskýrslur LIVE, úttektar-texta, verðin, skýrsla↔reikning (tækjafjöldi / vegna / tvær þjónustur), Cowork/MCP-flæðið 🤝 | `sara-coworker` |
+| **Póstsvör til viðskiptavina** úr hólfum Slökkvitækis (eldklar@, bokhald@eldklar, slokkvitaeki@brunaholf; ekki Brunahólfs-hólfin, Agnar 13.12.2026): hvað liggur á, flokkar og verkferli (finna og senda reikning, hreyfingarlisti, önnur kennitala …), drög eftir því sem Agnar hefur kennt (`anastasia_flokkar` / `anastasia_kennsla`, `/api/anastasia`, síðan `#anastasia` fremst í Þjónustuborðs-appinu og flipinn Anastasia í Stjórnstöð, patch 562). Sendir aldrei | `anastasia` ✉️ + skill `anastasia-postsvor` |
 | Viðskiptavini, kennitölur, DB-skema, sameiningu, kerfis-kort, póst-merki | `kunnaskra` |
 | **Spurt um eitt félag** („hvað vitum við um X", staða, heimilisfang, tæki, skýrsla) — lesa FYRST `fyrirtaeki.review_note`: línan „Sannreynt <dags> (<keyrsla>): …" ber úrskurð yfirferðarinnar (168 raðir „Eftir 2026", 11.11.2026). Ekki mæla aftur nema Agnar biðji eða ný skýrsla/reikningur hafi bæst við | `docs/FACTCHECK-EFTIR-2026.md` + skill `sannreyna-fyrirtaeki` |
 | Flipa, borð, nav — Verkborð, Bakendi, Bílstjóri, Aksturslisti, URL-routing, bakk, app-síður | `bord-flettur` |
-| **Fyrirtækjaprófíllinn** — hvar hver reitur/takki er, nýi prófíllinn `?prof=2` (patch 500: gluggi, Samskipti, sjö flipar; les DOM gamla prófílsins, skrifar ekkert) | `docs/PROFILL-I-EIGINLEIKAR.md` + `fyrirtaeki` |
+| **Fyrirtækjaprófíllinn** — hvar hver reitur/takki er, nýi prófíllinn, sjálfgefinn síðan 19.11.2026; `?prof=1` = gamli (patch 500: gluggi, Samskipti, sjö flipar; les DOM gamla prófílsins, skrifar ekkert) | `docs/PROFILL-I-EIGINLEIKAR.md` + `fyrirtaeki` |
 | theme.css hönnunarkerfið + per-page skeletons | `thema` |
 | AI-aðstoðarmanninn (Customer brief, watchlist, Aðstoðarmiðstöð) | `adstod` |
-| Útlit, farsímaskjái, brotna/þrönga skjái, endurhönnun — hönnuðurinn 🃏 | `joker` |
+| Útlit, farsímaskjái, brotna/þrönga skjái, endurhönnun — hönnuðurinn 🃏. Verkefnataflan í skránni hans tengir hvert útlitsverk við skill; lærdómurinn er í skill `joker` | `joker` + skill `joker` |
+| Yfirferð á útliti áður en sagt er „búið“: SAMÞYKKT eða HAFNAÐ með þremur mældum ástæðum (Miranda hannar ekki, Joker hannar) | `utlitsserfraedingur` 👠 |
+| ChatGPT-mockup af hluta síðu limt inn, „gerðu svona“ — quality hrynur á venjulegu leiðinni | `joker` + skill `mockup-i-sidu` |
 | QR-merki, miðaprentun (Brother PT-P750W), raðnúmer, skannann | `prentun` |
 | Kort, Leaflet, mapfix-merkin, geocode/Nominatim, kill-dots | `kort` |
 | Ársskoðun-perur, 📅 SOURCE vs FILTER, FULLBÚIÐ, útreikningar, skjöl, öll borð, data-elon, as-built (`docs/RAFKERFI.md`) | `elon-musk` |
-| Hvar búnaður á að vera, lög og reglur brunavarna (byggingarreglugerð, neyðarlýsing, eldvarnaeftirlit, hverjir eru skyldugir), byggingarlýsing/skráningartafla, sameign í fjölbýli — reglusafn með tenglum í `.claude/skills/arnold/references/` | skill `arnold` 💪 |
+| Hvar búnaður á að vera, lög og reglur brunavarna (byggingarreglugerð, neyðarlýsing, eldvarnaeftirlit, hverjir eru skyldugir), byggingarlýsing/skráningartafla, sameign í fjölbýli — reglusafn í `.claude/skills/arnold/references/`. **Yfirmaður Expendables** — sendir á Dolph/Terry/Wesley/Randy þegar tilboð er beðið um | agent+skill `arnold` 💪 |
+| **Tilboð í brunaviðvörunarkerfi** — 372 kúnnar, reiknivélin (200), verðlisti, EN 54 | `dolph-lundgren` 🔫 (Arnolds Expendables) |
+| **Tilboð í sprinkler / vatnsúðakerfi** — 263 staðir skráðir, 5 staðfestir (mælt 28.12.2026; hér stóð 246 kúnnar), samningur (503), EN 12845, verðlisti (vantar verð) | `terry-crews` 💪 (Arnolds Expendables) |
+| **Tilboð í slökkvikerfi eldhús** — 79 kúnnar, EN 16282, Ansul, kæfikerfi (vantar reiknivél) | `wesley-snipes` 🗡️ (Arnolds Expendables) |
+| **Teikning → tilboð**, búnaðargreining → sérfræðingur, fjölkerfatilboð, v_stadur_kerfi tækifæri | `randy-couture` 🤼 (Arnolds Expendables) |
 | **Texti sem fer úr kerfinu** — póstur, skýrslur, reikningslínur, „vegna", kröfulýsing, svör, SMS: hvaðan, hvaða texti, hvar skráður, reglur Agnars. Númerin SV-01…SV-27 standa í haus hvers sendingarglugga | síðan `#svarstod` (gögn í `js/patches/447a-svarstod-gogn.js`) + `sala-reikningar` |
 | **Svör Agnars á Þjónustuborðinu** — „klára svörin", „yfirfara svör", „ég er búinn að svara", „vinna úr Samþykkja", „hvað bíður Claude" 🕵️ | `samthykktir` |
+| **Kóðavillur og bilanir** í kerfunum þremur: finna, laga, prófa, birta og sanna (30.12.2026) — villuskrár, sópur á hverja síðu, mynstralisti | `kerfisrynir` 🌌 Hawking + skill `codefix` (`/codefix`) |
 | Sama villumynstur víðar (systkini-kt, röng join, falskt grænt) | skill `villuleit` + `variant-analysis` (+ `natalie` til að mæla, `netvordur` ef vörðuð leið) |
 | **Rekstrarfélög** (margir staðir á kt): skýrsla ↔ reikningur ↔ tækjaskrá eftir tölum per tegund, „para eftir magni", tvíræð, vegna-línan, hleðsluspá — Skýrslu-stöð ⚖ + `tools/renna-rekstrarfelag.cjs` | skill `rekstrarfelog-parun` (+ `skjol` í brunaholf) |
 
 Kveikjuorð (copy-paste): [`docs/TRIGGERS.md`](docs/TRIGGERS.md) — `hindra klúður`, `villuleit`, `variant`, `kennitala`, `skýrsla`, `reikningur`, `krafa`, `RLS`, `hraði`, `kort`, `prentun`, … Agentaskrá: [`docs/AGENTASKRA.md`](docs/AGENTASKRA.md).
 
+**Heilt teymi í einni skipun (04.12.2026):** `/landsspitalinn` (NLSH, `dr-house` stjórnar) · `/krofuyfirlit` (Kröfu yfirlit Brunahólfs, `rukkari` stjórnar) · `/ajour` (`gagnaleidslur` stjórnar) · `/codefix` (kóðavillur í öllum þremur kerfum, `kerfisrynir` stjórnar). Skipunin kallar teymið saman og aðallotan stýrir verkinu til enda. Hún virkar úr hvaða möppu sem er: `agenta-bendlar.cjs` skrifar bendil í `~/.claude/skills` fyrir hvert skill sem ber línuna `<!-- skipun-alls-stadar -->`. Heimaskrár: `brunaholf/.claude/skills/<nafn>/SKILL.md`.
+
 **Notkun:** kallaðu á sérfræðinginn með Agent-tólinu (`subagent_type`), eða lestu skrána
 hans beint þegar þú þarft bara þekkinguna. **Ekki afrita innihald þeirra hingað** — ein
 staðreynd á að eiga sér einn stað, annars rekur hún í sundur.
+
+**Svari Agent-tólið `Agent type '…' not found`** er lotan ræst utan repó-rótarinnar og bendlana vantar á vélina
+(mælt 02.12.2026, `docs/AGENTASKRA.md`). Ekki stoppa og ekki spyrja Agnar: keyrðu `node tools/agenta-bendlar.cjs --sync`
+í repóinu (bendlar í `~/.claude/agents`, virka frá næstu umferð) og agentinn sem `general-purpose` með skrána hans
+orðrétt á meðan. Tólið keyrir líka sjálft við upphaf lotu og eftir hvert `git pull`.
 
 
 ## What this project is
@@ -483,6 +625,11 @@ curl -X POST \
   gilda um hverja breytingu og eru mældar (layout-shift + rammi fyrir ramma í Playwright 1600 px) áður en sagt er
   „búið". Þegar nýr hlutur verður til í þessu útliti fer hann líka inn í kerfið (kafli, kort, tákn) í sömu lotu —
   ein skrá í hverju publish-kalli, indexið síðast.
+- **EKKERT STÓRT TÓMT PLÁSS — regla frá 24.12.2026** (Agnar: „Regla. Aldrei skilja svona mikið tómt pláss á skjánum. Færa frekar
+  í 2 eða 3 dálka röðun"): spjald sem skilur hálfa röð eða meira eftir auða er ekki tilbúið. Raðaðu köflum í 3 dálka þegar gámurinn er
+  ≥ 760 px, 2 dálka frá 430 px (líka í síma) og láttu stuttar línur pakkast saman (`display:flex;flex-wrap:wrap` + `flex:1 1 auto`) í
+  stað þess að gefa hverri línu heila röð. Mælt á GÁMNUM (`@container`), ekki glugganum. Texti má aldrei brotna í miðju orði eða flæða
+  út fyrir. Fyrirmynd: `TVEIR` og `THRIR` í `js/patches/500-profill-i.js`. Gildir um báða vefina og Kjarna.
 - **STÖÐUGT VIÐMÓT — regla frá 23.09.2026** (Agnar: „hindra hopp þegar maður er að ýta á eitthvað eða stimpla inn"):
   teiknir þú lista með `rot.innerHTML = …` þá HVERFUR allt sem hékk í gamla trénu — skrunstaðan (líka lárétta skrunið
   á síma), fókusinn í reitnum sem verið er að skrifa í og textavalið. Notaðu hjálparann `js/patches/388-stodugt-vidmot.js`:
@@ -566,3 +713,65 @@ Never read `index.html`, large `js/patches/*`, `js/pos.js`, `dist/`, or `graphif
 Start with `git fetch origin && git status -sb`. Never run `node deploy.js`. Run `node tools/audit-all.cjs` before every push. Read `docs/ORYGGISNET.md` first; route guarded paths (invoice OUT `10`/`233`/`254`, kennitala `121`/`pos.js`, `payday-push`, readiness `153`/`187`) through `netvordur`.
 
 The 4-machine deploy rule still holds: pull the default branch first, push to deploy. Cursor Cloud is another machine. Same rule.
+
+## Innskráning lotunnar — notaðu aðganginn „Lota (Claude)“, uid 10 (18.11.2026)
+
+**28.12.2026 (Agnar: „Já við öllu“):** aðgangurinn (uid 10) heitir nú **„Claude“** í `hub_adgangar` og í Dagbókinni; „Lota (Claude)“ hér að neðan er eldra heitið á sama aðgangi.
+
+**REGLA 06.12.2026 — frjáls aðgangur (Agnar: „Claude, agient eiga að hafa frjálsann aðgang til að vinna í vefsíðunum.
+New rule").** Lotur og agentar skrá sig inn sjálf (uid 10 hér að neðan) og vinna í öllum vefjunum — slokkvitaeki, brunaholf,
+Kjarni, Jarvis og innfelldu síðurnar — án þess að spyrja um aðgang og án þess að stoppa á innskráningarvegg: opna síður,
+prófa, mæla, laga og birta (FAST UMBOÐ). Rekist lota á vegg sem læsir HANA úti (fall sem tekur hvorki kökuna né tóka
+appsins) lagar hún hliðið svo innskráður starfsmaður komist inn — hún opnar það ekki fyrir óinnskráða. Reglan breytir
+ENGU um það sem fer út úr húsi: póstur, SMS, krafa, reikningur, kredit, eyðing og verð þurfa enn ýtingu Agnars.
+
+**Þetta er standandi heimild frá Agnari og þú þarft ekki að spyrja hann aftur.** Hans orð 18.11.2026:
+„já ég vill að claude geti unnið við kerfið sem það er að byggja … annars er þetta bara blind bygging
+og bara 100 % líkur á mistökum og tjóni.“ Og 17.11: „ef ég er að vinna gegnum símann, þá kemst ég
+ekkert inn á browserinn hjá sessions.“ **Biddu hann ALDREI að skrá sig inn í vafra lotunnar.**
+
+Hver Claude-lota hefur sinn eigin vafra og sínar eigin kökur, svo lotan skráir sig inn SJÁLF.
+Til þess er sérstakur aðgangur: **uid 10, „Lota (Claude)“, hlutverk Admin** (Agnar hækkaði hann
+18.11.2026 svo lotur kæmust líka í borðsins eigin föll) — ekki manneskja, ekki Agnar, og hann má
+slökkva hvenær sem er með `update hub_adgangar set virkur=false where id=10`.
+
+```sql
+select kaka, notandi, rola, rennur_ut from innri.lotu_koku(10, 2);   -- uid 10 = Lota (Claude), 2 klst.
+```
+
+**ALDREI mynta uid 1.** Það er Agnar sjálfur: lota sem ber þá köku kemur fram sem hann, aðgerðir
+skrást á hans nafn og hún fær Admin-réttindi sem hún á ekki að hafa. Notaðu uid 10.
+Veldu stuttan gildistíma (1–2 klst.), ekki 12.
+
+**Sama kaka gildir á BÁÐUM vefjum** (slokkvitaeki og brunaholf staðfesta hana bæði gegn
+`hub_adgangar_stilling.session_secret`).
+
+Í vafra lotunnar: opnaðu fyrst slóð á réttu léni (t.d. `/innskraning.html`), settu svo kökuna og
+endurhlaðið:
+
+```js
+document.cookie = 'hub_user=<kaka>; path=/; max-age=7200; samesite=lax';
+location.replace('/');
+```
+
+Úr skel eða `fetch`: hausinn `Cookie: hub_user=<kaka>`.
+
+**ALDREI:** skrifa kökuna eða `session_secret` í skrá, commit, annál, skjáskot eða svar til Agnars.
+Myntaðu nýja þegar þarf í stað þess að geyma hana. Skemað `innri` er ekki opið PostgREST, svo fallið
+næst hvorki með publishable-lykli né RPC.
+
+**Mælt 18.11.2026 kl. 09:30 með uid-10 kökunni** (án kökunnar → með henni):
+
+| Slóð | Niðurstaða |
+|---|---|
+| BH `/api/odin` | 401 → **200** |
+| SL `/api/bh-toki` | 401 → **200** |
+| SL og BH síður (`/`, `/afgreidsla.html`) | 200 → 200 (síðurnar sjálfar eru opnar; hliðin eru í API-unum) |
+| SL `/api/afgreidsla`, SL `/api/tekjur-beint` | 401 → **200** (Admin-föll, opnast eftir hækkunina) |
+
+**Admin fylgir ábyrgð, ekki nýtt leyfi.** Aðgangurinn er til þess að lotan geti SÉÐ og PRÓFAÐ það sem
+hún smíðar. Allar venjulegu reglurnar standa óbreyttar og Admin-kakan víkur þeim ekki til hliðar:
+ekkert fer út úr húsi (póstur, SMS, krafa, reikningur, kredit, Payday-sending, hlekkur til kúnna),
+engu er eytt, engin fyrirtæki sameinuð, engri kennitölu né verði breytt, og borð annarra starfsmanna
+eru ósnert. Allt slíkt endar sem drög eða tilbúið verk sem Agnar ýtir á — nákvæmlega eins og áður.
+Aðgerðir skrást á „Lota (Claude)“, svo þær eru rekjanlegar og aðskildar frá Agnari sjálfum.

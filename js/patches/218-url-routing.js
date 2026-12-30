@@ -57,7 +57,7 @@
     payrev: 'payrev', greidslur: 'payrev',        // 🧾 Yfirferð greiðslna (patch 193; #greidslur = fallegri slóð)
     bord: 'bord', verkbord: 'bord', verkefni: 'bord',   // Þjónustuborð 2 (368); gamla verkborðið (231) er farið — #verkbord opnar #bord
     brunakerfi: 'brunakerfi', verkdagbok: 'verkdagbok', arsskodun: 'arsskodun',
-    brunaskra: 'brunaskra', slokkvikerfi: 'slokkvikerfi',
+    brunaskra: 'brunaskra', slokkvikerfi: 'slokkvikerfi', 'para-reikninga': 'para-reikninga',
     vidskiptavinir: 'vidskiptavinir',   // (yfirlit-slugurinn fjarlægður 29.10.2026: view-yfirlit kom úr 34-dashboard.js sem er í dvala → #yfirlit gerði ekkert)
     bilstjori: 'bilstjori', drivers: 'bilstjori', bakendi: 'bakendi',
     sameining: 'sameining', adstod: 'adstod',
@@ -68,7 +68,7 @@
     // er auka-innleið.
     'thjonustu-verkstaedi': 'thjonustu-verkstaedi', thjonustuverkstaedi: 'thjonustu-verkstaedi',
     opp: 'opp',   // 📱 Öpp launcher (patch 261)
-    thjonustubord: 'thjonustubord',  // 🔧 Þjónustuborð (mobíl, patch 306)
+    thjonustubord: 'bord',   // gamla mobíl-borðið (306) teiknar ekkert lengur — sama vísun og pagesFor() í 261 (24.12.2026)
     uppferslubord: 'uppferslubord', 'uppfærslubord': 'uppferslubord',  // Uppfærsluborð (431)
     hunter: 'hunter', solulistar: 'hunter'   // 🎯 Hunter — sölulistar (487)
   };
@@ -132,7 +132,8 @@
     try {
       var s = cleanHash(); if (!s) return;
       var view = resolveView(s);
-      var smidar = view === 'leidsogn' && window.App && App._leidsognPatched; // 161 býr síðuna til við fyrstu opnun
+      // 161 og 175 búa síðuna til við fyrstu opnun
+      var smidar = !!window.App && ((view === 'leidsogn' && App._leidsognPatched) || (view === 'rekstrarfelog' && App._rfSwitchPatched));
       if (!document.getElementById('view-' + view) && !smidar) return; // unknown slug -> ignore
       if (!window.App || typeof App.switchView !== 'function') return;
       var active = document.querySelector('.view.active');
@@ -144,22 +145,69 @@
     } catch (_) { _suppress = false; }
   }
 
+  // ── ÓSMÍÐUÐ SÍÐA ER EKKI ÓÞEKKT SÍÐA (24.12.2026, systkinaleit) ─────────────────────────────────────────────
+  // Margar síður eru smíðaðar við fyrstu opnun. Þangað til er ekkert `view-<nafn>` í skjalinu, og það var lesið sem
+  // „síðan er ekki til". Mælt á lifandi vef, 84 slóðir í opnu appi:
+  //   · slóð: #samskiptabord, #kerfi og #minar-sidur breyttu slóðinni en sátu eftir á fyrri síðu. Svæfðu borðin (465) þögðu.
+  //   · App.switchView: grunnurinn slekkur á öllum síðum ÁÐUR en hann leitar, svo skjárinn varð AUÐUR (Mínar síður, Kerfi,
+  //     Kerfisskoðun í aðalappinu, „Sjá reikning" eftir sölu).
+  // Reglan er ein og sér ekki um einstök nöfn: smíðuð → 218 fer þangað · á hnapp í stikunni → hnappurinn opnar (sama leið og
+  // notandinn) · sefur → 465 svarar · annars er síðan óþekkt og fyrri síðan stendur. Ný síða þarf enga undanþágu hér.
+  function til(v) { return !!document.getElementById('view-' + v); }
+  function virkSyn() { return document.querySelector('.view.active, [id^="view-"].active'); }
+  function sefur(v) { try { return !!(window.Djupdvali && Djupdvali.sofandi(v)); } catch (_) { return false; } }
+  function hnappur(v) { return document.querySelector('.vnav-btn[data-view="' + String(v).replace(/["\\]/g, '') + '"]'); }
+  var _smidar = false;   // hnappur sem kallar switchView á sömu ósmíðuðu síðu má ekki vekja okkur aftur
+  function opnaOsmidada(v) {
+    if (_smidar) return false;
+    _smidar = true;
+    try {
+      if (sefur(v)) { App.switchView(v); return true; }
+      var b = hnappur(v);
+      if (!b) return false;
+      b.click();
+      if (til(v)) syncNav(v);
+      return !!virkSyn();
+    } catch (_) { return false; } finally { _smidar = false; }
+  }
+  // Kallað eftir hvert switchView sem fann ekki síðuna. Ræsingin er undanskilin (348/154 eiga hana): þar eru síður enn að mætast.
+  // `slodFyrir` = síðan sem slóðin nefndi áður: sumir pappar (309, 239, 346 …) taka .active af sinni síðu ÁÐUR en þeir kalla hingað.
+  function vaktaAutt(v, fyrri, slodFyrir) {
+    if (_smidar || !userTouched || til(v)) return;
+    setTimeout(function () {
+      if (virkSyn()) return;
+      var rett = resolveView(v);
+      if (rett !== v && til(rett)) { App.switchView(rett); return; }
+      if (opnaOsmidada(rett)) return;
+      var aftur = fyrri && fyrri.id ? fyrri.id.replace(/^view-/, '') : slodFyrir && slodFyrir !== rett && til(slodFyrir) ? slodFyrir : 'bord';
+      // Sést á villuborðinu (ORYGGISNET regla 3): kallarinn nefnir síðu sem er ekki til og á að lagast þar.
+      try { if (window.logProblem) window.logProblem('sida_ekki_til', v + ' (fór aftur á ' + aftur + ')'); else console.warn('[218] síða ekki til: ' + v); } catch (_) {}
+      _smidar = true;   // endurheimtin má ekki vekja vörnina aftur: hringur ef síðan sem fara á til vantar líka
+      try { App.switchView(aftur); if (!virkSyn()) App.switchView('bord'); } finally { _smidar = false; }
+    }, 0);
+  }
+
   function wrap() {
     if (!window.App || typeof App.switchView !== 'function') { setTimeout(wrap, 100); return; }
     if (App.switchView.__urlRouted) return;
     var orig = App.switchView;
     var wrapped = function (v) {
+      var fyrri = virkSyn(), slodFyrir = resolveView(cleanHash());
       var r = orig.apply(this, arguments);
+      if (v && typeof v === 'string') vaktaAutt(v, fyrri, slodFyrir);
       try {
         if (!_suppress && v && typeof v === 'string') {
           var pending = cleanHash();
           var pendingView = pending ? resolveView(pending) : '';
-          var pendingMissing = !!(pending && pendingView && pendingView !== v &&
-            !document.getElementById('view-' + pendingView) &&
-            !(pendingView === 'leidsogn' && window.App && App._leidsognPatched));
-          if (pendingMissing && !userTouched) {
-            // Deep-link view not mounted yet. Keep the hash so 368 and late
-            // patches can still land; a boot lander must not rewrite it.
+          // Halda djúptenglinum þangað til notandi snertir, líka þegar
+          // view-ið er þegar til (#vorur, #markmid). Áður var hashið aðeins
+          // varið meðan elementið vantaði, og ræsingin skrifaði #sala yfir.
+          var pendingDeep = !!(pending && pendingView && pendingView !== v && !userTouched);
+          // 16.12.2026 (e75441a1): undirslóð (#sale/<num>, #company/<id> …) tilheyrir 235. cleanHash() sér hana
+          // ekki, og ræsingar-lendingin skrifaði #sala yfir hana áður en gagnagrunnurinn var tilbúinn.
+          var undirslod = !userTouched && /^#[a-z]+\/[^=]+$/i.test(location.hash || '');
+          if (pendingDeep || undirslod) {
+            // Boot lander must not rewrite a deep link.
           } else {
             var slug = slugForView(v);
             if (cleanHash() !== slug) history.replaceState(null, '', '#' + slug);
@@ -174,7 +222,22 @@
     App.switchView = wrapped;
   }
 
-  window.addEventListener('hashchange', function () { if (!_suppress) applyHash(); });
+  var _virkFyrir = '';   // virka síðan áður en nokkur pappi brást við slóðinni (capture keyrir á undan hinum hlustendunum)
+  window.addEventListener('hashchange', function () { var a = virkSyn(); _virkFyrir = a ? a.id : ''; }, true);
+  window.addEventListener('hashchange', function () {
+    if (_suppress) return;
+    applyHash();
+    var s = cleanHash(); if (!s) return;
+    var v = resolveView(s), fyrir = _virkFyrir;
+    if (til(v)) return;
+    // Eftir að allir hinir hafa fengið að svara: sumar síður eiga sinn eigin hlustara, ein undir öðru id (#brunayfirlit).
+    setTimeout(function () {
+      if (cleanHash() !== s || til(v)) return;
+      var nu = virkSyn();
+      if ((nu ? nu.id : '') !== fyrir) return;
+      opnaOsmidada(v);
+    }, 0);
+  });
 
   function boot() {
     wrap();

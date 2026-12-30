@@ -148,6 +148,19 @@
     return { fy, vk, all: fy.concat(vk) };
   }
 
+  // 16.12.2026 (K1): kvittun VISTAÐRAR sölu má aðeins bæta við upplýsingum um SAMA aðila. Beri salan raunverulega kt
+  // verður færslan að bera hana; án kt aðeins nákvæmlega sama nafn; staðgreiðslusala (999999-9999) fær ekkert. Sama
+  // regla og kaupandi() í 233. fyrirtaeki og vidskiptavinir deila auðkennum, svo auðkennið eitt sannar ekkert.
+  function samiAdili(sala, faersla) {
+    if (!faersla) return false;
+    const tolur = (v) => String(v || '').replace(/\D/g, '');
+    const nafn = (v) => String(v || '').trim().toLowerCase().replace(/[\s\.,;:]+$/g, '');
+    const kt = tolur(sala.kt);
+    if (kt === '9999999999') return false;
+    if (kt.length === 10) return tolur(faersla.kennitala) === kt;
+    return !!nafn(sala.nafn) && nafn(faersla.nafn) === nafn(sala.nafn);
+  }
+
   function lookupCustomer(state) {
     const { fy, vk, all } = customerPool();
     if (!all.length) return null;
@@ -213,13 +226,16 @@
         if (bakedMarker) {
           // saved sale: unitEx is ALREADY the discounted net — recover the base.
           const p = parseFloat(bakedMarker[1].replace(',', '.'));
-          if (p > 0 && p < 100) { dispPct = p; unitBase = unitEx / (1 - p / 100); }
+          if (p > 0 && p <= 100) {
+            dispPct = p;
+            unitBase = l.unit_price_before_discount_ex_vat ?? (p < 100 ? unitEx / (1 - p / 100) : unitEx);
+          }
           desc = desc.replace(/\s*·\s*[−-]\s*\d+(?:[.,]\d+)?\s*%\s*afsl\.?/i, '').trim();
         } else if (dp > 0) {
           // live checkout line: bake the discount into unitEx (unchanged) and keep
           // the base + % for display; no marker text added.
           unitBase = unitEx;
-          unitEx = Math.round(unitEx * (1 - dp / 100));
+          unitEx = Math.round(unitEx * (1 - dp / 100) * 100) / 100;
           dispPct = dp;
         } else {
           // 2026-08-19 (Slice 3 — Agnar „it was 15% only from few lines"): a SAVED
@@ -575,6 +591,8 @@
           .replace(/\bPayday\s*#?\s*\d+\s*(?:PAID|SENT|CREDIT|CANCELL?ED|DRAFT|greitt|ógreitt|kredit)?\.?/gi, '')
           .replace(/\((?:leiðrétt|leidrett)[^)]*\)\.?/gi, '')
           .replace(/\bSótt\s*✓/gi, '')
+          // 30.12.2026: innri nótur með tímastimpli (142) — sama klipping og í payday-push og 233.
+          .replace(/\s*\[20\d\d-\d\d-\d\d[\s\S]*$/, '')
           // Cut the pickup-audit trail (patch 121) from its first token to the end.
           .replace(/\s*(?:Ekki afhent|Viðbót|Afsláttur\s+(?:við afhendingu|úr sölu)|Athugasemd|Greiðsla)\s*:[\s\S]*$/i, '')
           .replace(/\bAfsl(?:áttur)?[:.]?\s*[\d,.]+%?\s*\(?[-−–\s]*[\d.,]*\s*kr?\)?/i, '')
@@ -776,6 +794,8 @@
       };
     }
     let customer = lookupCustomer(state);
+    // 16.12.2026 (K1): vistuð sala — nafnaleitin (líka forskeytisleit) má ekki skila öðrum aðila.
+    if (state && state.customer && state.customer.vistad && !samiAdili({ kt: state.customer.kt, nafn: state.customer.nafn }, customer)) customer = null;
     // Build the bill-to block by MERGING the best available data for each
     // field: the resolved Companies.list record first, then the live POS
     // state, then explicit opts.customer{Name,Kt,Heimilisfang} passed by the
@@ -1016,7 +1036,8 @@
         kt: (sale.customer_kt || '').replace(/^(\d{6})[- ]?(\d{4})$/, '$1-$2'),
         kennitala: (sale.customer_kt || '').replace(/^(\d{6})[- ]?(\d{4})$/, '$1-$2'),
         heimilisfang: '',
-        co_id: sale.customer_id || null
+        co_id: sale.customer_id || null,
+        vistad: true
       }
     };
     // If the caller provides extra customer info (e.g. fetched from the
@@ -1026,6 +1047,9 @@
     // string whenever the lookup was a name-only / partial match — so the
     // kennitala silently vanished from the receipt. Guard each field so a
     // missing lookup value never clobbers the sale's own data.
+    // 16.12.2026 (K1): og aðeins þegar færslan er um SAMA aðila og salan (samiAdili) — annars yfirskrifaði hún kt
+    // sölunnar og setti heimilisfang annars á kvittunina.
+    if (customerLookup && !samiAdili({ kt: sale.customer_kt, nafn: sale.customer_nafn }, customerLookup)) customerLookup = null;
     if (customerLookup) {
       if (customerLookup.kennitala) {
         fakeState.customer.kt = customerLookup.kennitala;

@@ -298,7 +298,7 @@
 
   // ── CSV export ─────────────────────────────────────────────────────────────
   function exportCSV() {
-    const header = ['Salnúmer','Viðskiptavinur','Dagsetning reiknings','Aldur (dagar)','Upphaed','Aldursflokkur','Athugasemd'];
+    const header = ['Salnúmer','Viðskiptavinur','Dagsetning reiknings','Aldur (dagar)','Upphæð','Aldursflokkur','Athugasemd'];
     const rows = invoices.map(inv => [
       inv.num, inv.customer, fmtDate(inv.created_at), inv.days,
       String(Math.round(inv.total)).replace('.',','),

@@ -48,28 +48,22 @@
     // ekki táknið — hausinn las „⚙ Þ" og „⤓ Se" í hverju einasta appi. 261 vefur
     // orðin nú í <i class="_applbl">; með hann falinn stendur táknið eitt eftir,
     // miðjað, sem er það sem þessi blokk hefur alltaf meint.
-    A + '#_app-hdr{height:48px;padding:0 6px;gap:4px}',
+    A + '#_app-hdr{height:48px;padding:0 6px;gap:3px}',
     A + '#_app-hdr .nm{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    A + '#_app-hdr button{height:44px;min-height:44px;min-width:44px;padding:0 8px;font-size:13px}',
+    A + '#_app-hdr button{height:36px;min-height:36px;min-width:32px;padding:0 6px;font-size:13px}',
     A + '#_app-hdr ._applbl{display:none}',
     A + '#_app-hdr #_app-pages,' + A + '#_app-hdr #_app-inst2,' +
     A + '#_app-hdr #_app-style,' + A + '#_app-hdr #_app-exit' +
-      '{width:44px;min-width:44px;max-width:44px;padding:0;font-size:18px;line-height:44px;' +
+      '{width:34px;min-width:34px;max-width:34px;padding:0;font-size:16px;line-height:36px;' +
        'overflow:hidden;white-space:nowrap;text-align:center}',
-    A + '.view.active{padding-top:52px!important}',
-    'html[data-bstal-banner="on"][data-thm-preset="brunastal"] body.appmode .view.active:not(#view-field):not(#view-counter):not(#view-workshop)' +
-      '{padding-top:52px!important}',
+    // .view padding-top/bottom: 353 mælir (Öpp-villa 19). Ekki festa 52/94 px hér.
 
     // ── Öpp bottom nav: 261 still paints min-height:120px ──────────────────
     // 13.10.2026 (Agnar: „botn bannerinn er allt of lítill“): 52 → 74 px hnappar, 18 → 28 px tákn, 12 → 14 px texti.
     A + '#_app-nav{padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))!important;gap:6px}',
     A + '#_app-nav button{flex:1 0 84px;min-width:84px;min-height:74px!important;padding:6px 4px!important;font-size:14px!important;gap:4px!important;border-radius:12px;line-height:1.15!important}',
     A + '#_app-nav button .e{font-size:28px!important}',
-    A + '.view.active{padding-bottom:calc(94px + env(safe-area-inset-bottom,0px))!important}',
-    'html[data-bstal-banner="on"][data-thm-preset="brunastal"] body.appmode .view.active:not(#view-field):not(#view-counter):not(#view-workshop)' +
-      '{padding-bottom:calc(94px + env(safe-area-inset-bottom,0px))!important}',
     A + '#_app-frame{top:48px!important;bottom:88px!important}',
-    'body.appmode.appmode-nonav .view.active{padding-bottom:24px!important}',
 
     // Fljótandi chrome sem EKKI er hluti af appinu — mælt ofan á Kröfur:
     // #pat-launch 139×39 @ y=787 sat OFAN Á #_app-nav (y=783). 📐 er lyft
@@ -93,7 +87,7 @@
     trio('#view-bakendi .bk-top') + '{flex-wrap:wrap;gap:8px}',
 
     // ── Aksturslisti ───────────────────────────────────────────────────────
-    trio('#view-aksturslisti [style*="max-width:1000px"]') +
+    trio('#view-aksturslisti [style*="max-width:1400px"]') +
       '{max-width:none!important;padding:12px 10px 48px!important}',
     trio('#view-aksturslisti [style*="flex:1 1 220px"]') +
       '{flex:1 1 100%!important;min-width:0!important;max-width:100%!important}',
@@ -127,14 +121,44 @@
     'body.bs-active #_mnav_btn,body.bs-active #_mnav_bd{display:none!important}',
 
     // ── Brunakerfi yfirlit (Öpp home): 261 50px hammer on filter chips ─────
-    trio('#view-brunakerfi-yfirlit ._bky-filter') + ',' +
-    trio('#view-brunakerfi-yfirlit ._bky-month') + ',' +
+    // 25.11.2026: :not(...) heldur thessari toflu-reglu fra simakortunum i 272
+    // (_bky-schip 40 px, _bky-sman1 38 px) - annars kippti hun theim i 36 px.
+    trio('#view-brunakerfi-yfirlit ._bky-filter:not(._bky-schip)') + ',' +
+    trio('#view-brunakerfi-yfirlit ._bky-month:not(._bky-sman1)') + ',' +
     trio('#view-brunakerfi-yfirlit ._bky-viewbtn') +
       '{min-height:36px!important;padding-top:6px!important;padding-bottom:6px!important;font-size:13px!important}',
     trio('#view-brunakerfi-yfirlit [style*="max-width:1280px"]') +
       '{max-width:none!important;padding:12px 10px 48px!important}',
     trio('#view-brunakerfi-yfirlit [style*="display:flex;gap:12px;flex-wrap:wrap"]') +
-      '{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}'
+      '{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}',
+
+    // ── Samræmt letur á síma og í öppum (enga örsmáa <11px texta eða risastóra 48px) ──
+    trio('#bstal-banner .bb-eyebrow') + ',' + trio('#bstal-banner .bb-date') + ',' +
+    trio('.bw-tile-parts') + ',' + trio('.stat-card__label') + ',' +
+    trio('.ky-kraflbl') + ',' + trio('.ky-abtn-lbl') + ',' + trio('.yr-ym span') +
+      '{font-size:11px!important;line-height:1.25!important}',
+    trio('.h1') + '{font-size:clamp(22px,6vw,28px)!important;line-height:1.2!important}',
+    trio('.b403-talning .tala') + '{font-size:clamp(24px,6.5vw,30px)!important}',
+    trio('#bstal-banner .bb-clock') + '{font-size:20px!important}',
+    trio('#bstal-banner .bb-mini') + '{min-width:36px!important;min-height:28px!important;font-size:13px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}',
+
+    // ── Hreinsa botnstiku og flokka-pillur á Sölu ───────────────────────────
+    A + '#_simi-dock{display:none!important}',
+    M + '#_simi-dock:empty{display:none!important}',
+    M + '#_simi-dock{height:48px!important;min-height:48px!important}',
+    trio('#view-field') + '{overflow-x:hidden!important}',
+    trio('#view-field .pos-cats') + ',' + trio('#view-field .filter-pills') +
+      '{flex-wrap:wrap!important;max-width:100%!important;overflow:visible!important;gap:6px!important}',
+
+    // ── Mjór gluggi (≤900px, óháð Sími/Tafla/Skjár): hreinsa ☰, toppbil og neðri fljótandi bólur ──
+    '@media (max-width:900px){',
+    '  html body.has-mobnav:not(.appmode) #bstal-banner{top:0!important;left:0!important;right:0!important}',
+    '  html body.has-mobnav:not(.appmode):not(.bs-active):not(.ks-active) #_mnav_btn{top:10px!important;left:10px!important;width:40px!important;height:40px!important;background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.22)!important;color:#eef1f5!important;border-radius:10px!important;box-shadow:none!important}',
+    '  html body.has-mobnav:not(.appmode) #bstal-banner .bb-face{padding-left:56px!important}',
+    '  html body.has-mobnav:not(.appmode) #bstal-banner .bb-logo,html body.has-mobnav:not(.appmode) #bstal-banner .bb-logo *{background:transparent!important}',
+    '  html body.has-mobnav:not(.appmode):not(.bs-active):not(.ks-active) .view.active{padding-top:84px!important}',
+    '  html body.has-mobnav #_simi-dock,html body.has-mobnav #_simi-dock *,html body.has-mobnav #pat-launch,html body.has-mobnav #cg-sk-trigger,html body.has-mobnav .sa494,html body.has-mobnav #_dst-btn._float{display:none!important;visibility:hidden!important;pointer-events:none!important}',
+    '}'
   ].join('\n');
 
   function mountCss() {
@@ -150,12 +174,16 @@
   mountCss();
 
   // ?app=<key> (legacy) and /app/<key>/ (PWA) — same ACTIVE as patch 261.
-  const APP_KEYS = { fjarmal: 1, verkefni: 1, brunaholf: 1, brunakerfi: 1, boss: 1, bilstjori: 1, jarvis: 1 };
+  // Lyklar koma úr AppProfiles (261 APPS), ekki föstum lista. /app/<key>/ gildir
+  // líka fyrir ný innbyggð öpp og notenda-búin áður en listinn er til.
   function activeAppKey() {
     try {
       const pm = (location.pathname || '').match(/^\/app\/([a-z]+)\/?/);
       const v = pm ? pm[1] : new URLSearchParams(location.search).get('app');
-      return (v && APP_KEYS[v]) ? v : null;
+      if (!v) return null;
+      if (pm) return v;
+      if (window.AppProfiles && typeof AppProfiles.isApp === 'function' && AppProfiles.isApp(v)) return v;
+      return null;
     } catch (_) { return null; }
   }
   function markAppMode() {
@@ -177,7 +205,14 @@
       if (key && document.body.getAttribute('data-app') !== key) document.body.setAttribute('data-app', key);
     }
   });
-  try { mo.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (_) {}
+  // Aðeins class á <body> (appmode). subtree á documentElement hljóp við hverja klasabreytingu í skjalinu.
+  try {
+    const watchBody = function () {
+      if (document.body) mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    };
+    if (document.body) watchBody();
+    else document.addEventListener('DOMContentLoaded', watchBody, { once: true });
+  } catch (_) {}
   document.addEventListener('slokk-viewmode', mountCss);
 
   // #opp: 261 creates #view-opp lazily in viewEl(). 218 applyHash bails when

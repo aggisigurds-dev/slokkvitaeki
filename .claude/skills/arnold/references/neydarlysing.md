@@ -45,7 +45,7 @@ Rannsókn 08.10.2026 fyrir Slökkvitæki ehf. Allar tilvitnanir eru orðréttar 
   - Heimagisting með fleiri en 10 gesti fer úr flokki 3 í flokk 4 og þarf þá neyðarlýsingu.
 - Hæðafjöldi skiptir aðeins máli í flokki 3.
 - HMS segir að ekki þurfi neyðarlýsingu alls staðar. Hún á að vera á skilgreindum flóttaleiðum, í opnum sölum og svæðum þar sem fólk er og í lyftum. Hönnuður á að sýna þetta á teikningum.
-- Á vinnustöðum gildir einnig 581/1995 (vitnað í leiðbeiningu HMS): krafist er neyðarlýsingar þar sem starfsmönnum er sérstök hætta búin ef rafmagn fer.
+- Á vinnustöðum gildir einnig 581/1995 (vitnað í leiðbeiningu HMS): neyðarlýsing þar sem starfsmönnum er sérstök hætta búin ef rafmagn fer (8. gr.) og í neyðarútgöngum og á undankomuleiðum þar sem lýsingar er þörf (37. gr.).
 
 ### 1.3 Fjölbýli
 
@@ -154,7 +154,8 @@ Rannsókn 08.10.2026 fyrir Slökkvitæki ehf. Allar tilvitnanir eru orðréttar 
 - Álagsprófa skal rafhlöður í árlegri skoðun: „Þær ætti að álagsprófa í árlegri skoðun til að tryggja virkni þeirra."
 - Rafhlöður skal merkja með dagsetningu gangsetningar og áætluðum líftíma.
 - Rafstöð skal prófa minnst mánaðarlega, oft vikulega samkvæmt framleiðanda. Eldsneyti verður alltaf að duga í 1 klst.
-- Sjálfprófandi kerfi eru leyfð samkvæmt EN 62034. Mánaðar- og ársprófun verður þá sjálfvirk, en skoðun og skráning standa eftir.
+
+Sjálfprófandi kerfi (EN 62034, úr eftirmálum; HMS nefnir þau ekki í þessum leiðbeiningum): mánaðar- og ársprófun verður sjálfvirk, en skoðun og skráning standa eftir.
 
 ### 3.3 Þjónustuferli í stuttu máli
 
@@ -251,7 +252,7 @@ Rannsókn 08.10.2026 fyrir Slökkvitæki ehf. Allar tilvitnanir eru orðréttar 
 
 ## Heimildir
 
-- Byggingarreglugerð 112/2012 (útgáfa í gildi frá 2. sept. 2025): 9.4.12, 9.5.11, 9.1.3 (tafla 9.01), 9.1.4, 9.2.5, 9.6.24, 3.8.2, 1.1.2 – https://island.is/reglugerdir/nr/0112-2012 · PDF: https://files.reglugerd.is/pdf/0112-2012/current
+- Byggingarreglugerð 112/2012 (9.4.12 og 9.5.11 endurlesnar 29.12.2026 í útgáfunni sem tók gildi 1. maí 2026: tilvitnanirnar hér standa): 9.4.12, 9.5.11, 9.1.3 (tafla 9.01), 9.1.4, 9.2.5, 9.6.24, 3.8.2, 1.1.2 – https://island.is/reglugerdir/nr/0112-2012 · PDF: https://files.reglugerd.is/pdf/0112-2012/current
 - HMS leiðbeining 9.4.12 Neyðarlýsing (útg. 1.5, 31.03.2026), m.a. Tafla 1 og Fylgiblað 1 – https://www.byggingarreglugerd.is/leidbeiningar/neydarlysing
 - HMS leiðbeining 9.5.11 Leiðamerkingar á flóttaleiðum – https://www.byggingarreglugerd.is/leidbeiningar/leidamerkingar-a-flottaleidum
 - Reglugerð um eldvarnir og eldvarnareftirlit 723/2017 (síðast breytt 29.10.2024): 3.–6., 10., 11., 19. og 26. gr. – https://island.is/reglugerdir/nr/0723-2017

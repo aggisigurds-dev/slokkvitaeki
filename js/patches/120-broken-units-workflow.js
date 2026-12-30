@@ -312,7 +312,7 @@
     // Final fallback: nav to bokhald-yfirlit + alert
     alert('Kreditfærsla ' + parentNum + ' — ' + fmtKr(refundAmount) + ' fyrir ' + brokenCount + ' ónýt tæki.\n\nFarðu á Bókhaldsyfirlit og smelltu „Kreditfæra reikning".');
     if (window.App && typeof App.switchView === 'function') {
-      App.switchView('bokhald-yfirlit');
+      App.switchView('bokhalds-yfirlit');
     }
   }
 

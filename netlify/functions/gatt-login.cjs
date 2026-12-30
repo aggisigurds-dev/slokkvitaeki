@@ -79,6 +79,11 @@ exports.handler = async (event) => {
       return P.json(401, { error: 'Rangt netfang eða lykilorð' });
     }
 
+    if (body.slug) {
+      const r = await P.sbGet('portal_users?active=eq.true&base_id=eq.' + Number(user.base_id) + '&select=slug');
+      if (!r.ok || !(await r.json()).some(a=>a.slug===body.slug))
+        return P.json(403,{error:'Þessi innskráning tilheyrir ekki valinni gátt.'});
+    }
     // Tókst → núllstilla teljara, stimpla innskráningu, mint token
     try {
       await P.sbPatch(`${tafla}?id=eq.${user.id}`, {

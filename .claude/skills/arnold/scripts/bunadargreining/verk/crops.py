@@ -12,11 +12,15 @@ D = sys.argv[1]
 M = json.load(open(os.path.join(D, 'manifest.json'), encoding='utf-8'))
 TW, TH, OV, GRID = 1300, 1700, 60, 200
 
+def sidan(d, b):
+    """Valin síða PDF-setts (manifest blod.sida, úr &sida=N á image_url); sjálfgefið 1."""
+    return d[max(1, min(len(d), int(b.get('sida') or 1))) - 1]
+
 def mynd_blads(nafn, b, frum):
     """Skilar (PIL-mynd í ramma-dílum, tegund, fjöldi orða í textalagi)"""
     p = os.path.join(D, b['skra'])
     if b['pdf']:
-        d = pymupdf.open(p); pg = d[0]
+        d = pymupdf.open(p); pg = sidan(d, b)
         orð = len(pg.get_text('words'))
         k = frum['b'] / pg.rect.width
         pm = pg.get_pixmap(matrix=pymupdf.Matrix(k, k))
@@ -29,7 +33,7 @@ def frum_ur_bladi(b):
     """Vara-rammi þegar hæð borðsins hefur ekkert frum (hæðir úr „Finna allt húsið“, 25.10.2026): 6006 á lengri hlið (verk 30 hrundi á KeyError 'frum')."""
     p = os.path.join(D, b['skra'])
     if b['pdf']:
-        r = pymupdf.open(p)[0].rect; w, hh = r.width, r.height
+        r = sidan(pymupdf.open(p), b).rect; w, hh = r.width, r.height
     else:
         w, hh = Image.open(p).size
     return {'b': 6006, 'h': int(round(6006 * hh / w))} if w >= hh else {'b': int(round(6006 * w / hh)), 'h': 6006}

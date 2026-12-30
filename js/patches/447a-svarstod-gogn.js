@@ -31,17 +31,22 @@
           '1. Öll slökkvitæki yfirfarin og vottuð í lagi{ nema eitt sem var dæmt ónýtt}.\n' +
           '   (allt hlaðið: „Öll slökkvitæki yfirfarin, endurhlaðin og vottuð í lagi.")\n' +
           '2. {Fjögur} slökkvitæki endurhlaðin og vottuð í lagi.\n' +
-          '3. {Einu nýju slökkvitæki} bætt við.  /  {3} nýjum slökkvitækjum bætt við.\n' +
-          '4. Reykskynjarar hljóðprófaðir og skipt um rafhlöður.\n' +
+          '2b. {3} {léttvatnstæki} reyndust ónýt en {3} ný {léttvatnstæki} sett í staðinn.  (aðeins þegar jafn mörg ónýt og ný af sömu tegund)\n' +
+          '3. {3} nýjum {léttvatnstækjum} bætt við.  /  {18} nýjum {6 L léttvatnstækjum} og {3} nýjum {5 kg CO₂ slökkvitækjum} bætt við.\n' +
+          '   (ný tæki nefnd eftir tegund og stærð; óþekkt tegund: „Einu nýju slökkvitæki bætt við.")\n' +
+          '4. Reykskynjarar hljóðprófaðir og skipt um rafhlöður.  {21} nýjum {samtengjanlegum} reykskynjurum bætt við.\n' +
+          '4b. Slökkvitækja V skilti fest upp fyrir ofan slökkvitæki.   (aðeins þegar V-merking slökkvitæki er á reikningnum)\n' +
+          '   (nýir skynjarar fá sína setningu — þeir eru ekki „hljóðprófaðir")\n' +
           '5. Skipt um stút á {einni brunaslöngu}.        ← sér lína\n' +
           '6. Brunaslöngur prófaðar á fullum þrýstingi.   ← alltaf síðast' }],
-        skrar: ['js/patches/294-uttektartexti.js:143-197 (smida)']
+        skrar: ['js/patches/294-uttektartexti.js:201-269 (smida)']
       },
       {
         heiti: 'Dæmi eins og það kemur út', plata: 'Sjálfvirkt',
         daemi: [
           { heiti: '12 tæki, 2 hlaðin, 1 ónýtt, 4 slöngur', t: 'Öll slökkvitæki yfirfarin og vottuð í lagi nema eitt sem var dæmt ónýtt. Tvö slökkvitæki endurhlaðin og vottuð í lagi.\nBrunaslöngur prófaðar á fullum þrýstingi.' },
-          { heiti: 'Húsfélag, nýtt tæki, reykskynjarar', t: 'Öll slökkvitæki yfirfarin og vottuð í lagi. Einu nýju slökkvitæki bætt við. Reykskynjarar hljóðprófaðir og skipt um rafhlöður.' }
+          { heiti: 'Húsfélag, nýtt tæki, reykskynjarar', t: 'Öll slökkvitæki yfirfarin og vottuð í lagi. Einu nýju léttvatnstæki bætt við. Reykskynjarar hljóðprófaðir og skipt um rafhlöður.' },
+          { heiti: 'Ný uppsetning: allt nýtt (Birkimelur 16.11.2026)', t: '18 nýjum 6 L léttvatnstækjum og 3 nýjum 5 kg CO₂ slökkvitækjum bætt við. 21 nýjum samtengjanlegum reykskynjurum bætt við.' }
         ]
       },
       {
@@ -62,7 +67,7 @@
         heiti: 'Brunaslöngur eru aldrei vottaðar sjálfkrafa', plata: 'Handvirkt',
         texti: 'Kóðinn skrifar aðeins að slöngurnar hafi verið PRÓFAÐAR. Niðurstöðuna — „og vottaðar í lagi" EÐA athugasemd um leka — skrifar maður sjálfur. Ástæðan er Blikkhellu-gildran: ein slanga lak, en sjálfvirki textinn hefði vottað hana.',
         daemi: [{ heiti: 'Maður bætir við', t: 'Brunaslöngur prófaðar á fullum þrýstingi {og vottaðar í lagi}.' }],
-        skrar: ['js/patches/294-uttektartexti.js:185-196']
+        skrar: ['js/patches/294-uttektartexti.js:254-266']
       },
       {
         heiti: '„Annað" og „Athugasemdir" eru ekki það sama', plata: 'Skýrsla',
@@ -82,7 +87,7 @@
           'Ekki nota „Búa til úttektarskýrslu" né „Merkja skoðun" á borðmáli — þeir skrifa yfir skoðunardagsetningar (Charlize #486, #491).',
           'Orðalaginu er aldrei breytt án þess að Agnar eða Elías staðfesti (sara-coworker).'
         ],
-        skrar: ['js/patches/294-uttektartexti.js:36-37', '.claude/skills/sara/references/gildrur.md:84-91']
+        skrar: ['js/patches/294-uttektartexti.js:46-47', '.claude/skills/sara/references/gildrur.md:84-91']
       },
       {
         heiti: 'Þín regla um úttektarlýsinguna', plata: 'Stýring',
@@ -109,7 +114,7 @@
       { t: 'Afsláttur á línu bakast í einingarverðið og „ · −X% afsl." bætist við lýsinguna — aldrei bæði á línu og í afslætti.', heim: 'bokari.md:58-68' },
       { t: 'Röð afsláttar: tilboðsverð → afsláttarhópur → afslattur_pct.', heim: 'REIKNINGALOTA.md:100-110' },
       { t: 'Afsláttur birgja birtist aldrei á reikningi kúnna.', heim: 'Charlize #410' },
-      { t: 'Akstur 2× ef eitthvað fór í hleðslu, annars 1×. Akstur 3.600 kr, skýrslugerð 5.600 kr án vsk.', heim: 'verd.md:3-27 · Charlize #480, #482' },
+      { t: 'Akstur 2× ef eitthvað fór í hleðslu, annars 1×. Akstur 3.600 kr, skýrslugerð 4.600 kr án vsk (staðfest 16.11.2026).', heim: 'verd.md:3-27 · Charlize #480, #482' },
       { t: 'Reikningur rukkar ekki reykskynjara, en skýrslan telur þá. Rafhlaðan er innifalin í „Yfirferð Reykskynjari".', heim: 'Charlize #438, #504' }
     ] },
     { heiti: '„Vegna"-línan og krafan', reglur: [
@@ -214,16 +219,16 @@
       heiti: 'Senda kvittun eða reikning í tölvupósti',
       hvadan: 'Hreyfingarlisti → Kvittun → „Senda kvittun í tölvupósti" · Sala → Fyrri kaup → „Senda kvittun í tölvupósti"',
       hvert: 'Netfang kúnna, með reikningnum sem PDF', sendir: 'Brunahólf slökkvitæki ehf <eldklar@ eða bokhald@eldklar.is>',
-      breytur: '{nafn} {nr}',
+      breytur: '{nr}',
       textar: [{ heiti: 'Efni', t: 'Reikningur {nr} — Brunahólf slökkvitæki ehf' },
-               { heiti: 'Meginmál (má breyta í glugganum fyrir hverja sendingu)', t: 'Sæl(l) {nafn},\n\nMeðfylgjandi er reikningur {nr} frá Brunahólf Slökkvitæki ehf.\n\nEf spurningar vakna um reikninginn er velkomið að hafa samband.' + UNDIRSKRIFT_254 }],
+               { heiti: 'Meginmál (má breyta í glugganum fyrir hverja sendingu)', t: 'Góðan daginn,\n\nMeðfylgjandi er reikningur {nr} frá Brunahólf Slökkvitæki ehf.\n\nEf spurningar vakna um reikninginn er velkomið að hafa samband.' + UNDIRSKRIFT_254 }],
       skrar: ['js/patches/254-receipt-sender.js:109-133 (standardText)', 'js/patches/254-receipt-sender.js:284-307 (send)', 'js/patches/167-hreyfingarlisti.js:1005 · 253-sala-customer-history.js:788 (takkarnir)'],
       reglur: ['Viðhengið verður að vera til — sendingin stöðvast annars.', 'Reikningurinn sem fylgir er vistaða PDF-ið; annars er hann smíðaður upp á nýtt.'],
       fara: 'hreyfingarlisti', faraHeiti: 'Hreyfingarlista' },
     { id: 'reikningur-krofur', kodi: 'SV-02', gluggi: 'Sendingarglugginn (254) — hausinn', ras: 'postur', stada: 'handvirkt', felag: 'Slökkvitæki',
       heiti: 'Kröfu yfirlit — Senda reikning',
       hvadan: 'Kröfu yfirlit → „Senda" á kröfu', hvert: 'Netfang kúnna (viðtakandi hússins fyrst), reikningur + skýrsla að vali',
-      sendir: 'eldklar@eldklar.is', breytur: '{nafn} {nr}',
+      sendir: 'eldklar@eldklar.is', breytur: '{nr}',
       textar: [{ heiti: 'Efni', t: 'Reikningur {nr} — Slökkvitæki ehf' }, { heiti: 'Meginmál', t: 'Sami staðaltexti og „Senda kvittun" (254) — reikningsútgáfan.' }],
       skrar: ['js/patches/166-krofu-yfirlit.js:2077-2101', 'js/patches/166-krofu-yfirlit.js:2638 (emailForSale)'],
       athuga: ['Efnið endar á „— Slökkvitæki ehf" hér en „— Brunahólf slökkvitæki ehf" í kvittuninni.'],
@@ -232,12 +237,12 @@
       heiti: 'Reikninga-póstur — svara beiðni um reikning eða skjöl',
       hvadan: 'Reikninga-póstur → „Senda" → Undirbúa sendingu → Yfirfara → „Senda núna" · líka „Senda reikning" á Þjónustuborði',
       hvert: 'Sá sem sendi póstinn, Í SAMA ÞRÆÐI, frá pósthólfinu sem tók á móti', sendir: 'Pósthólfið sem fékk póstinn',
-      breytur: '{fornafn} {nr} {upphæð} {félag}',
-      textar: [{ heiti: 'Skilaboð (uppkast — má breyta)', t: 'Sæl(l) {fornafn},          ← „Góðan daginn," ef nafnið er netfang\n\nMeðfylgjandi er reikningur {nr} eins og beðið var um.\n\nKveðja,\nBrunahólf Slökkvitæki ehf.' },
-               { heiti: 'Utan um skilaboðin (HTML)', t: 'Brunahólf Slökkvitæki ehf / Reikningur {nr}\nSæl/l,\n{skilaboð}\nMeðfylgjandi er reikningur {nr} fyrir {félag}, að upphæð {upphæð}.\nKær kveðja, Brunahólf Slökkvitæki ehf, slokkvitaeki@brunaholf.is' },
+      breytur: '{nr} {upphæð} {félag}',
+      textar: [{ heiti: 'Skilaboð (uppkast — má breyta)', t: 'Góðan daginn,\n\nMeðfylgjandi er reikningur {nr} eins og beðið var um.\n\nKveðja,\nBrunahólf Slökkvitæki ehf.' },
+               { heiti: 'Utan um skilaboðin (HTML)', t: 'Brunahólf Slökkvitæki ehf / Reikningur {nr}\nGóðan daginn,   ← sleppt þegar skilaboðin byrja sjálf á ávarpi\n{skilaboð}\nMeðfylgjandi er reikningur {nr} fyrir {félag}, að upphæð {upphæð}.\nKær kveðja, Brunahólf Slökkvitæki ehf, slokkvitaeki@brunaholf.is' },
                { heiti: 'Efni', t: 'Re: {upprunalegt efni}     (annars: Reikningur {nr} frá Brunahólf Slökkvitæki ehf)' }],
       skrar: ['js/patches/240-reikninga-postur.js:1497-1507 (uppkast)', 'js/patches/240-reikninga-postur.js:1555-1568 (buildEmailHtml)', 'js/patches/240-reikninga-postur.js:1607-1623'],
-      athuga: ['Ávarpið kemur tvisvar: „Sæl(l) {fornafn}," í skilaboðunum og „Sæl/l," í HTML-umgjörðinni.'],
+      athuga: ['Ávarpið kemur EINU sinni (20.11.2026): umgjörðin sleppir sínu eigin ávarpi þegar skilaboðin byrja á „Góðan daginn,“.'],
       fara: 'reikninga-postur', faraHeiti: 'Reikninga-póst' },
     { id: 'reikningur-sala', kodi: 'SV-04', gluggi: '„Senda reikning á netfang" (29)', ras: 'postur', stada: 'fast', felag: 'Slökkvitæki',
       heiti: 'Sala — Senda reikning á netfang viðskiptavinar',
@@ -253,7 +258,7 @@
       hvadan: '„📧" á reikningslínu → „Opna í pósti"', hvert: 'Póstforrit vélarinnar (mailto)', sendir: 'Póstforrit vélarinnar',
       breytur: '{nr} {dags} {upphæð} {félag}',
       textar: [{ heiti: 'Efni', t: 'Reikningur frá Slökkvitæki ehf — {nr}' },
-               { heiti: 'Meginmál', t: 'Sæll/sæl,\n\nMeðfylgjandi er reikningur.\n\nReikningur: {nr}\nDags: {dags}\nUpphæð: {upphæð}\n\nGreiðsluleiðbeiningar:\n— Banki: Bankaupplýsingar koma hér\n— Kennitala:\n— Eindagi: 14 daga frá útgáfu\n\nBestu kveðjur,\n{félag}' }],
+               { heiti: 'Meginmál', t: 'Góðan daginn,\n\nMeðfylgjandi er reikningur.\n\nReikningur: {nr}\nDags: {dags}\nUpphæð: {upphæð}\n\nGreiðsluleiðbeiningar:\n— Banki: Bankaupplýsingar koma hér\n— Kennitala:\n— Eindagi: 14 daga frá útgáfu\n\nBestu kveðjur,\n{félag}' }],
       skrar: ['js/patches/53-auto-email-invoice.js:19-41, 96'],
       athuga: ['„Bankaupplýsingar koma hér" er staðgengill sem getur farið til kúnna.', 'Eindagi 14 dagar — Payday segir 7 + 3.', 'Inngangur og efni geymd í vafranum (cfg_email_*).'] },
     /* ── Póstur til kúnna: skýrslur, samningar, tilboð ── */
@@ -262,24 +267,24 @@
       hvadan: 'Búa til úttektarskýrslu → „Senda í tölvupósti" (líka úr Bílstjóra og Beiðnum)', hvert: 'Netfang kúnna, skýrslan sem PDF',
       sendir: 'noreply@eldklar.is (AppMail breytir í eldklar@)', breytur: '{félag}',
       textar: [{ heiti: 'Efni', t: 'Úttektarskýrsla — {félag}' },
-               { heiti: 'Meginmál — EKKI hægt að breyta', t: 'Sæl/sæll,\n\nMeðfylgjandi er úttektarskýrsla vegna yfirferðar á brunaslöngum, slökkvitækjum og öðrum búnaði hjá {félag}.\n\nSkýrslan er í viðhengi sem PDF-skjal.\n\nKær kveðja,\nBrunahólf Slökkvitæki ehf\nHelluhrauni 10, 220 Hafnarfjörður · Sími 565 4080' }],
+               { heiti: 'Meginmál — EKKI hægt að breyta', t: 'Góðan daginn,\n\nMeðfylgjandi er úttektarskýrsla vegna yfirferðar á brunaslöngum, slökkvitækjum og öðrum búnaði hjá {félag}.\n\nSkýrslan er í viðhengi sem PDF-skjal.\n\nKær kveðja,\nBrunahólf Slökkvitæki ehf\nHelluhrauni 10, 220 Hafnarfjörður · Sími 565 4080' }],
       skrar: ['js/patches/176-company-report-email.js:130-160', 'js/patches/168-company-inspection-report.js:381, 604'],
       athuga: ['Nefnir brunaslöngur alltaf, líka þar sem engar eru.', 'Enginn textareitur — eina leiðin sem ekki er hægt að laga fyrir sendingu.', 'Annar staðaltexti en sami hlutur í senda-glugganum (254, „skyrsla").'],
       fara: 'companies', faraHeiti: 'Fyrirtæki' },
     { id: 'skyrsla-par', kodi: 'SV-07', gluggi: 'Sendingarglugginn (254) — hausinn', ras: 'postur', stada: 'handvirkt', felag: 'Slökkvitæki',
       heiti: 'Skýrsla + reikningur saman',
       hvadan: 'Sala → Fyrri kaup → „Senda" · Pör-bandið „Senda" · Skjöl & viðhengi → ár → „Senda" · Útfyllt skjöl', hvert: 'Netfang kúnna, skýrsla og reikningur',
-      sendir: 'eldklar@eldklar.is', breytur: '{nafn} {ár} {staður}',
+      sendir: 'eldklar@eldklar.is', breytur: '{ár} {staður}',
       textar: [{ heiti: 'Efni', t: '{Úttektarskýrsla|Brunakerfisskýrsla} + reikningur {ár} — Slökkvitæki ehf\n{Úttektarskýrsla|Brunakerfisskýrsla|Reikningur} {ár} — Slökkvitæki ehf      (Skjöl & viðhengi)\nÞjónustusamningur — Slökkvitæki ehf\n{heiti skjals} — {nafn} — Slökkvitæki ehf                             (Útfyllt skjöl)' },
-               { heiti: 'Meginmál — skýrsla', t: 'Sæl(l) {nafn},\n\nMeðfylgjandi er úttektarskýrsla fyrir {ár} — {staður}.\n\nSkýrslan sýnir yfirferð slökkvitækja og brunavarna hjá ykkur. Ef eitthvað er óljóst eða þið viljið fá tilboð í úrbætur er velkomið að hafa samband.' + UNDIRSKRIFT_254 },
-               { heiti: 'Meginmál — samningur', t: 'Sæl(l) {nafn},\n\nMeðfylgjandi er þjónustusamningur við Brunahólf Slökkvitæki ehf.\n\nEf spurningar vakna er velkomið að hafa samband.' + UNDIRSKRIFT_254 }],
+               { heiti: 'Meginmál — skýrsla', t: 'Góðan daginn,\n\nMeðfylgjandi er úttektarskýrsla fyrir {ár} — {staður}.\n\nSkýrslan sýnir yfirferð slökkvitækja og brunavarna hjá ykkur. Ef eitthvað er óljóst eða þið viljið fá tilboð í úrbætur er velkomið að hafa samband.' + UNDIRSKRIFT_254 },
+               { heiti: 'Meginmál — samningur', t: 'Góðan daginn,\n\nMeðfylgjandi er þjónustusamningur við Brunahólf Slökkvitæki ehf.\n\nEf spurningar vakna er velkomið að hafa samband.' + UNDIRSKRIFT_254 }],
       skrar: ['js/patches/254-receipt-sender.js:109-133', 'js/patches/253-sala-customer-history.js:523, 701', 'js/patches/311-doc-pairs-band.js:199', 'js/patches/199-doc-year-grid.js:1762, 1816', 'js/patches/265-utfyllt-skjol.js:105'] },
     { id: 'brunakerfi', kodi: 'SV-08', gluggi: 'Sendingarglugginn (254) — hausinn', ras: 'postur', stada: 'handvirkt', felag: 'Slökkvitæki',
       heiti: 'Brunakerfisskýrsla — Senda',
       hvadan: 'Fyrirtæki → Brunakerfi → „Senda" (og „Senda" á skjalalínum)', hvert: 'Netfang kúnna', sendir: 'eldklar@eldklar.is',
       breytur: '{staður} {ár}',
       textar: [{ heiti: 'Efni', t: 'Brunakerfisskýrsla {ár} — Slökkvitæki ehf' },
-               { heiti: 'Meginmál', t: 'Sæl(l) {nafn},\n\nMeðfylgjandi er skoðunarskýrsla brunaviðvörunarkerfis fyrir {ár} — {staður}.\n\nSkýrslan sýnir yfirferð brunaviðvörunarkerfisins hjá ykkur. Ef eitthvað er óljóst eða þið viljið fá tilboð í úrbætur er velkomið að hafa samband.' + UNDIRSKRIFT_254 }],
+               { heiti: 'Meginmál', t: 'Góðan daginn,\n\nMeðfylgjandi er skoðunarskýrsla brunaviðvörunarkerfis fyrir {ár} — {staður}.\n\nSkýrslan sýnir yfirferð brunaviðvörunarkerfisins hjá ykkur. Ef eitthvað er óljóst eða þið viljið fá tilboð í úrbætur er velkomið að hafa samband.' + UNDIRSKRIFT_254 }],
       skrar: ['js/patches/274-brunakerfi-fyrirtaeki.js:291, 784, 1182, 1533', 'js/patches/254-receipt-sender.js:311-327 (sendDoc)'],
       athuga: ['VILLA: skjalalínurnar senda um sendDoc, sem þekkir aðeins „skýrslu" og „annað". Brunakerfisskýrsla og samningur fara því út með titlinum „Senda reikning", efninu „Reikningur {ár} — …" og reikningstextanum.'] },
     { id: 'verkstaedi', kodi: 'SV-09', gluggi: 'Sendingarglugginn (254) — hausinn', ras: 'postur', stada: 'handvirkt', felag: 'Slökkvitæki',
@@ -298,16 +303,16 @@
       heiti: 'Tilboð úr Sölu',
       hvadan: 'Sala → Greiðsla → „Senda tilboð"', hvert: 'Netfang kúnna, tilboðið sem PDF', sendir: 'eldklar@eldklar.is', breytur: '{nafn} {dags}',
       textar: [{ heiti: 'Efni', t: 'Tilboð — Brunahólf slökkvitæki ehf' },
-               { heiti: 'Meginmál', t: 'Sæl(l) {nafn},\n\nMeðfylgjandi er tilboð frá Brunahólf slökkvitæki ehf.\n\nTilboðið gildir í 30 daga. Ef spurningar vakna, eða þið viljið staðfesta tilboðið, er velkomið að svara þessum pósti eða hringja í síma 565-4080.\n\nKær kveðja,\nBrunahólf slökkvitæki ehf.\nkt. 600508-0400\nsími 565-4080' },
+               { heiti: 'Meginmál', t: 'Góðan daginn,\n\nMeðfylgjandi er tilboð frá Brunahólf slökkvitæki ehf.\n\nTilboðið gildir í 30 daga. Ef spurningar vakna, eða þið viljið staðfesta tilboðið, er velkomið að svara þessum pósti eða hringja í síma 565-4080.\n\nKær kveðja,\nBrunahólf slökkvitæki ehf.\nkt. 600508-0400\nsími 565-4080' },
                { heiti: 'Skráarnafn', t: 'Tilboð - {nafn} - {dags}.pdf' }],
       skrar: ['js/patches/275-sala-tilbod.js:24-25, 214-234, 254'], fara: 'sala', faraHeiti: 'Sölu' },
     { id: 'gatt', kodi: 'SV-12', gluggi: 'Gátt (stjórnun) — „Senda á viðskiptavin"', ras: 'postur', stada: 'fast', felag: 'Slökkvitæki',
       heiti: 'Aðgangur að þjónustuvef kúnna',
-      hvadan: 'Gátt (stjórnun) → „Senda á viðskiptavin"', hvert: 'Netfang kúnna', sendir: 'eldklar@eldklar.is (hub) / noreply@slokkvitaeki.is (app)',
+      hvadan: 'Gátt (stjórnun) → „Senda á viðskiptavin"', hvert: 'Netfang kúnna', sendir: 'Slökkvitæki ehf <eldklar@eldklar.is>',
       breytur: '{félag} {slóð} {netfang} {lykilorð}',
       textar: [{ heiti: 'Efni', t: 'Aðgangur að þjónustuvef Slökkvitækja ehf.' },
-               { heiti: 'Meginmál', t: 'Sæl/l,\n\nHér er aðgangur að þjónustuvef Slökkvitækja ehf. þar sem þú sérð stöðu brunavarna, úttektarskýrslur og reikninga fyrir {félag}.\n\nVefslóð: {slóð}\nNotandanafn: {netfang}\nLykilorð: {lykilorð}\n\nKveðja,\nSlökkvitæki ehf.' }],
-      skrar: ['brunaholf/netlify/functions/gatt-admin.js:146-166', 'netlify/functions/gatt-admin.cjs:148-171'] },
+               { heiti: 'Meginmál', t: 'Góðan daginn,\n\nHér er aðgangur að þjónustuvef Slökkvitækja ehf. þar sem þú sérð stöðu brunavarna, úttektarskýrslur og reikninga fyrir {félag}.\n\nVefslóð: {slóð}\nNotandanafn: {netfang}\nLykilorð: {lykilorð}\n\nKveðja,\nSlökkvitæki ehf.' }],
+      skrar: ['netlify/functions/gatt-admin.cjs — action „send“ (leita að „Aðgangur að þjónustuvef“)', 'netlify/functions/_postur-ut.cjs — sendingin sjálf (Gmail, 30.12.2026)'] },
     /* ── Brunahólf-hubbið ── */
     { id: 'bh-bokun', kodi: 'SV-13', gluggi: '„Senda í bókun"-glugginn í hubbinu', ras: 'postur', stada: 'handvirkt', felag: 'Brunahólf',
       heiti: 'Kröfu yfirlit (hub) — Senda í bókun',
@@ -347,7 +352,7 @@
     /* ── Payday ── */
     { id: 'payday-krafa', kodi: 'SV-17', gluggi: 'Enginn sér gluggi (takki í Kröfu yfirliti)', ras: 'payday', stada: 'fast', felag: 'Slökkvitæki',
       heiti: 'Krafa í Payday — Senda kröfu',
-      hvadan: 'Kröfu yfirlit → „Senda kröfu" · „Senda valdar í Payday" · „Í Payday sem drög"', hvert: 'Payday → bankakrafa á kennitölu + póstur Payday sjálfs',
+      hvadan: 'Kröfu yfirlit → „Senda kröfu" · „Senda valdar í Payday" · „Í Payday sem drög" (sala úr söluborði og Sókn bíður þar ósend)', hvert: 'Payday → bankakrafa á kennitölu + póstur Payday sjálfs',
       sendir: 'Payday (sitt eigið sniðmát)', breytur: '{staður} {nr} {heimilisfang} {nóta} {R-númer}',
       textar: [{ heiti: 'Lýsing reiknings', t: 'Vegna: {staður} – nr. {nr} – {heimilisfang} · {nóta, hreinsuð}' },
                { heiti: 'Lýsing línu', t: '{lýsing línu}   (annars nafn vöru, annars „Vara")' },
@@ -414,7 +419,7 @@
       hvadan: 'Slökkvitæki: „Senda link á kúnna" → „Opna Gmail" · Hub: Skoðanir → „Senda nýjan link" / „Pósta"', hvert: 'Gmail-gluggi eða póstforrit', sendir: 'Póstforrit',
       breytur: '{verkkaupi} {slóð}',
       textar: [{ heiti: 'Efni', t: 'Brunakerfi skoðun — {verkkaupi}' },
-               { heiti: 'Meginmál', t: 'Sæll/sæl,\n\nHér er tengill til að fylla út árlega skoðun á brunakerfinu hjá {verkkaupi}:\n\n{slóð}\n\nGildir í 14 daga.\n\nKveðja,\nSlökkvitæki ehf' }],
+               { heiti: 'Meginmál', t: 'Góðan daginn,\n\nHér er tengill til að fylla út árlega skoðun á brunakerfinu hjá {verkkaupi}:\n\n{slóð}\n\nGildir í 14 daga.\n\nKveðja,\nSlökkvitæki ehf' }],
       skrar: ['js/patches/94-document-templates.js:1118, 1337, 1384-1389', 'brunaholf/index.html — leita að „Gildir í 14 daga"'],
       athuga: ['Í hubbinu er línubilið skrifað „\\\\n" — pósturinn sýnir líklega „\\n" í stað nýrrar línu.'] },
     { id: 'greidsluupplysingar', kodi: 'SV-26', gluggi: 'Við „Afrita texta" í kröfu-vinnuglugganum (369)', ras: 'skjar', stada: 'fast', felag: 'Slökkvitæki',

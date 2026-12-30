@@ -172,6 +172,16 @@ Sé þetta ekki gert lítur netið út fyrir að vera tengt en keyrir ekki. Þa�
 nákvæmlega bilunin sem hookurinn var skrifaður til að útrýma: 33 verðir skrifaðir
 og enginn tengdur, mánuðum saman.
 
+Sama stilling virkjar `.githooks/post-merge`, sem heldur agenta-bendlunum í
+`~/.claude/agents` ferskum eftir hvert `git pull`. Fyrsta keyrsla á nýrri vél:
+
+```bash
+node tools/agenta-bendlar.cjs --sync
+```
+
+Þá eru allir agentarnir kallanlegir, líka í lotu sem er ræst utan repó-möppunnar
+(sjá `docs/AGENTASKRA.md`, 02.12.2026).
+
 Handvirk keyrsla hvenær sem er:
 
 ```bash

@@ -41,7 +41,7 @@
   const ROW = '_s497-flokkar';
   const MONO = '"JetBrains Mono",ui-monospace,monospace';
   const SANS = '"IBM Plex Sans",system-ui,-apple-system,sans-serif';
-  const METAL = 'linear-gradient(145deg,#08080a 0%,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709 100%)';
+  const METAL = 'radial-gradient(90% 80% at 12% 0%,rgba(148,163,184,.16) 0%,rgba(15,23,42,0) 60%),radial-gradient(70% 70% at 92% 100%,rgba(59,130,246,.08) 0%,transparent 65%),linear-gradient(180deg,#121621 0%,#0b0e15 58%,#080a0f 100%)';
   const SILVER = 'linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%)';
   const RIVET = 'content:"";position:absolute;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;'
     + 'background:radial-gradient(circle at 35% 30%,#f4f6f8 0%,#aab1bb 40%,#3b3f46 100%);box-shadow:0 1px 1px rgba(0,0,0,.7);pointer-events:none';
@@ -105,7 +105,7 @@
     C + ' .-n{font:500 11.5px/1 ' + MONO + '!important;color:#5b6472!important}',
     C + ' .-chip[aria-pressed="true"] .-n{color:#d9dee6!important}',
     C + ' .-chip.-tomt{opacity:.5}',
-    C + ' .-hop{font:700 10.5px/1 ' + MONO + '!important;letter-spacing:.12em!important;text-transform:uppercase!important;color:#525b6b!important;margin:0 2px 0 4px!important}',
+    C + ' .-hop{font:700 11.5px/1 ' + MONO + '!important;letter-spacing:.12em!important;text-transform:uppercase!important;color:#525b6b!important;margin:0 2px 0 4px!important}',
     C + ' .-skil{width:1px!important;height:22px!important;background:rgba(20,24,34,.16)!important;margin:0 2px!important}',
     // sími / app: ein lárétt skrunanleg röð (sparar hæð), sömu flísar
     mob(C) + '{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch;margin-bottom:8px!important;scrollbar-width:none}',

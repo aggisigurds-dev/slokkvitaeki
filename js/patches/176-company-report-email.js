@@ -74,9 +74,17 @@
     // output). So render a real full-A4-width visible holder, but at a z-index
     // just BELOW the report modal (100050) so it sits hidden behind the modal
     // backdrop — invisible to the user, fully captured by html2canvas.
-    const W = 794; // A4 width in px @96dpi
+    // 2026-11-16 (klippt skjal): breiddin var 794 px (heil A4-síða), en html2pdf teiknar
+    // umbúðirnar sínar á PRENTFLETINUM — síðubreidd mínus spássíur, 210 − 2×12 = 186 mm
+    // (703 px) — og html2canvas myndar aðeins þann flöt. Efni sem er sett upp á 794 px
+    // stendur því 91 px út fyrir og hægri 11 % skjalsins klippast af. Mælt 16.11.2026 á
+    // samningnum sem fór auður 02.11.2026: myndin í PDF-inu 1406 px breið (= 703 × 2),
+    // „Dags: 02/11/2026" varð „Dags: 02" og hægri undirskriftardálkurinn skarst. Efnið er
+    // nú sett upp á sömu breidd og prentflöturinn, svo ekkert stendur út fyrir.
+    const MARGIN_MM = 12;
+    const W = (210 - 2 * MARGIN_MM) + 'mm'; // prentflötur A4 innan spássíu
     const holder = document.createElement('div');
-    holder.style.cssText = 'position:fixed;top:0;left:0;width:' + W + 'px;background:#fff;z-index:100000';
+    holder.style.cssText = 'position:fixed;top:0;left:0;width:' + W + ';background:#fff;z-index:100000';
     // 2026-11-02 (Istanbul Market fékk 3,4 KB auðan þjónustusamning): html2pdf klónar
     // hnútinn sem `.from()` fær inn í sinn eigin umbúða-div (position:absolute; height:auto).
     // Sé sá hnútur sjálfur position:fixed/absolute — eins og `holder` hér — tekur hann ekkert
@@ -86,14 +94,19 @@
     // STATIC innra div og `.from(inner)` — holder-inn er áfram fixed svo hann sjáist ekki.
     // (Sama ástæða og „html2canvas birtir autt" í 168/176 2026-06-10 og 2026-08-06.)
     const inner = document.createElement('div');
-    inner.style.cssText = 'position:static;width:' + W + 'px;background:#fff';
+    inner.style.cssText = 'position:static;width:' + W + ';background:#fff';
     inner.innerHTML = (styles ? '<style>' + styles + '</style>' : '') + parsed.body.innerHTML;
+    // 21.12.2026 (mælt á þjónustusamningi: „Prenta / vista PDF"-takkinn birtist Í SJÁLFU PDF-
+    // skjalinu): .no-print er @media print-regla, en html2canvas er ekki alvöru prentun — það
+    // myndar skjáinn eins og hann sést, svo takkinn fylgdi alltaf með og stal plássi af hverju
+    // einasta útgefnu PDF-i úr þessu falli (samningar, skýrslur, tilboð). Fjarlægja á hnútnum.
+    inner.querySelectorAll('.no-print').forEach(el => el.remove());
     holder.appendChild(inner);
     document.body.appendChild(holder);
     try {
       await waitForImages(inner);
       const opt = {
-        margin: [12, 12, 12, 12], // mm — top, left, bottom, right
+        margin: [MARGIN_MM, MARGIN_MM, MARGIN_MM, MARGIN_MM], // mm — top, left, bottom, right
         filename: filename || 'Uttektarskyrsla.pdf',
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0 },
@@ -108,7 +121,7 @@
       try { pdfBytes = atob(b64); } catch (_) { pdfBytes = ''; }
       if (!pdfBytes || pdfBytes.indexOf('DCTDecode') < 0) {
         try { if (window.logProblem) window.logProblem('blank_pdf_blocked', 'PDF teiknaðist auð (' + pdfBytes.length + ' bæti): ' + (filename || ''), { fingerprint: 'blank_pdf_' + (filename || '') }); } catch (_) {}
-        throw new Error('PDF-skjalið teiknaðist autt (' + pdfBytes.length + ' bæti) — sendi ekki. Endurhladdu síðunni og reyndu aftur.');
+        throw new Error('PDF-skjalið teiknaðist autt (' + pdfBytes.length + ' bæti) — sendi ekki. Endurhladdu síðuna og reyndu aftur.');
       }
       return b64;
     } finally {
@@ -157,7 +170,7 @@
           <p style="margin:4px 0 0;color:rgba(255,255,255,.85);font-size:13px">Úttektarskýrsla</p>
         </div>
         <div style="background:#fff;border:1px solid #e2e8f0;border-top:none;padding:20px;border-radius:0 0 8px 8px;font-size:14px;line-height:1.6">
-          <p>Sæl/sæll,</p>
+          <p>Góðan daginn,</p>
           <p>Meðfylgjandi er úttektarskýrsla vegna yfirferðar á brunaslöngum, slökkvitækjum og öðrum búnaði${nafn ? ' hjá ' + nafn : ''}.</p>
           <p>Skýrslan er í viðhengi sem PDF-skjal.</p>
           <p style="margin-top:20px;color:#475569;font-size:13px">Kær kveðja,<br><strong>Brunahólf Slökkvitæki ehf</strong><br>Helluhrauni 10, 220 Hafnarfjörður · Sími 565 4080</p>
@@ -166,7 +179,7 @@
   }
 
   // ── Send via the Resend proxy (PDF attachment) ────────────────────────────
-  async function sendViaResend(to, co, html, reportCtx) {
+  async function sendViaResend(to, co, html, reportCtx, eigin, ennOpinn) {
     // Reports always go out as the noreply sender (noreply@eldklar.is) — a
     // dedicated `report_email_from` override, NOT the invoice mailer's
     // `email_from`, so the report sender can't be changed by accident.
@@ -180,11 +193,14 @@
       to: [to],
       subject: 'Úttektarskýrsla' + (co && co.nafn ? ' — ' + co.nafn : ''),
       html: coverHtml(co),
-      attachments: [{ filename, content: base64 }]
+      attachments: [{ filename, content: base64 }, ...(eigin || [])]
     };
+    const ofStort = eigin && eigin.length ? EiginVidhengi.ofStort(payload.attachments) : '';
+    if (ofStort) throw new Error(ofStort);
     // 2026-07-20: Gmail (AppMail → /api/gmail-send) í stað Resend.
-    const r = await (window.AppMail ? AppMail.send(payload)
-      : fetch('/api/email-send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }));
+    if (!(window.AppMail && AppMail.send)) throw new Error('Póstleiðin (AppMail) hefur ekki hlaðist — endurhlaðið síðuna. Ekkert var sent.');
+    if (ennOpinn && !ennOpinn()) return { haett: true };   // glugganum var lokað á meðan skýrslan var teiknuð
+    const r = await AppMail.send(payload);
     if (!r.ok) {
       const err = await r.json().catch(() => ({ message: 'Sending mistókst' }));
       throw new Error(err.message || err.error || ('HTTP ' + r.status));
@@ -217,6 +233,7 @@
           '<input id="_cre-to" type="email" value="' + esc((ctx && ctx.defaultTo) || co.netfang || '') + '" placeholder="vidskiptavinur@daemi.is" ' +
             'style="width:100%;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:14px;box-sizing:border-box">' +
           (co.nafn ? '<div style="margin-top:8px;font-size:12px;color:#64748b">Fyrirtæki: <strong style="color:#334155">' + esc(co.nafn) + '</strong></div>' : '') +
+          '<div id="_cre-eigin" style="margin-top:10px"></div>' +
         '</div>' +
         '<div style="display:flex;gap:8px;justify-content:space-between;align-items:center;padding:12px 18px;border-top:1px solid #e2e8f0;background:#f8fafc">' +
           '<button id="_cre-dl" type="button" style="padding:9px 14px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;cursor:pointer;font:inherit;font-size:12px;color:#475569">⬇ Sækja PDF</button>' +
@@ -227,6 +244,7 @@
         '</div>' +
       '</div>';
     document.body.appendChild(dlg);
+    const eigin = window.EiginVidhengi ? EiginVidhengi.setja(dlg.querySelector('#_cre-eigin')) : null;   // 30.12.2026: eigin viðhengi (601)
 
     function close() { dlg.remove(); }
     dlg.querySelector('#_cre-x').onclick = close;
@@ -261,7 +279,8 @@
       const btn = dlg.querySelector('#_cre-send');
       btn.disabled = true; btn.textContent = 'Sendir…';
       try {
-        await sendViaResend(to, co, html, reportCtx);
+        const ut = await sendViaResend(to, co, html, reportCtx, eigin ? await eigin.tilbuin() : [], () => dlg.isConnected);
+        if (ut && ut.haett) return;
         toast('✓ Úttektarskýrsla send á ' + to);
         close();
       } catch (e) {

@@ -337,7 +337,11 @@
           const rec = arsMap[String(coId)] || {};
           const patch = {};
           const curYr = +rec.last_year_inspected || 0;
-          if (year >= curYr) patch.last_year_inspected = year;
+          // Áramót (24.12.2026): skýrsla vistuð í janúar á úttekt sem hófst í fyrra lokar henni ekki á nýja árið. Hún bíður reiknings
+          // og `maybeComplete` lokar henni þá á árið sem hún hófst (266 verkAr).
+          const verk = (window.ArsWorkflow && ArsWorkflow.verkAr) ? ArsWorkflow.verkAr(coId) : now.getFullYear();
+          if (verk < now.getFullYear()) summary.verkAr = verk;
+          else if (year >= curYr) patch.last_year_inspected = year;
           // inspect_month_manual = handvirk yfirskrift notanda — vinnur alltaf.
           // (equipment_manual varðar tækjatölur í blobbi, sem hér er ekki skrifað í.)
           if (!rec.inspect_month_manual) patch.inspect_month = month;
@@ -353,7 +357,7 @@
       } catch (_) {}
       // Skýrsla ársins nývistuð → athuga hvort reikningurinn sé líka kominn og
       // loka þá heimsóknar-hringnum (afhaka bláa ✓, öll skref græn).
-      try { await maybeComplete(coId, year, { report: true }); } catch (_) {}
+      try { await maybeComplete(coId, summary.verkAr || year, { report: true }); } catch (_) {}
       console.log('[report-facts-sync]', coId, summary);
       return summary;
     } catch (e) {
@@ -477,7 +481,7 @@
           if (w) w.classList.add('locked');
           // Speglar líka „Tækjalisti staðfestur"-skrefið á ÞjónustuVerkstæðið
           // (190) svo sjálfvirka læsingin sjáist þar eins og handvirk (224).
-          try { if (window.UttektTaeki && UttektTaeki.markListiStadfest) UttektTaeki.markListiStadfest(coId, true); } catch (_) {}
+          try { if (window.UttektTaeki && UttektTaeki.markListiStadfest) UttektTaeki.markListiStadfest(coId, true, year); } catch (_) {}
           if (window.UttektTaeki && UttektTaeki.rerender) UttektTaeki.rerender(coId);
         }
       } catch (_) {}

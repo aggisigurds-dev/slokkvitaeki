@@ -31,14 +31,14 @@
   var MONO = '"JetBrains Mono",ui-monospace,monospace';
   var SANS = '"IBM Plex Sans",system-ui,-apple-system,sans-serif';
   var DISPLAY = '"Playfair Display",Georgia,serif';
-  var METAL = 'linear-gradient(145deg,#08080a 0%,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709 100%)';
+  var METAL = 'radial-gradient(90% 80% at 12% 0%,rgba(148,163,184,.16) 0%,rgba(15,23,42,0) 60%),radial-gradient(70% 70% at 92% 100%,rgba(59,130,246,.08) 0%,transparent 65%),linear-gradient(180deg,#121621 0%,#0b0e15 58%,#080a0f 100%)';
   var METAL_BTN = 'linear-gradient(180deg,#3d4048 0%,#1c1e23 100%)';
   var SILVER = 'linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%)';
-  var PLATE_IMG = 'repeating-linear-gradient(108deg,rgba(255,255,255,.34) 0 1px,transparent 1px 4px),linear-gradient(180deg,#e8ebf0 0%,#dce1e8 100%)';
-  var INNER_IMG = 'linear-gradient(180deg,rgba(255,255,255,.9),rgba(20,30,60,.05)),repeating-linear-gradient(108deg,rgba(255,255,255,.5) 0 1px,transparent 1px 4px)';
+  var PLATE_IMG = 'linear-gradient(180deg,#e8ebf0 0%,#dce1e8 100%)';
+  var INNER_IMG = 'linear-gradient(180deg,rgba(255,255,255,.9),rgba(20,30,60,.05))';
   var SAEKJA = 'linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%)';
   var BSTAL = 'linear-gradient(145deg,#0d0102 0%,#380506 20%,#6c0d10 43%,#971515 53%,#420607 74%,#100102 100%)';
-  var GULL = 'linear-gradient(145deg,#171001 0%,#3d2b05 20%,#8a6410 43%,#d3ab4e 53%,#5a3f07 74%,#171001 100%)';
+  var GULL = 'linear-gradient(145deg,#171001 0%,#3d2b05 20%,#8a6410 43%,#8f6a0c 53%,#5a3f07 74%,#171001 100%)';
   var RIVET = 'radial-gradient(circle at 35% 30%,#f4f6f8 0%,#aab1bb 40%,#3b3f46 100%)';
 
   var MANUDIR = ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí', 'ágúst', 'september', 'október', 'nóvember', 'desember'];
@@ -75,6 +75,7 @@
     var l = String(label || '').toLowerCase();
     if (/brunakerfi/.test(l)) return ICON.flame;
     if (/sl(ö|o)kkvikerfi/.test(l)) return ICON.drop;
+    if (/úðakerfi/.test(l)) return ICON.drop;   // 03.12.2026: vatnsúðakerfi (199 KERFI_NY)
     return ICON.ext;
   }
   function interactive(root) { return root.querySelectorAll('button,a[href],input,select,textarea,[data-pick],[data-att],[data-deldoc],[data-del],[data-invopen],[data-filled],[data-dfc],[data-month-edit],[data-add-yr-svc],[data-open-bkc],[data-open-slk],[data-link-sel],[data-link-peek],[data-link-save],.sk-doc.rep.miss').length; }
@@ -179,7 +180,7 @@
       if (c.classList.contains('sk-doc') && c.classList.contains('add')) { addLabel(c); adds.push(c); return; }
       if (c.classList.contains('sk-doc') && c.classList.contains('prog')) { val.appendChild(deEmoji(c)); return; }
       if (c.classList.contains('sk-add')) { c.textContent = stripEmoji(txt(c)); val.appendChild(c); return; }
-      if (c.classList.contains('sk-svc-pay')) { stateTxt = /Greitt/.test(txt(c)) && !/Ó/.test(txt(c)) ? 'Greiddur' : 'Ógreiddur'; stateCls = /Ógreitt/.test(txt(c)) ? 'vantar' : 'ok'; c.classList.add('b403-hidden-orig'); val.appendChild(c); return; }
+      if (c.classList.contains('sk-svc-pay')) { var _drog403 = /DRÖG/.test(txt(c));   /* 03.12.2026: reikningsdrög þjónustukerfis (199 KERFI_NY) — hvorki greidd né ógreidd */ stateTxt = _drog403 ? 'Drög' : (/Greitt/.test(txt(c)) && !/Ó/.test(txt(c)) ? 'Greiddur' : 'Ógreiddur'); stateCls = _drog403 ? 'vnsl' : (/Ógreitt/.test(txt(c)) ? 'vantar' : 'ok'); c.classList.add('b403-hidden-orig'); val.appendChild(c); return; }
       if (c.classList.contains('sk-svc-amt')) { c.classList.add('b403-upph'); line.appendChild(c); return; }
       val.appendChild(c); // .sk-doc.prog, .sk-add (Opna skoðun), .sk-link-wrap, annað
     });
@@ -319,7 +320,6 @@
       hl.appendChild(el('div', 'b403-stika', '<i style="flex:' + komin + ';background:linear-gradient(150deg,#1f9d57,#0a4a26)"></i><i style="flex:' + vnsl + ';background:linear-gradient(150deg,#4f74dc,#16306f)"></i><i style="flex:' + vantar + ';background:linear-gradient(150deg,#e25555,#a01818)"></i>'));
       hl.appendChild(el('div', 'b403-skyring', '<span><i style="background:#7fe0a8"></i>Komin <b>' + komin + '</b></span><span><i style="background:#9fd0ff"></i>Í vinnslu <b>' + vnsl + '</b></span><span><i style="background:#ff9d95"></i>Vantar <b>' + vantar + '</b></span><span class="dauf">· ' + alls + ' skjöl</span>'));
     }
-    head.appendChild(hl);
     var hr = el('div', 'b403-haus-h');
     // 06.10.2026 (Agnar: „takkinn var alltaf þarna, og fínt að geta valið mánuðinn þarna sem birtist síðan á
     // Ársskoðunar síðunni"): 01.10 varð 📅-pillan (199 SOURCE SWITCH) að blýantstákni uppi í hausnum og hvarf Agnari.
@@ -334,7 +334,19 @@
     var takkar = el('div', 'b403-takkar');
     var mail = section.querySelector('.sk-mailpref'); if (mail) { mail.classList.add('b403-chip-rofi'); takkar.appendChild(mail); }
     var add = section.querySelector('.sk-h .sk-add-btn'); if (add) { add.classList.add('b403-btn-raudur'); add.innerHTML = ICON.plus + 'Viðhengi'; takkar.appendChild(add); }
-    hr.appendChild(takkar); head.appendChild(hr);
+    hr.appendChild(takkar);
+    /* 30.11.2026 (Agnar: „það má færa staða eftir ári, þjónustusamningana og allt þar upp í dekkri reitinn,
+       raða því fallega upp þar"): hausinn er núna dálkur — efsta röðin óbreytt (titill + talning vinstra megin,
+       takkarnir hægra megin), og undir henni, innan sama dökka reits, ársröðin og samningarnir.
+       Silfurplöturnar og hvítu samningsspjöldin voru þegar gerð fyrir málm, svo þau flytjast óbreytt;
+       aðeins merkimiðarnir (.b403-merki) þurftu ljósan lit, sbr. CSS neðar. */
+    var htop = el('div', 'b403-haus-top');
+    // 08.12.2026 (Agnar: „ennþá of mikið autt svæði … þétt betur"): takkarnir + ársröðin fara í hægri dálk
+    // sem fyllir auða svæðið hægra megin; yfirlitið (talning + stika + skýring) stendur vinstra megin.
+    var hrw = el('div', 'b403-haus-rw');
+    hrw.appendChild(hr);
+    htop.appendChild(hl); htop.appendChild(hrw);
+    head.appendChild(htop);
     root.appendChild(head);
 
     var stal = el('div', 'b403-stal');
@@ -351,16 +363,17 @@
     });
     var addYr = section.querySelector('[data-add-yr-svc]'); if (addYr) { addYr.classList.add('b403-btn-litill'); addYr.innerHTML = ICON.plus + 'Ár / þjónusta'; arrod.appendChild(addYr); }
     if (month) arrod.appendChild(month);   // skoðunarmánuðurinn — sami takki og áður (199 vistar í arsskodun_customers)
-    var yrAdd = section.querySelector('.sk-yr-add'); var sub = yrAdd && yrAdd.querySelector('.sk-sub'); if (sub) { sub.classList.add('b403-hint'); arrod.appendChild(sub); }
-    stal.appendChild(arrod);
+    var yrAdd = section.querySelector('.sk-yr-add'); var sub = yrAdd && yrAdd.querySelector('.sk-sub');
+    hrw.appendChild(arrod);   // 08.12.2026: ársröðin fer í hægra hornið við hlið yfirlitsins (var head.appendChild)
 
     // ── samningar ──
     var samnGrid = section.querySelector('.sk-samn-grid');
     if (samnGrid) {
       var samn = el('div', 'b403-samn-rod');
       Array.prototype.slice.call(samnGrid.querySelectorAll('.sk-samn-card')).forEach(function (c) { samn.appendChild(composeSamn(c)); });
-      stal.appendChild(samn);
+      head.appendChild(samn);   // 30.11.2026: samningarnir líka
     }
+    if (sub) { sub.classList.add('b403-hint', 'b403-hint-bottom'); head.appendChild(sub); }   // 08.12.2026: hjálpartextinn daufur, neðst í hausnum
 
     // ── árin ──
     section.querySelectorAll('.sk-yrblock').forEach(function (blk) {
@@ -435,7 +448,9 @@
       if (/Hreyfingar/i.test(lt) && r) {
         var rows = Array.prototype.slice.call(r.children);
         var last = rows[rows.length - 1];
-        dalkur('v').appendChild(kafli('Hreyfingar', [el('span', 'b403-pill', (rows.length - 1) + ' reikningar'), el('span', 'b403-lina'), el('span', 'b403-hint', last ? txt(last.lastElementChild) : '')]));
+        // 17.11.2026 (517): kreditfærður reikningur (yfirstrikaður) telst ekki með — summan neðst sleppir honum líka (199)
+        var nGild = rows.slice(0, -1).filter(function (rw) { return !rw.querySelector('.kredit'); }).length;
+        dalkur('v').appendChild(kafli('Hreyfingar', [el('span', 'b403-pill', nGild + ' reikningar'), el('span', 'b403-lina'), el('span', 'b403-hint', last ? txt(last.lastElementChild) : '')]));
         var hreyf = el('div', 'b403-hreyf');
         rows.slice(0, -1).forEach(function (rw) {
           rw.classList.add('b403-skjal-lina', 'hreyf');
@@ -552,7 +567,14 @@
       r('.b403-hidden-orig,.b403-orig,.b403-orig-st,.b403-orig-tag', 'position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;opacity:0!important;margin:0!important;padding:0!important;border:0!important;pointer-events:none'),
       r('.b403-hidden-info', 'display:none'),
       // haus
-      r('.b403-haus', 'position:relative;background:' + METAL + ';color:#fff;border-bottom:1px solid #000;border-radius:13px 13px 0 0;padding:20px 22px 18px;display:flex;align-items:flex-start;gap:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)'),
+      r('.b403-haus', 'position:relative;background:' + METAL + ';color:#fff;border-bottom:1px solid rgba(255,255,255,.08);border-radius:13px 13px 0 0;padding:20px 22px 18px;display:flex;flex-direction:column;align-items:stretch;gap:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.15);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility'),
+      /* 30.11.2026: hausinn er dálkur — efsta röðin heldur sínu útliti, ársröðin og samningarnir koma undir. */
+      r('.b403-haus-top', 'display:flex;align-items:flex-start;gap:22px'),
+      r('.b403-haus .b403-arrod', 'padding-top:14px;border-top:1px solid rgba(255,255,255,.12)'),
+      r('.b403-haus .b403-merki', 'color:#d5dbe6'),
+      r('.b403-haus .b403-samn-rod', 'padding:0;gap:10px 18px'),
+      r('.b403-haus .b403-samn', 'box-shadow:0 10px 26px -16px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.9)'),
+      r('.b403-haus .b403-hint', 'color:#d5dbe6'),
       r('.b403-hnod', 'position:absolute;width:7px;height:7px;border-radius:50%;background:' + RIVET + ';box-shadow:0 1px 1px rgba(0,0,0,.7)'),
       r('.b403-hnod.tl', 'left:8px;top:8px'), r('.b403-hnod.tr', 'right:8px;top:8px'), r('.b403-hnod.bl', 'left:8px;bottom:8px'), r('.b403-hnod.br', 'right:8px;bottom:8px'),
       r('.b403-titill', 'font-family:' + MONO + ';font-size:11.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#d9dee6;display:flex;align-items:center;gap:9px'),
@@ -563,7 +585,7 @@
       r('.b403-stika', 'display:flex;gap:3px;height:8px;margin-top:12px;width:460px;max-width:100%'),
       r('.b403-stika i', 'display:block;border-radius:4px;height:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4);min-width:0'),
       r('.b403-skyring', 'display:flex;gap:14px;margin-top:6px;font-family:' + MONO + ';font-size:11.5px;font-weight:500;color:#d5dbe6;flex-wrap:wrap'),
-      r('.b403-skyring span', 'display:inline-flex;align-items:center;gap:5px'), r('.b403-skyring b', 'font-weight:700;color:#fff'), r('.b403-skyring i', 'width:6px;height:6px;border-radius:50%;display:inline-block'), r('.b403-skyring .dauf', 'color:#8e97a6'),
+      r('.b403-skyring span', 'display:inline-flex;align-items:center;gap:5px'), r('.b403-skyring b', 'font-weight:700;color:#fff'), r('.b403-skyring i', 'width:6px;height:6px;border-radius:50%;display:inline-block'), r('.b403-skyring .dauf', 'color:#b2bbc9'),
       r('.b403-haus-h', 'margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:10px'),
       r('.b403-naesta', 'font-family:' + MONO + ';font-size:11.5px;color:#d5dbe6;display:flex;align-items:center;gap:8px'), r('.b403-naesta b', 'color:#fff;font-weight:700'),
       r('.b403-blyantur', 'all:unset;cursor:pointer;width:24px;height:24px;border-radius:6px;color:#d5dbe6;display:inline-flex;align-items:center;justify-content:center'), r('.b403-blyantur:hover', 'background:rgba(255,255,255,.12);color:#fff'),
@@ -571,13 +593,13 @@
       r('.b403-manudur', 'all:unset;cursor:pointer;height:30px;padding:0 10px 0 9px;border-radius:3px;border:1px solid rgba(20,24,34,.12);background:' + SILVER + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 2px rgba(0,0,0,.12);color:#11141c;font-family:' + MONO + ';font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:7px;margin-left:6px'),
       r('.b403-manudur .mlabel', 'font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#525b6b'), r('.b403-manudur b', 'font-weight:700;color:#11141c;text-transform:capitalize'),
       r('.b403-manudur svg', 'width:13px;height:13px;color:#525b6b'), r('.b403-manudur:hover', 'background:#fff'),
-      r('.b403-manudur.manual', 'border:1px dashed rgba(190,150,60,.8)'), r('.b403-manudur.empty b', 'color:#8e97a6;font-weight:600'),
+      r('.b403-manudur.manual', 'border:1px dashed rgba(190,150,60,.8)'), r('.b403-manudur.empty b', 'color:#b2bbc9;font-weight:600'),
       r('.b403-takkar', 'display:flex;gap:8px;align-items:center'),
       r('.b403-chip-rofi', 'height:40px;padding:0 12px!important;border-radius:9px!important;font-family:' + SANS + '!important;font-size:13px!important;font-weight:600!important;display:inline-flex;align-items:center;gap:8px;cursor:pointer;' + SILVER_BTN),
       r('.b403-chip-rofi::before', 'content:"";width:6px;height:6px;border-radius:50%;background:#1f9d57;display:inline-block'), r('.b403-chip-rofi[data-off="1"]::before', 'background:#e25555'),
       r('.b403-btn-raudur', 'height:40px;padding:0 16px 0 12px;border-radius:10px;border:1px solid rgba(190,32,28,.55);background:' + BSTAL + ';box-shadow:0 0 16px -4px rgba(160,16,16,.55),inset 0 1px 0 rgba(255,255,255,.16);color:#fff;font-family:' + SANS + ';font-size:14px;font-weight:700;letter-spacing:.01em;display:inline-flex;align-items:center;gap:7px;text-shadow:0 1px 1px rgba(0,0,0,.55);cursor:pointer'),
       // stálplata
-      r('.b403-stal', 'padding:14px 12px 20px;display:flex;flex-direction:column;gap:12px'),
+      r('.b403-stal', 'padding:10px 10px 14px;display:flex;flex-direction:column;gap:8px'),
       r('.b403-merki', 'font-family:' + MONO + ';font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#3a4250'),
       r('.b403-arrod', 'display:flex;align-items:center;gap:8px;flex-wrap:wrap'),
       r('.b403-arplata', 'all:unset;cursor:pointer;height:30px;padding:0 12px;border-radius:3px;border:1px solid rgba(20,24,34,.12);background:' + SILVER + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 2px rgba(0,0,0,.12);color:#11141c;font-family:' + MONO + ';font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:6px;box-sizing:border-box'),
@@ -588,22 +610,22 @@
       r('.b403-btn-malmur', 'all:unset;cursor:pointer;height:34px;padding:0 12px;border-radius:9px;border:1px solid #000;background:' + METAL_BTN + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 6px rgba(0,0,0,.45);color:#eef1f4;font-family:' + SANS + ';font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:7px;box-sizing:border-box;margin-left:8px'),
       // samningar
       r('.b403-samn-rod', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px 24px;padding:0 10px'),
-      r('.b403-samn', 'display:flex;align-items:center;gap:10px;padding:8px 12px 8px 8px;min-height:48px;font-size:13px;font-weight:600;color:#1f2530;background:#fff;border-radius:12px;border:1px solid #000;box-shadow:0 12px 30px -16px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.9)'),
+      r('.b403-samn', 'display:flex;align-items:center;gap:9px;padding:6px 10px 6px 8px;min-height:40px;font-size:12.5px;font-weight:600;color:#1f2530;background:#fff;border-radius:11px;border:1px solid #000;box-shadow:0 10px 24px -14px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.9)'),
       r('.b403-samn > svg', 'padding:7px;border-radius:7px;background:' + METAL_BTN + ';color:#eef1f4;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 1px 2px rgba(0,0,0,.35);flex:none'),
       r('.b403-samn-nafn .lys', 'font-weight:400;color:#5b6472;font-size:12px'),
       r('.b403-samn-h', 'margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;min-width:0'),
       r('.b403-yrs', 'font-family:' + MONO + ';font-size:11.5px;color:#5b6472;font-weight:500'),
       // bönd
-      r('.b403-band', 'position:relative;display:flex;align-items:center;gap:10px;background:' + METAL + ';border:1px solid #000;border-radius:6px;min-height:40px;padding:0 16px 0 20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 6px 14px -8px rgba(0,0,0,.6);color:#eef1f4'),
+      r('.b403-band', 'position:relative;display:flex;align-items:center;gap:10px;background:' + METAL + ';border:1px solid rgba(255,255,255,.10);border-radius:6px;min-height:40px;padding:0 16px 0 20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 14px -8px rgba(0,0,0,.6);color:#eef1f4;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale'),
       r('.b403-band::before,.b403-band::after,.b403-nafn::before,.b403-nafn::after,.b403-kafli::before,.b403-kafli::after', 'content:"";position:absolute;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:' + RIVET + ';box-shadow:0 1px 1px rgba(0,0,0,.7);pointer-events:none'),
       r('.b403-band::before,.b403-nafn::before,.b403-kafli::before', 'left:7px'), r('.b403-band::after,.b403-nafn::after,.b403-kafli::after', 'right:7px'),
       r('.b403-ar', 'display:inline-flex;align-items:center;gap:10px;font-family:' + DISPLAY + '!important;font-size:20px!important;font-weight:800!important;letter-spacing:-.01em;color:#eef1f4!important;text-shadow:0 1px 0 rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.35);margin:0!important;cursor:pointer'),
       r('.b403-ar small', 'font-family:' + MONO + ';font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#eef1f4;text-shadow:none;height:20px;padding:0 8px;border-radius:3px;background:rgba(255,255,255,.12);display:inline-flex;align-items:center'),
       // B34 (Agnar 30.09: „ársbannerinn aðeins meira áberandi … tekur smá stund að sjá árin og skiptinguna"): 26 px ártal, 52 px band, litarönd eftir stöðu
-      r('.b403-band:has(> .b403-ar)', 'min-height:52px!important;padding-left:24px!important;border-left:6px solid #8f98a8!important'),
+      r('.b403-band:has(> .b403-ar)', 'min-height:42px!important;padding-left:20px!important;border-left:6px solid #8f98a8!important'),
       r('.b403-band:has(> .b403-ar)::before', 'display:none'),
       r('.b403-band:has(> .b403-ar.ok)', 'border-left-color:#3cc47c!important'), r('.b403-band:has(> .b403-ar.vnsl)', 'border-left-color:#5aa2ff!important'), r('.b403-band:has(> .b403-ar.gull)', 'border-left-color:#e0a93e!important'), r('.b403-band:has(> .b403-ar.nuna)', 'border-left-color:#d3ab4e!important'),
-      r('.b403-band > .b403-ar', 'font-size:26px!important'),
+      r('.b403-band > .b403-ar', 'font-size:22px!important'),
       r('.b403-band > .b403-ar .led', 'width:10px!important;height:10px!important'),
       r('.b403-ar .led', 'width:8px;height:8px;border-radius:50%;background:#8f98a8;box-shadow:0 0 0 3px rgba(255,255,255,.08)'),
       r('.b403-ar.ok .led', 'background:#7fe0a8;box-shadow:0 0 0 3px rgba(255,255,255,.08),0 0 12px #7fe0a8'), r('.b403-ar.gull .led', 'background:#ffe0a0;box-shadow:0 0 0 3px rgba(255,255,255,.08),0 0 12px #ffe0a0'), r('.b403-ar.vnsl .led', 'background:#9fd0ff;box-shadow:0 0 0 3px rgba(255,255,255,.08),0 0 12px #9fd0ff'), r('.b403-ar.nuna .led', 'background:#f7e6a8;box-shadow:0 0 0 3px rgba(255,255,255,.08),0 0 12px #f7e6a8'),
@@ -627,20 +649,26 @@
       // 15.10.2026 (Agnar: „auka bilið milli slökkvitækjaþjónustu og brunakerfisþjónustu og draga það inn svo þetta renni
       // ekki saman"): 24 px milli spjaldanna og 10 px inndráttur frá ársbandinu beggja vegna; minmax lækkað svo tvö spjöld
       // rúmist enn hlið við hlið í sömu breidd.
-      r('.b403-rod3', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px 24px;padding:0 10px'),
-      r('.b403-spjald', 'display:flex;flex-direction:column;background:#eef1f6;background-image:' + INNER_IMG + ';border:1px solid #000;border-radius:12px;box-shadow:0 18px 40px -12px rgba(10,14,22,.5),0 2px 6px rgba(10,14,22,.12);position:relative;min-height:72px'),
+      r('.b403-rod3', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:10px 16px;padding:0 8px'),
+      r('.b403-spjald', 'display:flex;flex-direction:column;background:#eef1f6;background-image:' + INNER_IMG + ';border:1px solid #000;border-radius:12px;box-shadow:0 18px 40px -12px rgba(10,14,22,.5),0 2px 6px rgba(10,14,22,.12);position:relative;min-height:64px'),
       r('.b403-spjald.tomt', 'background:rgba(255,255,255,.35);border:1.5px dashed rgba(20,24,34,.24);box-shadow:inset 0 2px 5px rgba(0,0,0,.06)'),
-      r('.b403-nafn', 'position:relative;display:flex;align-items:center;gap:8px;background:' + METAL + ';color:#fff;min-height:46px;padding:5px 12px 5px 20px;border-bottom:1px solid #000;border-radius:11px 11px 0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)'),
+      r('.b403-nafn', 'position:relative;display:flex;align-items:center;gap:8px;background:' + METAL + ';color:#fff;min-height:38px;padding:4px 10px 4px 18px;border-bottom:1px solid #000;border-radius:11px 11px 0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)'),
       r('.b403-nafn > svg', 'color:#eef1f4;flex:none'),
       r('.b403-nafn h3', 'margin:0;font-family:' + SANS + ';font-size:15px;font-weight:600;line-height:1.25;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.5)'),
+      // 08.12.2026 (Agnar: „text er ekki að sýna sig, dökkgrár á svörtu" + skjámynd): profíl-skinnið setur
+      // #companies-main h3{color dökkt !important} sem vinnur á ljósa .b403-nafn h3. 313-birtuskilavörðurinn
+      // hvítar nafnið venjulega inline, en nær því EKKI alltaf þegar 403 endurteiknar á eftir honum (kapphlaup)
+      // → þjónustunafnið verður dökkgrátt á málmhausnum. Festum ljósan lit með id-sértækni svo hann vinnur óháð
+      // 313. Auð spjöld (.tomt, gegnsær haus) undanskilin svo grái liturinn þeirra standi.
+      r('.b403-spjald:not(.tomt) .b403-nafn h3', 'color:#fff!important'),
       r('.b403-spjald.tomt .b403-nafn', 'background:transparent;border-bottom:0;box-shadow:none;color:#525b6b'), r('.b403-spjald.tomt .b403-nafn::before,.b403-spjald.tomt .b403-nafn::after', 'display:none'), r('.b403-spjald.tomt .b403-nafn h3,.b403-spjald.tomt .b403-nafn > svg', 'color:#525b6b;text-shadow:none'),
-      r('.b403-frac', 'font-family:' + MONO + ';font-size:13px;font-weight:700;letter-spacing:-.02em;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.5);flex:none'), r('.b403-frac span', 'color:#8e97a6'),
+      r('.b403-frac', 'font-family:' + MONO + ';font-size:13px;font-weight:700;letter-spacing:-.02em;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.5);flex:none'), r('.b403-frac span', 'color:#b2bbc9'),
       r('.b403-stimpill', 'font-family:' + MONO + ';font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;display:inline-flex;align-items:center;gap:5px;flex:none;margin-right:2px;position:relative'),
       r('.b403-stimpill i', 'width:6px;height:6px;border-radius:50%;display:inline-block;background:currentColor'),
       r('.b403-stimpill.ok', 'color:#7fe0a8'), r('.b403-stimpill.vantar', 'color:#ff9d95'), r('.b403-stimpill.vnsl', 'color:#9fd0ff'),
-      r('.b403-senda', 'all:unset;cursor:pointer;height:40px;padding:0 14px 0 12px;border-radius:9px;border:1px solid rgba(52,168,98,.55);background:' + SAEKJA + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 14px -5px rgba(22,140,72,.65),0 2px 5px rgba(0,0,0,.3);color:#fff;font-family:' + SANS + ';font-size:13px;font-weight:700;letter-spacing:.01em;text-shadow:0 1px 1px rgba(0,0,0,.55);display:inline-flex;align-items:center;gap:7px;box-sizing:border-box;margin-left:6px'),
-      r('.b403-body', 'padding:8px 8px 10px;display:flex;flex-direction:column;gap:6px'),
-      r('.b403-rod', LINE + ';display:flex;align-items:center;gap:6px;min-height:38px;padding:4px 6px 4px 10px;font-size:12px;color:#5b6472;position:relative;flex-wrap:wrap'),
+      r('.b403-senda', 'all:unset;cursor:pointer;height:32px;padding:0 12px 0 10px;border-radius:8px;border:1px solid rgba(52,168,98,.55);background:' + SAEKJA + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 14px -5px rgba(22,140,72,.65),0 2px 5px rgba(0,0,0,.3);color:#fff;font-family:' + SANS + ';font-size:12.5px;font-weight:700;letter-spacing:.01em;text-shadow:0 1px 1px rgba(0,0,0,.55);display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;margin-left:6px'),
+      r('.b403-body', 'padding:6px 8px 8px;display:flex;flex-direction:column;gap:5px'),
+      r('.b403-rod', LINE + ';display:flex;align-items:center;gap:6px;min-height:32px;padding:3px 6px 3px 8px;font-size:12px;color:#5b6472;position:relative;flex-wrap:wrap'),
       r('.b403-rod.slot', 'background:rgba(255,255,255,.35);box-shadow:inset 0 2px 5px rgba(0,0,0,.08);border:1.5px dashed rgba(20,24,34,.24);color:#525b6b'),
       r('.b403-lbl', 'font-family:' + SANS + ';font-size:12px;font-weight:500;color:#2b313c;width:auto;min-width:98px;flex:none;display:inline-flex;align-items:center;gap:8px'),
       // 24.09 (Agnar: „skýrslu-iconin og reiknings-iconin í tómu boxin"): táknbox fyrir framan Skýrsla/Reikningur, líka í tómum röðum (strikað)
@@ -736,6 +764,46 @@
     ].join('\n');
     // display:flex á valmyndinni vann UA-regluna [hidden]{display:none} — lokaðar valmyndir sáust opnar
     css += '\n' + P + '.b403-menu[hidden]{display:none!important}';
+    // 08.12.2026 — þjappaður haus (Agnar: „gríðarlega illa skipulagt … þétt betur"): þéttari bil, minni
+    // mánaðarbox, hægri dálkur (b403-haus-rw) fyllir auða svæðið, hjálpartextinn daufur neðst.
+    css += '\n' + [
+      P + '.b403-haus{padding:11px 18px 11px;gap:5px}',
+      P + '.b403-haus-top{gap:24px;align-items:flex-start}',
+      P + '.b403-talning{margin-top:1px;gap:7px}',
+      P + '.b403-talning .tala{font-size:34px}',
+      P + '.b403-talning .tlabel{font-size:14px}',
+      P + '.b403-stika{margin-top:6px;width:100%;max-width:440px}',
+      P + '.b403-skyring{margin-top:5px;font-size:10.5px;gap:12px}',
+      P + '.b403-haus-rw{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:9px;min-width:0}',
+      P + '.b403-haus-rw .b403-arrod{border-top:none;padding-top:0;margin-top:0;gap:6px 8px;justify-content:flex-end}',
+      P + '.b403-manudur{height:26px;padding:0 8px;margin-left:4px}',
+      P + '.b403-manudur .mlabel{font-size:9px}',
+      P + '.b403-manudur b{font-size:11px}',
+      P + '.b403-manudur svg{width:11px;height:11px}',
+      P + '.b403-arplata{height:26px}',
+      P + '.b403-btn-litill{height:28px}',
+      P + '.b403-haus .b403-samn-rod{gap:6px 14px;margin-top:2px}',
+      P + '.b403-samn{min-height:34px;padding:5px 9px 5px 7px}',
+      // 10.12.2026 (Agnar, Verkefnalisti: „taka stóra hvíta bakgrunninn burtu, gera hann gegnsæjan, samningstextann hvítan,
+      // í gildi grænt … fallegra og meira compact"): röndin liggur gegnsæ á dökka hausnum; staðan ber litinn.
+      P + '.b403-haus .b403-samn{background:transparent;border:1px solid rgba(255,255,255,.14);box-shadow:none;color:#fff;border-radius:8px;min-height:32px;padding:2px 4px 2px 5px;gap:8px}',
+      P + '.b403-haus .b403-samn > svg{width:22px;height:22px;padding:4px;background:rgba(255,255,255,.08);box-shadow:none}',
+      P + '.b403-haus .b403-samn .b403-samn-nafn{color:#fff!important}',
+      P + '.b403-haus .b403-samn .b403-samn-nafn .lys{color:rgba(255,255,255,.62)!important}',
+      P + '.b403-haus .b403-samn .sk-doc.rep,' + P + '.b403-haus .b403-samn .b403-yrs{color:#c9d1dd!important}',
+      P + '.b403-haus .b403-samn .b403-plata{background:rgba(255,255,255,.08)!important;box-shadow:none!important;text-shadow:none!important;height:20px}',
+      P + '.b403-haus .b403-samn .b403-plata.ok{border-color:rgba(94,229,154,.55)!important;background:rgba(31,157,87,.24)!important;color:#7bedb0!important}',
+      P + '.b403-haus .b403-samn .b403-plata.ok i{background:#5ee59a!important}',
+      P + '.b403-haus .b403-samn .b403-plata.vantar{border-color:rgba(255,140,130,.55)!important;background:rgba(226,85,85,.2)!important;color:#ffa49b!important}',
+      P + '.b403-haus .b403-samn .b403-plata.gull{border-color:rgba(255,210,122,.55)!important;background:rgba(224,169,62,.2)!important;color:#ffd27a!important}',
+      P + '.b403-haus .b403-samn .sk-samn-send,' + P + '.b403-haus .b403-samn .b403-meira,' + P + '.b403-haus .b403-samn .b403-btn-litill{height:26px!important;min-height:0!important;box-sizing:border-box!important;padding:0 9px!important;background:transparent!important;border:1px solid rgba(255,255,255,.2)!important;color:#eef1f4!important;box-shadow:none!important;text-shadow:none!important}',
+      P + '.b403-haus .b403-samn .b403-btn-litill::before{display:none!important}',
+      P + '.b403-stal{padding-top:6px}',
+      P + '.b403-hint-bottom{margin:2px 10px 0;font-size:10px;opacity:.5;color:#d5dbe6;flex-basis:auto}',
+      // Sími: heitið á einni línu, skjalið og takkarnir í línu fyrir neðan (heitið braut sig í þrjár línur, mælt 390 px 10.12).
+      '@media(max-width:600px){' + P + '.b403-haus .b403-samn{flex-wrap:wrap;padding:5px 6px}' + P + '.b403-haus .b403-samn .b403-samn-nafn{white-space:nowrap}' + P + '.b403-haus .b403-samn .b403-samn-h{margin-left:0;width:100%;justify-content:flex-start;gap:6px}' + P + '.b403-haus .b403-samn .b403-skjal{flex:1 1 100%;min-width:0;overflow:hidden}' + P + '.b403-haus .b403-samn .sk-doc.rep{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}}',
+      '@media(max-width:900px){' + P + '.b403-haus-top{flex-wrap:wrap}' + P + '.b403-haus-rw{margin-left:0;align-items:stretch;width:100%}' + P + '.b403-haus-rw .b403-arrod{justify-content:flex-start}' + P + '.b403-stika{max-width:100%}}'
+    ].join('\n');
     var st = document.createElement('style'); st.id = 'skjol-403'; st.textContent = css; document.head.appendChild(st);
   }
 })();

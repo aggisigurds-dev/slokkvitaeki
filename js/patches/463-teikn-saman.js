@@ -31,14 +31,31 @@
   }
   function erPdf(u) { return !!u && u.origin === location.origin && u.pathname === '/.netlify/functions/teikn-pdf' && !u.searchParams.has('nidurhal'); }
 
+  // 13.12.2026 (Arnold, 50 nóvemberstaðir): blað af safni sem lokar á erlenda netþjóna (Hafnarfjörður) og er ekki enn í
+  // speglinum svarar 502 { bidrod: true } — það er komið í speglunarbiðröðina og Skrifstofutölvan sækir það innan mínútu.
+  // Áður reyndi aðeins 451 aftur; forskoðunin (384), „Finna allt húsið" (383) og teikningaglugginn (435/436/438) sýndu villu.
+  // Nú reynir sameiginlega sóknin sjálf aftur á 8 s fresti, mest 12 sinnum (~1,5 mín, sami taktur og 451), svo allir
+  // kallarar fá blaðið um leið og það er komið. Önnur villusvör fara óbreytt til kallarans eins og áður.
+  var BID_BIL = 8000, BID_HAMARK = 12;
+  function erBidrod(st, txt) {
+    if (st !== 502 || !txt) return false;
+    try { var d = JSON.parse(txt); return !!(d && d.bidrod); } catch (_) { return false; }
+  }
   function saekja(oF, lykill) {
     var f = minni.get(lykill);
     if (f && Date.now() - f.t < LIFTIMI) return f.p;
-    var p = oF(lykill, { signal: AbortSignal.timeout(90000) }).then(function (r) {
-      var ct = r.headers.get('content-type') || '';
-      if (!r.ok) { minni.delete(lykill); return r.text().then(function (txt) { return { ok: false, txt: txt, st: r.status, ct: ct }; }); }
-      return r.arrayBuffer().then(function (buf) { return { ok: true, buf: buf, st: r.status, ct: ct || 'application/pdf' }; });
-    }, function (e) { minni.delete(lykill); throw e; });
+    function reyna(n) {
+      return oF(lykill, { signal: AbortSignal.timeout(90000) }).then(function (r) {
+        var ct = r.headers.get('content-type') || '';
+        if (!r.ok) return r.text().then(function (txt) {
+          if (erBidrod(r.status, txt) && n < BID_HAMARK) return new Promise(function (res) { setTimeout(res, BID_BIL); }).then(function () { return reyna(n + 1); });
+          minni.delete(lykill);
+          return { ok: false, txt: txt, st: r.status, ct: ct };
+        });
+        return r.arrayBuffer().then(function (buf) { return { ok: true, buf: buf, st: r.status, ct: ct || 'application/pdf' }; });
+      });
+    }
+    var p = reyna(0).then(null, function (e) { minni.delete(lykill); throw e; });
     minni.set(lykill, { p: p, t: Date.now() });
     while (minni.size > FJOLDI) minni.delete(minni.keys().next().value);
     return p;

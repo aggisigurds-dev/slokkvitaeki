@@ -97,29 +97,78 @@
   }
   // 02.11.2026: forskoðunarspjöldin teiknuðu ÖLL PDF-blöð hússins í einu (12 blöð × 2200 px á Nýbýlavegi 4–8) og töfðu hæðina
   // sem Teikning-glugginn opnaði um 15–18 s ("Sæki teikninguna…"). Nú eitt blað í einu og hlé meðan glugginn er opinn.
+  function medanLokad() {
+    return new Promise(function (ok) {
+      (function bida() { var m = document.getElementById('modal-floorplan'); if (m && m.classList.contains('open')) setTimeout(bida, 400); else ok(); })();
+    });
+  }
   var pdfRod = Promise.resolve();
   function pdfBid(fn) {
     var r = pdfRod.then(function () {
-      return new Promise(function (ok) {
-        (function bida() { var m = document.getElementById('modal-floorplan'); if (m && m.classList.contains('open')) setTimeout(bida, 400); else ok(); })();
-      });
+      return medanLokad();
     }).then(fn);
     pdfRod = r.catch(function () {});
     return r;
   }
-  function hladaMynd(url) {
+  // 10.12.2026 (558, Agnar: „hræðilega hægt"): forskoðunarspjöld Búnaðargreiningar (474 .bgr-k) sóttu 7 frummyndir Bríetartúns
+  // í einu (17 MB, 2,5 MB hver) til að sýna þær 1100 px — í símanum á sama tíma og Teikning-glugginn beið eftir sinni hæð.
+  // Nú, Í SÍMA: LÉTTA eintakið (558, WebP í sömu pixlastærð, ~0,6 MB) fyrst og frummyndin til vara, eitt í einu og hlé
+  // meðan Teikning-glugginn er opinn (sama biðröð og PDF-blöðin hér að ofan). Tölva: frummyndin, full gæði í forskoðun
+  // og útprentun (Agnar 10.12.2026: „vill top gæði í tölvunni").
+  function lettSlod(url) {
+    try { var L = window.TeiknLett, p = L && L.slod && L.simi && L.simi() ? L.slod(url) : ''; return p && L.til[p] !== false ? L.lesUrl(p) : ''; } catch (_) { return ''; }
+  }
+  function simi() { try { return !!(window.TeiknLett && TeiknLett.simi && TeiknLett.simi()); } catch (_) { return false; } }
+  // 28.12.2026 (Tjarnarvellir 3): &sida=N á slóðinni var hunsað hér, svo 1. hæð (síða 2 í setti) sýndi og prentaði afstöðumynd og
+  // byggingarlýsingu (síðu 1). Sama lagfæring og í 374/435 (mál #1466).
+  function sidaNr(url) { try { return parseInt(new URL(url, location.href).searchParams.get('sida'), 10) || 1; } catch (_) { return 1; } }
+  // Prentun ein hæð á blaði: vigurblað teiknað stærra en forskoðunin (2200 px). Aðeins síðasta blaðið er geymt (um 100 MB strigi),
+  // svo hæðir á sama blaði deili því; losaStora() sleppir því þegar prentun er tilbúin.
+  var stor = null;
+  function losaStora() { stor = null; }
+  function hladaStora(url, hlid) {
+    var lyk = url + '|' + hlid;
+    if (!stor || stor.lyk !== lyk) {
+      var p = pdfBid(function () { return TeiknGaedi.rasterPdf(pdfSlod(url), hlid, null, null, sidaNr(url)); });
+      stor = { lyk: lyk, p: p };
+      p.catch(function () { if (stor && stor.p === p) stor = null; });
+    }
+    return stor.p;
+  }
+  // 28.12.2026 (Agnar: „vistaðu þetta á Supabase, hættu að láta mig alltaf sækja upp á nýtt“): spjöldin teiknuðu PDF-ið upp á nýtt við hverja
+  // opnun prófílsins þótt tilbúna myndin (435, 6000 px) væri geymd. Vigurblað með þúsundum lína hélt skjákortinu uppteknu í 8 s og
+  // hæðahnapparnir svöruðu ekki á meðan. Geymda myndin er afkóðuð og minnkuð utan aðalþráðarins; PDF-ið er aðeins til vara.
+  function geymtBlad(url) {
+    if (!TeiknGaedi.geymd || !window.createImageBitmap) return Promise.resolve(null);
+    return TeiknGaedi.geymd(url).then(function (s) {
+      if (!s) return null;
+      return fetch(s).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { return b && createImageBitmap(b, { resizeWidth: 2200, resizeQuality: 'high' }); });
+    });
+  }
+  function hladaMynd(url, hlid) {
+    if (hlid > 2200 && hreintPdf(url) && window.TeiknGaedi && TeiknGaedi.rasterPdf && pdfSlod(url)) return hladaStora(url, hlid);
     if (!myndir.has(url)) {
       var p;
-      if (hreintPdf(url) && window.TeiknGaedi && TeiknGaedi.rasterPdf && pdfSlod(url)) p = pdfBid(function () { return TeiknGaedi.rasterPdf(pdfSlod(url), 2200); });
-      else p = new Promise(function (res, rej) {
-        var i = new Image();
-        // opinberar myndir í Supabase-geymslu (blöð Búnaðargreiningar, 474) leyfa CORS — án þessa verður striginn
-        // „tainted" og prentun (toDataURL) bregst
-        if (/\.supabase\.co\/storage\//.test(url)) i.crossOrigin = 'anonymous';
-        i.onload = function () { res(i); };
-        i.onerror = function () { rej(new Error('mynd fannst ekki')); };
-        i.src = url;
+      if (hreintPdf(url) && window.TeiknGaedi && TeiknGaedi.rasterPdf && pdfSlod(url)) p = pdfBid(function () {
+        return geymtBlad(url).catch(function () { return null; }).then(function (m) { return m || TeiknGaedi.rasterPdf(pdfSlod(url), 2200, null, null, sidaNr(url)); });
       });
+      else {
+        var hlada = function () {
+          return new Promise(function (res, rej) {
+            var i = new Image(), lu = lettSlod(url);
+            var reyna = function (s, vara) {
+              // opinberar myndir í Supabase-geymslu (blöð Búnaðargreiningar, 474; létt eintök 558) leyfa CORS — án þessa
+              // verður striginn „tainted" og prentun (toDataURL) bregst
+              if (/\.supabase\.co\/storage\//.test(s)) i.crossOrigin = 'anonymous';
+              i.onload = function () { res(i); };
+              i.onerror = vara ? function () { reyna(vara, ''); } : function () { rej(new Error('mynd fannst ekki')); };
+              i.src = s;
+            };
+            reyna(lu || url, lu ? url : '');
+          });
+        };
+        p = simi() ? pdfBid(hlada) : hlada();
+      }
       myndir.set(url, p.catch(function (e) { myndir.delete(url); throw e; }));
     }
     return myndir.get(url);
@@ -129,9 +178,14 @@
   // díla í EINU skrefi og hárfínar línur (1–2 díla á frummynd) detta út — blaðið varð fölt og loðið. Hér er hver reitur
   // minnkaður í dekksta díl og meðaltal (línur halda sér), og birtustigið teygt svo pappírinn verði hvítur og línurnar svartar.
   // Skilar false ef ekki þarf að minnka (mynd ≤ 1,3 × markstærð) eða striginn leyfir ekki lestur — þá teiknar kallinn eins og áður.
+  // 28.12.2026 (afköst): sama hæð er teiknuð 2–3 sinnum við hverja opnun með sama skurði (0,1–0,3 s hvert sinn) — fjórar síðustu geymdar per mynd.
+  var minnkad = new WeakMap();
   function skarpMinnka(x, img, sx, sy, sw, sh, tw, th) {
     if (!(sw > tw * 1.3 || sh > th * 1.3) || sw * sh > 40e6) return false;
     try {
+      var lyk = [sx, sy, sw, sh, tw, th].join('|'), geymt = minnkad.get(img);
+      if (!geymt) minnkad.set(img, geymt = []);
+      for (var g0 = 0; g0 < geymt.length; g0++) if (geymt[g0].l === lyk) { x.putImageData(geymt[g0].d, 0, 0); return true; }
       var iw = Math.round(sw), ih = Math.round(sh);
       var t = document.createElement('canvas'); t.width = iw; t.height = ih;
       var tx = t.getContext('2d', { willReadFrequently: true });
@@ -139,10 +193,11 @@
       tx.drawImage(img, sx, sy, sw, sh, 0, 0, iw, ih);
       var d = tx.getImageData(0, 0, iw, ih).data;
       var mn = new Uint8Array(tw * th).fill(255), sm = new Float32Array(tw * th), n = new Uint16Array(tw * th);
+      var dalk = new Int32Array(iw); for (var q = 0; q < iw; q++) dalk[q] = Math.min(tw - 1, Math.floor(q * tw / iw));
       for (var y = 0; y < ih; y++) {
         var oy = Math.min(th - 1, Math.floor(y * th / ih)), ro = y * iw * 4;
         for (var xx = 0; xx < iw; xx++) {
-          var ox = Math.min(tw - 1, Math.floor(xx * tw / iw)), i = ro + xx * 4, g = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8, o = oy * tw + ox;
+          var ox = dalk[xx], i = ro + xx * 4, g = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8, o = oy * tw + ox;
           if (g < mn[o]) mn[o] = g;
           sm[o] += g; n[o]++;
         }
@@ -154,15 +209,22 @@
         od[p * 4] = od[p * 4 + 1] = od[p * 4 + 2] = v; od[p * 4 + 3] = 255;
       }
       x.putImageData(out, 0, 0);
+      geymt.push({ l: lyk, d: out }); if (geymt.length > 4) geymt.shift();
       return true;
     } catch (_) { return false; }
   }
 
   // Teikning hæðarinnar á striga: skurður (frumdílar → dílar myndarinnar) og tækin sem punktar
-  function teiknaTeikningu(h, c, hamark) {
-    return hladaMynd(h.image_url).then(function (img) {
+  function teiknaTeikningu(h, c, hamark, merkiK, hlid) {   // merkiK: stækkun merkjanna í útprentun (474, 3 hæðir á blaði); hlid: langhlið vigurblaðs í prentun
+    return hladaMynd(h.image_url, hlid).then(function (img) {
+      // 28.12.2026 (Tjarnarvellir 3): blað sem var í vinnslu þegar glugginn opnaðist var skýrt á bak við hann og frysti hæðaskiptin (getImageData
+      // mælt 1,9–8,5 s). Spjöldin sjást ekki á meðan og bíða; prentun (hlid) bíður aldrei.
+      return hlid ? img : medanLokad().then(function () { return img; });
+    }).then(function (img) {
       var nb = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
-      var f = h.frum && h.frum.b > 0 ? nb / h.frum.b : 1;
+      // 28.12.2026 (Drekavellir 18): hæð án frum á PDF-blaði fékk kvarðann 1 þótt blaðið sé teiknað 2200 px hér en hnitin séu á 6000 px langhlið
+      // (sama regla og í 474 veggTexti/ordSidu) — merkin lentu utan hússins. Myndir (JPEG) koma í fullri stærð og halda kvarðanum 1.
+      var f = h.frum && h.frum.b > 0 ? nb / h.frum.b : hreintPdf(h.image_url) ? Math.max(nb, nh) / 6000 : 1;
       var sk = h.skurdur && h.skurdur.w > 8 && h.skurdur.h > 8 ? h.skurdur : { x: 0, y: 0, w: nb / f, h: nh / f };
       var sx = Math.max(0, Math.min(nb - 2, sk.x * f)), sy = Math.max(0, Math.min(nh - 2, sk.y * f));
       var sw = Math.max(1, Math.min(nb - sx, sk.w * f)), sh = Math.max(1, Math.min(nh - sy, sk.h * f));
@@ -171,7 +233,7 @@
       var x = c.getContext('2d');
       x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
       if (!skarpMinnka(x, img, sx, sy, sw, sh, c.width, c.height)) x.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
-      var r = Math.max(3.5, c.width / 140);
+      var r = Math.max(3.5, c.width / 140) * (merkiK || 1);
       (h.markers || []).forEach(function (m) {
         var mx = +m.x, my = +m.y;
         if (!isFinite(mx) || !isFinite(my)) return;
@@ -185,11 +247,19 @@
         try { var T = window.TeiknTakn, tk = window.ProfTeiknSaman && ProfTeiknSaman.taeki && ProfTeiknSaman.taeki(); if (T && T.teiknaMerki) { T.teiknaMerki(x, m, px, py, r * 3.6, tk ? Object.keys(tk).map(function (i) { return { id: +i, type: tk[i] }; }) : []); teiknad = true; if (T.erNytt && T.erNytt(m) && T.nyttMidi && c.width > 700) T.nyttMidi(x, m, px, py, r * 5.2); } } catch (_) {}
         if (!teiknad) { x.beginPath(); x.arc(px, py, r, 0, 2 * Math.PI);
         x.fillStyle = litur; x.fill(); x.lineWidth = Math.max(1, r * 0.35); x.strokeStyle = '#fff'; x.stroke(); }
+        // blár hringur um tækið (474, „Hringir um tæki") — hvít rönd undir svo hann sjáist líka yfir þéttum strikum
+        if (m.hringur) {
+          x.beginPath(); x.arc(px, py, r * 2.7, 0, 2 * Math.PI);
+          x.lineWidth = Math.max(3, r * 1.1); x.strokeStyle = 'rgba(255,255,255,.9)'; x.stroke();
+          x.lineWidth = Math.max(1.8, r * 0.6); x.strokeStyle = '#1257d6'; x.stroke();
+        }
         // auðkennið (S1, BS1 …) við punktinn — sama og í listanum við hliðina
         if (m.audkenni) {
           x.font = '700 ' + Math.round(r * 2.4) + 'px system-ui,sans-serif'; x.textBaseline = 'middle';
-          x.lineWidth = Math.max(2, r * 0.7); x.strokeStyle = '#fff'; x.strokeText(String(m.audkenni), px + r * 1.5, py);
-          x.fillStyle = litur; x.fillText(String(m.audkenni), px + r * 1.5, py);
+          // við hægri brún skarst auðkennið af (BS3 við austurgafl, Tjarnarvellir 3): þá stendur það vinstra megin við táknið
+          var tb = x.measureText(String(m.audkenni)).width, tx = px + r * 1.5 + tb > c.width - 2 ? px - r * 1.9 - tb : px + r * 1.5;
+          x.lineWidth = Math.max(2, r * 0.7); x.strokeStyle = '#fff'; x.strokeText(String(m.audkenni), tx, py);
+          x.fillStyle = litur; x.fillText(String(m.audkenni), tx, py);
         }
       });
     });
@@ -203,14 +273,14 @@
     if (!lyst.length) return '';
     return '<ul class="cfh-l">' + lyst.map(function (m) {
       var teg = m.nytt ? (m.tegund || 'Nýtt') + ' · í bið' : m.kind === 'sign' ? 'Merki' : 'Skráð tæki';
-      return '<li><strong' + (erSlanga(m) ? ' class="cfh-bs"' : '') + '>' + esc(m.audkenni || '•') + '</strong><small>' + esc(m.stadur || '') +
+      return '<li><strong' + (erSlanga(m) ? ' class="cfh-bs"' : '') + '>' + esc(m.audkenni || '•') + '</strong><small>' + esc(window.BgrMal ? BgrMal.ord(m.stadur || '') : m.stadur || '') +
         ' <em>' + esc(teg) + '</em></small></li>';
     }).join('') + '</ul>';
   }
 
   // Búnaðargreining (474) prentar hæðirnar eins og spjöldin sýna þær
   window.TeiknForskodun = {
-    teikna: teiknaTeikningu, listi: listiHaedar,
+    teikna: teiknaTeikningu, listi: listiHaedar, losaStora: losaStora,
     // eftir að merkin fengu auðkenni/stað: spjöldin smíðuð aftur úr ferskri röð
     endurnyja: function () {
       var sec = document.getElementById('co-fp-section'), g = sec && sec.querySelector('#' + ID);
@@ -270,6 +340,25 @@
       return;
     }
     if (!h.image_url) { m.innerHTML = '<div class="cfh-t">Engin teikning á hæðinni</div>'; return; }
+    // Smápreview á spjaldi (Agnar 15.12.2026, Center Hótel / Heimaleiga): FotoWeb thumb/stor
+    // eða létt WebP, svo spjöldin bíði ekki eftir 26 MP raster. Stóra sýnin (hamark ≥ 1600) teiknar áfram
+    // skurð og merki af frummyndinni.
+    var forskSrc = h.thumb || h.stor;
+    if (forskSrc && window.RvkSmamynd) { var sm = window.RvkSmamynd(h); forskSrc = sm.thumb || sm.stor; }   // 374: útrunnin cache-slóð sótt eftir image_url
+    var forsk = forskSrc && !(hamark >= 1600);
+    if (forsk) {
+      m.innerHTML = '<img alt="' + esc(h.nafn || 'Teikning') + '" src="' + esc(forskSrc) + '">';
+      m.firstChild.onerror = function () {
+        if (!m.isConnected) return;
+        m.innerHTML = '<div class="cfh-t">Sæki teikningu…</div>';
+        var c = document.createElement('canvas');
+        teiknaTeikningu(h, c, hamark).then(function () {
+          if (!m.isConnected) return;
+          m.innerHTML = ''; m.appendChild(c);
+        }, function () { if (m.isConnected) m.innerHTML = '<div class="cfh-t">Teikningin náðist ekki</div>'; });
+      };
+      return;
+    }
     m.innerHTML = '<div class="cfh-t">Sæki teikningu…</div>';
     var c = document.createElement('canvas');
     teiknaTeikningu(h, c, hamark).then(function () {

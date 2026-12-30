@@ -36,8 +36,11 @@
   // 15.10.2026: valið býr í Vidmot ('bordi.utlit', 472) — eitt val fyrir allar vélar; gamli localStorage-lykillinn
   // `bordi_utlit` er fluttur einu sinni sem upphafsgildi. Skrifað AÐEINS við smell á skiptinn (áður skrifaði hleðslan líka).
   const LYK = 'bordi.utlit';
-  const ROD = ['glod', 'stal', 'hreinn', 'eldur'];
-  const HEITI = { glod: '1 · Glóð', stal: '2 · Stál', hreinn: '3 · Hreinn', eldur: '0 · Eldur (upprunalegi)' };
+  const ROD = ['glod', 'stal', 'hreinn', 'eldur', 'premium-hreinn', 'premium-eldur', 'blatt-stal', 'kopar-mjott'];
+  const NUMER = {glod:'1', stal:'2', hreinn:'3', eldur:'0', 'premium-hreinn':'4', 'premium-eldur':'5', 'blatt-stal':'6', 'kopar-mjott':'7'};
+  const HEITI = { glod: '1 · Glóð', stal: '2 · Stál', hreinn: '3 · Hreinn', eldur: '0 · Eldur (upprunalegi)',
+    'premium-hreinn': '4 · Premium hreinn', 'premium-eldur': '5 · Premium með eldi',
+    'blatt-stal': '6 · Blátt stál', 'kopar-mjott': '7 · Dökkur kopar' };
   try { if (window.Vidmot) Vidmot.flytja(LYK, 'bordi_utlit', v => (ROD.indexOf(v) >= 0 ? v : undefined)); } catch (_) {}
 
   function lesa() {
@@ -57,8 +60,56 @@
 
   const B = '#bstal-banner';
   const H = (v) => 'html[data-bordi="' + v + '"] ';
+  const P = 'html:is([data-bordi="premium-hreinn"],[data-bordi="premium-eldur"]) ' + B;
 
+  const SLIM_ART = {
+    'blatt-stal': 'linear-gradient(142deg,transparent 17%,#81c8ef26 17.2%,transparent 22%),radial-gradient(ellipse at 46% 0%,#216a8a 0%,transparent 60%),linear-gradient(102deg,#08121b,#102f41 45%,#070e14)',
+    'kopar-mjott': [
+      'radial-gradient(ellipse 520px 22px at 285px calc(100% - 6px), #b53619a6, transparent 82%)',
+      'linear-gradient(137deg, transparent 76%, #ffffff05 76.2%, transparent 91%)',
+      'linear-gradient(180deg, #191a1d, #0d0e10 62%, #151214)'
+    ].join(',')
+  };
+  const fullBanner = 'html[data-thm-preset="brunastal"][data-bstal-banner="on"]:not([data-bstal-mini="1"])';
+  const slim = fullBanner + ':is([data-bordi="blatt-stal"],[data-bordi="kopar-mjott"])';
+  const copper = fullBanner + '[data-bordi="kopar-mjott"]';
+  const underBanner = selector => selector + ' .view.active:not(#view-field):not(#view-counter):not(#view-workshop)';
+  const specialViews = selector => ['field','counter','workshop'].map(id => selector + ' #view-' + id + '.active').join(',');
+  const glowLine = 'linear-gradient(90deg,#793b19,#f69149 20%,#ffd49a 31%,#944921 45%,#ffb46a 72%,#6c301b)';
   const css = [
+    slim + ' ' + B + '{height:100px!important;padding:5px;border-radius:13px}',
+    slim + ' ' + B + ' .bb-face{border-radius:9px}',
+    slim + ' ' + B + ' .bb-logo img{height:34px}',
+    slim + ' ' + B + ' .bb-word{font-size:12px;margin-top:2px}',
+    slim + ' ' + B + ' .bb-clockbox{padding:4px 10px}',
+    slim + ' ' + B + ' .bb-clock{font-size:24px}',
+    slim + ' #bstal-ember{top:112px}',
+    underBanner(slim) + '{padding-top:114px!important}',
+    specialViews(slim) + '{padding-top:118px!important}',
+    '@media(max-width:760px){' + slim + ' ' + B + '{height:84px!important}' + slim + ' ' + B + ' .bb-logo img{height:25px}' +
+      slim + ' ' + B + ' .bb-word{font-size:10px}' + slim + ' ' + B + ' .bb-clock{font-size:19px}' +
+      slim + ' #bstal-ember{top:94px}' + underBanner(slim) + '{padding-top:92px!important}' +
+      specialViews(slim) + '{padding-top:94px!important}}',
+    ...Object.entries(SLIM_ART).flatMap(([id, art]) => [
+      H(id) + B + ' .bb-face{background:' + art + '!important}',
+      H(id) + B + ' .bb-flames{display:none!important}',
+      H(id) + B + ' .bb-face::after{content:"";position:absolute;inset:auto 2px 0;height:2px;pointer-events:none;background:' + glowLine + ';box-shadow:0 0 8px #ed793b}'
+    ]),
+    H('kopar-mjott') + B + ' .bb-bolt,' + H('kopar-mjott') + ' #bstal-ember{display:none!important}',
+    H('kopar-mjott') + B + '{padding:2px;border-radius:8px;box-shadow:inset 0 1px #ffffff20,0 6px 14px #0008}',
+    H('kopar-mjott') + B + ' .bb-face{border-radius:6px;box-shadow:inset 0 1px #ffffff14}',
+    H('kopar-mjott') + B + ' .bb-logo::before{display:none}',
+    H('kopar-mjott') + B + ' .bb-face::before{content:"";position:absolute;inset:0 auto 0 0;width:316px;max-width:100%;pointer-events:none;z-index:2;' +
+      'background:center/100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 316 64%27 preserveAspectRatio=%27none%27%3E%3Cdefs%3E%3ClinearGradient id=%27e%27 x2=%271%27 y2=%270%27%3E%3Cstop stop-color=%27%23533224%27/%3E%3Cstop offset=%27.84%27 stop-color=%27%23b34e2d%27/%3E%3Cstop offset=%27.90%27 stop-color=%27%23ffd19c%27/%3E%3Cstop offset=%271%27 stop-color=%27%236a3020%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%27M1 1H313L267 53Q260 61 251 61H19Q13 61 9 56L1 46Z%27 fill=%27%23151618%27/%3E%3Cpath d=%27M1 46L9 56Q13 61 19 61H251Q260 61 267 53L313 1%27 fill=%27none%27 stroke=%27url(%23e)%27/%3E%3C/svg%3E")}',
+    H('kopar-mjott') + B + ' .bb-face::after{inset:auto 0 17.2% 265px;height:1px;background:linear-gradient(90deg,#ffc28e,#fff0c9 10%,#ff994e 29%,#aa321a 75%,#512219);box-shadow:0 0 5px 1px #ff561cac;z-index:1}',
+    '@media(min-width:761px){' + copper + ' ' + B + '{height:68px!important}' +
+      underBanner(copper) + '{padding-top:82px!important}' +
+      specialViews(copper) + '{padding-top:86px!important}}',
+    '@media(max-width:520px){' + H('kopar-mjott') + B + ' .bb-face::before{width:205px}' +
+      H('kopar-mjott') + B + ' .bb-face::after{left:172px}}',
+    'html[data-bstal-mini="1"][data-bordi="kopar-mjott"] ' + B + ' .bb-face::before,html[data-bstal-mini="1"][data-bordi="kopar-mjott"] ' + B + ' .bb-face::after{display:none}',
+    H('kopar-mjott') + B + ' .bb-clockbox{background:linear-gradient(#241e1b,#111114)!important}',
+    H('kopar-mjott') + B + ' .bb-clock{text-shadow:none!important}',
     /* ── sameiginlegt: glóðar-/æðaröndin er teiknuð á .bb-face, sem á engin
        pseudo-element fyrir (leitað: engin ::before/::after á .bb-face) ── */
     H('glod') + B + ' .bb-flames,' + H('stal') + B + ' .bb-flames{display:none!important}',
@@ -84,6 +135,23 @@
     H('hreinn') + B + ' .bb-clock{color:#ffd27a!important;text-shadow:none!important}',
     H('hreinn') + B + ' .bb-eyebrow{color:#8a7f66!important}',
     H('hreinn') + B + ' .bb-clockbox{border-color:rgba(211,171,78,.28)!important}',
+
+    /* 4–5 · Premium. Existing banner controls and positioning remain in place. */
+    B + ' .bb-premium-word{display:none}',
+    P + ' .bb-face{background:repeating-linear-gradient(122deg,#ffffff07 0 1px,transparent 1px 5px),radial-gradient(ellipse at 26% 115%,#793510 0%,transparent 48%),linear-gradient(145deg,#1a1c20,#0a0c0f 67%)!important}',
+    P + ' .bb-face::after{content:"";position:absolute;inset:auto 2px 2px;height:2px;z-index:4;pointer-events:none;background:linear-gradient(90deg,#5c2409 0%,#f08a32 16%,#ffe0a8 20%,#ec6830 38%,#812f14 78%,#271210 100%);box-shadow:0 0 9px #ff773d9c}',
+    P + ' .bb-clockbox{border-color:#b9743c!important;background:linear-gradient(155deg,#1b1716,#0a0b0c)!important}',
+    P + ' .bb-clock{color:#ffca83!important;text-shadow:0 0 11px #f98d3e66!important}',
+    P + ' .bb-rightwrap::before{content:"ÞJÓNUSTUGÁTT";flex:none;white-space:nowrap;padding:6px 9px;border:1px solid #ad6734;border-radius:5px;background:#101012;color:#ffcc8c;font:650 10px/1.2 system-ui,sans-serif}',
+    '@media(max-width:1100px){' + P + ' .bb-rightwrap::before{display:none}}',
+    H('premium-hreinn') + B + ' .bb-flames{display:none!important}',
+    H('premium-hreinn') + B + ' .bb-logo{align-self:stretch;display:flex!important;align-items:center}',
+    H('premium-hreinn') + B + ' .bb-logo>img,' + H('premium-hreinn') + B + ' .bb-word{display:none!important}',
+    H('premium-hreinn') + B + ' .bb-logo::before{inset:-10px -16px -6px -20px;background:linear-gradient(130deg,#1e2025,#0c0e10)!important;clip-path:polygon(0 0,100% 0,84% 100%,0 100%)}',
+    H('premium-hreinn') + B + ' .bb-premium-word{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-items:center;gap:1px 7px;color:#fff;font:750 clamp(13px,1.6vw,21px)/1 system-ui,sans-serif;white-space:nowrap}',
+    H('premium-hreinn') + B + ' .bb-premium-word i{grid-row:1/3;font-style:normal;font-size:1.25em}',
+    H('premium-hreinn') + B + ' .bb-premium-word small{grid-column:2;color:#ffad64;font-size:.54em;letter-spacing:.22em}',
+    H('premium-eldur') + B + ' .bb-flames{display:block!important;opacity:1!important}',
 
     /* ── málningartáknið: minna og hreinna (svg-ið í 262 ósnert) ── */
     /* min-height:0 er NAUÐSYNLEGT: 262 setur sjálft `min-height:32px` á hnappinn
@@ -114,19 +182,39 @@
 
   function merki() {
     const v = document.documentElement.getAttribute('data-bordi') || 'glod';
-    return String(ROD.indexOf(v) + 1 === 4 ? 0 : ROD.indexOf(v) + 1);
+    return NUMER[v] || NUMER.glod;
   }
+
+  function veljaBorða(next) {
+    if (!ROD.includes(next)) return false;
+    const previous = lesa();
+    beita(next);
+    const button = document.getElementById('_bd-skipta');
+    if (button) button.textContent = merki();
+    if (next === previous) return true;
+    setja(next);
+    try { if (window.Toast && Toast.show) Toast.show('Borði: ' + HEITI[next]); } catch (_) {}
+    return true;
+  }
+  window.BordiUtlit = {
+    options: () => ROD.map(id => ({id, label:HEITI[id], sample:SLIM_ART[id]})),
+    active: () => document.documentElement.getAttribute('data-bordi') || 'glod',
+    select: veljaBorða
+  };
 
   function skipta() {
     const nu = document.documentElement.getAttribute('data-bordi') || 'glod';
-    const naest = ROD[(ROD.indexOf(nu) + 1) % ROD.length];
-    setja(naest);
-    const b = document.getElementById('_bd-skipta');
-    if (b) b.textContent = merki();
-    try { if (window.Toast && Toast.show) Toast.show('Borði: ' + HEITI[naest]); } catch (_) {}
+    veljaBorða(ROD[(ROD.indexOf(nu) + 1) % ROD.length]);
   }
 
   function settur() {
+    const logo = document.querySelector(B + ' .bb-logo');
+    if (logo && !logo.querySelector('.bb-premium-word')) {
+      const title = document.createElement('span');
+      title.className = 'bb-premium-word';
+      title.innerHTML = '<i aria-hidden="true">🔥</i><b>BRUNAHÓLF</b><small>SLÖKKVITÆKI EHF.</small>';
+      logo.appendChild(title);
+    }
     const wrap = document.querySelector(B + ' .bb-rightwrap');
     const klukka = wrap && wrap.querySelector('.bb-clockbox');
     if (!wrap || !klukka) return;
@@ -136,7 +224,7 @@
       b = document.createElement('button');
       b.id = '_bd-skipta';
       b.type = 'button';
-      b.title = 'Skipta um borða — 1 Glóð · 2 Stál · 3 Hreinn · 0 Eldur (til prófunar)';
+      b.title = 'Skipta um borða — ' + ROD.map(id => HEITI[id]).join(' · ');
       b.setAttribute('aria-label', 'Skipta um borða');
       b.textContent = merki();
       b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); skipta(); });

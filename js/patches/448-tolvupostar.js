@@ -63,7 +63,7 @@
   const kl = iso => { const d = new Date(iso); return isNaN(d) ? '' : p2(d.getHours()) + ':' + p2(d.getMinutes()); };
   const dagarSidan = iso => Math.max(0, Math.floor((Date.now() - ts(iso)) / 864e5));
   const stuttHolf = a => String(a || '').split('@')[0];
-  const toast = (m, w) => { try { if (window.Bord368 && Bord368.toast) return Bord368.toast(m, w); } catch (_) {} try { if (window.App && App.toast) return App.toast(m); } catch (_) {} console[w ? 'warn' : 'log']('[448] ' + m); };
+  const toast = (m, w) => { try { document.dispatchEvent(new CustomEvent('tp-tilkynning', { detail: { m: String(m), w: !!w } })); } catch (_) {} try { if (window.Bord368 && Bord368.toast) return Bord368.toast(m, w); } catch (_) {} try { if (window.App && App.toast) return App.toast(m); } catch (_) {} console[w ? 'warn' : 'log']('[448] ' + m); };
   // Það sem lítur út eins og beiðni um skjal — MERKI, ekki sía (21.09: sía sem fellir póst þegjandi er verri en langur listi).
   const BEIDNI_RE = /reikning|sk[ýy]rsl|sta[ðd]festing|[úu]ttekt|tilbo[ðd]|kvittun|yfirlit|vottor[ðd]|senda m[ée]r|geti[ðd] [þt]i[ðd] sent|sendi[ðd] m[ée]r|afrit/i;
   // Sjálfvirkur sendandi / tilkynning — sömu hugmynd og regla 3–4 í bh_postur_inn_a_bord (11.09): sést, en telst ekki „bíða svars“.
@@ -113,19 +113,30 @@
   /* ── GÖGN ─────────────────────────────────────────────────────────── */
   async function load(thvinga) {
     if (S.loading && S._p) return S._p;
+    if (!sb() && window.DB && DB.tilbuin) await DB.tilbuin();   // kaldræsing
+    if (S.loading && S._p) return S._p;
     const c = sb();
     if (!c) { S.villa = 'Engin tenging við gagnagrunn'; notify(); return; }
     S.loading = true; S.villa = null; notify();
     const fra = new Date(Date.now() - DAGAR * 864e5).toISOString();
     S._p = (async () => {
       try {
-        const [p, a, h, m] = await Promise.all([
+        const [p, a, h, m, tp] = await Promise.all([
           c.from('email_digest').select('id,message_id,account,folder,thread_id,sender_name,sender_email,to_addresses,subject,snippet,body_preview,received_at,labels,has_attachment,attachment_names,is_question')
             .in('account', HOLF.concat(['Slokkvitaeki@brunaholf.is'])).gte('received_at', fra).order('received_at', { ascending: false }).limit(1000),
           c.from('reikninga_postur_activity').select('message_id,kind').limit(1000),
           c.from('reikninga_postur_hidden').select('message_id').limit(1000),
           c.from('thjonustubeidni').select('id,title,status,tags,notes,channel_ref,assigned_to,svarad_at,fyrirtaeki_id,customer_nafn,updated_at,created_by,created_at')
-            .like('channel_ref', 'email:%').is('deleted_at', null).order('created_at', { ascending: false }).limit(1000)
+            .like('channel_ref', 'email:%').is('deleted_at', null).order('created_at', { ascending: false }).limit(1000),
+          // 18.11.2026 (Agnar: „þú mátt líka setja frá mörgum starfsmönnum inn á sömu erindið“): channel_ref ber einn aðalpóst
+          // og er óbreyttur (240, 368 og 309 lesa hann strangt). Auðkenni hinna póstanna — þá sem aðrir starfsmenn kúnnans
+          // sendu um sama verk í öðrum þræði — liggja í thjonustubeidni_postar og eru lesin hér svo hvaða þráður sem er finni málið.
+          // PostgREST skilar aðeins 1000. .limit(4000) fékk því 1000 og þagði. Blaðsíður.
+          (window.DB && DB.fetchAll
+            ? DB.fetchAll(function (from, to) {
+                return c.from('thjonustubeidni_postar').select('beidni_id,email_id').order('beidni_id').order('email_id').range(from, to);
+              }).then(function (data) { return { data: data }; }).catch(function (error) { return { data: [], error: error }; })
+            : c.from('thjonustubeidni_postar').select('beidni_id,email_id').order('beidni_id').order('email_id').limit(1000))
         ]);
         if (p.error) throw p.error;
         S.postar = p.data || [];
@@ -133,6 +144,15 @@
         S.hidden = new Set(((h.data) || []).map(x => x.message_id));
         S.mal = new Map();
         ((m.data) || []).forEach(r => { const id = String(r.channel_ref || '').slice(6); if (id && !S.mal.has(id)) S.mal.set(id, r); });
+        // Aukatengingarnar ofan á: málið er fundið en byggt á id-i úr channel_ref, svo hér er flett upp í sömu röð.
+        // Aðalpósturinn víkur aldrei — við skrifum aðeins í lykla sem eru lausir.
+        try {
+          const malById = new Map(); S.mal.forEach(r => { if (r && r.id != null) malById.set(Number(r.id), r); });
+          ((tp && tp.data) || []).forEach(x => {
+            const r = malById.get(Number(x.beidni_id)), k = String(x.email_id);
+            if (r && k && !S.mal.has(k)) S.mal.set(k, r);
+          });
+        } catch (_) {}
         // Fylgiskjöl málanna (04.11.2026) — tvær fyrirspurnir fyrir öll mál listans, aldrei ein per mál. Bregðist þær er listinn samt sýndur.
         S.skjol = new Map();
         try {
@@ -194,12 +214,15 @@
       const reikningur = !mal && !okkar && !SVAR_EFNI.test(efniInn) && BIRGI_RE.test(efniInn) && !OKKAR_NAFN.test(efniInn);
       const uppfaersla = !mal && !kunni && lab.indexOf('CATEGORY_UPDATES') >= 0;   // Gmail: kvittanir, tilkynningar, kannanir — enginn bíður svars
       const bidur = !svarad && !lokid && !malLokad && sidasta.folder !== 'SENT';
-      const hluti = tags.indexOf('undirbuid') >= 0 ? 'undirbuid'
+      let hluti = tags.indexOf('undirbuid') >= 0 ? 'undirbuid'
         : (svarTag && mal.status !== 'lokad') ? 'claude'
         : auglysing ? 'auglysing'
         : sjalfvirkt ? 'sjalfvirkt'
         : bidur ? (okkar ? 'innanhuss' : reikningur ? 'reikningar' : uppfaersla ? 'sjalfvirkt'
           : (erGmail(sidastaInn.account) || msgs.some(x => x.folder === 'SENT') ? 'bidur' : 'omaelt')) : 'buid';   // 10.11.2026: án Sent-möppu er „ósvarað“ ekki mælanlegt — ekki fullyrða það
+      // 17.11.2026 (513 VIP-vakt): ósvaraður VIP-þráður fer í ⚡ VIP efst. Þjónninn (vip-postur) ræður hvað er VIP og ósvarað;
+      // hér er aðeins lyft því sem ÞETTA borð telur líka bíða svars — ★ og Hjá Claude halda sínum stað (og fá merkið).
+      try { if ((hluti === 'bidur' || hluti === 'omaelt') && window.VipVakt && VipVakt.osvarad(k)) hluti = 'vip'; } catch (_) {}
       const mikilv = stj.size > 0 || msgs.some(x => (x.labels || []).indexOf('IMPORTANT') >= 0) || !!(mal && mal.important);
       // Mikilvægi (11.11.2026): stjarna > þekktur kúnni > mál á borðinu / beiðni / samtal sem við höfum tekið þátt í > Gmail IMPORTANT. Jafnt → nýjast.
       const beidni = !sjalfvirkt && !auglysing && BEIDNI_RE.test(texti);
@@ -212,7 +235,7 @@
     ut.sort((a, b) => ts(b.timi) - ts(a.timi));
     return ut;
   }
-  const HLUTAR = [['undirbuid', '★ Tilbúið að svara — Claude undirbjó', '_gull'], ['claude', 'Hjá Claude', '_claude'], ['bidur', 'Bíður svars', ''], ['omaelt', 'slokkvitaeki@ · svör sjást ekki hér (Sent ótengt)', ''],
+  const HLUTAR = [['vip', '⚡ VIP · svara innan klukkustundar', '_vip'], ['undirbuid', '★ Tilbúið að svara — Claude undirbjó', '_gull'], ['claude', 'Hjá Claude', '_claude'], ['bidur', 'Bíður svars', ''], ['omaelt', 'slokkvitaeki@ · svör sjást ekki hér (Sent ótengt)', ''],
     ['innanhuss', 'Innanhúss · áframsent og minnispunktar', '_ok'], ['reikningar', 'Reikningar til okkar · greiða, ekki svara', '_ok'],
     ['buid', 'Svarað · lokið', '_ok'], ['sjalfvirkt', 'Sjálfvirkt · tilkynningar', '_ok'], ['auglysing', 'Auglýsingar · fréttabréf', '_ok']];
   const FELLT = { innanhuss: true, reikningar: true, buid: true, sjalfvirkt: true, auglysing: true };   // samanbrotnir hlutar — „sýna“ opnar, lifir ekki endurhleðslu
@@ -267,7 +290,7 @@
     else if (t.tags.indexOf('undirbuid') >= 0) skjol.filter(sendanlegt).forEach(sk => sett.add(sk.id));
     S.vidh[t.k] = sett; return sett;
   }
-  const vidhengiSvars = t => { const v = valinVidh(t); return skjolMals(t).filter(sk => v.has(sk.id) && sendanlegt(sk)).map(sk => sk.driveId ? { filename: sk.name, driveId: sk.driveId } : { filename: sk.name, url: sk.url }); };
+  const vidhengiSvars = t => { const v = valinVidh(t); return skjolMals(t).filter(sk => v.has(sk.id) && sendanlegt(sk)).map(sk => sk.driveId ? { filename: sk.name, driveId: sk.driveId } : { filename: sk.name, url: sk.url }).concat(window.SvarReikningur ? SvarReikningur.vidhengi(t.k) : []); };
   function vidhHtml(t) {
     const skjol = skjolMals(t), v = valinVidh(t), bb = hengjaBeidnir(svarTexti(t)), vantar = bb.filter(b => !skjalFyrir(b, skjol));
     let h = '<div class="tp-vidh-box"><b>📎 Viðhengi með svarinu' + (t.mal ? ' · fylgiskjöl máls #' + t.mal.id : '') + '</b>';
@@ -356,7 +379,7 @@
     const m = t.sidastaInn;
     const res = await fetch('/api/postur-reply', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
       email: { sender_name: m.sender_name || '', sender_email: m.sender_email || '', subject: m.subject || '', body: m.body_preview || m.snippet || '' },
-      customer: t.kunni ? { name: t.kunni.nafn || '', kt: t.kunni.kt || '' } : null, invoices: [], instruction: S.sky[t.k] || '' }) });
+      customer: t.kunni ? { name: t.kunni.nafn || '', kt: t.kunni.kt || '' } : null, invoices: window.SvarReikningur ? SvarReikningur.fyrirDrog(t) : [], instruction: S.sky[t.k] || '' }) });
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j || !j.body) throw new Error((j && (j.error || j.detail)) || ('Uppkastið kom ekki (' + res.status + ')'));
     S.drog[t.k] = String(j.body); if (j.subject) S.efni[t.k] = String(j.subject);
@@ -391,6 +414,7 @@
     if (j && Array.isArray(j.warnings) && j.warnings.length) toast('⚠️ ' + j.warnings.join(' · '), true);
     await merkjaSvarad(t);
     delete S.drog[t.k]; delete S.efni[t.k]; delete S.vidh[t.k]; S.svarOpid = null;
+    if (window.SvarReikningur) SvarReikningur.hreinsa(t.k);
     toast('Svar sent til ' + t.netfang + (atts.length ? ' · ' + atts.length + ' viðhengi' : '') + (j && j.threaded ? ' · í sama þræði' : ''));
   }
   async function saekjaNyjan() {
@@ -406,6 +430,7 @@
   const chip = (a, v, on, texti, title) => '<button type="button" data-t5="tp-' + a + '" data-v="' + esc(v) + '" aria-pressed="' + !!on + '"' + (title ? ' title="' + esc(title) + '"' : '') + '>' + texti + '</button>';
   function merkiHtml(t, allt) {
     const m = [];
+    try { if (window.VipVakt) { const v = VipVakt.chipHtml(t.k); if (v) m.push(v); } } catch (_) {}   // 513: ⚡ VIP + klukka
     t.stjornur.forEach(s => m.push('<span class="tp-m tp-stj" style="color:' + (STJ_LITUR[s] || '#d4a017') + '">' + STJORNUR[s] + '</span>'));
     (allt ? t.merki : t.merki.slice(0, 3)).forEach(l => m.push('<span class="tp-m' + (l === LOKID ? ' _lokid' : '') + '">' + esc(l) + '</span>'));
     if (!allt && t.merki.length > 3) m.push('<span class="tp-m">+' + (t.merki.length - 3) + '</span>');
@@ -444,7 +469,7 @@
     return '<section class="tp-svar"><header><b>↩ Svar · fer frá ' + esc(t.account) + ' · til ' + esc(t.netfang) + '</b></header>' +
       '<input class="tp-inp" data-tp-in="efni" data-v="' + esc(t.k) + '" value="' + esc(svarEfni(t)) + '" aria-label="Efni">' +
       '<textarea class="tp-ta" data-tp-in="drog" data-v="' + esc(t.k) + '" rows="9" placeholder="Svarið — yfirfarðu áður en þú sendir. ✨ Semja sækir uppkast; skýringin hér að neðan stýrir því.">' + esc(svarTexti(t)) + '</textarea>' +
-      vidhHtml(t) +
+      (window.SvarReikningur ? SvarReikningur.valinHtml(t.k, true) : '') + vidhHtml(t) +
       '<input class="tp-inp" data-tp-in="sky" data-v="' + esc(t.k) + '" value="' + esc(S.sky[t.k] || '') + '" placeholder="Stýring á uppkastið (valfrjálst): t.d. „segðu að skýrslan fylgi á morgun“">' +
       '<div class="tp-takkar"><button type="button" class="btn iv sm" data-t5="tp-semja" data-v="' + esc(t.k) + '"' + (b ? ' disabled' : '') + '>✨ Semja uppkast</button>' +
       '<button type="button" class="btn iv sm tp-graen" data-t5="tp-senda" data-v="' + esc(t.k) + '"' + (b ? ' disabled' : '') + '>📤 Senda svar</button>' +
@@ -460,8 +485,11 @@
   }
   function thradurHtml(t) {
     // ★-þráður: svarreiturinn (uppkast + viðhengi) er opinn um leið og þráðurinn er valinn — Agnar les, lagar, sendir. „Hætta við" lokar honum þar til næst.
+    // 16.11.2026: tóma valið VERÐUR að koma á undan — þegar sían skilur engan þráð eftir er t null og lesturinn á t.hluti felldi
+    // alla teikningu rýmisins („Cannot read properties of null (reading 'hluti')“, þrisvar hjá Agnari 16.11.2026).
+    if (!t) return '<div class="empty"><span class="coin" aria-hidden="true"></span>Enginn þráður passar við síuna.</div>';
     if (t.hluti === 'undirbuid' && !S.svarOpid && !S.claudeOpid && !S.svarLokad[t.k] && !S.busy[t.k]) S.svarOpid = t.k;
-    if (!t) return '<div class="empty"><span class="coin" aria-hidden="true"></span>Veldu þráð til vinstri.</div>';
+    if (window.SvarReikningur && SvarReikningur.tilbuid(t.k) && !S.svarOpid && !S.claudeOpid && !S.svarLokad[t.k]) S.svarOpid = t.k;   // 560: svarið tilbúið
     const b = !!S.busy[t.k], stj = t.tags.indexOf('undirbuid') >= 0;
     return '<div class="tp-haus"><div class="vbr-meta">' + esc(HLUTA_L[t.hluti]) + ' · ' + esc(stuttHolf(t.account)) + '@ · ' + esc(dags(t.timi)) + ' · ' + dagarSidan(t.timi) + ' d.' + (t.fjoldi > 1 ? ' · ' + t.fjoldi + ' skeyti' : '') + '</div>' +
       '<h1 class="vbr-titill">' + esc(t.efni) + '</h1>' +
@@ -472,10 +500,10 @@
         (erGmail(t.account) && t.kunni && window.ReikningaPostur && ReikningaPostur.sendaReikning ? '<button type="button" class="btn iv sm" data-t5="tp-skjol" data-v="' + esc(t.k) + '">✉ Senda reikning / skýrslu</button>' : '') +
         '<button type="button" class="btn iv sm' + (S.claudeOpid === t.k ? ' _on' : '') + '" data-t5="tp-claude-opna" data-v="' + esc(t.k) + '">🤖 Til Claude…</button>' +
         '<button type="button" class="btn iv sm' + (stj ? ' tp-gull' : '') + '" data-t5="tp-stjarna" data-v="' + esc(t.k) + '"' + (b ? ' disabled' : '') + ' title="Tilbúið að svara — efst í listanum">' + (stj ? '★ Tilbúið' : '☆ Merkja tilbúið') + '</button>' +
-        (t.hluti === 'bidur' || t.hluti === 'omaelt' ? '<button type="button" class="btn iv sm" data-t5="tp-svarad" data-v="' + esc(t.k) + '"' + (b ? ' disabled' : '') + ' title="Svarað annars staðar (t.d. í Gmail)">✓ Merkja svarað</button>' : '') +
+        (t.hluti === 'bidur' || t.hluti === 'omaelt' || t.hluti === 'vip' ? '<button type="button" class="btn iv sm" data-t5="tp-svarad" data-v="' + esc(t.k) + '"' + (b ? ' disabled' : '') + ' title="Svarað annars staðar (t.d. í Gmail)">✓ Merkja svarað</button>' : '') +
         (erGmail(t.account) ? '<a class="btn iv sm" href="' + esc(gmailSlod(t)) + '" target="_blank" rel="noopener">Opna í Gmail ↗</a>' : '') +
         '<button type="button" class="btn iv sm" data-t5="' + (t.falid ? 'tp-afhylja' : 'tp-fela') + '" data-v="' + esc(t.k) + '"' + (b ? ' disabled' : '') + '>' + (t.falid ? 'Sýna aftur' : '✕ Fela') + '</button>' +
-      '</div>' + claudeHtml(t) + svarHtml(t) + malHtml(t) +
+      '</div>' + (window.SvarReikningur && erGmail(t.account) ? SvarReikningur.blokk(t, true) : '') + claudeHtml(t) + svarHtml(t) + malHtml(t) +
       '<div class="tp-skeytin">' + t.msgs.slice().reverse().map(skeytiHtml).join('') + '</div>';
   }
   function rymiHtml() {
@@ -483,7 +511,7 @@
     let w = 0; try { const v = Number(window.Vidmot ? Vidmot.lesaTaeki('bord.vbrBreidd', 0) : 0); w = v > 0 ? Math.min(760, Math.max(230, v)) : 0; } catch (_) {}   // sami lykill sem 368 skrifar við sleppingu
     const s = S.sia, l = siad(), val = valinn();
     const n = h => hlutaListi(l, h).length;
-    const hausTala = (S.loaded ? [n('bidur') + ' bíða', n('claude') + ' hjá Claude', n('undirbuid') + ' ★'].join(' · ') : (S.villa ? '⚠️ ' + S.villa : 'sæki…')) + (S.loadedAt ? ' · sótt kl. ' + kl(S.loadedAt) : '');
+    const hausTala = (S.loaded ? [].concat(n('vip') ? [n('vip') + ' ⚡ VIP'] : []).concat([n('bidur') + ' bíða', n('claude') + ' hjá Claude', n('undirbuid') + ' ★']).join(' · ') : (S.villa ? '⚠️ ' + S.villa : 'sæki…')) + (S.loadedAt ? ' · sótt kl. ' + kl(S.loadedAt) : '');
     const listi = !S.loaded ? '<div class="empty"><span class="coin" aria-hidden="true"></span>' + (S.villa ? esc(S.villa) : 'Sæki póstinn…') + '</div>'
       : !l.length ? '<div class="empty"><span class="coin" aria-hidden="true"></span>Enginn póstur passar við síuna.</div>'
       : HLUTAR.map(h => { const m = hlutaListi(l, h[0]); if (!m.length) return ''; const fela = erFellt(h[0], s);
@@ -525,7 +553,22 @@
         '.tp .tp-vidh-box{margin:8px 0;padding:8px 10px;border:1px solid var(--rule2);border-radius:4px;background:rgba(0,0,0,.03);font-size:12.5px}.tp .tp-vidh-box>b{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);margin-bottom:6px}.tp .tp-vidh-box .s{color:var(--ink2);font-size:11.5px}.tp .tp-vidh-l{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 0;cursor:pointer}.tp .tp-vidh-l input{width:16px;height:16px;margin:0}.tp .tp-vidh-l._ekki{opacity:.6}.tp .tp-vidh-l a{color:#1f6b3c;font-weight:600}.tp .tp-vidh-vantar{margin-top:6px;padding:6px 8px;border-left:3px solid #c0392b;background:rgba(192,57,43,.08);color:#7a1f14;line-height:1.45}',
         '.tp .tp-skeytin{display:flex;flex-direction:column;gap:10px;margin-top:14px}.tp .tp-skeyti{padding:12px 14px;border:1px solid var(--rule2);border-radius:6px;background:#fff}.tp .tp-skeyti._okkar{background:rgba(232,203,122,.12);border-color:rgba(184,137,46,.4)}.tp .tp-skeyti header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:6px;font-size:12.5px}.tp .tp-skeyti header .s{color:var(--mute);font-size:11.5px}.tp .tp-skeyti header time{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--mute)}',
         '.tp .tp-texti{white-space:pre-wrap;font-size:13.5px;line-height:1.55;color:var(--ink);overflow-wrap:anywhere}.tp .tp-vidh{margin-top:6px;font-family:var(--mono);font-size:11px;color:var(--ink2)}',
-        '.tp .tp-uppf{margin-left:auto}.tp .phead .sum{white-space:normal}.tp .tp-sel{padding:18px 20px}.tp .samt-teljari button._gull{grid-column:1 / -1}'
+        '.tp .tp-uppf{margin-left:auto}.tp .phead .sum{white-space:normal}.tp .tp-sel{padding:18px 20px}.tp .samt-teljari button._gull{grid-column:1 / -1}',
+        // 18.11.2026 (Agnar: „fara yfir fleiri svona svör/samþykktar glugga“): sama þétta form og Samþykkja — glugginn stendur á skjánum (sticky),
+        // þráðurinn (skeytin) vinstra megin og svarið/málið hægra megin, takkarnir lágir; langur texti skrunast inni í kassanum.
+        '@container t5 (min-width: 901px){',
+          '.tp .tp-sel{scroll-margin-top:150px;max-height:calc(100vh - 168px);overflow-y:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;align-content:start;padding:12px 16px}',
+          '.tp .tp-sel>*{min-width:0;grid-column:1 / -1}',
+          '.tp .tp-sel .vbr-titill{font-size:18px;line-height:1.3;margin:0}.tp .tp-sel .vbr-meta{margin:0}.tp .tp-haus{gap:3px}',
+          '.tp .tp-takkar{margin-top:0;gap:6px}.tp .tp-takkar._adal{padding-bottom:8px}.tp .tp-takkar .btn{min-height:40px}',
+          '.tp .tp-svar,.tp .tp-claude,.tp .tp-mal{margin-top:0;padding:8px 12px}',
+          '.tp .tp-sel>.tp-skeytin{grid-column:1;grid-row:3 / span 4;margin-top:0;max-height:calc(100vh - 360px);overflow-y:auto;padding-right:4px}',
+          '.tp .tp-sel>.tp-svar,.tp .tp-sel>.tp-claude,.tp .tp-sel>.tp-mal{grid-column:2}',
+          '.tp .tp-ta{height:min(22vh,170px);margin:0 0 6px;padding:6px 10px}.tp .tp-inp{margin:0 0 6px;padding:6px 10px}',
+          '.tp .tp-nota{max-height:min(18vh,150px)}.tp .tp-skeyti{padding:8px 12px}',
+          // Svartakkarnir festast neðst í glugganum þegar innihaldið er hærra en skjárinn.
+          '.tp .tp-svar .tp-takkar,.tp .tp-claude .tp-takkar{position:sticky;bottom:0;z-index:1;background:#fbf8ef;padding:6px 0}',
+        '}'
       ].join('\n');
       root.appendChild(st);
     } catch (_) {}
@@ -535,6 +578,7 @@
   function smellur(el, e) {
     const a = String(el.dataset.t5 || '').slice(3), v = el.dataset.v || '', t = finna(el.dataset.k || v);
     const R = () => notify();
+    if (window.SvarReikningur && SvarReikningur.smellur(a, el.dataset.k || v, el.dataset.num)) return true;
     switch (a) {
       case 'velja': S.valinn = v; S.svarOpid = null; S.claudeOpid = null; R(); return true;
       case 'holf': S.sia.holf = v; vistaSiu(); R(); return true;
@@ -571,12 +615,13 @@
   window.Tolvupostar = {
     S, HOLF, GMAIL_HOLF, erGmail, HLUTAR, HLUTA_L, load, loaded: () => S.loaded, loading: () => S.loading, loadedAt: () => S.loadedAt, villa: () => S.villa,
     siad, hlutaListi, finna, FELLT, erFellt, valinn, merkjaTalning, vistaSiu, rymiHtml, smellur, innslattur, saekjaNyjan,
+    endurflokka: () => { if (S.loaded) S.thraedir = byggjaThraedi(S.postar); },   // 513: VIP-gögnin komu eftir hleðslu
     tilClaude: (k, v, sky) => { const t = finna(k); return t ? adgerd(t, () => tilClaude(t, v, sky)) : Promise.resolve(); },
     stjarna: k => { const t = finna(k); return t ? adgerd(t, () => stjarna(t)) : Promise.resolve(); },
     svarad: k => { const t = finna(k); return t ? adgerd(t, () => merkjaSvarad(t)) : Promise.resolve(); },
     fela: (k, af) => { const t = finna(k); return t ? adgerd(t, () => fela(t, !!af)) : Promise.resolve(); },
     semja: k => { const t = finna(k); return t ? adgerd(t, () => semja(t)) : Promise.resolve(); },
     senda: k => { const t = finna(k); return t ? adgerd(t, () => senda(t)) : Promise.resolve(); },
-    svarEfni, svarTexti, uppkastUrNotu, notaAnUppkasts, gmailSlod, vidhHtml, valinVidh, vidhengiSvars, hengjaBeidnir, anHengja, skjolMals, merkiHtml, dags, kl, dagarSidan, stuttHolf, esc, STJORNUR, STJ_LITUR, LOKID, EKKI_BIDA, fraOkkur, version: '2026-11-11'
+    teikna: notify, svarEfni, svarTexti, uppkastUrNotu, notaAnUppkasts, gmailSlod, vidhHtml, valinVidh, vidhengiSvars, hengjaBeidnir, anHengja, skjolMals, merkiHtml, dags, kl, dagarSidan, stuttHolf, esc, STJORNUR, STJ_LITUR, LOKID, EKKI_BIDA, fraOkkur, version: '2026-11-11'
   };
 })();

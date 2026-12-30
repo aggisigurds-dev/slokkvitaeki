@@ -80,51 +80,10 @@
   }
 
   // ── Print 54×17mm label (re-implementing patch 90 print logic) ────────────
+  // 30.12.2026: sami miði og söluborðið (08, 18×70 mm). Var 54×17 mm QL-miði sem hitti ekki á borðann.
   function printSingleBarcode(unit, jobCustomer, jobPhone) {
-    const win = window.open('', 'strikamerki-eitt', 'width=420,height=700');
-    if (!win) { alert('Vinsamlegast leyfðu sprettiglugga til að prenta strikamerki.'); return; }
-    const ps = (window.AppSettings && window.AppSettings.path && window.AppSettings.path('prentun')) || {};
-    const sz = ps.label_size || '54x17';
-    const dpiComp = Number.isFinite(+ps.dpi_compensation) ? +ps.dpi_compensation : 2;
-    let w = 54, h = 17;
-    if (sz === '62x17')      { w = 62; h = 17; }
-    else if (sz === '62x100'){ w = 62; h = 100; }
-    else if (sz === '38x90') { w = 38; h = 90; }
-    const top = 9 + dpiComp;
-    const qr = Math.max(4, Math.min(20, h - top - 1));
-    const serial = unit.serial || '';
-    const name = (unit.type || '') + (unit.size ? ' · ' + unit.size : '');
-    const customer = jobCustomer || unit.client || '';
-    const phone = jobPhone || unit.phone || '';
-    const html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Strikamerki — ' + esc(serial) + '</title>' +
-'<style>' +
-  '@page { size: ' + w + 'mm ' + h + 'mm; margin: 0; }' +
-  'html, body { margin: 0; padding: 0; color: #000; font-family: Arial, Helvetica, sans-serif; }' +
-  '.lbl { width: ' + w + 'mm; height: ' + h + 'mm; box-sizing: border-box; padding: ' + top + 'mm 6mm 0mm 5mm; display: flex; align-items: center; gap: 1.5mm; overflow: hidden; }' +
-  '.qr { width: ' + qr + 'mm; height: ' + qr + 'mm; flex-shrink: 0; }' +
-  '.lbl-text { flex: 1; min-width: 0; line-height: 1.05; }' +
-  '.lbl-serial { font-size: 10pt; font-weight: 800; font-family: \'Courier New\', monospace; }' +
-  '.lbl-name { font-size: 7.5pt; font-weight: 600; margin-top: 0.4mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }' +
-  '.lbl-phone { font-size: 6.5pt; color: #222; margin-top: 0.3mm; }' +
-  '.lbl-org { font-size: 5.5pt; color: #555; margin-top: 0.3mm; }' +
-  '.toolbar { padding: 8px 12px; background: #f4f4f4; border-bottom: 1px solid #ddd; text-align: center; font-size: 12px; }' +
-  '.toolbar button { padding: 6px 14px; font-size: 12px; cursor: pointer; margin: 0 4px; }' +
-  '@media print { .toolbar { display: none; } }' +
-'</style></head><body>' +
-'<div class="toolbar">1 strikamerki · ' + w + ' × ' + h + ' mm <button onclick="window.print()">🖨️ Prenta</button> <button onclick="window.close()">Loka</button></div>' +
-'<div class="lbl">' +
-  '<img class="qr" src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&margin=0&data=' + encodeURIComponent(serial) + '" alt="' + esc(serial) + '">' +
-  '<div class="lbl-text">' +
-    '<div class="lbl-serial">' + esc(serial) + '</div>' +
-    '<div class="lbl-name">' + esc(customer || name) + '</div>' +
-    (phone ? '<div class="lbl-phone">📞 ' + esc(phone) + '</div>' : '') +
-    '<div class="lbl-org">Slökkvitæki ehf · 565-4080</div>' +
-  '</div>' +
-'</div>' +
-'<script>var imgs=Array.from(document.images);var loaded=0;function maybePrint(){loaded++;if(loaded>=imgs.length)setTimeout(function(){window.print();},250);}if(imgs.length===0)setTimeout(function(){window.print();},200);else imgs.forEach(function(img){if(img.complete)maybePrint();else{img.addEventListener("load",maybePrint);img.addEventListener("error",maybePrint);}});<\/script>' +
-'</body></html>';
-    win.document.write(html);
-    win.document.close();
+    if (!window.QrLabelCustomer) { alert('Miðaprentunin er ekki hlaðin. Endurhladdu síðuna.'); return; }
+    QrLabelCustomer.prentaTaeki(unit, jobCustomer || unit.client, jobPhone || unit.phone);
   }
 
   // ── Scanner overlay ────────────────────────────────────────────────────────
@@ -133,7 +92,7 @@
   async function openScanner(onResult) {
     const ok = await ensureZXing();
     if (!ok) {
-      alert('Gat ekki hlaðið skannarbiblioteki. Athugaðu nettengingu og reyndu aftur.');
+      alert('Gat ekki hlaðið skannasafnið. Athugaðu nettengingu og reyndu aftur.');
       return;
     }
 
@@ -179,7 +138,7 @@
       } else if (ZX.BrowserBarcodeReader) {
         reader = new ZX.BrowserBarcodeReader();
       } else {
-        status.textContent = 'Skannarbiblioteki vantar í þessa útgáfu.';
+        status.textContent = 'Skannasafnið vantar í þessa útgáfu.';
         return;
       }
 

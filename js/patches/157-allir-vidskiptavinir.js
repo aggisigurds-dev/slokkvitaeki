@@ -114,6 +114,9 @@
   let _docYearsByBase = new Map(), _docYearsByFyrirtaeki = new Map(), _docYearsLoaded = false;
   // Parallel maps scoped to doc_type='uttektarskyrsla' only — for the úttektarskýrsla 2025/26 chips.
   let _uttektYearsByBase = new Map(), _uttektYearsByFyrirtaeki = new Map();
+  // Árin í síunum „Úttekt <ár>" og „Skjöl <ár>" (24.12.2026): síðustu `fj` árin (Ar, js/is-snid.js) og þau ár sem eru þegar valin,
+  // svo vistað val eins og has-uttekt-2026 síar áfram og sést með heiti þótt árið detti út úr glugganum.
+  const arISiu = (teg, fj) => [...new Set(Ar.sidustu(fj).concat(state.xfilter.map(k => +(String(k).match('^has-' + teg + '-(\\d{4})$') || [])[1]).filter(Boolean)))].sort();
   // 07.09.2026 (Agnar): „sýna hvenær síðasta úttektarskýrsla eða úttektar-reikningur var gerð —
   // hvaða ár". Síðasta ár per STAÐ (fyrirtaeki_id — aldrei kennitala, sbr. villuleit/systkini-kt);
   // customer_base_id aðeins til vara þegar staðurinn á ekkert skjal með fyrirtaeki_id, og þá
@@ -129,7 +132,7 @@
       const data = await window.DB.fetchAll((from, to) =>
         window.DB.sb.from('customer_documents')
           .select('customer_base_id,fyrirtaeki_id,year,doc_type,is_duplicate,vidskiptategund')
-          .range(from, to)
+          .order('id').range(from, to)
       );
       _docYearsByBase = new Map(); _docYearsByFyrirtaeki = new Map();
       _uttektYearsByBase = new Map(); _uttektYearsByFyrirtaeki = new Map();
@@ -219,8 +222,9 @@
   async function loadDocStatus() {
     const SB = (window.DB && window.DB.sb); if (!SB) return;
     try {
-      const { data } = await SB.from('customer_doc_status')
-        .select('customer_base_id,kennitala,has_samningur,uttektir,reikningar,total_docs');
+      // 24.12.2026: sýnin er 1.323 raðir og eitt kall fékk 1000, svo 323 viðskiptavinir sýndust skjalalausir („Vantar skjöl").
+      const data = await DB.fetchAll((fra, til) => SB.from('customer_doc_status')
+        .select('customer_base_id,kennitala,has_samningur,uttektir,reikningar,total_docs').order('customer_base_id').range(fra, til));
       _docByBase = new Map(); _docByKt = new Map();
       (data || []).forEach(s => {
         const rec = { samningur: !!s.has_samningur, uttektir: +s.uttektir || 0, reikningar: +s.reikningar || 0, total: +s.total_docs || 0 };
@@ -228,7 +232,7 @@
         const kt = _normKt(s.kennitala); if (kt) _docByKt.set(kt, rec);
       });
       _docLoaded = true;
-    } catch (_) { /* view may be unavailable */ }
+    } catch (e) { console.warn('[allir-vidsk] customer_doc_status', e); }   // reynt aftur við næstu opnun
   }
   function docsFor(c) {
     const rec = (c.customer_base_id != null && _docByBase.get(String(c.customer_base_id))) || _docByKt.get(_normKt(c.kennitala)) || null;
@@ -299,6 +303,61 @@
       reik + '</span>';
   }
 
+  // 14.12.2026 (Agnar, beiðni #109 — ný viðbót: "árskassarnir … eða eitthvað svipað sem greinir
+  // kannski búðarsölur líka"). Reglan hans staðfest fyrr í þessari lotu (08.–09.09): ársskoðunar-/
+  // úttektarreikningur ber ALLTAF línu Akstur eða Skýrslugerð — raun-kt reikningar án þeirra eru
+  // búðarsölur; kt 999999-9999 = staðgreitt/búðarsala. c._reik (reikCntFor, úr customer_documents.
+  // vidskiptategund — SÖMU Akstur/Skýrslugerð-flokkun og docBadge notar, sjá :144) segir nú þegar
+  // hvort reikningar félagsins eru úttektar- (u), búðar- (b) eða óvissir (o); engin ný sókn. „Líklega
+  // bara búðarsala" = kt-kóðinn, EÐA á reikning á skrá en ALDREI einn flokkaðan sem úttekt (u=0).
+  // Upplýsingamerki við hliðina á árskössunum — ENGU er falið/breytt (sjá arsYrCell, renderList).
+  // Staðarnúmer (kennitala + nr.), aðeins þegar kennitalan á fleiri en einn stað.
+  function nrTag(c) {
+    const kt = _normKt(c.kennitala);
+    if (c.stadur_nr == null || !kt || kt === '9999999999') return '';
+    const list = (window.Companies && Companies.list) || [];
+    return (+c.stadur_nr > 1 || list.some(x => x.id !== c.id && _normKt(x.kennitala) === kt)) ? ' nr. ' + (+c.stadur_nr) : '';
+  }
+  function isBudOnly(c) {
+    if (_normKt(c.kennitala) === '9999999999') return true;
+    const rc = c._reik;
+    if (!rc) return false;
+    const total = (+rc.u || 0) + (+rc.b || 0) + (+rc.o || 0);
+    return total > 0 && (+rc.u || 0) === 0;
+  }
+
+  // Árskassarnir (._yr í 153 Fyrirtæki í þjónustu) á ÞESSARI síðu líka (beiðni #109, frestað —
+  // Agnar núna 14.12.2026: "settu þá bara þetta ársgreiningar kassa inn á allir viðskiptavinir").
+  // Arsskodun.arsPerur()/._cache.buildArs() ERU rökfærslan (sjá 153:4268 — "renderMobileRows og
+  // patch 317 kalla bæði hingað"; 157 er nú þriðji kallarinn). Ekki endurgera hana hér. buildArs
+  // er AÐEINS tilbúið eftir að Arsskodun.loadAll() hefur keyrt a.m.k. einu sinni í þessari setu —
+  // sama löt-sótt mynstur og ensureExService() (153:1017) notar.
+  function arsReady() {
+    return !!(window.Arsskodun && Arsskodun._cache && typeof Arsskodun._cache.buildArs === 'function' && typeof Arsskodun.arsPerur === 'function');
+  }
+  let _arsLoadKicked = false;
+
+  // 14.12.2026 (Agnar: „þetta er ekkert komið ennþá" — hann vinnur oftast úr síma/Kort-sýn, og
+  // árskassarnir voru fyrst aðeins settir í renderList/töfluna. „Kort" (renderCards) er ALVEG
+  // sér teikning með eigin <div>, ekki töflu-raðir — state.view man valið milli véla (Vidmot),
+  // svo hvor sýnin sem er valin verður að bera sömu árskassana. Flutt hér á EININGARSVIГ svo
+  // BÁÐAR teikningarnar kalli á NÁKVÆMLEGA sömu rökfærð, ekki tvö eintök sem reka í sundur.
+  function arsCellHtml(c) {
+    const bud = isBudOnly(c);
+    const budBadge = bud ? '<span title="Líklega bara búðarsala — kt 999999-9999 eða reikningar bera hvorki Akstur né Skýrslugerð, aldrei alvöru úttekt" style="font-size:11px;line-height:1;opacity:.8;flex:none">🛒</span>' : '';
+    const curYear = new Date().getFullYear();
+    const _arsYears = Ar.kassar();
+    if (!arsReady()) return '<div style="display:flex;align-items:center;gap:4px"><div class="_arsm-yr" style="width:68px;opacity:.35">' + _arsYears.map(() => '<i></i>').join('') + '</div>' + budBadge + '</div>';
+    try {
+      if (window.Arsskodun && Arsskodun._ensureArsMrowCss) { try { Arsskodun._ensureArsMrowCss(); } catch (_) {} }
+      const enriched = Arsskodun._cache.buildArs(c);
+      const _p = Arsskodun.arsPerur(enriched, _arsYears, curYear, new Date().getMonth() + 1);
+      return '<div style="display:flex;align-items:center;gap:4px"><div class="_arsm-yr" style="width:68px" title="Úttektarskýrslur ' + _arsYears[0] + '–' + _arsYears[3] + '">' + _p.yrHtml + '</div>' + budBadge + '</div>';
+    } catch (e) {
+      return '<span style="color:#cbd2dc;font-size:11px">—</span>' + budBadge;
+    }
+  }
+
   function getAll() {
     const companies = (window.Companies && Companies.list) || [];
     const arsMap = (window.AppSettings && window.AppSettings.path && window.AppSettings.path('arsskodun_customers')) || {};
@@ -317,7 +376,7 @@
     const unitsByClient = {};
     const unitsByFid = {};
     units.forEach(u => {
-      if (u.status === 'urelt') return;
+      if (taekiUrNotkun(u.status)) return;
       if (u.fyrirtaeki_id != null) { unitsByFid[u.fyrirtaeki_id] = (unitsByFid[u.fyrirtaeki_id] || 0) + 1; return; }
       unitsByClient[u.client] = (unitsByClient[u.client] || 0) + 1;
     });
@@ -351,6 +410,13 @@
           ars.subscribed === true ||
           (ars.equipment && Object.values(ars.equipment).some(v => +v > 0))
         ))),
+        // 14.12.2026 (Agnar: „einhver fyrirtæki þarna sem eiga að vera skráð í þjónustu …
+        // skýrt utan þjónustu … en eiga ekki að teljast með í öðrum talningum"): SKÝR
+        // afskráning sem eigin flokkur, ekki falin inni í „Án samnings" með óvirkuðum
+        // prospectum. Sama heimild og _hasArs notar til að hafna (línu 350), bara sem
+        // jákvæð sía í stað útilokunar. Skjöl/ferðanóta haldast sýnileg — þetta er AÐEINS
+        // sían, ekkert er falið eða eytt.
+        _utanThjonustu: c.er_i_thjonustu === false || !!(ars && (ars.removed_from_service_at || ars.subscribed === false)),
         _hasBru: !!bru,
         _hasFerda: !!ferda,
         _ars: ars || {},
@@ -369,6 +435,30 @@
     });
   }
 
+  /* leitaTexta:byrjun */
+  // Frjáls textaleit í listanum. `search` er þegar klippt og í lágstöfum.
+  // 30.12.2026: staðarkóði („410101-0010-3“ eða „410101-0010 nr. 3“, eins og stendur á kröfunni í Payday) finnur
+  // nákvæmlega þann stað (599 Stadarkodi). Kennitalan ein gerði það aldrei: hún nær oft yfir marga staði, og kóðinn
+  // sjálfur fannst ekki því ellefu tölustafir passa við enga kennitölu. Finnist kóðinn ekki í röðunum sem sían
+  // sýnir tekur venjulega leitin við.
+  // NB: kennitöluleitin ber saman tölustafi beggja megin. Séu engir tölustafir í leitinni yrði strengurinn tómur
+  // og ''.includes('') er satt — þá passaði hvert félag. Þess vegna keyrir hún aðeins þegar tölustafur er í leitinni.
+  function leitaTexta(radir, search) {
+    const medKoda = (window.Stadarkodi && Stadarkodi.finna) ? Stadarkodi.finna(search, radir) : [];
+    if (medKoda.length) return medKoda;
+    const ktSearch = search.replace(/\D/g, '');
+    return radir.filter(c =>
+      (c.nafn || '').toLowerCase().includes(search) ||
+      (ktSearch && (c.kennitala || '').replace(/\D/g,'').includes(ktSearch)) ||
+      (c.heimilisfang || '').toLowerCase().includes(search) ||
+      (c.simi || '').includes(search) ||
+      (c.farsimi || '').includes(search) ||
+      (c.netfang || '').toLowerCase().includes(search) ||
+      (c.tengiliður || '').toLowerCase().includes(search)
+    );
+  }
+  /* leitaTexta:endir */
+
   function filterAll(arr) {
     const search = (state.search || '').trim().toLowerCase();
     let result = arr.slice();
@@ -384,7 +474,8 @@
       if (state.filter === 'fyrirt') result = result.filter(c => c._hasArs);
       else if (state.filter === 'brunak') result = result.filter(c => c._hasBru);
       else if (state.filter === 'ferda') result = result.filter(c => c._hasFerda);
-      else if (state.filter === 'onei') result = result.filter(c => !c._hasArs && !c._hasBru && !c._hasFerda);
+      else if (state.filter === 'utan') result = result.filter(c => c._utanThjonustu);
+      else if (state.filter === 'onei') result = result.filter(c => !c._hasArs && !c._hasBru && !c._hasFerda && !c._utanThjonustu);
     }
 
     // Secondary filters (xfilter) — additive AND
@@ -412,35 +503,12 @@
     if (state.xfilter.includes('has-samningur')) {
       result = result.filter(c => c._docs && c._docs.samningur);
     }
-    if (state.xfilter.includes('has-uttekt-2025')) {
-      result = result.filter(c => c._uttektYears && c._uttektYears.has(2025));
-    }
-    if (state.xfilter.includes('has-uttekt-2026')) {
-      result = result.filter(c => c._uttektYears && c._uttektYears.has(2026));
-    }
-    for (const yr of [2023, 2024, 2025, 2026]) {
-      if (state.xfilter.includes('has-docs-' + yr)) {
-        result = result.filter(c => c._docYears && c._docYears.has(yr));
-      }
+    for (const [teg, svid] of [['uttekt', '_uttektYears'], ['docs', '_docYears']]) {
+      for (const yr of arISiu(teg, 0)) result = result.filter(c => c[svid] && c[svid].has(yr));
     }
 
-    // Free-text search. NB: the kennitala check digit-strips both sides,
-    // but if the user typed letters the stripped search becomes '' and
-    // ''.includes('') is true — which would match every company. Guard
-    // against that by only running the kt match when the search has at
-    // least one digit.
-    if (search) {
-      const ktSearch = search.replace(/\D/g, '');
-      result = result.filter(c =>
-        (c.nafn || '').toLowerCase().includes(search) ||
-        (ktSearch && (c.kennitala || '').replace(/\D/g,'').includes(ktSearch)) ||
-        (c.heimilisfang || '').toLowerCase().includes(search) ||
-        (c.simi || '').includes(search) ||
-        (c.farsimi || '').includes(search) ||
-        (c.netfang || '').toLowerCase().includes(search) ||
-        (c.tengiliður || '').toLowerCase().includes(search)
-      );
-    }
+    // Frjáls textaleit (og staðarkóði): leitaTexta hér að ofan.
+    if (search) result = leitaTexta(result, search);
 
     // Sort
     const collator = new Intl.Collator('is', { sensitivity: 'base' });
@@ -561,6 +629,17 @@
   }
 
   // ── Render ─────────────────────────────────────────────────────────────
+  // 24.12.2026: sé síðan opnuð beint af slóð eða endurhlaðin keyrir show() á undan gagnatengingunni (DB.sb). Hleðslararnir þrír hættu þá þegjandi
+  // og reyndu ekki aftur, svo „Vantar skjöl" sýndi ALLA (1.372 í stað 195) og bankagreiðendur stóðu í listanum. Nú er beðið eftir tengingunni.
+  let _tengingP = null;
+  function tenging() {
+    const til = () => !!(window.DB && window.DB.sb && window.DB.fetchAll);
+    if (til()) return Promise.resolve(true);
+    return _tengingP || (_tengingP = new Promise(resolve => {
+      const mork = Date.now() + 60000;
+      const t = setInterval(() => { if (til() || Date.now() > mork) { clearInterval(t); _tengingP = null; resolve(til()); } }, 150);
+    }));
+  }
   function show() {
     ensureView();
     const main = document.getElementById('_av-main');
@@ -568,20 +647,32 @@
     lesaVal();   // val frá annarri vél tekur gildi við opnun (Vidmot)
     render(main);
     // Load the document counter once, then refresh so the badges fill in.
-    if (!_docLoaded) loadDocStatus().then(() => {
+    if (!_docLoaded) tenging().then(loadDocStatus).then(() => {
       const m = document.getElementById('_av-main');
       if (m) render(m);
     });
     // Load the per-year doc sets once, then refresh so the year filter chips fill in.
-    if (!_docYearsLoaded) loadDocYears().then(() => {
+    if (!_docYearsLoaded) tenging().then(loadDocYears).then(() => {
       const m = document.getElementById('_av-main');
       if (m) render(m);
     });
     // Load the bank-only flag set once, then refresh so they drop out of view.
-    if (!_bankLoaded) loadBankOnly().then(() => {
+    if (!_bankLoaded) tenging().then(loadBankOnly).then(() => {
       const m = document.getElementById('_av-main');
       if (m) render(m);
     });
+    // 14.12.2026 (Árs-dálkurinn): Arsskodun._cache.buildArs er AÐEINS tilbúið eftir að
+    // Arsskodun.loadAll() hefur keyrt — sama löt-sótt mynstur og hinir þrír hleðslararnir hér
+    // að ofan. 153 sækir þetta hvort eð er sjálft á sinni síðu, svo þetta bætir engu við FYRIR
+    // 153 — aðeins fyrir notendur sem opna Allir viðskiptavinir ÁN þess að hafa opnað Ársskoðun
+    // fyrst í þessari setu. Kveikt EINU SINNI (_arsLoadKicked); engin endurtekin sókn.
+    if (window.Arsskodun && !arsReady() && typeof Arsskodun.loadAll === 'function' && !_arsLoadKicked) {
+      _arsLoadKicked = true;
+      Arsskodun.loadAll().then(() => {
+        const m = document.getElementById('_av-main');
+        if (m) render(m);
+      }).catch(() => {});
+    }
   }
 
   // „Fleiri síur"-hólfið (02.10.2026): opið/lokað lifir í breytu — render() skrifar innerHTML og DOM-klasi týndist.
@@ -610,7 +701,8 @@
     const cntArs = nonBank.filter(c => c._hasArs).length;
     const cntBru = nonBank.filter(c => c._hasBru).length;
     const cntFerda = nonBank.filter(c => c._hasFerda).length;
-    const cntOne = nonBank.filter(c => !c._hasArs && !c._hasBru && !c._hasFerda).length;
+    const cntUtan = nonBank.filter(c => c._utanThjonustu).length;
+    const cntOne = nonBank.filter(c => !c._hasArs && !c._hasBru && !c._hasFerda && !c._utanThjonustu).length;
 
     // Counts for the secondary (xfilter) chips
     const cntWithEmail   = nonBank.filter(c => !!c.netfang).length;
@@ -622,12 +714,7 @@
     const cntReview      = nonBank.filter(c => !!c.review_flag).length;
     const cntMissingDocs = nonBank.filter(c => !c._docs || c._docs.total === 0).length;
     const cntSamningur   = nonBank.filter(c => c._docs && c._docs.samningur).length;
-    const cntUttekt2025  = nonBank.filter(c => c._uttektYears && c._uttektYears.has(2025)).length;
-    const cntUttekt2026  = nonBank.filter(c => c._uttektYears && c._uttektYears.has(2026)).length;
-    const docYearCounts = {};
-    [2023, 2024, 2025, 2026].forEach(yr => {
-      docYearCounts[yr] = nonBank.filter(c => c._docYears && c._docYears.has(yr)).length;
-    });
+    const arsSiur = (teg, fj, svid, heiti) => arISiu(teg, fj).map(yr => ['has-' + teg + '-' + yr, heiti + ' ' + yr, nonBank.filter(c => c[svid] && c[svid].has(yr)).length]);
 
     // theme.css (2026-07-09): viewið flush svo .thm .app-page bandið eigi útlitið.
     if (!document.getElementById('av-thm-style')) {
@@ -695,6 +782,7 @@
               ['fyrirt', 'Fyrirtækjaþjónusta', cntArs],
               ['brunak', 'Brunakerfi',         cntBru],
               ['ferda',  'Ferðaþjónusta',      cntFerda],
+              ['utan',   'Utan þjónustu',      cntUtan],
               ['onei',   'Án samnings',        cntOne]
             ].concat(cntBank ? [['bank', 'Greiðendur (banki)', cntBank]] : [])
              .concat(cntOvisst ? [['ovisst', 'Óvissir (faldir)', cntOvisst]] : []).map(([key, lbl, n]) => {
@@ -705,18 +793,15 @@
           ${(() => {
             const XOPT = [
               ['review',      'Til skoðunar',       cntReview],
-              ['missing-docs','Vantar skjöl',       cntMissingDocs],
+              ['missing-docs','Vantar skjöl',       _docLoaded ? cntMissingDocs : '…'],
               ...(_docLoaded ? [['has-samningur', 'Þjónustusamningur', cntSamningur]] : []),
-              ...(_docYearsLoaded ? [
-                ['has-uttekt-2025', 'Úttekt 2025', cntUttekt2025],
-                ['has-uttekt-2026', 'Úttekt 2026', cntUttekt2026]
-              ] : []),
+              ...(_docYearsLoaded ? arsSiur('uttekt', 2, '_uttektYears', 'Úttekt') : []),
               ['has-email',   'Með netfang',        cntWithEmail],
               ['no-email',    'Vantar netfang',     cntNoEmail],
               ['has-gps',     'GPS-staðsetning',    cntWithGps],
               ['has-units',   'Hefur tæki',         cntWithUnits],
               ['no-address',  'Vantar heimilisfang', cntNoAddress],
-              ...(_docYearsLoaded ? [2023, 2024, 2025, 2026].map(yr => ['has-docs-' + yr, 'Skjöl ' + yr, docYearCounts[yr]]) : [])
+              ...(_docYearsLoaded ? arsSiur('docs', 4, '_docYears', 'Skjöl') : [])
             ];
             const heiti = {}; XOPT.forEach(x => { heiti[x[0]] = x[1]; });
             const KROSS = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -997,7 +1082,7 @@
             <div class="_av-card" data-co-id="${c.id}" style="background:#fff;border:1px solid #e2e8f0;border-radius:11px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;box-shadow:0 1px 2px rgba(0,0,0,0.03);cursor:pointer;transition:all .15s" onmouseover="this.style.borderColor='#94a3b8';this.style.boxShadow='0 2px 8px rgba(0,0,0,0.06)'" onmouseout="this.style.borderColor='#e2e8f0';this.style.boxShadow='0 1px 2px rgba(0,0,0,0.03)'">
               <div style="min-width:0">
                 <div style="font-weight:700;color:#0f172a;font-size:14px;line-height:1.25">${esc(c.nafn || '—')}</div>
-                ${c.kennitala ? `<div style="font-size:11px;color:#94a3b8;font-family:monospace;margin-top:1px">kt. ${esc(fmtKt(c.kennitala))}</div>` : ''}
+                ${c.kennitala ? `<div style="font-size:11px;color:#94a3b8;font-family:monospace;margin-top:1px">kt. ${esc(fmtKt(c.kennitala))}${nrTag(c)}</div>` : ''}
               </div>
               <div style="display:flex;flex-direction:column;gap:2px;font-size:11px;color:#64748b">
                 ${c.heimilisfang ? `<div>📍 ${esc(c.heimilisfang)}</div>` : ''}
@@ -1005,6 +1090,7 @@
                 ${c.netfang ? `<div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">✉️ ${esc(c.netfang)}</div>` : ''}
                 ${c.tengiliður ? `<div>👤 ${esc(c.tengiliður)}</div>` : ''}
               </div>
+              <div style="margin-top:2px">${arsCellHtml(c)}</div>
               <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px">${arsBtn}${bruBtn}${ferdaBtn}</div>
             </div>
           `;
@@ -1029,9 +1115,9 @@
     const MONO = "'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace";
     s.textContent = [
       V+'.data-table-wrap{border-radius:16px;border:1px solid rgba(20,24,34,.08);background:#fff;overflow:hidden;box-shadow:0 10px 28px -16px rgba(25,35,60,.16)}',
-      V+'.data-table-scroll{overflow-x:auto}',
-      // Dálkasumman í <colgroup> er 1188 px = innihaldsbreiddin við 1440 px skjá með hliðarstiku;
-      // breiðari skjár teygir dálkana hlutfallslega, mjórri skrunar inni í .data-table-scroll.
+      V+'.data-table-scroll{overflow-x:auto;container:avtbl/inline-size}',
+      // Dálkasumman í <colgroup> er 1374 px og gildir þar sem hún rúmast. Undir því (1440 px skjár með hliðarstiku gefur
+      // ~1190 px) taka þéttu breiddirnar aftast í blaðinu við, svo Athugasemdin sjáist án þess að skruna til hliðar.
       V+'.data-table{width:100%;min-width:1100px;border-collapse:collapse;table-layout:fixed;font:inherit}',
       V+'.data-table thead{position:sticky;top:0;z-index:2}',
       // 245 (Brunastál content-skin) málar `.view table th` ljósgrá með !important — sama vopn og 153.
@@ -1071,7 +1157,7 @@
       V+'._av-yr{display:inline-flex;align-items:center;gap:3px;font-style:normal;font-size:11px;line-height:1}',
       V+'._av-yr b{font-family:'+MONO+';font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;border:1px solid #e7eaf0;background:#f4f6f9;color:#aab3c0;line-height:1.2}',
       V+'._av-yr.ok b{color:#fff;background:linear-gradient(145deg,#1c7a45 0%,#0f4f2b 42%,#062815 72%,#0c3f22 100%);border-color:#041c0e;text-shadow:0 1px 1px rgba(0,0,0,.35)}',
-      V+'._av-yr.prev b{color:#fff8e6;background:linear-gradient(150deg,#8a6410,#c99a1e 44%,#5a3f08);border-color:rgba(255,220,130,.45);text-shadow:0 1px 1px rgba(0,0,0,.35)}',
+      V+'._av-yr.prev b{color:#fff8e6;background:linear-gradient(150deg,#8a6410,#8f6a0c 44%,#5a3f08);border-color:rgba(255,220,130,.45);text-shadow:0 1px 1px rgba(0,0,0,.35)}',
       V+'._av-yr.old b{color:#fff;background:linear-gradient(145deg,#d84f4a 0%,#b0201b 42%,#6e100d 72%,#9c1d18 100%);border-color:#4d0a08;text-shadow:0 1px 1px rgba(0,0,0,.35)}',
       V+'._av-yr.none b{color:#c3cad6}',
       V+'._av-yr.kt b{border-style:dashed;opacity:.85}',
@@ -1086,7 +1172,18 @@
       V+'._pager button[disabled]{opacity:.45;cursor:default}',
       // patch 261 (app-hamur) þvingar .view button/input í 50 px — sama vörn og 153 notar
       'body.appmode '+V+'._note{height:22px!important;min-height:22px!important;font-size:12px!important;padding:0 2px!important}',
-      'body.appmode '+V+'._pager button{min-height:26px!important;height:26px!important;font-size:12px!important;padding:0 11px!important}'
+      'body.appmode '+V+'._pager button{min-height:26px!important;height:26px!important;font-size:12px!important;padding:0 11px!important}',
+      // 24.12.2026: þéttari dálkar þar sem 1374 px rúmast ekki (Athugasemdin var klippt við 45 px í 1440 px skjá)
+      '@container avtbl (max-width:1373.9px){'
+        + [184,150,78,76,88,126,82,126,168].map((b,i)=>V+'.data-table col:nth-child('+(i+1)+'){width:'+b+'px!important}').join('')
+        + V+'.data-table col:nth-child(10){width:auto!important}'
+        + V+'.data-table{min-width:1168px}'
+        + V+'.data-table th{padding-left:8px;padding-right:4px;letter-spacing:.04em}'
+        + V+'.data-table th.center{padding-left:4px}'
+        + V+'.data-table .sort-ar{margin-left:3px}'
+        + V+'.data-table tbody td:not(.right){padding-left:8px!important;padding-right:6px!important}'
+        + V+'._av-last{gap:5px}'
+        + '}'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -1118,6 +1215,24 @@
       return `<i class="_av-yr ${cls}${via === 'kt' ? ' kt' : ''}" title="${what} ${y}${via === 'kt' ? ' (skráð á kennitölu, ekki þennan stað)' : ''}">${ico}<b>’${String(y).slice(2)}</b></i>`;
     };
     const pill = (txt, bg, fg, bd, title) => `<span title="${esc(title)}" style="background:${bg};color:${fg};font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:7px;border:1px solid ${bd}">${txt}</span>`;
+    // 14.12.2026 — "Árs" dálkurinn (beiðni #109, frestað → Agnar núna: "settu þá bara þetta
+    // ársgreiningar kassa inn á allir viðskiptavinir"). Arsskodun.arsPerur()/.buildArs() reiknuð
+    // AÐEINS fyrir sýnilegu síðuna (pageArr, allt að 50 félög) — EKKI öll 1357+, annars hægir á
+    // síðunni að óþörfu. _ensureArsMrowCss tryggir að _arsm-yr stíllinn (153) sé í <head> þótt
+    // Ársskoðun hafi aldrei teiknað mobile-röð í þessari setu (sjá 153 export, 14.12.2026).
+    const arsCell = (c) => arsCellHtml(c);
+    const arsCellOLD_UNUSED = (c) => {
+      const bud = isBudOnly(c);
+      const budBadge = bud ? '<span title="Líklega bara búðarsala — kt 999999-9999 eða reikningar bera hvorki Akstur né Skýrslugerð, aldrei alvöru úttekt" style="font-size:11px;line-height:1;opacity:.8;flex:none">\uD83D\uDED2</span>' : '';
+      if (!_arsOk) return '<div style="display:flex;align-items:center;gap:4px;justify-content:center"><div class="_arsm-yr" style="width:68px;opacity:.35">' + _arsYears.map(() => '<i></i>').join('') + '</div>' + budBadge + '</div>';
+      try {
+        const enriched = Arsskodun._cache.buildArs(c);
+        const _p = Arsskodun.arsPerur(enriched, _arsYears, curYear, _curMonth);
+        return '<div style="display:flex;align-items:center;gap:4px;justify-content:center"><div class="_arsm-yr" style="width:68px" title="Úttektarskýrslur ' + _arsYears[0] + '\u2013' + _arsYears[3] + '">' + _p.yrHtml + '</div>' + budBadge + '</div>';
+      } catch (e) {
+        return '<span style="color:#cbd2dc;font-size:11px">\u2014</span>' + budBadge;
+      }
+    };
 
     return `
       <div class="data-table-wrap">
@@ -1133,6 +1248,7 @@
           <colgroup>
             <col style="width:210px"><col style="width:176px"><col style="width:96px">
             <col style="width:52px"><col style="width:84px"><col style="width:124px">
+            <col style="width:92px">
             <col style="width:128px"><col style="width:172px"><col style="width:240px">
           </colgroup>
           <thead>
@@ -1143,6 +1259,7 @@
               ${sortTh('Tæki', 'units', 'center')}
               <th>Þjónusta</th>
               ${sortTh('Skjöl', 'docs')}
+              <th class="center" title="Árskassar — sama auðgun og Fyrirtæki í þjónustu (Arsskodun.buildArs/arsPerur). 🛒 = líklega bara búðarsala, ekki árleg þjónusta.">Árs</th>
               ${sortTh('Síðast', 'last', 'center')}
               <th class="right">Aðgerð</th>
               <th>Athugasemd</th>
@@ -1161,7 +1278,7 @@
               const post = (c.postnumer && !addr.includes(String(c.postnumer))) ? `<span class="_post">${esc(c.postnumer)}</span>` : '';
               const nameStack =
                 `<span class="_co">${c.review_flag ? '<span title="' + esc(c.review_note || 'Til skoðunar') + '" style="color:#c77a16;margin-right:4px">⚑</span>' : ''}${esc(c.nafn || '—')}</span>` +
-                (editing ? eInput('kennitala', c.kennitala) : `<span class="_kt">${esc(fmtKt(c.kennitala) || '—')}</span>`) +
+                (editing ? eInput('kennitala', c.kennitala) : `<span class="_kt">${esc(fmtKt(c.kennitala) || '—')}${nrTag(c)}</span>`) +
                 (c.review_flag && c.review_note ? `<span class="_rvnote" title="${esc(c.review_note)}">${esc(c.review_note)}</span>` : '');
               const nameCell = state.selectMode
                 ? `<div style="display:flex;align-items:center;gap:7px;min-width:0"><input type="checkbox" class="_av-sel" data-co-id="${c.id}" ${state.selected.has(c.id) ? 'checked' : ''} onclick="event.stopPropagation()" style="margin:0;width:15px;height:15px;flex:none"><div style="min-width:0;flex:1">${nameStack}</div></div>`
@@ -1174,6 +1291,7 @@
                   <td class="num${c._unitCount > 0 ? '' : ' tom'}">${c._unitCount || '·'}</td>
                   <td><span class="_av-svc">${svc.join('')}</span></td>
                   <td>${docBadge(c)}</td>
+                  <td class="center">${arsCell(c)}</td>
                   <td class="center"><span class="_av-last">${yTag('📝', (c._last || {}).rep, (c._last || {}).repVia, 'Síðasta úttektarskýrsla')}${yTag('🧾', (c._last || {}).inv, (c._last || {}).invVia, 'Síðasti úttektarreikningur')}</span></td>
                   <td class="right" onclick="event.stopPropagation()"><span class="_av-act">
                     ${editing ? `
@@ -1278,7 +1396,7 @@
     let ok = 0, err = 0;
     for (const id of doIds) {
       try {
-        const r = await SB.from('fyrirtaeki').update({ deleted_at: new Date().toISOString() }).eq('id', id);
+        const r = await SB.from('fyrirtaeki').update({ deleted_at: new Date().toISOString(), status: 'óvirkur' }).eq('id', id);
         if (r.error) throw r.error;
         ok++;
         const idx = list.findIndex(c => +c.id === +id);
@@ -1466,7 +1584,7 @@
       const stamp = new Date().toISOString();
       const note = '[sameinað ' + stamp.slice(0, 10) + '] → ' + keeper.nafn + ' (#' + keeper.id + ')';
       let geymtOk = true;
-      try { kanna(await SB.from('fyrirtaeki').update({ deleted_at: stamp, review_flag: false, review_note: note }).eq('id', loser.id)); }
+      try { kanna(await SB.from('fyrirtaeki').update({ deleted_at: stamp, status: 'óvirkur', review_flag: false, review_note: note }).eq('id', loser.id)); }
       catch (e) { geymtOk = false; skra('„' + loser.nafn + '" fór EKKI í geymslu — báðar skrárnar standa enn', e); }
       // 6) Drop the loser from the in-memory list so the UI updates immediately.
       // Aðeins ef geymslan komst inn: annars hvarf skráin úr listanum á skjánum en
@@ -1534,64 +1652,71 @@
       heimilisfang: (vals.heimilisfang || '').trim() || null,
       simi: (vals.simi || '').trim() || null
     };
+    const gamalt = company ? Object.assign({}, company) : null;   // 527: viðmiðið ÁÐUR en listaröðin er yfirskrifuð
     if (company) Object.assign(company, upd);
     if (SB && company) {
-      try { await SB.from('fyrirtaeki').update(upd).eq('id', coId); if (window.Toast && Toast.show) Toast.show('✓ Vistað'); }
+      try { const rr = await SB.from('fyrirtaeki').update(upd).eq('id', coId); if (window.Toast && Toast.show) Toast.show('✓ Vistað');
+        // 527: viðvörun um það sem þarf mannshönd eftir nafn-/heimilisfangs-/kt-breytingu — stöðvar aldrei vistun
+        if (!(rr && rr.error) && window.AudkenniVidvorun) window.AudkenniVidvorun.eftirVistun(SB, coId, gamalt, Object.assign({}, gamalt, upd)); }
       catch (e) { if (window.Toast && Toast.show) Toast.show('Náði ekki að vista: ' + (e.message || e)); }
     }
     state.editId = null;
     const main = document.getElementById('_av-main'); if (main) render(main);
   }
 
+  // 24.12.2026: EIN leið í og úr fyrirtækjaþjónustu (157, 158 og 534) — sömu skrif og takeOutOfService / setBackInService í 153:
+  // merkið á fyrirtaeki (villan LESIN), nóta með aðeins þeim reitum sem breytast og lína í override_log. Nótan fer aldrei á null:
+  // það þurrkaði skoðunarmánuð og síðasta skoðunarár félagsins, og félagið sat samt áfram í þjónustu (er_i_thjonustu stóð satt).
+  // Kastar ef merkið vistaðist ekki. Skilar false ef aðeins nótan er eftir í vistunarbiðröð (85 reynir hana aftur).
+  async function setjaThjonustu(coId, i, sida) {
+    const SB = window.DB && window.DB.sb;
+    if (!SB) throw new Error('Engin nettenging');
+    const r = await SB.from('fyrirtaeki').update({ er_i_thjonustu: i }).eq('id', coId).select('id');
+    if (r.error) throw r.error;
+    if (!(r.data && r.data.length)) throw new Error('Félagið fannst ekki í gagnagrunninum');
+    const c = (window.Companies && Companies.list || []).find(x => +x.id === +coId);
+    if (c) c.er_i_thjonustu = i;
+    const nota = i ? { equipment: {}, subscribed: true, removed_from_service_at: null }
+                   : { subscribed: false, removed_from_service_at: new Date().toISOString().slice(0, 10) };
+    const ok = (await window.AppSettings.save({ arsskodun_customers: { [String(coId)]: nota } })) === true;
+    try {
+      const l = await SB.from('override_log').insert({ co_id: +coId, co_nafn: (c && c.nafn) || null, field: 'er_i_thjonustu', old_value: String(!i), new_value: String(i), page: sida });
+      if (l && l.error) throw l.error;
+    } catch (e) {
+      try { if (window.logProblem) window.logProblem('override_log_failed', sida + ' co ' + coId + ': ' + String((e && e.message) || e), { severity: 'warn' }); } catch (_) {}
+    }
+    return ok;
+  }
+  window.FyrirtaekjaThjonusta = { setja: setjaThjonustu, BID: 'Þjónustumerkið er vistað, en áskriftarnótan er enn í vistunarbiðröð. Hún fer inn þegar samband næst.' };
+
   async function toggleService(coId, svc, action) {
     if (!window.AppSettings || !window.AppSettings.save) {
       alert('AppSettings ekki tilbúið');
       return;
     }
-    const STORAGE_KEY = svc === 'ars' ? 'arsskodun_customers'
-                      : svc === 'ferda' ? 'ferdathjonusta_customers'
-                      : 'brunakerfi_customers';
-    const svcLabelOf = s => s === 'ars' ? 'fyrirtækjaþjónustu' : s === 'ferda' ? 'ferðaþjónustu' : 'brunakerfi';
-    const map = Object.assign({}, window.AppSettings.path(STORAGE_KEY) || {});
+    const STORAGE_KEY = svc === 'ferda' ? 'ferdathjonusta_customers' : 'brunakerfi_customers';   // 'ars' fer um setjaThjonustu
+    const svcLabel = svc === 'ars' ? 'fyrirtækjaþjónustu' : svc === 'ferda' ? 'ferðaþjónustu' : 'brunakerfi';
     const company = (window.Companies && Companies.list || []).find(c => +c.id === +coId);
     const name = (company && company.nafn) || ('co#' + coId);
+    const add = action === 'add';
 
-    if (action === 'add') {
-      const svcLabel = svcLabelOf(svc);
-      if (!confirm('Skrá "' + name + '" í ' + svcLabel + '?')) return;
-      if (svc === 'ars') {
-        // Minimal arsskodun entry — equipment object is what _hasArs checks.
-        map[String(coId)] = Object.assign({}, map[String(coId)] || {}, {
-          equipment: (map[String(coId)] && map[String(coId)].equipment) || {},
-          inspect_month: (map[String(coId)] && map[String(coId)].inspect_month) || 0,
-          last_year_inspected: (map[String(coId)] && map[String(coId)].last_year_inspected) || 0
-        });
-      } else if (svc === 'ferda') {
+    if (!confirm(add ? 'Skrá "' + name + '" í ' + svcLabel + '?'
+      : 'Fjarlægja "' + name + '" úr ' + svcLabel + '?\n\n(Gögn um búnað haldast — bara samningsmerkið fer.)')) return;
+    if (svc === 'ars') {
+      try { if (!(await setjaThjonustu(coId, add, 'allir-vidskiptavinir'))) alert(name + ': ' + window.FyrirtaekjaThjonusta.BID); }
+      catch (e) { alert('Villa: ' + ((e && e.message) || e)); return; }
+    } else {
+      // AÐEINS færsla þessa félags fer upp (24.12.2026). Allt kortið úr flipanum skrifaði gamalt yfir breytingar annarra véla.
+      // null fjarlægir: vistunin sameinar og eyðir aldrei lykli, og _hasBru / _hasFerda eru !!gildi.
+      const fyrri = (window.AppSettings.path(STORAGE_KEY) || {})[String(coId)] || {};
+      const faersla = !add ? null
         // Ferðaþjónusta: no contract, flexible drop-offs. Any truthy entry
         // flags _hasFerda; serviced units route through seasonal_job (§4).
-        map[String(coId)] = Object.assign({}, map[String(coId)] || {}, {
-          co_id: +coId,
-          flexible: true,
-          marked_at: (map[String(coId)] && map[String(coId)].marked_at) || new Date().toISOString().slice(0, 10)
-        });
-      } else {
-        // Minimal brunakerfi entry.
-        map[String(coId)] = Object.assign({}, map[String(coId)] || {}, {
-          co_id: +coId,
-          inspect_month: (map[String(coId)] && map[String(coId)].inspect_month) || 0,
-          unit_count: (map[String(coId)] && map[String(coId)].unit_count) || 0
-        });
-      }
-    } else if (action === 'remove') {
-      const svcLabel = svcLabelOf(svc);
-      if (!confirm('Fjarlægja "' + name + '" úr ' + svcLabel + '?\n\n(Gögn um búnað haldast — bara samningsmerkið fer.)')) return;
-      // AppSettings.save() deep-merges; delete doesn't propagate. Set to
-      // null instead — _hasArs requires .equipment and _hasBru is !!bru
-      // so null is treated as "not subscribed".
-      map[String(coId)] = null;
+        : svc === 'ferda' ? { co_id: +coId, flexible: true, marked_at: fyrri.marked_at || new Date().toISOString().slice(0, 10) }
+        : { co_id: +coId };
+      const ok = await window.AppSettings.save({ [STORAGE_KEY]: { [String(coId)]: faersla } });
+      if (!ok) { alert('Vista mistókst'); return; }
     }
-    const ok = await window.AppSettings.save({ [STORAGE_KEY]: map });
-    if (!ok) { alert('Vista mistókst'); return; }
     // Re-render to reflect the new state
     const main = document.getElementById('_av-main');
     if (main) render(main);

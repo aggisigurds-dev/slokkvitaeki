@@ -305,7 +305,8 @@
     //  - decide which existing rows need their icon re-coloured
     var existingByName = {};
     try {
-      var r = await DB.sb.from('vorur').select('id,nafn,mynd');
+      // Aðeins heitin: myndirnar eru base64 í töflunni (um 3 MB) og óþarfar hér (mælt 16.12.2026).
+      var r = await DB.sb.from('vorur').select('id,nafn');
       if (r.error) {
         console.warn('[pricelist-seed] could not read vorur:', r.error.message);
         return;
@@ -405,10 +406,17 @@
     if (!localStorage.getItem('_pricelist66IconsV8')) {
       var updates = 0;
       var migrationList = products.concat(legacyIconFixes);
+      // Aðeins raðir sem MÁ endurlita: engin mynd eða okkar eigið SVG-tákn. Ljósmyndir koma ekki yfir netið og eru
+      // ekki snertar. Bregðist lesturinn er ekkert litað og merkið ekki sett (reynt aftur við næstu hleðslu).
+      var litanlegt = {};
+      var ri = await DB.sb.from('vorur').select('id,mynd').or('mynd.is.null,mynd.eq."",mynd.like."data:image/svg+xml;base64,*"');
+      if (ri.error) { console.warn('[pricelist-seed] could not read icons:', ri.error.message); return; }
+      (ri.data || []).forEach(function (p) { litanlegt[p.id] = p.mynd || ''; });
       for (var i = 0; i < migrationList.length; i++) {
         var spec = migrationList[i];
         var existing = existingByName[spec.nafn.toLowerCase()];
-        if (!existing || !existing.id) continue;
+        if (!existing || !existing.id || !Object.prototype.hasOwnProperty.call(litanlegt, existing.id)) continue;
+        existing.mynd = litanlegt[existing.id];
         if (existing.mynd === spec.icon) continue;
         // Skip rows whose current icon isn't one of our generated SVGs
         // (e.g. user-uploaded photo). Empty icon = OK to fill in.

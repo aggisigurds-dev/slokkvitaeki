@@ -40,7 +40,7 @@
       + 'min-width:46px!important;width:auto!important;max-width:none!important;'
       + 'min-height:0!important;height:42px!important;padding:0 8px!important;'
       + 'gap:1px!important;box-sizing:border-box!important;white-space:nowrap!important;'
-      + 'font-size:11px!important;line-height:1.1!important;border-radius:9px!important}';
+      + 'font-size:12px!important;line-height:1.1!important;border-radius:9px!important}';
     const strip =
       '{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;'
       + 'gap:6px!important;overflow-x:auto!important;overflow-y:hidden!important;'
@@ -85,12 +85,12 @@
         + '{grid-column:auto!important;grid-row:auto!important;'
         + 'width:28px!important;height:28px!important}',
       both('#view-sala .pos-tile-name' + P)
-        + '{grid-column:auto!important;min-height:0!important;font-size:11px!important;'
+        + '{grid-column:auto!important;min-height:0!important;font-size:12.5px!important;'  /* 19.11.2026: var 11 px */
         + 'line-height:1.15!important;max-height:2.4em!important}',
       both('#view-sala .pos-tile-price' + P)
-        + '{grid-column:auto!important;font-size:13px!important;font-weight:800!important}',
+        + '{grid-column:auto!important;font-size:14px!important;font-weight:800!important}',  /* 19.11.2026: var 13 px */
       both('#view-sala .pos-tile-exvat' + P)
-        + '{grid-column:auto!important;font-size:10px!important}',
+        + '{grid-column:auto!important;font-size:12px!important}',  /* 19.11.2026: var 10 px — undir gólfi kerfisins */
       both('#view-sala .pos-cart' + P)
         + '{padding:10px!important;border-radius:12px!important}',
       both('#view-sala .pos-cart>div:first-child' + P) + strip,
@@ -122,7 +122,7 @@
       both('#companies-main .co-banner-name' + P)
         + '{font-size:16px!important;line-height:1.2!important}',
       both('#companies-main .co-banner-kt' + P)
-        + '{font-size:11px!important}',
+        + '{font-size:12px!important}',
       both('#companies-main .co-banner-facts' + P)
         + '{gap:8px!important;margin-top:4px!important;font-size:12px!important}',
       both('#companies-main .co-banner-note' + P)
@@ -147,7 +147,7 @@
         + 'padding:0 10px!important;font-size:13px!important;white-space:nowrap!important;transition:none!important}',
       // 06.09.2026: [data-co-id] er lika a spjoldum 111/199/311/307 (Skjol, Stada eftir ari, Samningur) - thau urdu
       // nowrap-flex-rod med 3.500px innihaldi (tomt spjald + Samningur ut fyrir brun a sima). Adeins adgerdastikan.
-      both('#companies-main [data-co-id]' + NOTSEC + P)
+      both('#companies-main [data-co-id]:not(tr)' + NOTSEC + P)   // tr: listataflan (563), ekki aðgerðastika
         + strip.slice(0, -1) + ';margin-bottom:10px!important;padding:2px 0 6px!important}',
       both('#companies-main [data-co-id] .btn:not(._co-edit-anchor)' + P) + ','
         + both('#companies-main [data-co-id] button:not(._co-edit-anchor)' + P) + ','
@@ -170,7 +170,11 @@
         + both('#companies-main .ut-grp-h' + P)
         + '{min-height:0!important;height:auto!important;padding-top:4px!important;'
         + 'padding-bottom:4px!important;font-size:12px!important}',
-      both('#companies-main .ut-bulk' + P) + strip,
+      // 24.12.2026: aðeins takkarnir (.ut-bulk-takkar, 224) skruna til hliðar. Dagsetningarnar (.ut-bulk-dags) lágu í sömu ræmu, utan skjás á
+      // 390 px; þær standa nú í eigin línu undir henni. Stærðir og uppröðun þeirra eru í 402.
+      both('#companies-main .ut-bulk' + P)
+        + '{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;height:auto!important;max-height:none!important}',
+      both('#companies-main .ut-bulk-takkar' + P) + strip,
       both('#companies-main #_ctc-section' + P)
         + '{overflow-x:auto!important;-webkit-overflow-scrolling:touch}',
 
@@ -226,7 +230,13 @@
       /* Zoom: yfirlit verður að geta skrunað (ekki dauðu beige). */
       Z + '#view-sala,' + Z + M + '#view-sala,' + Z + A + '#view-sala,'
         + Z + '#companies-main,' + Z + '._ars-modal-bg'
-        + '{overflow:auto!important;-webkit-overflow-scrolling:touch}'
+        + '{overflow:auto!important;-webkit-overflow-scrolling:touch}',
+
+      // Leturgólf (16.12.2026): inline stærðir undir 12 px á prófílnum. Reikningsáætlunin (560) heldur sinni daufu
+      // stærð — hún er sett með inline !important að ósk Agnars.
+      ['9px', '9.5px', '10px', '10.5px', '11px', '11.5px'].map(function (v) {
+        return both('#companies-main [style*="font-size:' + v + '"]') + ',' + both('#companies-main [style*="font-size: ' + v + '"]');
+      }).join(',') + '{font-size:12px!important}'
     ].join('\n');
   }
 

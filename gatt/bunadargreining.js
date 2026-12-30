@@ -12,7 +12,7 @@
   'use strict';
   var G = function () { return window.Gatt; };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
-  var FL = [['sl', 'Slökkvitæki', '#e11d2e'], ['bs', 'Brunaslöngur', '#2563eb'], ['ut', 'Útgangar (ÚT)', '#15803d'], ['r', 'Reykskynjarar', '#9333ea'], ['bk', 'Brunakerfi', '#6d28d9'], ['hiti', 'Hitaskynjarar', '#ea580c']];
+  var FL = [['sl', 'Slökkvitæki', '#e11d2e'], ['bs', 'Brunaslöngur', '#2563eb'], ['ut', 'Útgangar (ÚT)', '#15803d'], ['r', 'Reykskynjarar', '#9333ea'], ['bk', 'Brunakerfi', '#6d28d9'], ['hiti', 'Hitaskynjarar', '#ea580c'], ['an', 'Annar búnaður', '#475569']];
   var AF = {};   // eign (b.id) → { flokkur: true } — flokkar sem kúnninn slökkti á; aðeins meðan drawer-inn er opinn
   var MAXSYN = 3;   // ein röð af þremur; „Sjá fleiri hæðir“ ef þær eru fleiri (Agnar 22.10.2026)
   // á símanum eru dálkarnir tveir (CSS ≤720 px) — ein röð þar eru tvær hæðir, svo engin stök mynd sitji ein í annarri röð
@@ -25,7 +25,7 @@
     (r.haedir || []).forEach(function (h) { FL.forEach(function (f) { t[f[0]] += (h.tel && h.tel[f[0]]) || 0; }); });
     return t;
   }
-  var STUTT = { sl: ['slökkvitæki', 'slökkvitæki'], bs: ['slanga', 'slöngur'], ut: ['ÚT', 'ÚT'], r: ['reykskynjari', 'reykskynjarar'], bk: ['brunakerfi', 'brunakerfi'], hiti: ['hitaskynjari', 'hitaskynjarar'] };
+  var STUTT = { sl: ['slökkvitæki', 'slökkvitæki'], bs: ['slanga', 'slöngur'], ut: ['ÚT', 'ÚT'], r: ['reykskynjari', 'reykskynjarar'], bk: ['brunakerfi', 'brunakerfi'], hiti: ['hitaskynjari', 'hitaskynjarar'], an: ['annar búnaður', 'annar búnaður'] };
   // „1 slanga · 2 ÚT" — fjöldi hvers flokks á einni hæð (undir fastri mynd hæðarinnar)
   function telTexti(h) {
     var o = FL.filter(function (f) { return h.tel && h.tel[f[0]] > 0; }).map(function (f) { var n = h.tel[f[0]], st = STUTT[f[0]] || [f[1], f[1]]; return n + ' ' + (n === 1 ? st[0] : st[1]); });
@@ -51,8 +51,13 @@
     return '<details class="bgr-texti"><summary>Brunavarnir úr byggingarlýsingu hússins</summary>' + inn + '</details>';
   }
 
+  // vinnuorð og þekktar villur tekin af textanum áður en hann birtist (/js/bgr-malfar.js, sama og appið)
+  function hreint(b) {
+    if (b && b.bgr && !b.bgr._hreint && window.BgrMal) { b.bgr = window.BgrMal.gatt(b.bgr); b.bgr._hreint = true; }
+  }
   function eignHtml(b) {
     var g = G(); if (!g || !g.synOf().bunadargreining) return '';
+    hreint(b);
     var r = b && b.bgr; if (!r || !(r.haedir || []).length) return '';
     var vf = virkir(r); if (!vf.length) return '';
     var t = totals(r), st = AF[b.id] || {}, sam = vf.reduce(function (n, f) { return n + t[f[0]]; }, 0);
@@ -82,9 +87,9 @@
     var leidbeining = fastar ? 'Hvar slökkvitæki, brunaslöngur, útgangar og brunakerfi eiga að vera í húsinu — lesið úr samþykktum aðaluppdráttum. Smelltu á mynd til að stækka.'
       : 'Hvar slökkvitæki, brunaslöngur, útgangar og brunakerfi eiga að vera í húsinu — lesið úr samþykktum aðaluppdráttum. Smelltu á hæð til að stækka; flokkana má kveikja og slökkva.';
     var heim = (r.heimildir || []).map(function (h) { return esc(h.titill) + (h.dags ? ' (' + esc(dags(h.dags)) + ')' : ''); }).join(' · ');
-    var skradNota = r.skrad ? 'Svört merki á myndunum sýna hvar tæki voru skráð á vinnublaði skoðunar' + (r.skrad.heimild ? ' (' + esc(r.skrad.heimild) + ')' : '') + ' — raunstaðir, ekki hönnun. ' : '';
-    var tillNota = skradNota + (r.till ? 'Tillögurnar' + (r.till.at ? ' (' + dags(r.till.at) + ')' : '') + ' eru áætlun út frá reglum um slökkvibúnað (byggingarreglugerð gr. 9.4.4–9.4.5, 165.BR1) — teikningin tilgreinir engin slökkvitæki eða slöngukefli á þessum hæðum. Þær eru ekki hönnun og eru staðfestar á staðnum við næstu skoðun. ' : '');
-    var nota = tillNota + (heim ? 'Heimild: ' + heim + '. ' : '') + (r.yfirfarin ? 'Yfirfarið af Slökkvitækjum ehf. ' : 'Lesið úr samþykktum teikningum og staðfest á staðnum við næstu skoðun. ') +
+    var skradNota = r.skrad ? 'Svört merki á myndunum sýna hvar tæki voru skráð á vinnublaði skoðunar' + (r.skrad.heimild ? ' (' + esc(r.skrad.heimild) + ')' : '') + ' — það eru raunverulegir staðir, ekki hönnun. ' : '';
+    var tillNota = skradNota + (r.till ? 'Tillögurnar' + (r.till.at ? ' (' + dags(r.till.at) + ')' : '') + ' eru áætlun út frá reglum um slökkvibúnað (byggingarreglugerð gr. 9.4.4–9.4.5, 165.BR1) — teikningin tilgreinir engin slökkvitæki eða slöngukefli á þessum hæðum. Þær eru ekki hönnun heldur áætlun, sem verður staðfest á staðnum við næstu skoðun. ' : '');
+    var nota = tillNota + (heim ? 'Heimild: ' + heim + '. ' : '') + (r.yfirfarin ? 'Yfirfarið af Slökkvitækjum ehf. ' : 'Lesið úr samþykktum teikningum. Verður staðfest á staðnum við næstu skoðun. ') +
       'Staðsetning er leiðbeinandi — endanleg staðfesting er hjá hönnuði og slökkviliði.' + (r.utan ? ' ' + tala(r.utan, 'atriði er', 'atriði eru') + ' án staðsetningar á teikningu.' : '');
     return '<section class="dsec" id="bgr-sec" data-bgr-fid="' + esc(b.id) + '"><h4>Búnaðargreining <span class="cnt">' + tala(r.haedir.length, 'hæð', 'hæðir') + ' · ' + tala(sam, 'atriði', 'atriði') + '</span></h4>' +
       '<p class="bgr-lead">' + leidbeining + '</p>' +
@@ -125,6 +130,7 @@
 
   function lifga(b) {
     var g = G(), grid = document.getElementById('bgr-grid'); if (!g || !grid || !b || !b.bgr) return;
+    hreint(b);
     var syn = g.synOf(), hs = b.bgr.haedir || [];
     var sjon = typeof IntersectionObserver === 'function' ? new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (!e.isIntersecting) return; sjon.unobserve(e.target); teikna(e.target, b); });

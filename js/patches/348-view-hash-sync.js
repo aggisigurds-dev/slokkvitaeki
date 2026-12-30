@@ -83,9 +83,21 @@
   //  innan appsins lendir aldrei í þessari þögn.)
   let quietUntil = 0;
   window.addEventListener('hashchange', () => { quietUntil = Date.now() + 2500; });
+  // 16.12.2026: popstate kemur Á UNDAN hashchange (sem Chrome setur í röð). Þar á milli gat sync() keyrt og skrifað
+  // gömlu sýnina yfir #f-<lykill> áður en 261 hafði opnað rammann aftur — næsta bakk fór þá á rangan stað.
+  window.addEventListener('popstate', () => { quietUntil = Date.now() + 2500; });
+
+  // 16.12.2026 (Öpp-villa 3, mælt á S26): iframe-síða appsins (261) liggur YFIR sýninni sem var opin á undan, og sú
+  // heldur .active. Þessi pappi skrifaði þá #<gamla sýnin> yfir #f-<lykill> innan sekúndu — iframe-síðan fékk enga
+  // bakk-færslu og bakk stökk yfir hana. Meðan ramminn sést á 261 slóðina.
+  function rammiOpinn() {
+    const f = document.getElementById('_app-frame');
+    return !!(f && f.style.display !== 'none');
+  }
 
   function sync() {
     if (!userTouched) return;
+    if (rammiOpinn()) return;
     if (Date.now() < quietUntil) return;
     if (!hashIsOurs()) return;
     const v = activeViewId();
@@ -119,8 +131,14 @@
   // ekki enn til. Hættir um leið og hún birtist, eða þegar notandi tekur við.
   function restoreLateView() {
     const want = (location.hash || '').replace(/^#/, '');
-    if (!want || !hashIsOurs()) return;
+    // #f-<lykill> er iframe-síða apps (261 endurheimtir hana sjálft) — engin view-… er til fyrir hana.
+    if (!want || want.indexOf('f-') === 0 || !hashIsOurs()) return;
     let tries = 0;
+    // 30.12.2026: varaborðið (368) skrifar #bord yfir slóðina. Síða sem var smíðuð 1–3 s eftir ræsingu fannst þá aldrei: F5 á #sala,
+    // #gera-rukkun, #markmid, #para-reikninga … endaði á Þjónustuborðinu. Slóðin er því sett aftur eftir hverja varaferð og
+    // Þjónustuborðið kemur ekki upp fyrr en síðan hefur fengið ~3 s til að verða til.
+    const haldaSlod = () => { try { if ((location.hash || '').replace(/^#/, '') !== want) history.replaceState(null, '', '#' + want); } catch (_) {} };
+    const varaBord = () => { try { App.switchView('verkbord'); } catch (_) {} haldaSlod(); };
     (function tick() {
       if (userTouched) return;              // notandinn stýrir — ekki grípa fram fyrir
       if (++tries > 53) return;             // ~8s á 150ms
@@ -143,7 +161,8 @@
       // onclick hliðarstikutakkans. Grunn-switchView tók þá .active af öllum sýnum og fann ekkert: F5 skilaði AUÐUM skjá
       // (2 af 2 keyrslum). Nú: takkinn fyrst (sama leið og notandinn fer), switchView sem varaleið, og verði sýnin samt
       // ekki til er fyrra borð sett aftur í stað þess að skilja eftir autt.
-      if (tries === 5 && window.App && typeof App.switchView === 'function') {
+      // Endurtekið (30.12.2026): smiður getur sjálfur beðið eftir annarri sýn (59 Tæknimenn þarf #view-sala) og missti einu tilraunina.
+      if ((tries === 5 || tries === 12 || tries === 19 || tries === 34) && window.App && typeof App.switchView === 'function') {
         const fyrri = document.querySelector('.view.active');
         try {
           const takki = document.querySelector('.vnav-btn[data-view="' + String(view).replace(/["\\]/g, '') + '"]');
@@ -152,12 +171,11 @@
             try { if (window.UrlRouting && UrlRouting.applyHash) UrlRouting.applyHash(); } catch (_) {}
             return;
           }
-          if (!document.querySelector('.view.active')) {
-            const aftur = fyrri && fyrri.id ? fyrri.id.replace(/^view-/, '') : 'verkbord';
-            App.switchView(aftur);
-          }
+          if (fyrri && fyrri.id && !document.querySelector('.view.active')) App.switchView(fyrri.id.replace(/^view-/, ''));
+          haldaSlod();
         } catch (_) { /* óþekkt sýn — þegjum og skilum venjulegri lendingu */ }
       }
+      if (tries === 20 && window.App && !document.querySelector('.view.active, [id^="view-"].active')) varaBord();
       setTimeout(tick, 150);
     })();
   }

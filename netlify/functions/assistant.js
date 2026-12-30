@@ -29,6 +29,8 @@
  * til í sql/2026-08-31_assistant_memory.sql — KEYRÐU HANA FYRST.
  */
 
+import './_bh-toki.cjs'; // lota 13: köll á föll Brunahólfs fá tíma-tóka (x-hub-toki)
+import Hlid from './_starfshlid.cjs';
 const AI_URL = 'https://api.anthropic.com/v1/messages';
 const SB_URL = process.env.SUPABASE_URL;
 const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -140,7 +142,7 @@ async function keyraTool(name, input) {
     const kt = q.replace(/\D/g, '');
     // Kennitala er 10 stafir — leitum á henni beint, annars á nafni.
     const filt = kt.length === 10
-      ? `kennitala=eq.${kt}`
+      ? `kennitala=eq.${kt.slice(0, 6)}-${kt.slice(6)}`   // dálkurinn geymir bandstrik
       : `nafn=ilike.*${encodeURIComponent(q)}*`;
     const rows = await sb(
       `fyrirtaeki?${filt}&deleted_at=is.null&select=id,nafn,kennitala,simi,farsimi,netfang,heimilisfang,postnumer,er_i_thjonustu&limit=12`
@@ -160,12 +162,12 @@ async function keyraTool(name, input) {
       const blob = rows && rows.settings && rows.settings.arsskodun_customers;
       if (blob) ars = blob[String(id)] || null;
     } catch (_) {}
-    // Í notkun = status != 'urelt' (STADREYNDIR §7: uttaeki er TELJARI; fjöldinn
+    // Í notkun = hvorki 'urelt' né 'onytt' (STADREYNDIR §7: uttaeki er TELJARI; fjöldinn
     // á að stemma við nýjustu skýrsluna). Bili kallið skilum við null — ekki 0 —
     // svo líkanið segi „veit ekki" í stað þess að fullyrða „engin tæki".
     let taeki = null, taekiVilla = null;
     try {
-      taeki = await sb(`uttaeki?fyrirtaeki_id=eq.${id}&status=neq.urelt&select=type,size,status&limit=500`);
+      taeki = await sb(`uttaeki?fyrirtaeki_id=eq.${id}&status=not.in.(urelt,onytt)&select=type,size,status&limit=500`);
     } catch (e) { taekiVilla = String(e && e.message || e).slice(0, 160); }
     const minni = await sb(
       `assistant_memory?subject_type=eq.fyrirtaeki&subject_id=eq.${id}&active=is.true&select=fact,source,created_at&limit=20`
@@ -208,11 +210,13 @@ async function keyraTool(name, input) {
     const r = await fetch('https://brunaholf.netlify.app/api/verkefnalisti');
     if (!r.ok) return { villa: `verkefnalisti svaraði ${r.status}` };
     const d = await r.json();
-    const alt = Array.isArray(d) ? d : (d.items || d.verkefni || []);
+    const alt = Array.isArray(d) ? d : (d.tasks || d.items || d.verkefni || []);
     const vil = input.stada
       ? alt.filter(x => String(x.status || x.stada) === input.stada)
       : alt.filter(x => ['beidni', 'i_vinnu'].includes(String(x.status || x.stada)));
-    return { fjoldi: vil.length, verkefni: vil.slice(0, 25) };
+    // Stutt mynd af hverju verki: heilar raðir (lýsing og öll saga) væru tugir KB í einu tólasvari.
+    const stutt = (x) => ({ titill: x.title || x.titill, stada: x.status || x.stada, forgangur: x.priority, flokkur: x.category, lysing: String(x.description || '').slice(0, 240) });
+    return { fjoldi: vil.length, verkefni: vil.slice(0, 25).map(stutt) };
   }
 
   if (name === 'muna') {
@@ -264,6 +268,7 @@ function systemPrompt(minni) {
 /* ── Aðalfallið ────────────────────────────────────────────────────────── */
 export default async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204 });
+  const _hlid = await Hlid.vefHlid(req); if (_hlid) return _hlid;
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'POST only' }), { status: 405 });
   }

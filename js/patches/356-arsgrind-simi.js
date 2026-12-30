@@ -57,7 +57,7 @@
     // ── haus: nafn · staða · takkar ──────────────────────────────────────
     r(['.sk-svc-hd'], 'flex-wrap:wrap!important;gap:5px!important;margin-bottom:3px!important;padding-bottom:6px!important;border-bottom:1px solid var(--brd2,#f1f5f9)!important;min-height:36px!important;font-size:13px!important'),
     r(['.sk-svc-hd b'], 'font-size:14px!important'),
-    r(['.sk-svc-st'], 'margin-left:0!important;font-size:10px!important;padding:3px 8px!important;min-height:0!important'),
+    r(['.sk-svc-st'], 'margin-left:0!important;font-size:12px!important;padding:3px 8px!important;min-height:0!important'),
     r(['.sk-svc-card'], 'display:flex!important;flex-direction:column!important'),   // jafnhá spjöld í röðinni, efni efst
     r(['.sk-svc-send'], 'margin-left:auto!important'),
     r(['.sk-svc-ws'], 'margin-left:0!important'),
@@ -67,7 +67,7 @@
     //    vinstra megin · punktur · efni (JS vefur efni línunnar í .sk-svc-body svo það sé eitt hólf) ──
     r(['.sk-svc-row'], 'display:grid!important;grid-template-columns:74px 10px minmax(0,1fr)!important;align-items:center!important;column-gap:6px!important;row-gap:0!important;margin:0!important;padding:5px 0!important;min-height:40px!important'),
     r(['.sk-svc-row + .sk-svc-row'], 'border-top:1px solid var(--brd2,#f1f5f9)!important'),
-    r(['.sk-svc-row > .sk-svc-tag'], 'grid-column:1!important;grid-row:1!important;margin:0!important;padding:0!important;background:none!important;border:0!important;font-size:10px!important;font-weight:800!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:var(--ink3)!important;justify-self:start!important;white-space:nowrap!important'),
+    r(['.sk-svc-row > .sk-svc-tag'], 'grid-column:1!important;grid-row:1!important;margin:0!important;padding:0!important;background:none!important;border:0!important;font-size:12px!important;font-weight:800!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:var(--ink3)!important;justify-self:start!important;white-space:nowrap!important'),
     r(['.sk-svc-row > .sk-svc-tag.inv'], 'color:#15803d!important'),
     r(['.sk-svc-row > .sk-dot'], 'grid-column:2!important;grid-row:1!important;margin:0!important'),
     r(['.sk-svc-row > .sk-svc-body'], 'grid-column:3!important;grid-row:1!important;display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:5px!important;min-width:0!important'),
@@ -77,7 +77,7 @@
     r(['.sk-svc-body .sk-att-wrap .sk-doc'], 'flex:1 1 auto!important;min-width:0!important;max-width:100%!important'),
     r(['.sk-svc-body > .sk-doc.rep', '.sk-svc-body > .sk-doc.inv', '.sk-svc-body > a.sk-doc'], 'max-width:100%!important;flex:1 1 140px!important;min-width:0!important'),
     r(['.sk-svc-body .sk-doc.add'], 'flex:0 0 auto!important'),
-    r(['.sk-svc-body .sk-svc-amt'], 'margin-left:auto!important;font-size:11.5px!important'),
+    r(['.sk-svc-body .sk-svc-amt'], 'margin-left:auto!important;font-size:12px!important'),
     r(['.sk-link-wrap'], 'flex:1 1 100%!important;flex-wrap:wrap!important;gap:5px!important'),
     r(['.sk-link-wrap .sk-link-sel'], 'flex:1 1 120px!important;max-width:100%!important'),
 
@@ -89,7 +89,7 @@
     r(['.sk-card .sk-att-wrap .sk-doc'], 'border-radius:8px 0 0 8px!important'),
     r(['.sk-card .sk-doc.add'], 'font-weight:600!important;border-style:dashed!important'),
     r(['.sk-card .sk-dot'], 'flex:0 0 9px!important'),
-    r(['.sk-card .sk-svc-send', '.sk-card .sk-svc-ws', '.sk-card .sk-link-btn', '.sk-card .sk-link-peek', '.sk-card .sk-svc-btn'], 'font-size:11.5px!important;padding:5px 10px!important;min-height:34px!important'),
+    r(['.sk-card .sk-svc-send', '.sk-card .sk-svc-ws', '.sk-card .sk-link-btn', '.sk-card .sk-link-peek', '.sk-card .sk-svc-btn'], 'font-size:12px!important;padding:5px 10px!important;min-height:34px!important'),
     r(['.sk-card .sk-add-btn'], 'padding:7px 12px!important;min-height:36px!important'),
     r(['.sk-card .sk-h'], 'padding:10px 12px!important;flex-wrap:wrap!important;gap:8px!important'),
     r(['.sk-card .sk-strip'], 'gap:8px!important;padding:9px 12px!important;flex-wrap:wrap!important'),
@@ -101,6 +101,14 @@
     r(['.sk-card .sk-strip-r .sk-att-wrap .sk-doc'], 'min-width:0!important;max-width:100%!important;flex:1 1 auto!important'),
     r(['.sk-yrwrap'], 'padding:2px 10px 10px!important'),
     r(['.sk-yr-label'], 'font-size:14px!important;margin-bottom:6px!important'),
+    // 25.12.2026 (skjámyndir Agnars 21.12, #1182): „Brunakerfisþjónusta" og skýrsluheiti klipptust. Heitið heldur sinni breidd og
+    // staðan vefst undir ef þarf; skýrsluheiti fær tvær línur. EKKI í @container: sími Agnars er ~980 px, þar eru spjöldin tvö í röð
+    // (~465 px) og þröng þótt gámurinn sé breiður. Formið sjálft (merkimiði · punktur · efni) er óbreytt.
+    r(['.sk-svc-hd'], 'flex-wrap:wrap!important;row-gap:4px!important'),
+    r(['.sk-svc-hd b'], 'flex:1 0 auto!important;max-width:100%!important;white-space:normal!important;overflow:visible!important'),
+    r(['.sk-svc-body .sk-doc.rep'], 'display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-box-pack:center!important;-webkit-line-clamp:2!important;height:auto!important;min-height:36px!important;padding:5px 9px!important;white-space:normal!important;overflow:hidden!important;overflow-wrap:anywhere!important;text-align:left!important'),
+    r(['.sk-svc-body .sk-att-wrap'], 'align-items:stretch!important'),
+    r(['.sk-svc-body .sk-att-wrap .sk-doc.inv', '.sk-svc-body .sk-att-x', '.sk-svc-body .sk-dfc'], 'height:auto!important'),
   ].join('\n');
 
   function mount() {

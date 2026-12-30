@@ -31,18 +31,21 @@
     'html[data-teikning="fellt"] #co-fp-section #' + ID + '{display:none!important}',
     ROT + ' .bgr-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;border-bottom:1px solid #efede8}',
     ROT + ' .bgr-h strong{font:700 13px system-ui,sans-serif;letter-spacing:.02em}',
+    ROT + ' small{font-size:12px}',
     ROT + ' .bgr-h small{color:#7a766d}',
-    ROT + ' .bgr-h em{font-style:normal;font:700 10px/18px system-ui,sans-serif;padding:0 7px;border-radius:9px;background:#fff3e0;color:#9a4a00;border:1px solid #f3c99a}',
+    ROT + ' .bgr-h em{font-style:normal;font:700 12px/18px system-ui,sans-serif;padding:0 7px;border-radius:9px;background:#fff3e0;color:#9a4a00;border:1px solid #f3c99a}',
     ROT + ' .bgr-h em.bgr-ok{background:#e8f5e9;color:#2e6b34;border-color:#a5d6a7}',
     ROT + ' .bgr-h i{flex:1}',
     ROT + ' .bgr-t{height:28px;padding:0 11px;border:1px solid #d6d3cc!important;border-radius:6px!important;background:#fff!important;color:#2b2a27!important;font:600 12px system-ui,sans-serif!important;cursor:pointer;box-shadow:none!important;text-shadow:none!important}',
     ROT + ' .bgr-t:hover{border-color:#2b2a27}',
+    ROT + ' label.bgr-hak-ut{display:inline-flex;align-items:center;gap:6px;line-height:26px}',
+    ROT + ' label.bgr-hak-ut input{margin:0;width:15px;height:15px}',
     ROT + ' .bgr-t.bgr-adal{background:#2b2a27!important;border-color:#2b2a27;color:#fff!important}',
     ROT + ' .bgr-t[disabled]{opacity:.55;cursor:default}',
     ROT + ' .bgr-t.bgr-turbo-t{border-color:#b71c1c!important;color:#b71c1c!important}',
     ROT + ' .bgr-turbo{margin:0;padding:9px 12px;border-bottom:1px solid #efede8;background:#fffaf5}',
     ROT + ' .bgr-turbo b{font:700 12px system-ui,sans-serif;color:#b71c1c}',
-    ROT + ' .bgr-turbo ol{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 4px;padding:0;list-style:none;font:600 11px system-ui,sans-serif;color:#a29d92}',
+    ROT + ' .bgr-turbo ol{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 4px;padding:0;list-style:none;font:600 12px system-ui,sans-serif;color:#a29d92}',
     ROT + ' .bgr-turbo ol li.gert{color:#2e6b34}',
     ROT + ' .bgr-turbo ol li.nuna{color:#b71c1c;text-decoration:underline}',
     ROT + ' .bgr-turbo small{display:block;color:#7a766d}',
@@ -52,9 +55,15 @@
     ROT + ' .bgr-s{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}',
     ROT + ' .bgr-s b{display:inline-flex;align-items:baseline;gap:5px;padding:5px 10px;border:1px solid #e3e1dc;border-radius:8px;background:#faf9f6;font-weight:500}',
     ROT + ' .bgr-s b strong{font:700 17px/1 Georgia,serif}',
-    ROT + ' h5{margin:0 0 4px;font:700 10.5px system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#7a766d}',
+    ROT + ' h5{margin:0 0 4px;font:700 12px system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#7a766d}',
     ROT + ' ul{margin:0;padding-left:17px}',
     ROT + ' li{margin:0 0 3px}',
+    ROT + ' .bgr-ath li{max-width:80ch;margin:0 0 8px;line-height:1.55}',
+    ROT + ' .bgr-ath summary{cursor:pointer;list-style:none}',
+    ROT + ' .bgr-ath summary::-webkit-details-marker{display:none}',
+    ROT + ' .bgr-ath summary::after{content:"Lesa allt";display:inline-block;margin-left:6px;font-weight:700;color:#1d4ed8;text-decoration:underline}',
+    ROT + ' .bgr-ath details[open] summary span{display:none}',
+    ROT + ' .bgr-ath details[open] summary::after{content:"Loka";margin:0 0 3px}',
     ROT + ' .bgr-hf li.bgr-urelt{color:#8a857b;text-decoration:line-through;text-decoration-color:#c9c4ba}',
     ROT + ' .bgr-hf li small{display:block;color:#7a766d;text-decoration:none}',
     ROT + ' .bgr-tx{grid-column:1/-1;border-top:1px solid #efede8;padding-top:8px}',
@@ -67,7 +76,7 @@
     ROT + ' .bgr-ut{grid-column:1/-1}',
     ROT + ' .bgr-ut ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:3px 18px}',
     ROT + ' .bgr-ut li{display:flex;gap:7px;align-items:baseline;min-width:0;margin:0}',
-    ROT + ' .bgr-ut strong{flex:none;min-width:34px;padding:0 4px;border-radius:4px;background:#fff;border:1.5px solid #c93c1d;color:#c93c1d;font:700 10px/15px system-ui,sans-serif;text-align:center}',
+    ROT + ' .bgr-ut strong{flex:none;min-width:34px;padding:0 4px;border-radius:4px;background:#fff;border:1.5px solid #c93c1d;color:#c93c1d;font:700 12px/15px system-ui,sans-serif;text-align:center}',
     ROT + ' .bgr-ut strong.bgr-bs{border-color:#1f5fbf;color:#1f5fbf}',
     ROT + ' .bgr-ut small{font:inherit;min-width:0}',
     ROT + ' .bgr-ut em{font-style:normal;color:#7a766d}',
@@ -83,7 +92,7 @@
     ROT + ' .bgr-yl a:hover{border-color:#2b2a27}',
     ROT + ' .bgr-yl .im{aspect-ratio:4/3;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}',
     ROT + ' .bgr-yl img{display:block;width:100%;height:100%;object-fit:contain}',
-    ROT + ' .bgr-yl b{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 9px;font:700 11.5px system-ui,sans-serif;background:#fff;border-top:1px solid #e3e1dc}',
+    ROT + ' .bgr-yl b{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 9px;font:700 12px system-ui,sans-serif;background:#fff;border-top:1px solid #e3e1dc}',
     ROT + ' .bgr-yl b small{font-weight:600;color:#7a766d;text-align:right}',
     ROT + ' .bgr-bl-d{grid-column:1/-1}',
     ROT + ' .bgr-bl-d>summary{margin:0 0 6px;font:700 12px system-ui,sans-serif;cursor:pointer}',
@@ -93,16 +102,16 @@
     ROT + ' .bgr-3d a{display:block;border:1px solid #d6d3cc;border-radius:8px;overflow:hidden;background:#e9ebee;text-decoration:none;color:#2b2a27}',
     ROT + ' .bgr-3d a:hover{border-color:#2b2a27}',
     ROT + ' .bgr-3d img{display:block;width:100%;height:auto}',
-    ROT + ' .bgr-3d b{display:block;padding:5px 9px;font:700 11.5px system-ui,sans-serif;background:#fff;border-top:1px solid #e3e1dc}',
+    ROT + ' .bgr-3d b{display:block;padding:5px 9px;font:700 12px system-ui,sans-serif;background:#fff;border-top:1px solid #e3e1dc}',
     ROT + ' .bgr-bl-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}',
     '@container (max-width:700px){' + ROT + ' .bgr-bl-g{grid-template-columns:minmax(0,1fr)}}',
     ROT + ' .bgr-k{border:1px solid #e3e1dc;border-radius:9px;overflow:hidden;background:#fff;cursor:pointer;min-width:0}',
     ROT + ' .bgr-k:hover{border-color:#2b2a27}',
-    ROT + ' .bgr-kh{display:flex;justify-content:space-between;gap:6px;padding:6px 9px;border-bottom:1px solid #efede8;font:600 11.5px system-ui,sans-serif}',
+    ROT + ' .bgr-kh{display:flex;justify-content:space-between;gap:6px;padding:6px 9px;border-bottom:1px solid #efede8;font:600 12px system-ui,sans-serif}',
     ROT + ' .bgr-kh small{font-weight:500;color:#7a766d;white-space:nowrap}',
     ROT + ' .bgr-km{position:relative;aspect-ratio:4/3;background:#f1f0ec}',
     ROT + ' .bgr-km canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}',
-    ROT + ' .bgr-km .cfh-t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:500 11.5px system-ui,sans-serif;color:#8a857b}',
+    ROT + ' .bgr-km .cfh-t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:500 12px system-ui,sans-serif;color:#8a857b}',
     ROT + ' .bgr-s b.bgr-fl{border-color:#a5d6a7;background:#f1f8f1}',
     ROT + ' .bgr-s b.bgr-bk{border-color:#ce93d8;background:#f8f1fa}',
     '#cfh-stort .cfh-s-l h4.bgr-fh{padding-top:14px}',
@@ -115,6 +124,29 @@
   var dags = function (iso) { var d = new Date(iso); return isNaN(d) ? '' : String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); };
   var dagsTexti = function (s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(s || ''); };
   var SB = function () { return window.DB && DB.sb; };
+
+  /* LÆSILEGUR TEXTI (16.12.2026, verk „varla hægt að skilja hana“): allt sem BIRTIST (spjald, stór sýn, prentun) er lesið úr
+   * hreinsuðu afriti (js/bgr-malfar.js); frumritið (S.rod) er notað í öll skrif, svo grunnurinn er ósnertur. */
+  var hreinar = new WeakMap();
+  function birt(r) {
+    if (!r || !window.BgrMal) return r;
+    var h = hreinar.get(r);
+    if (!h) { h = BgrMal.rod(r); hreinar.set(r, h); }
+    return h;
+  }
+  // Langar athugasemdir (veggur af texta) sýna fyrirsögn sem opnast með smelli; ekkert er fellt út. Prentun sýnir allt.
+  function athLi(a) {
+    var t = String(a);
+    if (t.length <= 240) return '<li>' + esc(t) + '</li>';
+    var f = t.split(/[.!?] (?=[A-ZÁÉÍÓÚÝÞÆÖ„])/)[0];
+    var h = f.length <= 160 ? f + '.' : t.slice(0, t.lastIndexOf(' ', 150)) + ' …';
+    return '<li><details><summary><span>' + esc(h) + '</span></summary>' + esc(t) + '</details></li>';
+  }
+  // „Claude (Arnold) — verkhringrás: …“ → „Claude“: vinnulínan sjálf birtist ekki
+  function hofundur(af) {
+    var t = String(af || '').split(/\s+—\s+|:\s/)[0].replace(/\s*\(Arnold\)/, '').trim();
+    return t === 'Búnaðargreining (sjálfvirk)' ? 'Sjálfvirk greining' : t;
+  }
   var TURBOPAINT = 'https://kjarni.vercel.app/kjarni/turbopaint';   // sama og 383 turboPaintSlod
 
   function saekja(cid) {
@@ -142,7 +174,7 @@
   }
   function samantektHtml(r) {
     var s = r.samantekt || {}, tki = (r.tki || []).filter(function (t) { return !t.upplysingar; });
-    var sl = s.slokkvitaeki != null ? s.slokkvitaeki : tki.filter(function (t) { return !/slang|kefli/i.test(t.bunadur || ''); }).length;
+    var sl = s.slokkvitaeki != null ? s.slokkvitaeki : tki.filter(erSlokkvitaeki).length;
     var bs = s.slongur != null ? s.slongur : tki.filter(function (t) { return /slang|kefli/i.test(t.bunadur || ''); }).length;
     var utan = tki.filter(function (t) { return t.x == null; }).length;
     var m2 = function (v) {   // 3381.7 → 3.381,7 (íslenskt snið, án toLocaleString-gildrunnar)
@@ -152,11 +184,11 @@
     };
     var hus = (s.mhl || []).map(function (m) { return '<b>Mhl ' + esc(m.mhl) + ' <strong>' + m2(m.m2) + '</strong> m² · ' + esc(m.haedir || '') + '</b>'; }).join('');
     // útgangar (ÚT) og brunaviðvörunarkerfi (Agnar 19.10.2026: „merkja inn neyðarútganga … brunakerfisteikningar/upplýsingar")
-    var fl = s.utgangar != null ? '<b class="bgr-fl"><strong>' + s.utgangar + '</strong> útidyr' + (s.flottaleidir ? ' · ' + s.flottaleidir + ' flóttaleiðir innanhúss' : '') + '</b>' : '';
+    var fl = s.utgangar != null && sjaUt() ? '<b class="bgr-fl"><strong>' + s.utgangar + '</strong> útidyr' + (s.flottaleidir ? ' · ' + s.flottaleidir + ' flóttaleiðir innanhúss' : '') + '</b>' : '';
     var bk = [[s.reykskynjarar, 'reykskynjarar'], [s.hitaskynjarar, 'hitaskynjarar'], [s.handbodar, 'handboðar']].filter(function (x) { return x[0]; })
       .map(function (x) { return '<b class="bgr-bk"><strong>' + x[0] + '</strong> ' + x[1] + '</b>'; }).join('');
     return '<div class="bgr-s"><b><strong>' + sl + '</strong> handslökkvitæki</b><b><strong>' + bs + '</strong> slöngukefli</b>' + fl + bk +
-      (utan ? '<b><strong>' + utan + '</strong> utan teikningar — staðsetja á staðnum</b>' : '') + hus + '</div>';
+      (utan ? '<b><strong>' + utan + '</strong> án staðsetningar á teikningu — finna á staðnum</b>' : '') + hus + '</div>';
   }
 
   // flokkar staða: slökkvibúnaður (sjálfgefið), flotti (ÚT-merki), brunakerfi (skynjarar, handboðar, stjórnstöð)
@@ -164,10 +196,10 @@
   function flokkur(t) { return t.flokkur || 'slokkvibunadur'; }
   function kindAf(t) {
     var f = flokkur(t), n = t.bunadur || '';
-    return f === 'flotti' ? 'ut' : f === 'brunakerfi' ? (/reykskynjari/i.test(n) ? 'r' : /hita/i.test(n) ? 'hiti' : /handbo/i.test(n) ? 'hb' : 'st') : /slang|kefli/i.test(n) ? 'bs' : 'sl';
+    return f === 'flotti' ? 'ut' : f === 'brunakerfi' ? (/reykskynjari/i.test(n) ? 'r' : /hita/i.test(n) ? 'hiti' : /handbo/i.test(n) ? 'hb' : 'st') : /slang|kefli/i.test(n) ? 'bs' : /slökkvitæki/i.test(n) ? 'sl' : 'an';   // 'an' = annar búnaður (stigleiðsla, eldvarnarteppi): taldist áður slökkvitæki
   }
   // Litir flokkanna — sömu á merkjum, auðkennum og í listanum (Agnar 02.11.2026: fjólublár reykskynjari, bleikur hitaskynjari, appelsínugulur handboði)
-  var LITUR_K = { sl: '#c93c1d', bs: '#1f5fbf', ut: '#2e7d32', r: '#8e24aa', hb: '#f57c00', hiti: '#e91e63', st: '#4527a0' };
+  var LITUR_K = { sl: '#c93c1d', bs: '#1f5fbf', ut: '#2e7d32', r: '#8e24aa', hb: '#f57c00', hiti: '#e91e63', st: '#4527a0', an: '#475569' };
   function litur(t) { return LITUR_K[kindAf(t)]; }
   // Útlit merkisins á teikningunni (456 → 434): brunakerfið sem punktar í lit flokksins, slökkvitæki og slöngur sem lítil raunsæ
   // tákn (takn ræður lyklinum í 434: duft/co2/lettvatn/slanga), útgangar sem grænt ÚT-skilti. Áður vantaði lykilinn og allt
@@ -180,6 +212,20 @@
     if (k === 'ut') return { takn: 'ut' };
     return { punktur: LITUR_K[k] };
   }
+
+  /* ── ÚTGANGAR (ÚT) AF OG Á (Agnar 10.12.2026, Bríetartún: „væri fínt ef ég gæti afhakað útgangshurðirnar yfirlitið")
+   * Eitt hak á spjaldinu ræður teikningunum, yfirlitstöflunni og prentuninni. Valið er samstillt milli véla (472 Vidmot). */
+  var UT_KEY = 'bunadargreining.sja_ut', utMinni = true;
+  function sjaUt() { try { return window.Vidmot ? Vidmot.lesa(UT_KEY, true) !== false : utMinni; } catch (_) { return utMinni; } }
+  function setjaUt(v) { utMinni = !!v; try { if (window.Vidmot) Vidmot.setja(UT_KEY, !!v); } catch (_) {} }
+  /* HRINGIR UM TÆKIN (Agnar 27.12.2026, skjáskot: hakreitur teiknaður við hlið „Útgangar (ÚT)" og bláir hringir á teikninguna):
+   * merkin sjást illa á litlu blöðunum. Hakið setur bláan hring um hvert tæki á þeim; stóra sýnin og prentunin eru óbreytt. */
+  var HRING_KEY = 'bunadargreining.hringir', hringMinni = true;
+  function sjaHringi() { try { return window.Vidmot ? Vidmot.lesa(HRING_KEY, true) !== false : hringMinni; } catch (_) { return hringMinni; } }
+  function setjaHringi(v) { hringMinni = !!v; try { if (window.Vidmot) Vidmot.setja(HRING_KEY, !!v); } catch (_) {} }
+  function syndTki(r) { var allt = sjaUt(); return (r.tki || []).filter(function (t) { return allt || flokkur(t) !== 'flotti'; }); }
+  // hæð af Teikningu (ekki blað greiningarinnar): ÚT-skiltin tekin af merkjunum
+  function anUt(h) { return sjaUt() ? h : Object.assign({}, h, { markers: (h.markers || []).filter(function (m) { return !(m && m.kind === 'sign' && m.sign === 'ut'); }) }); }
 
   function textiHtml(r) {
     return (r.texti || []).map(function (t) {
@@ -194,22 +240,27 @@
   function teikna(el, cid, r) {
     if (!r) {
       el.innerHTML = '<div class="bgr-h"><strong>Búnaðargreining</strong><small>engin vistuð greining</small><i></i>' +
-        '<button type="button" class="bgr-t bgr-turbo-t" data-a="turbo" title="Kerfið sækir teikningarnar, les táknin, vistar greininguna og býr til skýrsluna — allt ferlið, í bakgrunni">Turbo</button>' +
+        '<button type="button" class="bgr-t bgr-turbo-t" data-a="turbo" title="Kerfið sækir teikningarnar, les táknin, vistar greininguna og býr til skýrslu. Allt gerist í bakgrunni.">Turbo</button>' +
         '<button type="button" class="bgr-t bgr-adal" data-a="greina">Greina búnað</button></div>' +
-        '<div class="bgr-m">Les búnaðinn sjálfvirkt úr textalagi samþykkts aðaluppdráttar hæða Teikningar (SL / SLT / HSL / HST, BS / BRSL, R, ÚT — skýringarnar á blaðinu ráða merkingunni) eða úr merkjum sem eru þegar á hæðunum. Gefur hverju tæki auðkenni og stað og vistar með brunavörnum úr byggingarlýsingu — fast á staðnum.</div>';
+        '<div class="bgr-m">Kerfið les búnaðinn af samþykktum teikningum hússins, eða af merkjunum sem eru þegar komin á Teikningu. Hvert tæki fær númer og staðarlýsingu. Greiningin er vistuð á fyrirtækinu ásamt brunavarnakaflanum úr byggingarlýsingunni.</div>';
       return;
     }
+    r = birt(r);
     var ok = r.stada === 'yfirfarin';
     el.innerHTML = '<div class="bgr-h"><strong>Búnaðargreining</strong><em' + (ok ? ' class="bgr-ok"' : '') + '>' + (ok ? 'Yfirfarin' : 'Tillaga') + '</em>' +
-      '<small>' + esc(dags(r.created_at)) + ' · ' + esc(r.af || '') + '</small><i></i>' +
+      '<small>' + esc(dags(r.created_at)) + ' · ' + esc(hofundur(r.af)) + '</small><i></i>' +
       (r.skyrsla && r.skyrsla.path ? '<button type="button" class="bgr-t" data-a="skyrsla">Skýrsla (PDF)</button>' : '') +
       ((r.texti || []).length ? '<button type="button" class="bgr-t" data-a="texti">Brunavarnatexti</button>' : '') +
+      '<label class="bgr-t bgr-hak-ut" title="Sýna útganga (ÚT) á teikningunum, í yfirlitinu og í prentun"><input type="checkbox" data-a="sja-ut"' + (sjaUt() ? ' checked' : '') + '>Útgangar (ÚT)</label>' +
+      '<label class="bgr-t bgr-hak-ut" title="Blár hringur um hvert tæki á teikningunum hér fyrir neðan"><input type="checkbox" data-a="sja-hringi"' + (sjaHringi() ? ' checked' : '') + '>Hringir um tæki</label>' +
+      '<button type="button" class="bgr-t bgr-adal" data-a="prenta-1" title="Vinnublað til útprentunar: hver hæð hússins fyllir sitt blað (A4 þversum), með tækjalista og auðum línum">Prenta · ein hæð á blaði</button>' +
+      '<button type="button" class="bgr-t" data-a="prenta-3" title="Vinnublað til útprentunar: yfirlit fremst, svo allar hæðir hússins, þrjár á hverju blaði (A4 þversum)">Prenta · 3 hæðir á blaði</button>' +
       '<button type="button" class="bgr-t" data-a="prenta" title="Samantekt, húsmynd og allar hæðir á einni síðu">Prenta · ein síða</button>' +
-      '<button type="button" class="bgr-t" data-a="prenta-haedir" title="Samantekt á fyrstu síðu, svo hver hæð á sér blaði (stór hús)">Prenta · hver hæð sér</button>' +
-      '<button type="button" class="bgr-t bgr-turbo-t" data-a="turbo" title="Kerfið les teikningarnar upp á nýtt og býr til nýja greiningu og skýrslu — sú vistaða geymist í sögunni">Turbo</button>' +
-      '<button type="button" class="bgr-t" data-a="greina" title="Ný greining úr merkjum Teikningar — sú vistaða geymist í sögunni">Greina aftur</button></div>' +
+      '<button type="button" class="bgr-t" data-a="prenta-haedir" title="Skýrslan: samantekt fremst, svo allar hæðir hússins hver á sínu blaði (A4 þversum), listinn og brunavarnatextinn aftast">Prenta · skýrsla með texta</button>' +
+      '<button type="button" class="bgr-t bgr-turbo-t" data-a="turbo" title="Kerfið les teikningarnar aftur og býr til nýja greiningu og skýrslu. Eldri greiningin er geymd.">Turbo</button>' +
+      '<button type="button" class="bgr-t" data-a="greina" title="Ný greining út frá merkjunum á Teikningu. Eldri greiningin er geymd.">Greina aftur</button></div>' +
       '<div class="bgr-b">' + samantektHtml(r) + yfirlagHtml(r) + blodHtml(r) + render3dHtml(r) +
-      ((r.athugasemdir || []).length ? '<div><h5>Athugasemdir</h5><ul>' + r.athugasemdir.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul></div>' : '') +
+      ((r.athugasemdir || []).length ? '<div class="bgr-ath"><h5>Athugasemdir</h5><ul>' + r.athugasemdir.map(athLi).join('') + '</ul></div>' : '') +
       ((r.heimildir || []).length ? '<div class="bgr-hf"><h5>Heimildir</h5><ul>' + r.heimildir.map(function (h) {
         return '<li' + (h.gildir === false ? ' class="bgr-urelt"' : '') + '>' + (h.slod ? '<a href="' + esc(h.slod) + '" target="_blank" rel="noopener">' + esc(h.titill) + '</a>' : esc(h.titill)) +
           (h.dags ? ' · ' + esc(dagsTexti(h.dags)) : '') + (h.athugasemd ? '<small>' + esc(h.athugasemd) + '</small>' : '') + '</li>';
@@ -241,7 +292,7 @@
       if (!el.isConnected || !bl.every(function (b) { return u[String(b.mynd).split('?')[0]]; })) return;
       var d = el.querySelector('.bgr-bl:not(.bgr-bl-d)'), g = d && d.querySelector('.bgr-bl-g'); if (!d || !g) return;
       var det = document.createElement('details'); det.className = 'bgr-bl bgr-bl-d';
-      var sm = document.createElement('summary'); sm.textContent = 'Teikning greiningarinnar — sömu blöð og hér að ofan, með ÚT-skiltum og brunakerfi'; det.appendChild(sm); det.appendChild(g);
+      var sm = document.createElement('summary'); sm.textContent = 'Sömu teikningar og hér að ofan, líka með útgöngum og brunakerfi'; det.appendChild(sm); det.appendChild(g);
       d.parentNode.replaceChild(det, d);
     });
   }
@@ -251,9 +302,10 @@
    * {id, nafn, mynd, frum, skurdur}) með ÖLLUM stöðum hennar (tki[].blad + bx/by) — óháð því hvað er á Teikningu staðarins.
    * Teiknað með sama falli og hæðaspjöldin (456 TeiknForskodun.teikna). */
   // merkimidar: auðkenni brunakerfis (R1, HB3 …) teiknuð — aðeins í stóru sýninni (tugir skynjara kaffæra lítið spjald)
-  function blodin(r, merkimidar) {
+  function blodin(r, merkimidar, medOllu) {   // medOllu: stóra sýnin á sína eigin síu og fær því ÚT líka
+    var grunnur = medOllu ? (r.tki || []) : syndTki(r);
     return (r.teikningar || []).filter(function (b) { return b && b.mynd; }).map(function (b) {
-      var tki = (r.tki || []).filter(function (t) { return t.blad === b.id && t.bx != null && isFinite(+t.bx); });
+      var tki = grunnur.filter(function (t) { return t.blad === b.id && t.bx != null && isFinite(+t.bx); });
       return {
         id: b.id, nafn: b.nafn, heimild: b.heimild, image_url: b.mynd, frum: b.frum, skurdur: b.skurdur, varpa: b.varpa || null, tki: tki,
         markers: tki.map(function (t) {
@@ -274,8 +326,8 @@
         '<div class="bgr-km"><div class="cfh-t">…</div></div></div>';
     }).join('') + '</div>';
     // myndasafn hæða til: lifandi teikningarnar (blöð, aðdráttur, síur) fella sig saman og teiknast ekki fyrr en þær eru opnaðar
-    if ((r.yfirlag || []).length) return '<details class="bgr-bl bgr-bl-d"><summary>Teikning greiningarinnar — blöðin í fullri stærð, með aðdrætti og síum</summary>' + grid + '</details>';
-    return '<div class="bgr-bl"><h5>Teikning greiningarinnar — það sem gögnin segja</h5>' + grid + '</div>';
+    if ((r.yfirlag || []).length) return '<details class="bgr-bl bgr-bl-d"><summary>Teikningarnar sem greiningin las — opna til að stækka og sía</summary>' + grid + '</details>';
+    return '<div class="bgr-bl"><h5>Teikningarnar sem greiningin las</h5>' + grid + '</div>';
   }
   function teiknaBlod(el, r) {
     var tf = window.TeiknForskodun, bl = blodin(r);
@@ -284,6 +336,7 @@
       if (!b || !m) return;
       if (!tf) { m.innerHTML = '<div class="cfh-t">Teikningin náðist ekki</div>'; return; }
       var c = document.createElement('canvas');
+      if (sjaHringi()) b.markers.forEach(function (x) { if (x.takn !== 'ut') x.hringur = true; });
       tf.teikna(b, c, 1100).then(function () { if (m.isConnected) { m.innerHTML = ''; m.appendChild(c); } },
         function () { if (m.isConnected) m.innerHTML = '<div class="cfh-t">Teikningin náðist ekki</div>'; });
     });
@@ -309,22 +362,23 @@
     // 21.10.2026 (Agnar: „semi filterað/svissað milli búnaðargreiningarinnar og raunverulegra tækja sem við setjum inn — eru stundum ekki
     // á sama stað eða eftir að færa"): lag (Búnaðargreining · Raunveruleg tæki á Teikningu · Bæði) og sía á hverja gerð (t.d. án reykskynjara
     // og ÚT). Raunveruleg tæki = merki hæðarinnar á Teikningu, varpað á blað greiningarinnar með hnitum sem bæði kerfin eiga (x,y ↔ bx,by).
-    var SIA_H = { sl: 'Slökkvitæki', bs: 'Slöngukefli', ut: 'ÚT', r: 'Reykskynjarar', hb: 'Handboðar', hiti: 'Hitaskynjarar', st: 'Stjórnstöð' };
+    var SIA_H = { sl: 'Slökkvitæki', bs: 'Slöngukefli', ut: 'ÚT', r: 'Reykskynjarar', hb: 'Handboðar', hiti: 'Hitaskynjarar', st: 'Stjórnstöð', an: 'Annar búnaður' };
     var SIA_L = LITUR_K;
     var SIA = Object.keys(SIA_H).filter(function (k) { return b.tki.some(function (t) { return kindAf(t) === k; }); });
     var kveikt = {}; Object.keys(SIA_H).forEach(function (k) { kveikt[k] = true; });
+    kveikt.ut = sjaUt();
     var lag = 'greining', raun = null, raunVilla = '';
     var sjaTki = function () { return b.tki.filter(function (t) { return kveikt[kindAf(t)] !== false; }); };
     var sjaB = function () {
       return Object.assign({}, b, { tki: sjaTki(), markers: b.markers.filter(function (m, i) { return kveikt[kindAf(b.tki[i])] !== false; }) });
     };
-    if (bln) Object.keys(SIA_H).forEach(function (k) { if (SIA.indexOf(k) < 0 && bln.taeki.some(function (q) { return q.k === k; })) SIA.push(k); });
-    var siuHtml = SIA.length > 1 ? '<span class="bgr-sia" role="group" aria-label="Sía"><span class="bgr-pre"><button type="button" data-sia-pre="slokk">Slökkvibúnaður</button><button type="button" data-sia-pre="allt">Allt</button></span>' + SIA.map(function (k) {
-      return '<label><input type="checkbox" data-sia="' + k + '" checked><i style="background:' + SIA_L[k] + '"></i>' + esc(SIA_H[k]) + '</label>';
-    }).join('') + '</span>' : '';
     // Blender-mynd þessarar hæðar (Turbo → 3D-myndir): hrein mynd + varpa + öll tæki — síað og teiknað hér
     var haedNafn0 = (b.tki[0] && b.tki[0].haed) || '', haedId0 = (b.tki[0] && b.tki[0].haed_id) || b.id;
     var bln = ((rod && rod.render) || []).filter(function (x) { return x && (x.hrein || x.url) && x.varpa && x.varpa.length === 16 && x.kort && x.taeki && (x.haed === haedId0 || x.nafn === haedNafn0); })[0] || null;
+    if (bln) Object.keys(SIA_H).forEach(function (k) { if (SIA.indexOf(k) < 0 && bln.taeki.some(function (q) { return q.k === k; })) SIA.push(k); });
+    var siuHtml = SIA.length > 1 ? '<span class="bgr-sia" role="group" aria-label="Sía"><span class="bgr-pre"><button type="button" data-sia-pre="slokk">Slökkvibúnaður</button><button type="button" data-sia-pre="allt">Allt</button></span>' + SIA.map(function (k) {
+      return '<label><input type="checkbox" data-sia="' + k + '"' + (kveikt[k] !== false ? ' checked' : '') + '><i style="background:' + SIA_L[k] + '"></i>' + esc(SIA_H[k]) + '</label>';
+    }).join('') + '</span>' : '';
     var hamHtml = cid ? '<span class="bgr-lag bgr-ham" role="radiogroup" aria-label="Sýn"><label><input type="radio" name="bgr-ham" value="2d" checked>Teikning</label><label><input type="radio" name="bgr-ham" value="3d">3D</label>' + (bln ? '<label><input type="radio" name="bgr-ham" value="blender">Blender</label>' : '') + '</span>' : '';
     var ham = '2d';
     var lagHtml = cid ? '<span class="bgr-lag" role="radiogroup" aria-label="Lag"><label><input type="radio" name="bgr-lag" value="greining" checked>Búnaðargreining</label><label><input type="radio" name="bgr-lag" value="raun">Raunveruleg tæki</label><label><input type="radio" name="bgr-lag" value="bada">Bæði</label></span>' : '';
@@ -409,7 +463,7 @@
           if (kindAf(t) !== k) return;
           var d = Math.hypot(+t.bx - x, +t.by - y); if (naest === null || d < naest.d) naest = { d: d, t: t };
         });
-        ut.push(Object.assign(merkiTakn(k, typ), { x: x, y: y, u: +m.x, v: +m.y, audkenni: m.audkenni || null, tegund: typ || SIA_H[k], litur: '#111827', k: k, stadur: m.stadur || '', frav: naest ? naest.d > mork : null, naest: naest && naest.t.audkenni }));
+        ut.push(Object.assign(merkiTakn(k, typ), { x: x, y: y, u: +m.x, v: +m.y, audkenni: m.audkenni || null, tegund: typ || SIA_H[k], litur: '#111827', k: k, stadur: window.BgrMal ? BgrMal.ord(m.stadur || '') : m.stadur || '', frav: naest ? naest.d > mork : null, naest: naest && naest.t.audkenni }));
       });
       return ut;
     };
@@ -417,7 +471,7 @@
       if (!cid) return '';
       if (raunVilla) return '<h4>Raunveruleg tæki</h4><p class="bgr-m">' + esc(raunVilla) + '</p>';
       if (!raun) return '<h4>Raunveruleg tæki</h4><p class="bgr-m">Sæki tækin…</p>';
-      if (!bladuVarpa) return '<h4>Raunveruleg tæki</h4><p class="bgr-m">Blað greiningarinnar og Teikning staðarins eru ekki á sama blaði og engin sameiginleg hnit til að varpa á milli — tækin sjást ekki hér.</p>';
+      if (!bladuVarpa) return '<h4>Raunveruleg tæki</h4><p class="bgr-m">Greiningin notar annað teikniblað en Teikning staðarins, svo ekki er hægt að sýna raunverulegu tækin hér.</p>';
       var fj = rm.filter(function (m) { return m.frav; }).length;
       return '<h4 class="bgr-fh">Raunveruleg tæki á Teikningu (' + rm.length + (fj ? ' · ' + fj + ' víkja frá hönnun' : '') + ')</h4>' + (rm.length ? '<ul class="cfh-l">' + rm.map(function (m) {
         return '<li><strong style="background:#111827">' + esc(m.audkenni || '•') + '</strong><small>' + esc(m.stadur || SIA_H[m.k]) + ' <em>' + esc(SIA_H[m.k]) + (m.frav === true ? ' · ⚠ víkur frá hönnunarstað' + (m.naest ? ' (næst ' + esc(m.naest) + ')' : '') : m.frav === false ? ' · ✓ við hönnunarstað' : ' · enginn hönnunarstaður') + '</em></small></li>';
@@ -428,8 +482,8 @@
     var teikna3D = function (stefna, rm, sjaGr) {
       var vm = raun && raun.fl && raun.fl.vinnumynd;
       if (!raun && cid) { zl.innerHTML = '<div class="cfh-t">Sæki 3D-myndina…</div>'; return; }
-      if (!(vm && Array.isArray(vm.cam) && vm.cam.length === 16 && vm.url && vm.kort && Array.isArray(vm.heild) && Array.isArray(vm.rammi) && vm.b > 0)) { zl.innerHTML = '<div class="cfh-t">Engin vistuð 3D-mynd er til af þessari hæð (Teikning → 3D → Festa).</div>'; return; }
-      if (!bladuVarpa) { zl.innerHTML = '<div class="cfh-t">Blað greiningarinnar er ekki skráð á ramma Teikningar (engin vörpun) — 3D-sýnin getur ekki staðsett merkin.</div>'; return; }
+      if (!(vm && Array.isArray(vm.cam) && vm.cam.length === 16 && vm.url && vm.kort && Array.isArray(vm.heild) && Array.isArray(vm.rammi) && vm.b > 0)) { zl.innerHTML = '<div class="cfh-t">Engin 3D-mynd er til af þessari hæð. Búðu hana til í Teikningu: „3D“ og svo „Festa“.</div>'; return; }
+      if (!bladuVarpa) { zl.innerHTML = '<div class="cfh-t">Ekki er hægt að setja merkin á 3D-myndina því greiningin notar annað teikniblað.</div>'; return; }
       var img = new Image();
       img.onload = function () {
         if (stefna !== seinast || !zl.isConnected) return;
@@ -524,7 +578,7 @@
       var bb = sjaB(), stefna = ++seinast, rm = lag === 'greining' ? [] : raunMerki(), sjaGr = lag !== 'raun';
       var tb = Object.assign({}, bb, { markers: (sjaGr ? bb.markers : []).concat(rm) });
       o.querySelector('.cfh-s-h strong').nextElementSibling.textContent = (b.heimild || '') + (lag === 'greining' ? ' · teikning greiningarinnar' : lag === 'raun' ? ' · raunveruleg tæki á Teikningu' : ' · greining og raunveruleg tæki');
-      lis.innerHTML = (sjaGr ? '<h4>Skv. gögnum — ' + esc(fjoldiTexti(bb.tki)) + '</h4>' + listiBlads(bb) : '') + (lag === 'greining' ? '' : raunListi(rm));
+      lis.innerHTML = (sjaGr ? '<h4>Samkvæmt teikningu — ' + esc(fjoldiTexti(bb.tki)) + '</h4>' + listiBlads(bb) : '') + (lag === 'greining' ? '' : raunListi(rm));
       if (ham === '3d') { teikna3D(stefna, rm, sjaGr); return; }
       if (ham === 'blender' && bln) { teiknaBlender(stefna, rm, sjaGr); return; }
       if (!window.TeiknForskodun) { zl.innerHTML = '<div class="cfh-t">Teikningin náðist ekki</div>'; return; }
@@ -569,13 +623,14 @@
   }
 
   /* ── FJÖLDI Á HÆÐ OG Í HEILD (forsíða skýrslunnar) ─────────────────────────────────────────────────────────── */
-  function fjoldaTafla(r) {
-    var tki = r.tki || [], haedir = [];
+  function fjoldaTafla(r, allarH) {   // allarH: allar hæðir hússins (vinnublaðið) — líka þær sem bera engan búnað
+    var tki = syndTki(r), haedir = (allarH || []).slice();
     tki.forEach(function (t) { if (t.haed && haedir.indexOf(t.haed) < 0) haedir.push(t.haed); });
     if (!haedir.length) haedir = [''];
     var FL = [
-      ['Handslökkvitæki', '#c93c1d', function (t) { return !t.upplysingar && !/slang|kefli/i.test(t.bunadur || ''); }],
+      ['Handslökkvitæki', '#c93c1d', function (t) { return !t.upplysingar && erSlokkvitaeki(t); }],
       ['Brunaslöngur / slöngukefli', '#1f5fbf', function (t) { return !t.upplysingar && /slang|kefli/i.test(t.bunadur || ''); }],
+      ['Annar slökkvibúnaður', '#475569', function (t) { return !t.upplysingar && kindAf(t) === 'an'; }],
       ['Útgangar (ÚT)', '#2e7d32', function (t) { return flokkur(t) === 'flotti'; }],
       ['Reykskynjarar', '#8e24aa', function (t) { return /reykskynjari/i.test(t.bunadur || ''); }],
       ['Hitaskynjarar', '#e65100', function (t) { return /hitaskynjari/i.test(t.bunadur || ''); }],
@@ -589,11 +644,11 @@
     var sl = function (i) { return (rod[0] && rod[0].nafn === 'Handslökkvitæki' ? rod[0].tal[i] : 0) + ((rod[1] && /Brunaslöngur/.test(rod[1].nafn)) ? rod[1].tal[i] : 0); };
     return { haedir: haedir, rod: rod, sl: haedir.map(function (h, i) { return sl(i); }) };
   }
-  function forsidaHtml(r, myndir, hus, ham) {
-    var ft = fjoldaTafla(r), gild = (r.heimildir || []).filter(function (h) { return h.gildir !== false; })[0];
-    var th = ft.haedir.length > 1 ? ft.haedir.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') : '';
+  function forsidaHtml(r, myndir, hus, ham, allarH) {
+    var ft = fjoldaTafla(r, allarH), gild = (r.heimildir || []).filter(function (h) { return h.gildir !== false; })[0];
+    var th = ft.haedir.length > 1 ? ft.haedir.map(function (h) { return '<th>' + esc(allarH ? String(h).replace(/ hæð$/, '').replace(/^Kjallari/, 'Kj.') : h) + '</th>'; }).join('') : '';
     var slSam = ft.sl.reduce(function (a, b) { return a + b; }, 0);
-    var tafla = '<table class="sam' + (ft.haedir.length > 3 ? ' sam-m' : '') + '"><thead><tr><th>Búnaður</th>' + th + '<th>Samtals</th></tr></thead><tbody>' + ft.rod.map(function (x) {
+    var tafla = !ft.rod.length ? '<p class="ath">Enginn slökkvibúnaður fannst á teikningunum.</p>' : '<table class="sam' + (ft.haedir.length > 3 ? ' sam-m' : '') + '"><thead><tr><th>Búnaður</th>' + th + '<th>Samtals</th></tr></thead><tbody>' + ft.rod.map(function (x) {
       return '<tr><td><i style="background:' + x.litur + '"></i>' + esc(x.nafn) + '</td>' + (ft.haedir.length > 1 ? x.tal.map(function (n) { return '<td>' + (n || '–') + '</td>'; }).join('') : '') + '<td><b>' + x.sam + '</b></td></tr>';
     }).join('') + (slSam ? '<tr class="sl"><td>Slökkvibúnaður (tæki + slöngur)</td>' + (ft.haedir.length > 1 ? ft.sl.map(function (n) { return '<td>' + n + '</td>'; }).join('') : '') + '<td>' + slSam + '</td></tr>' : '') + '</tbody></table>';
     // brunakerfið er oft af öðru blaði en aðaluppdrættinum (séruppdráttur rafhönnuðar, jafnvel eldri) — heimildin stendur þá á forsíðunni
@@ -621,27 +676,53 @@
   }
 
   /* ── PRENTA: sama efni og vistaða skýrslan — tafla, hæðirnar með auðkennum, textinn ──────────────────────────── */
+  var PRENT_CSS = 'body{font:10pt/1.4 system-ui,Segoe UI,Arial,sans-serif;color:#1a1a1a;margin:0}h1{font:700 18pt Georgia,serif;margin:0}' +
+        '.y{color:#b71c1c;font:600 8.5pt system-ui;letter-spacing:.08em;text-transform:uppercase}.haus{border-bottom:2.5px solid #b71c1c;padding-bottom:6px;margin-bottom:10px}' +
+        'table{width:100%;border-collapse:collapse;font-size:9pt}th{background:#263238;color:#fff;text-align:left;padding:4px}td{border-bottom:1px solid #ddd;padding:3px 4px;vertical-align:top}' +
+        'h2{font:700 13pt Georgia,serif;margin:14px 0 6px}h3{font-size:10pt;color:#7f0000;margin:8px 0 2px}p{margin:0 0 4px}.lyk{background:#fff3e0;border-left:3px solid #e65100;padding:3px 6px}' +
+        '.mynd{break-inside:avoid;margin:10px 0;text-align:center}.mynd h2{text-align:left}.mynd img{max-width:100%;max-height:230mm;width:auto;height:auto;border:1px solid #ccc}small{color:#666}.dalkar{column-count:2;column-gap:7mm}' +
+        '.fors{break-after:page}.fors-h{display:flex;gap:7mm;align-items:flex-start}.fors-t{flex:1 1 0;min-width:0}.fors-m{flex:0 0 35%}.fors-m img{width:100%;border:1px solid #888;display:block}' +
+        '.fors h1{font:800 17pt system-ui,Segoe UI,Arial,sans-serif;margin:0 0 1mm}.fors .und{color:#666;font-size:8.5pt;margin-bottom:3mm}.sam{font-size:10pt;width:100%}.sam th{background:none;color:#111;border-bottom:2px solid #888;font-size:10pt;white-space:nowrap}.sam td{border:0;padding:2px 4px}.sam td:first-child{white-space:nowrap}.sam td i{display:inline-block;width:3.4mm;height:3.4mm;border-radius:50%;margin-right:2.2mm;vertical-align:-0.5mm}.sam tr.sl td{border-top:2px solid #888;font-weight:700;color:#b71c1c;font-size:10.5pt;padding-top:3px;white-space:nowrap}.sam td b{font-size:10.5pt}.fors-morg .fors-m{flex-basis:26%}.fors-morg .sam,.fors-morg .sam th{font-size:8pt}.fors-morg .sam th{white-space:normal}.fors-morg .sam td:first-child{white-space:normal}.sam-m,.sam-m th{font-size:9pt}.sam-m td,.sam-m th{padding:2px 3px}.sam-m th:not(:first-child),.sam-m td:not(:first-child){text-align:center}.sam tr.sl td:first-child{white-space:normal}.fors .ath{font-size:8pt;color:#555;margin:2mm 0 0}.fl{break-inside:avoid;margin-top:3mm}@page haed{size:A4 landscape;margin:9mm}.hae{page:haed;break-before:page;break-after:page}.hae h2{font:800 13pt system-ui,Segoe UI,Arial,sans-serif;margin:0 0 3mm}.hae h2 small{font:500 9pt system-ui;color:#666;margin-left:6px}.hae img{display:block;max-width:100%;max-height:178mm;width:auto;height:auto;margin:0 auto;border:1px solid #bbb}.fl-g{display:grid;gap:3mm;margin-top:3mm}.fl-g .fl{margin-top:0}.fl img{width:100%;border:1px solid #bbb;display:block}';
+
+  // húsmyndin sem gagnaslóð — prentglugginn (about:blank) hleður ekki alltaf mynd af öðru léni áður en prentað er
+  function husMynd() {
+    var el = document.querySelector('#companies-main .co-banner img'), hus = el ? (el.currentSrc || el.src || '') : '';
+    if (!hus) return Promise.resolve('');
+    return fetch(hus).then(function (x) { return x.ok ? x.blob() : Promise.reject(); }).then(function (bl) {
+      return new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = function () { res(hus); }; fr.readAsDataURL(bl); });
+    }).then(function (d) { return d; }, function () { return hus; });
+  }
+
+  // prentað þegar allar myndir blaðsins eru afkóðaðar — fast 600 ms gat prentað auðan ramma með stórum teikningum
+  function prentaThegarTilbuid(w) {
+    var bida = Promise.all([].slice.call(w.document.images).map(function (i) { return i.decode ? i.decode().catch(function () {}) : null; }));
+    Promise.race([bida, new Promise(function (res) { setTimeout(res, 15000); })]).then(function () {
+      setTimeout(function () { try { w.focus(); w.print(); } catch (_) {} }, 300);
+    });
+  }
+
   function prenta(cid, r, ham) {
     var w = window.open('', '_blank');
     if (!w) { alert('Vafrinn lokaði glugganum — leyfðu sprettiglugga fyrir síðuna.'); return; }
-    var husEl = document.querySelector('#companies-main .co-banner img'), hus = husEl ? (husEl.currentSrc || husEl.src || '') : '', husData = hus;
-    // húsmyndin sem gagnaslóð — prentglugginn (about:blank) hleður ekki alltaf mynd af öðru léni áður en prentað er
-    var husP = hus ? fetch(hus).then(function (x) { return x.ok ? x.blob() : Promise.reject(); }).then(function (bl) {
-      return new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = function () { res(hus); }; fr.readAsDataURL(bl); });
-    }).then(function (d) { husData = d; }, function () {}) : Promise.resolve();
+    var husData = '';
+    var husP = husMynd().then(function (d) { husData = d; });
     w.document.write('<!doctype html><meta charset="utf-8"><title>Búnaðargreining</title><p style="font:14px system-ui;padding:20px">Teikna hæðirnar…</p>');
     // blöð greiningarinnar sjálfrar ef til (sér teikning), annars hæðir Teikningar
     var bl = blodin(r, true);
-    (bl.length ? Promise.resolve({ data: [{ haedir: bl }] }) : SB().from('teikning_bord').select('haedir').eq('company_id', cid).limit(1)).then(function (q) {
+    (bl.length && ham !== 'haedir' ? Promise.resolve({ data: [{ haedir: bl }] }) : SB().from('teikning_bord').select('haedir').eq('company_id', cid).limit(1)).then(function (q) {
       var hs = (q && q.data && q.data[0] && q.data[0].haedir) || [];
       var tf = window.TeiknForskodun;
+      // „hver hæð á sínu blaði": ALLAR hæðir hússins, líka þær sem greiningin las ekki (28.12.2026)
+      if (ham === 'haedir') return teiknaHaedir(allarHaedir(r, hs), 3400, 0.8).then(function (L) {
+        return husP.then(function () { return L.filter(function (x) { return x.src; }).map(function (x) { return { nafn: x.nafn, src: x.src, ar: x.ar, bk: false, fj: x.fj }; }); });
+      });
       return Promise.all(hs.map(function (h) {
         if (!tf || !h.image_url) return null;
         var c = document.createElement('canvas');
-        return tf.teikna(h, c, 2400).then(function () { return { nafn: h.nafn, src: c.toDataURL('image/png'), ar: c.height / (c.width || 1), bk: /brunakerfi/i.test(h.nafn || ''), fj: h.tki ? fjoldiTexti(h.tki) : '' }; }, function () { return null; });
+        return tf.teikna(bl.length ? h : anUt(h), c, 2400).then(function () { return { nafn: h.nafn, src: c.toDataURL('image/png'), ar: c.height / (c.width || 1), bk: /brunakerfi/i.test(h.nafn || ''), fj: h.tki ? fjoldiTexti(h.tki) : '' }; }, function () { return null; });
       })).then(function (m) { return husP.then(function () { return m; }); });
     }).then(function (myndir) {
-      var tki = (r.tki || []);
+      var tki = syndTki(r);
       var linur = function (L) {
         return L.map(function (t) {
           return '<tr' + (t.upplysingar && flokkur(t) === 'slokkvibunadur' ? ' style="color:#888;font-style:italic"' : '') + '><td><b style="color:' + litur(t) + '">' + esc(t.audkenni || '') + '</b></td><td>' + esc(t.bunadur || '') + '</td><td>' + esc(t.haed || '') + '</td><td>' + esc(t.stadur || '') + '</td><td>' + esc(t.tegund || '') + '</td><td style="text-align:center">' + (t.upplysingar ? '' : '☐') + '</td></tr>';
@@ -649,7 +730,7 @@
       };
       var haus = '<table><thead><tr><th>Merki</th><th>Búnaður</th><th>Hæð</th><th>Staðsetning</th><th>Tegund</th><th>Uppsett</th></tr></thead><tbody>';
       var rod = linur(tki.filter(function (t) { return flokkur(t) === 'slokkvibunadur'; }));
-      var ut = tki.filter(function (t) { return flokkur(t) === 'flotti'; });
+      // Útgangarnir fá engan textalista í prentun (Agnar 10.12.2026: „taka textann út með útgangar"): þeir sjást á teikningunum og í yfirlitstöflunni
       var bk = tki.filter(function (t) { return flokkur(t) === 'brunakerfi'; });
       var SKYNJ = /^(Reykskynjari|Hitaskynjari|Brunahandboði)$/;
       // brunakerfið: stakir hlutir (stjórnstöð, útstöð …) í línum, skynjarar/handboðar talin eftir hæð — ekki 70 línur
@@ -659,17 +740,11 @@
           return '<tr><td>' + esc(k.split('|')[0]) + '</td><td>' + esc(k.split('|')[1]) + '</td><td>' + bkTal[k] + '</td></tr>';
         }).join('') + '</tbody></table><small>' + esc((bk.find(function (t) { return SKYNJ.test(t.bunadur || ''); }) || {}).heimild || '') + '</small>' : '') : '';
       var html = '<!doctype html><html lang="is"><head><meta charset="utf-8"><title>Búnaðargreining — ' + esc(r.heimilisfang || '') + '</title><style>' +
-        '@page{size:A4;margin:14mm}body{font:10pt/1.4 system-ui,Segoe UI,Arial,sans-serif;color:#1a1a1a;margin:0}h1{font:700 18pt Georgia,serif;margin:0}' +
-        '.y{color:#b71c1c;font:600 8.5pt system-ui;letter-spacing:.08em;text-transform:uppercase}.haus{border-bottom:2.5px solid #b71c1c;padding-bottom:6px;margin-bottom:10px}' +
-        'table{width:100%;border-collapse:collapse;font-size:9pt}th{background:#263238;color:#fff;text-align:left;padding:4px}td{border-bottom:1px solid #ddd;padding:3px 4px;vertical-align:top}' +
-        'h2{font:700 13pt Georgia,serif;margin:14px 0 6px}h3{font-size:10pt;color:#7f0000;margin:8px 0 2px}p{margin:0 0 4px}.lyk{background:#fff3e0;border-left:3px solid #e65100;padding:3px 6px}' +
-        '.mynd{break-inside:avoid;margin:10px 0;text-align:center}.mynd h2{text-align:left}.mynd img{max-width:100%;max-height:230mm;width:auto;height:auto;border:1px solid #ccc}small{color:#666}.dalkar{column-count:2;column-gap:7mm}' +
-        '.fors{break-after:page}.fors-h{display:flex;gap:7mm;align-items:flex-start}.fors-t{flex:1 1 0;min-width:0}.fors-m{flex:0 0 35%}.fors-m img{width:100%;border:1px solid #888;display:block}' +
-        '.fors h1{font:800 17pt system-ui,Segoe UI,Arial,sans-serif;margin:0 0 1mm}.fors .und{color:#666;font-size:8.5pt;margin-bottom:3mm}.sam{font-size:10pt;width:100%}.sam th{background:none;color:#111;border-bottom:2px solid #888;font-size:10pt;white-space:nowrap}.sam td{border:0;padding:2px 4px}.sam td:first-child{white-space:nowrap}.sam td i{display:inline-block;width:3.4mm;height:3.4mm;border-radius:50%;margin-right:2.2mm;vertical-align:-0.5mm}.sam tr.sl td{border-top:2px solid #888;font-weight:700;color:#b71c1c;font-size:10.5pt;padding-top:3px;white-space:nowrap}.sam td b{font-size:10.5pt}.fors-morg .fors-m{flex-basis:26%}.fors-morg .sam,.fors-morg .sam th{font-size:8pt}.fors-morg .sam th{white-space:normal}.fors-morg .sam td:first-child{white-space:normal}.sam-m,.sam-m th{font-size:9pt}.sam-m td,.sam-m th{padding:2px 3px}.sam-m th:not(:first-child),.sam-m td:not(:first-child){text-align:center}.sam tr.sl td:first-child{white-space:normal}.fors .ath{font-size:8pt;color:#555;margin:2mm 0 0}.fl{break-inside:avoid;margin-top:3mm}.hae{break-before:page;break-after:page}.hae h2{font:800 13pt system-ui,Segoe UI,Arial,sans-serif;margin:0 0 3mm}.hae h2 small{font:500 9pt system-ui;color:#666;margin-left:6px}.hae img{display:block;max-width:100%;max-height:238mm;width:auto;height:auto;margin:0 auto;border:1px solid #bbb}.fl-g{display:grid;gap:3mm;margin-top:3mm}.fl-g .fl{margin-top:0}.fl img{width:100%;border:1px solid #bbb;display:block}' +
+        '@page{size:A4;margin:14mm}' + PRENT_CSS +
         '</style></head><body>' + forsidaHtml(r, myndir, husData, ham) + '<div class="haus"><div class="y">Búnaðargreining · brunavarnir og staðsetning búnaðar</div><h1>' + esc(r.heimilisfang || '') + '</h1><small>' +
-        esc(dags(r.created_at)) + ' · ' + esc(r.af || '') + ' · ' + (r.stada === 'yfirfarin' ? 'Yfirfarin' : 'Tillaga') + '</small></div>' +
+        esc(dags(r.created_at)) + ' · ' + esc(hofundur(r.af)) + ' · ' + (r.stada === 'yfirfarin' ? 'Yfirfarin' : 'Tillaga') + '</small></div>' +
         (rod ? haus + rod + '</tbody></table>' : '') +
-        (ut.length ? '<h2>Útgangar (ÚT-merki)</h2>' + haus + linur(ut) + '</tbody></table>' : '') + bkHtml +
+        bkHtml +
         ((r.athugasemdir || []).length ? '<h2>Athugasemdir</h2><ul>' + r.athugasemdir.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul>' : '') +
         (myndir || []).filter(function (m) { return m && m.bk; }).map(function (m) { return '<div class="mynd"><h2>' + esc(m.nafn) + '</h2><img src="' + m.src + '"></div>'; }).join('') +
         (r.texti || []).map(function (t) {
@@ -680,13 +755,167 @@
         '<p style="margin-top:14px"><small>Staðsetningar lesnar af samþykktum aðaluppdráttum og eru leiðbeinandi; endanlegt samþykki brunavarna er hjá hönnuði og slökkviliði.</small></p>' +
         '</body></html>';
       w.document.open(); w.document.write(html); w.document.close();
-      setTimeout(function () { try { w.focus(); w.print(); } catch (_) {} }, 600);
+      prentaThegarTilbuid(w);
+    }).catch(function (e) { try { w.document.body.textContent = 'Villa: ' + ((e && e.message) || e); } catch (_) {} });
+  }
+
+  /* ── VINNUBLAÐ: 3 HÆÐIR Á BLAÐI (Agnar 10.12.2026, Bríetartún 9–11: „3 hæðir á blaði" og „en koma bara 2 hæðir")
+   * Allar hæðir Teikningar í sinni röð; hæð sem greiningin las fær blað greiningarinnar (sama heiti), hinar teikninguna
+   * eins og hún er — svo prófíll með greiningu á tveimur hæðum prentar samt allt húsið. */
+  function haedNafn(n) { return String(n || '').split(' — ')[0].trim(); }
+  function allarHaedir(r, bord) {
+    var bl = blodin(r, true), notad = {};
+    var blad = function (b) { notad[b.id] = 1; return { h: b, nafn: haedNafn(b.nafn), undir: String(b.nafn || '').split(' — ').slice(1).join(' — ') }; };
+    var ut = (bord || []).filter(function (h) { return h && h.image_url && !/brunakerfi|snið|útlit|^rangt hús/i.test(h.nafn || ''); }).map(function (h) {
+      var b = bl.filter(function (x) { return !notad[x.id] && haedNafn(x.nafn) === haedNafn(h.nafn); })[0];
+      return b ? blad(b) : { h: anUt(h), nafn: haedNafn(h.nafn), undir: bl.length ? 'ekki hluti greiningarinnar' : '' };
+    });
+    bl.forEach(function (b) { if (!notad[b.id]) ut.push(blad(b)); });
+    return ut;
+  }
+  function skradTaeki(rows) {
+    var n = {};
+    (rows || []).forEach(function (u) { if (!/urelt|úrelt|eytt|ónýt/i.test(u.status || '')) { var k = u.type || 'Óþekkt'; n[k] = (n[k] || 0) + 1; } });
+    return Object.keys(n).sort().map(function (k) { return k + ' ' + n[k]; }).join(' · ');
+  }
+  var VB_CSS = '@page{size:A4 landscape;margin:9mm}body{font:9pt/1.35 system-ui,Segoe UI,Arial,sans-serif;color:#111;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '.skrad{margin:4mm 0 0;font-size:11pt}.blad{height:190mm;overflow:hidden;break-before:page}' +
+    '.bh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #b71c1c;padding-bottom:1mm;margin-bottom:2mm;font:800 11pt system-ui,Segoe UI,Arial,sans-serif}.bh small{font:500 8pt system-ui;color:#555}' +
+    '.dalkar3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4mm}.dalkur{min-width:0}' +
+    '.dalkur h2{font:800 12pt system-ui,Segoe UI,Arial,sans-serif;margin:0;white-space:nowrap}.dalkur h2 small{font:500 8pt system-ui;color:#555;margin-left:2mm}' +
+    '.dalkur .u{font-size:7.5pt;color:#555;height:3.8mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.teikn{height:120mm;display:flex;align-items:center;justify-content:center;border:1px solid #aaa}.teikn img{max-width:100%;max-height:100%;display:block}.teikn span{color:#888}' +
+    'table.vb{width:100%;border-collapse:collapse;margin-top:2mm;font-size:8pt;table-layout:fixed}.vb th,.vb td{border:1px solid #888;height:5.4mm;padding:0 1.5mm;text-align:left;vertical-align:middle;color:#111}.vb th{background:#eee;font-weight:700}' +
+    '.annad{border-bottom:1px solid #888;height:6.5mm;font-size:8pt;display:flex;align-items:flex-end}';
+  var VB_RADIR = ['Léttvatn', 'Duft', 'CO₂', 'Slöngukefli', 'Reykskynjari'];
+  function vinnubladHtml(r, haedir, hus, skrad) {
+    // blaðið nær yfir allt húsið: svigi greiningarinnar („(… kjallari og jarðhæð)") á ekki heima í fyrirsögninni
+    r = Object.assign({}, r, { heimilisfang: String(r.heimilisfang || '').replace(/\s*\([^()]*\)\s*$/, '') });
+    var dags0 = dags(new Date().toISOString()), blod = Math.ceil(haedir.length / 3), sidur = '';
+    var vb = '<table class="vb"><colgroup><col style="width:29%"><col style="width:14%"><col style="width:10%"><col></colgroup><tr><th>Búnaður</th><th>Fjöldi</th><th>✓</th><th>Athugasemd</th></tr>' +
+      VB_RADIR.map(function (n) { return '<tr><td>' + n + '</td><td></td><td></td><td></td></tr>'; }).join('') + '</table>';
+    for (var i = 0; i < haedir.length; i += 3) {
+      sidur += '<section class="blad"><div class="bh"><span>' + esc(r.heimilisfang || '') + '</span><small>Dags. skoðunar: ____________ · Skoðað af: ____________ · blað ' + (i / 3 + 1) + ' af ' + blod + '</small></div><div class="dalkar3">' +
+        haedir.slice(i, i + 3).map(function (x) {
+          return '<div class="dalkur"><h2>' + esc(x.nafn) + (x.fj ? '<small>' + esc(x.fj) + '</small>' : '') + '</h2><div class="u">' + esc(x.undir || '') + '</div>' +
+            '<div class="teikn">' + (x.src ? '<img src="' + x.src + '" alt="' + esc(x.nafn) + '">' : '<span>Teikningin náðist ekki</span>') + '</div>' + vb + '<div class="annad">Annað:</div><div class="annad"></div></div>';
+        }).join('') + '</div></section>';
+    }
+    return '<!doctype html><html lang="is"><head><meta charset="utf-8"><title>Vinnublað — ' + esc(r.heimilisfang || '') + '</title><style>' + PRENT_CSS + VB_CSS + '.fors{break-after:auto}</style></head><body>' +
+      forsidaHtml(r, [], hus, 'haedir', haedir.map(function (x) { return x.nafn; })) +
+      '<p class="skrad"><b>Skráð tæki á staðnum í kerfinu:</b> ' + (skrad ? esc(skrad) : 'engin') + '</p><p class="skrad" style="font-size:8pt;color:#555">Vinnublað prentað ' + esc(dags0) + '. Merkin á teikningunum eru ' + (r.stada === 'yfirfarin' ? 'yfirfarin greining' : 'tillaga úr aðaluppdráttum') + ' — staðfesta á staðnum.</p>' +
+      sidur + '</body></html>';
+  }
+  /* ── VINNUBLAÐ: EIN HÆÐ Á BLAÐI (Agnar 28.12.2026, Tjarnarvellir 3: „get ekki prentað almennilegt blað með eina hæð á hverju blaði")
+   * A4 þversum. Teikningin fær eins mikið pláss og hún getur nýtt: breið hæð (hótelgangur) fyllir breiddina og taflan er undir,
+   * hærri hæð fyllir hæðina og taflan er við hliðina. Auðar línur fylla afganginn svo skrifa megi hvert tæki. Mál í mm. */
+  var BL = { b: 279, h: 177, bil: 4, hlid: 74, undir: 56, lina: 5.6 };
+  function uppsetning(ar) {
+    var bH = Math.min(BL.b - BL.bil - BL.hlid, BL.h / ar), bU = Math.min(BL.b, (BL.h - BL.undir) / ar), hlid = bH >= bU, b = hlid ? bH : bU;
+    return { hlid: hlid, b: b, h: b * ar, taflaB: hlid ? BL.b - BL.bil - b : BL.b, taflaH: hlid ? BL.h : BL.h - b * ar - 2 };
+  }
+  // tækin á hæðinni: listi greiningarinnar, annars merkin á Teikningu
+  function taekiHaedar(x, units) {
+    var L = x.h.tki ? x.h.tki.filter(function (t) { return flokkur(t) === 'slokkvibunadur'; }).map(function (t) {
+      return { nr: t.audkenni, nafn: t.tegund || t.bunadur, stadur: t.stadur, k: kindAf(t) };
+    }) : (x.h.markers || []).filter(function (m) { return m && m.sign !== 'ut' && m.takn !== 'ut' && m.kind !== 'sign'; }).map(function (m) {
+      var u = units[String(m.unitId)], b = bunadurMerkis(m, u);
+      return { nr: m.audkenni, nafn: (u && u.type) || m.tegund || b[0], stadur: m.stadur, k: b[2] === 'BS' ? 'bs' : b[2] === 'S' ? 'sl' : 'an', bk: b[1] === 'brunakerfi' };
+    }).filter(function (t) { return !t.bk; });
+    return L;
+  }
+  function haedarBlad(x, r, nr, alls, units, skrad) {
+    var U = uppsetning(x.ar || 0.7), L = taekiHaedar(x, units);
+    var tal = '<table class="vb"><colgroup><col style="width:40%"><col style="width:18%"><col style="width:12%"><col></colgroup><tr><th>Búnaður</th><th>Fjöldi</th><th>✓</th><th>Athugasemd</th></tr>' +
+      VB_RADIR.map(function (n) { return '<tr><td>' + n + '</td><td></td><td></td><td></td></tr>'; }).join('') + '</table>';
+    var rum = Math.max(3, Math.floor((U.hlid ? U.taflaH - (VB_RADIR.length + 1) * BL.lina - 4 : U.taflaH - 1) / BL.lina) - 1);
+    // fleiri tæki en komast fyrir: listinn heldur áfram á næsta blaði, engu sleppt
+    var rod = function (t) { return '<tr><td><b style="color:' + (LITUR_K[t.k] || '#111') + '">' + esc(t.nr || '•') + '</b></td><td>' + esc([t.nafn, t.stadur].filter(Boolean).join(' — ')) + '</td><td></td><td></td></tr>'; };
+    var listi = function (hluti, linur) {
+      return '<table class="vb vb-l"><colgroup><col style="width:9mm"><col><col style="width:7mm"><col style="width:' + (U.hlid ? '22%' : '30%') + '"></colgroup><tr><th>Nr.</th><th>Tæki og staður</th><th>✓</th><th>' + (U.hlid ? 'Ath.' : 'Athugasemd') + '</th></tr>' + hluti.map(rod).join('') +
+        new Array(Math.max(0, linur - hluti.length) + 1).join('<tr><td></td><td></td><td></td><td></td></tr>') + '</table>';
+    };
+    // langur staður brotnar í línur og þarf meira en eina línu: metið af stafafjölda dálksins
+    var stafir = Math.max(14, Math.floor((U.hlid ? (U.taflaB - 16) * 0.72 : (U.taflaB * 0.64 - 16) * 0.68) / 1.45));
+    var haed = function (t) { return Math.max(1, Math.ceil(([t.nafn, t.stadur].filter(Boolean).join(' — ').length + 1) / stafir) * 0.66); };
+    var fyrst = [], notad = 0, i = 0;
+    for (; i < L.length && notad + haed(L[i]) <= rum; i++) { fyrst.push(L[i]); notad += haed(L[i]); }
+    var haus = function (vidb) {
+      return '<div class="bh bh1"><span>' + esc(x.nafn) + '<small>' + esc([r.heimilisfang, vidb || x.fj].filter(Boolean).join(' · ')) + '</small></span><small>Dags. skoðunar: ____________ · Skoðað af: ____________ · blað ' + nr + ' af ' + alls + '</small></div>';
+    };
+    var mynd = '<div class="t1" style="width:' + U.b.toFixed(1) + 'mm;height:' + U.h.toFixed(1) + 'mm">' + (x.src ? '<img src="' + x.src + '" alt="' + esc(x.nafn) + '">' : '<span>Teikningin náðist ekki</span>') + '</div>';
+    var ut = '<section class="blad blad1">' + haus() + '<div class="' + (U.hlid ? 'vid' : 'undir') + '">' + mynd +
+      '<div class="toflur" style="width:' + U.taflaB.toFixed(1) + 'mm">' + tal + listi(fyrst, fyrst.length + Math.floor(rum - notad)) + '</div></div>' +
+      (skrad ? '<div class="sk1">Skráð á staðnum í kerfinu, allar hæðir: ' + esc(skrad) + '</div>' : '') + '</section>';
+    for (; i < L.length; i += 28) ut += '<section class="blad blad1">' + haus('tækjalisti, framhald') + listi(L.slice(i, i + 28), Math.min(28, L.length - i)) + '</section>';
+    return ut;
+  }
+  function vinnublad1Html(r, haedir, hus, skrad, units) {
+    r = Object.assign({}, r, { heimilisfang: String(r.heimilisfang || '').replace(/\s*\([^()]*\)\s*$/, '') });
+    return '<!doctype html><html lang="is"><head><meta charset="utf-8"><title>Vinnublað — ' + esc(r.heimilisfang || '') + '</title><style>' + PRENT_CSS + VB_CSS + VB1_CSS + '</style></head><body>' +
+      haedir.map(function (x, i) { return haedarBlad(x, r, i + 1, haedir.length, units, skrad); }).join('') + '</body></html>';
+  }
+  var VB1_CSS = '.blad1{position:relative;height:191mm}.blad1:first-child{break-before:auto}.bh1{height:9mm;box-sizing:border-box;align-items:flex-end}.bh1 span{font-size:15pt;line-height:1}.bh1 span small{font-size:9.5pt;margin-left:3mm}' +
+    '.t1{display:flex;align-items:center;justify-content:center;flex:none}.t1 img{width:100%;height:100%;object-fit:contain;display:block}.t1 span{color:#888}' +
+    '.vid{display:flex;gap:4mm;align-items:flex-start}.vid table.vb:first-child{margin-top:0}.undir .toflur{display:grid;grid-template-columns:minmax(0,34fr) minmax(0,64fr);gap:4mm;align-items:start}' +
+    '.vb-l td{line-height:1.15}.vb tr{height:5.6mm}.vb th,.vb td{height:auto;box-sizing:border-box}.sk1{position:absolute;left:0;bottom:0;font-size:7.5pt;color:#555}';
+
+  // Hæðirnar teiknaðar ein í einu: 15 stórir strigar samtímis sprengja minnið í síma
+  function teiknaHaedir(haedir, px, merkiK) {
+    var tf = window.TeiknForskodun, simi = window.TeiknLett && TeiknLett.simi && TeiknLett.simi();
+    return haedir.reduce(function (rod, x) {
+      return rod.then(function () {
+        x.fj = x.h.tki ? fjoldiTexti(x.h.tki) : '';
+        if (!tf || !x.h.image_url) return null;
+        // ÚT-númerin sleppt á vinnublaðinu: enginn listi vísar í þau og þau þrengja að tækjunum, græna skiltið stendur
+        var h = Object.assign({}, x.h, { markers: (x.h.markers || []).map(function (m) {
+          return /^útgang/i.test(m.tegund || '') || m.sign === 'ut' || m.takn === 'ut' ? Object.assign({}, m, { audkenni: null }) : m;
+        }) });
+        // skorin hæð er aðeins hluti blaðsins: blaðið teiknað það stórt að hæðin sjálf fái px díla (mest 6000, í síma 3600)
+        var f = h.frum || {}, sk = h.skurdur, hluti = sk && sk.w > 8 && f.b > 0 ? Math.max(sk.w, sk.h) / Math.max(f.b, f.h || 0) : 1;
+        var hlid = px > 2400 ? Math.min(simi ? 3600 : 6000, Math.round(px / Math.max(0.2, hluti))) : 0;
+        var c = document.createElement('canvas');
+        return tf.teikna(h, c, simi ? Math.min(px, 2600) : px, merkiK, hlid).then(function () { x.ar = c.height / (c.width || 1); x.src = c.toDataURL('image/jpeg', 0.88); c.width = c.height = 1; }, function () {});
+      });
+    }, Promise.resolve()).then(function () { try { if (tf && tf.losaStora) tf.losaStora(); } catch (_) {} return haedir; });
+  }
+  function prentaVinnublad(cid, r, aBladi) {   // aBladi: 1 = ein hæð á blaði, 3 = þrjár
+    var w = window.open('', '_blank');
+    if (!w) { alert('Vafrinn lokaði glugganum — leyfðu sprettiglugga fyrir síðuna.'); return; }
+    w.document.write('<!doctype html><meta charset="utf-8"><title>Vinnublað</title><p style="font:14px system-ui;padding:20px">Teikna hæðirnar…</p>');
+    Promise.all([
+      SB().from('teikning_bord').select('haedir').eq('company_id', cid).limit(1),
+      SB().from('uttaeki').select('id,type,status').eq('fyrirtaeki_id', cid).limit(1000),
+      aBladi === 1 ? '' : husMynd()
+    ]).then(function (rs) {
+      if (rs[0].error) throw rs[0].error;
+      var bord = allarHaedir(r, (rs[0].data && rs[0].data[0] && rs[0].data[0].haedir) || []);
+      var units = {}; ((!rs[1].error && rs[1].data) || []).forEach(function (u) { units[String(u.id)] = u; });
+      return teiknaHaedir(bord, aBladi === 1 ? 3400 : 2200, aBladi === 1 ? 0.8 : 1.7).then(function (haedir) {
+        if (!haedir.some(function (h) { return !!h.src; })) throw new Error('Engin teikning hlóðst. Reyndu aftur þegar teikningin er tiltæk.');
+        var skrad = rs[1].error ? '' : skradTaeki(rs[1].data);
+        w.document.open(); w.document.write(aBladi === 1 ? vinnublad1Html(r, haedir, rs[2], skrad, units) : vinnubladHtml(r, haedir, rs[2], skrad)); w.document.close();
+        prentaThegarTilbuid(w);
+      });
     }).catch(function (e) { try { w.document.body.textContent = 'Villa: ' + ((e && e.message) || e); } catch (_) {} });
   }
 
   /* ── GREINA: merki Teikningar → auðkenni + staður → ný vistuð röð ────────────────────────────────────────────── */
-  function erSlanga0(m) { return /slang|kefli/i.test(String(m.tegund || '')) || /^n:slanga:/.test(String(m.unitId || '')); }
-  function erSkynjari0(m) { return /skynjar/i.test(String(m.tegund || '')) || /^n:(reyk|hita)/.test(String(m.unitId || '')); }
+  /* 24.12.2026: EIN regla um hvað merki er (tegundin úr TeiknTakn.fjold, sama og ræður tákninu og litnum á teikningunni). Áður var allt sem var
+   * hvorki slanga né skynjari kallað „Handslökkvitæki": handboði, bjalla, segulloki og eldvarnarteppi töldust þá slökkvitæki í greiningunni,
+   * í skýrslunni og hjá viðskiptavininum í þjónustugáttinni. Óþekkt tegund heitir „Annar búnaður", hún er ekki giskuð. */
+  var BUNADUR = {
+    duft: ['Handslökkvitæki', '', 'S'], co2: ['Handslökkvitæki', '', 'S'], lettvatn: ['Handslökkvitæki', '', 'S'], slanga: ['Slöngukefli', '', 'BS'],
+    reykskynjari: ['Reykskynjari', 'brunakerfi', 'R'], hitaskynjari: ['Hitaskynjari', 'brunakerfi', 'H'], handbodi: ['Handboði', 'brunakerfi', 'HB'],
+    bjalla: ['Viðvörunarbjalla', 'brunakerfi', 'VB'], segull: ['Segulloki', 'brunakerfi', 'SG'], teppi: ['Eldvarnarteppi', '', 'ET'], annad: ['Annar búnaður', '', 'AN']
+  };
+  function bunadurMerkis(m, u) {
+    var t = String((u && u.type) || m.tegund || m.takn || (/^n:([a-z0-9]+):/.exec(String(m.unitId || '')) || [])[1] || '');
+    var k = window.TeiknTakn && TeiknTakn.fjold ? TeiknTakn.fjold({ tegund: t }) : 'annad';
+    if (k === 'annad') k = /kefli/i.test(t) ? 'slanga' : /slökkvit|slokkvit/i.test(t) ? 'duft' : /teppi/i.test(t) ? 'teppi' : 'annad';
+    return BUNADUR[k] || BUNADUR.annad;
+  }
+  function erSlokkvitaeki(t) { return /slökkvitæki/i.test((t && t.bunadur) || ''); }
 
   // Rýmisheiti úr textalagi vigur-PDF (blaðið um teikn-pdf, 435 pdfSlodUrMynd); skönnun skilar engum orðum. Hnitin í
   // frumdílum hæðarinnar (frum.b á breidd síðunnar — 6000 px langhlið í PDF-teikningu, 6006 px JPEG Reykjavíkur).
@@ -694,7 +923,8 @@
     try {
       var slod = window.TeiknGaedi && TeiknGaedi.pdfSlodUrMynd ? TeiknGaedi.pdfSlodUrMynd(h.image_url) : '';
       if (!slod || !window.pdfjsLib) return Promise.resolve([]);
-      return pdfjsLib.getDocument(slod).promise.then(function (pdf) { return pdf.getPage(1); }).then(function (p) {
+      var sida = 1; try { sida = parseInt(new URL(h.image_url, location.href).searchParams.get('sida'), 10) || 1; } catch (_) {}   // &sida=N: valin síða setts
+      return pdfjsLib.getDocument(slod).promise.then(function (pdf) { return pdf.getPage(Math.min(pdf.numPages, Math.max(1, sida))); }).then(function (p) {
         var vp = p.getViewport({ scale: 1 }), k = h.frum && h.frum.b > 0 ? h.frum.b / vp.width : 6000 / Math.max(vp.width, vp.height);
         return p.getTextContent().then(function (tc) {
           try { if (window.TeiknEi && TeiknEi.afkodaTextalag) TeiknEi.afkodaTextalag(tc); } catch (_) {}   // hliðrað letur (+29) → læsilegt (434, 03.11.2026)
@@ -732,7 +962,8 @@
   function pdfHeimild(h) {
     var slod = '', sida = 1;
     try {
-      if (h.pdf && h.pdf.url) { slod = '/.netlify/functions/teikn-pdf?url=' + encodeURIComponent(h.pdf.url); sida = +h.pdf.sida || 1; }
+      if (h.source_pdf_url && /^https:\/\//.test(h.source_pdf_url)) { slod = '/.netlify/functions/teikn-pdf?url=' + encodeURIComponent(h.source_pdf_url); sida = parseInt(new URL(h.source_image_url || h.image_url || '', location.href).searchParams.get('sida'), 10) || (h.pdf && +h.pdf.sida) || 1; }
+      else if (h.pdf && h.pdf.url) { slod = '/.netlify/functions/teikn-pdf?url=' + encodeURIComponent(h.pdf.url); sida = +h.pdf.sida || 1; }
       else if (h.image_url && window.TeiknGaedi && TeiknGaedi.pdfSlodUrMynd) {
         slod = TeiknGaedi.pdfSlodUrMynd(h.image_url);
         sida = parseInt(new URL(h.image_url, location.href).searchParams.get('sida'), 10) || 1;
@@ -832,7 +1063,7 @@
       lesid = rs;
       var fj = rs.reduce(function (n, r) { return n + r.takn.length; }, 0);
       if (!fj) {
-        var e = new Error('Fann engin tákn (SL, BS, R, ÚT …) í textalagi teikningarinnar — hún er líklega skönnun. Lestu búnaðinn af henni í TurboPaint („Búnaður af teikningu" → „Vista í úttekt") eða dragðu tækin inn í Teikningu, og ýttu svo aftur á Greina búnað.');
+        var e = new Error('Engin tákn fundust á teikningunni. Líklega er hún skönnuð mynd sem kerfið getur ekki lesið sjálfkrafa. Lestu búnaðinn af henni í TurboPaint („Búnaður af teikningu“ og svo „Vista í úttekt“) eða dragðu tækin inn í Teikningu. Ýttu svo aftur á „Greina búnað“.');
         e.notanda = true;
         e.tenglar = hs.filter(function (h) { return h && h.id && h.image_url && !/^(blob|data):/.test(h.image_url); }).map(function (h) {
           var q = ['uttekt=' + encodeURIComponent(cid), 'haed=' + encodeURIComponent(h.id)];
@@ -842,7 +1073,11 @@
         throw e;
       }
       // skráð tæki á staðnum → ekki Nýtt-merki (annars tvítalning); hönnunarstaðir fara þá aðeins í greininguna („Ekki á Teikningu")
-      return SB().from('uttaeki').select('id', { count: 'exact', head: true }).eq('fyrirtaeki_id', cid).then(function (q) { return (q && q.count) || 0; }, function () { return 0; });
+      return SB().from('uttaeki').select('id', { count: 'exact', head: true }).eq('fyrirtaeki_id', cid).then(function (q) {
+        // 24.12.2026: brugðist lestur er ekki „engin tæki". Þá bættust Nýtt-merki ofan á tækin sem eru þegar skráð.
+        if (!q || q.error || q.count == null) throw Object.assign(new Error('Náði ekki í tækjaskrá staðarins, svo ekkert var greint. Reyndu aftur.'), { notanda: true });
+        return q.count;
+      });
     }).then(function (skrad) {
       var raun = [], rid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); };
       lesid.forEach(function (r) {
@@ -877,7 +1112,7 @@
       var tki = x.raun.map(function (o) {
         var e = { audkenni: o.audkenni, bunadur: NAFN[o.t.f], tegund: '', stadur: o.t.stadur || '', haed: o.h.nafn || '', haed_id: o.h.id || null, unitId: o.m ? o.m.unitId : null,
           x: Math.round(o.t.x), y: Math.round(o.t.y), bx: Math.round(o.t.x), by: Math.round(o.t.y), blad: o.h.id,
-          heimild: 'Aðaluppdráttur (' + (o.h.nafn || 'hæð') + '), textalag PDF — „' + o.t.kodi + '"' };
+          heimild: 'Aðaluppdráttur (' + (o.h.nafn || 'hæð') + '), merkt „' + o.t.kodi + '“' };
         if (o.t.f === 'sl') e.tegund = (o.idnadur ? 'Duft 6 kg' : '6 L léttvatn') + ' (tillaga — teikningin tilgreinir ekki tegund)';
         else if (o.t.f === 'slanga') e.tegund = 'Slöngukefli (ÍST EN 671-1)';
         else { e.upplysingar = true; e.tegund = NAFN[o.t.f]; e.flokkur = o.t.f === 'r' ? 'brunakerfi' : 'flotti'; }
@@ -890,19 +1125,18 @@
       });
       var med = x.raun.reduce(function (a, o) { a[o.i] = 1; return a; }, {});
       var rod = {
-        company_id: cid, landnr: (x.eign && x.eign.landnr) || null, heimilisfang: x.adr, stada: 'tillaga', af: 'Búnaðargreining (sjálfvirk) — lesið úr textalagi aðaluppdráttar', tki: tki,
-        texti: kaflar.length ? [{ mhl: '', titill: 'Brunavarnir úr byggingarlýsingu', heimild: 'Lesið sjálfvirkt — ' + (bv.heimild === 'textalag' ? 'textalag PDF' : 'OCR af skönnun, getur verið rangt lesið') + (bv.dags ? ', ' + dagsTexti(bv.dags) : ''), kaflar: kaflar }] : [],
+        company_id: cid, landnr: (x.eign && x.eign.landnr) || null, heimilisfang: x.adr, stada: 'tillaga', af: 'Sjálfvirk greining af aðaluppdrætti', tki: tki,
+        texti: kaflar.length ? [{ mhl: '', titill: 'Brunavarnir úr byggingarlýsingu', heimild: (bv.heimild === 'textalag' ? 'Lesið sjálfkrafa úr texta teikningarinnar' : 'Lesið sjálfkrafa af skannaðri teikningu og getur innihaldið villur') + (bv.dags ? ', ' + dagsTexti(bv.dags) : ''), kaflar: kaflar }] : [],
         heimildir: bv && bv.slod ? [{ titill: 'Byggingarlýsing', dags: bv.dags || null, slod: bv.slod, gildir: true, athugasemd: 'Brunavarnatextinn' }] : [],
-        athugasemdir: ['Táknin lesin sjálfvirkt úr textalagi teikningarinnar — yfirfara á teikningunni. Teikningin tilgreinir ekki tegund handslökkvitækja; tegundin er tillaga.']
-          .concat(x.skrad ? ['Tæki eru skráð á staðinn (' + x.skrad + ') — hönnunarstaðirnir eru því ekki settir sem Nýtt-merki á Teikningu (tvítalning) heldur í greininguna („Ekki á Teikningu").'] : []),
+        athugasemdir: ['Kerfið las táknin sjálfkrafa af teikningunni, svo bera þarf staðsetningarnar saman við hana. Teikningin segir ekki hvaða gerð slökkvitækja á að vera; gerðin er því tillaga.']
+          .concat(x.skrad ? ['Á staðnum eru þegar skráð tæki (' + x.skrad + '). Staðirnir af teikningunni eru því ekki settir inn sem ný merki, svo ekkert teljist tvisvar. Þeir eru taldir upp undir „Ekki á Teikningu“.'] : []),
         samantekt: { slokkvitaeki: x.tel.sl, slongur: x.tel.slanga, utgangar: x.tel.ut, reykskynjarar: x.tel.r, mhl: [] },
         teikningar: hs.filter(function (h, i) { return med[i] && h.image_url; }).map(function (h) {
-          return { id: h.id, nafn: (h.nafn || 'Hæð') + ' — aðaluppdráttur', mynd: h.image_url, frum: h.frum, skurdur: h.skurdur, heimild: 'Textalag PDF' };
+          return { id: h.id, nafn: (h.nafn || 'Hæð') + ' — aðaluppdráttur', mynd: h.image_url, frum: h.frum, skurdur: h.skurdur, heimild: 'Lesið úr texta teikningarinnar' };
         })
       };
-      var fyrst = gamla ? SB().from('bunadargreining').update({ fjarlaegt_at: new Date().toISOString(), fjarlaegt_af: 'Greina búnað (úr teikningu)' }).eq('id', gamla.id) : Promise.resolve({});
-      return fyrst.then(function (f) { if (f && f.error) throw f.error; return SB().from('bunadargreining').insert(rod).select('*'); })
-        .then(function (i) { if (i.error) throw i.error; return i.data[0]; });
+      if (gamla) beraGamla(rod, gamla);
+      return skiptaUt(gamla, rod, 'Greina búnað (úr teikningu)');
     }).then(function (ny) {
       if (faerNy) faerNy(ny);
       teikna(el, cid, ny);
@@ -910,13 +1144,35 @@
     }).catch(villa);
   }
 
+  // „Greina aftur" má ekki henda því sem gamla röðin átti og nýja lesturinn býr ekki til: teiknuðu yfirlögin, 3D-myndirnar, tillögur Arnolds, raunstaðir úr
+  // vinnublöðum og staður hvers tækis á blaðinu sem þjónustugáttin sýnir (bx/by/blad).
+  function beraGamla(rod, gamla) {
+    ['yfirlag', 'render', 'tillogur', 'stadsetningar', 'vegghjalp'].forEach(function (k) { if (gamla[k] != null && rod[k] == null) rod[k] = gamla[k]; });
+    var blod = {}; (rod.teikningar || []).forEach(function (t) { if (t && t.id) blod[t.id] = 1; });
+    var eftir = {}; (gamla.tki || []).forEach(function (t) { if (t && t.unitId != null) eftir[String(t.unitId)] = t; });
+    (rod.tki || []).forEach(function (t) {
+      var g = t.unitId != null && eftir[String(t.unitId)];
+      if (!g || t.bx != null || g.bx == null || g.by == null || !blod[g.blad]) return;
+      if (g.x === t.x && g.y === t.y) { t.bx = g.bx; t.by = g.by; t.blad = g.blad; }                 // merkið óhreyft: sami staður á blaðinu
+    });
+  }
+  // Gamla röðin víkur og sú nýja kemur í staðinn. Bregðist innsetningin er sú gamla sett aftur í gildi, svo staðurinn standi aldrei eftir greiningarlaus.
+  function skiptaUt(gamla, rod, af) {
+    var fyrst = gamla ? SB().from('bunadargreining').update({ fjarlaegt_at: new Date().toISOString(), fjarlaegt_af: af }).eq('id', gamla.id) : Promise.resolve({});
+    return fyrst.then(function (f) {
+      if (f && f.error) throw f.error;
+      return SB().from('bunadargreining').insert(rod).select('*').then(function (i) { if (i.error) throw i.error; return i.data[0]; }).catch(function (e) {
+        if (!gamla) throw e;
+        return SB().from('bunadargreining').update({ fjarlaegt_at: null, fjarlaegt_af: null }).eq('id', gamla.id).then(function () { throw e; }, function () { throw e; });
+      });
+    });
+  }
+
   function greina(el, cid, gamla, faerNy) {
     var takki = el.querySelector('[data-a="greina"]');
     if (takki) { takki.disabled = true; takki.textContent = 'Greini…'; }
-    var bord, taeki = {};
-    var erSlanga = function (m) { var u = taeki[String(m.unitId)]; return erSlanga0(m) || !!(u && /slang|kefli/i.test(u.type || '')); };
-    var erSkynjari = function (m) { var u = taeki[String(m.unitId)]; return erSkynjari0(m) || !!(u && /skynjar/i.test(u.type || '')); };
-    var forskeyti = function (m) { return erSlanga(m) ? 'BS' : erSkynjari(m) ? 'R' : 'S'; };
+    var bord, taeki = {}, daudFjoldi = 0;
+    var forskeyti = function (m) { return bunadurMerkis(m, taeki[String(m.unitId)])[2]; };
     var villa = function (e) {
       if (takki) { takki.disabled = false; takki.textContent = gamla ? 'Greina aftur' : 'Greina búnað'; }
       var m = el.querySelector('.bgr-m') || el.appendChild(document.createElement('div'));
@@ -924,7 +1180,8 @@
       if (e && e.tenglar && e.tenglar.length) {
         var t = document.createElement('div'); t.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:8px';
         e.tenglar.forEach(function (x) {
-          var a = document.createElement('a'); a.className = 'bgr-t'; a.href = x.slod; a.target = '_blank'; a.rel = 'noopener';
+          var a = document.createElement('a'); a.className = 'bgr-t'; a.href = x.slod; a.target = '_blank'; a.rel = 'opener';   // opener: TurboPaint sækir tæki staðarins í þennan flipa (566)
+         
           a.style.cssText = 'display:inline-flex;align-items:center;text-decoration:none'; a.textContent = 'Lesa búnað í TurboPaint · ' + x.nafn;
           t.appendChild(a);
         });
@@ -941,8 +1198,13 @@
       // skráð tæki: tegund + stærð + raðnúmer úr uttaeki — FYRIR auðkennin (skráð brunaslanga er BS, ekki S)
       var ids = allt.map(function (o) { return o.m.unitId; }).filter(function (u) { return /^\d+$/.test(String(u)); });
       return (ids.length ? SB().from('uttaeki').select('id,type,size,serial').in('id', ids).then(function (q) {
-        ((q && q.data) || []).forEach(function (u) { taeki[String(u.id)] = u; });
-      }, function () {}) : Promise.resolve()).then(function () { return { hs: hs, allt: allt }; });
+        if (!q || q.error) throw Object.assign(new Error('Náði ekki í tækjaskrá staðarins, svo ekkert var greint. Reyndu aftur.'), { notanda: true });
+        (q.data || []).forEach(function (u) { taeki[String(u.id)] = u; });
+        // Merki sem vísa á tæki sem er ekki lengur til: þau standa áfram á teikningunni (enginn eyðir þeim sjálfkrafa) en teljast ekki sem tæki
+        var daud = allt.filter(function (o) { return /^\d+$/.test(String(o.m.unitId)) && !taeki[String(o.m.unitId)]; });
+        daudFjoldi = daud.length; if (daud.length) allt = allt.filter(function (o) { return daud.indexOf(o) < 0; });
+        if (!allt.length) throw Object.assign(new Error('Merkin á teikningunni vísa á tæki sem eru ekki lengur á tækjaskrá.'), { notanda: true });
+      }) : Promise.resolve()).then(function () { return { hs: hs, allt: allt }; });
     }).then(function (y) {
       var hs = y.hs, allt = y.allt;
       // auðkenni: haldið þar sem til, annars næsta laust númer per forskeyti, í röð hæða og svo ofan frá
@@ -984,8 +1246,11 @@
         return u ? [u.type, u.size].filter(Boolean).join(' ') + (u.serial ? ' · #' + u.serial : '') : 'Skráð tæki';
       };
       var tki = x.allt.map(function (o) {
-        return { audkenni: o.m.audkenni, bunadur: erSlanga(o.m) ? 'Slöngukefli' : erSkynjari(o.m) ? 'Reykskynjari' : 'Handslökkvitæki', tegund: lysa(o.m),
+        var b = bunadurMerkis(o.m, taeki[String(o.m.unitId)]);
+        var e = { audkenni: o.m.audkenni, bunadur: b[0], tegund: lysa(o.m),
           stadur: o.m.stadur || '', haed: o.h.nafn || '', haed_id: o.h.id || null, unitId: o.m.unitId, x: Math.round(o.m.x), y: Math.round(o.m.y), heimild: 'Teikning (' + (o.h.nafn || 'hæð') + ')' };
+        if (b[1]) e.flokkur = b[1];
+        return e;
       });
       // brunavarnir úr byggingarlýsingu (468: fasteign_greining 'eign' → gogn.bygg.brunavarnir.efni[k].daemi[].setning)
       var bv = x.eign && x.eign.gogn && x.eign.gogn.bygg && x.eign.gogn.bygg.brunavarnir;
@@ -996,10 +1261,11 @@
       });
       var rod = {
         company_id: cid, landnr: (x.eign && x.eign.landnr) || null, heimilisfang: x.adr, stada: 'tillaga', af: 'Búnaðargreining (sjálfvirk)', tki: tki,
-        texti: kaflar.length ? [{ mhl: '', titill: 'Brunavarnir úr byggingarlýsingu', heimild: 'Lesið sjálfvirkt — ' + (bv.heimild === 'textalag' ? 'textalag PDF' : 'OCR af skönnun, getur verið rangt lesið') + (bv.dags ? ', ' + dagsTexti(bv.dags) : ''), kaflar: kaflar }] : [],
+        texti: kaflar.length ? [{ mhl: '', titill: 'Brunavarnir úr byggingarlýsingu', heimild: (bv.heimild === 'textalag' ? 'Lesið sjálfkrafa úr texta teikningarinnar' : 'Lesið sjálfkrafa af skannaðri teikningu og getur innihaldið villur') + (bv.dags ? ', ' + dagsTexti(bv.dags) : ''), kaflar: kaflar }] : [],
         heimildir: bv && bv.slod ? [{ titill: 'Byggingarlýsing', dags: bv.dags || null, slod: bv.slod, gildir: true, athugasemd: 'Brunavarnatextinn' }] : [],
-        athugasemdir: tki.some(function (t) { return !t.stadur; }) ? ['Sum tæki hafa engan stað — teikningin er skönnun án textalags; staðurinn sést á myndinni.'] : [],
-        samantekt: { slokkvitaeki: tki.filter(function (t) { return t.bunadur === 'Handslökkvitæki'; }).length, slongur: tki.filter(function (t) { return t.bunadur === 'Slöngukefli'; }).length, mhl: [] }
+        athugasemdir: (tki.some(function (t) { return !t.stadur; }) ? ['Við sum tækin vantar staðarlýsingu því teikningin er skönnuð mynd. Staðurinn sést á teikningunni.'] : [])
+          .concat(daudFjoldi ? [(daudFjoldi === 1 ? 'Eitt merki' : daudFjoldi + ' merki') + ' á teikningunni vísa á tæki sem er ekki lengur á tækjaskrá. Þau eru ekki talin með hér.'] : []),
+        samantekt: { slokkvitaeki: tki.filter(erSlokkvitaeki).length, slongur: tki.filter(function (t) { return t.bunadur === 'Slöngukefli'; }).length, mhl: [] }
       };
       if (gamla) {   // „Greina aftur" heldur því sem merki Teikningar bera ekki: ÚT/brunakerfi, hönnunarstaði utan Teikningar, texta, heimildir, blöð og skýrslu
         var nyAud = {}; rod.tki.forEach(function (t) { nyAud[t.audkenni] = 1; });
@@ -1008,14 +1274,13 @@
         if (!rod.heimildir.length) rod.heimildir = gamla.heimildir || [];
         if (!rod.athugasemdir.length) rod.athugasemdir = gamla.athugasemdir || [];
         rod.teikningar = gamla.teikningar || null; rod.skyrsla = gamla.skyrsla || null;
+        beraGamla(rod, gamla);
         rod.samantekt = Object.assign({}, gamla.samantekt || {}, rod.samantekt);
         var utanUppl = rod.tki.filter(function (t) { return !t.upplysingar; });
-        rod.samantekt.slokkvitaeki = utanUppl.filter(function (t) { return !/slang|kefli/i.test(t.bunadur || ''); }).length;
+        rod.samantekt.slokkvitaeki = utanUppl.filter(erSlokkvitaeki).length;
         rod.samantekt.slongur = utanUppl.filter(function (t) { return /slang|kefli/i.test(t.bunadur || ''); }).length;
       }
-      var fyrst = gamla ? SB().from('bunadargreining').update({ fjarlaegt_at: new Date().toISOString(), fjarlaegt_af: 'Greina aftur' }).eq('id', gamla.id) : Promise.resolve({});
-      return fyrst.then(function (f) { if (f && f.error) throw f.error; return SB().from('bunadargreining').insert(rod).select('*'); })
-        .then(function (i) { if (i.error) throw i.error; return i.data[0]; });
+      return skiptaUt(gamla, rod, 'Greina aftur');
     }).then(function (ny) {
       if (faerNy) faerNy(ny);
       teikna(el, cid, ny);
@@ -1030,14 +1295,18 @@
   function tengja(el, cid, S) {   // S.rod = núverandi vistuð greining (eða null)
     el.addEventListener('click', function (e) {
       var kort = e.target.closest && e.target.closest('.bgr-k[data-bl]');
-      if (kort && el.contains(kort) && S.rod) { var bl = blodin(S.rod, true)[+kort.getAttribute('data-bl')]; if (bl) stortBlad(bl, cid, S.rod); return; }
+      if (kort && el.contains(kort) && S.rod) { var bl = blodin(birt(S.rod), true, true)[+kort.getAttribute('data-bl')]; if (bl) stortBlad(bl, cid, birt(S.rod)); return; }
       var b = e.target.closest && e.target.closest('[data-a]');
       if (!b || !el.contains(b)) return;
       var a = b.getAttribute('data-a');
       if (a === 'texti') { var t = el.querySelector('.bgr-tx'); if (t) { t.hidden = !t.hidden; b.setAttribute('aria-pressed', String(!t.hidden)); } }
       else if (a === 'skyrsla' && S.rod && S.rod.skyrsla && window.CompanyAttachments) CompanyAttachments.openPreview(Object.assign({ content_type: 'application/pdf' }, S.rod.skyrsla));
-      else if (a === 'prenta' && S.rod) prenta(cid, S.rod, 'ein');
-      else if (a === 'prenta-haedir' && S.rod) prenta(cid, S.rod, 'haedir');
+      else if (a === 'sja-hringi') { setjaHringi(b.checked); teiknaBlod(el, birt(S.rod)); }
+      else if (a === 'sja-ut') { setjaUt(b.checked); teikna(el, cid, S.rod); }
+      else if (a === 'prenta-1' && S.rod) prentaVinnublad(cid, birt(S.rod), 1);
+      else if (a === 'prenta-3' && S.rod) prentaVinnublad(cid, birt(S.rod), 3);
+      else if (a === 'prenta' && S.rod) prenta(cid, birt(S.rod), 'ein');
+      else if (a === 'prenta-haedir' && S.rod) prenta(cid, birt(S.rod), 'haedir');
       else if (a === 'greina') greina(el, cid, S.rod, function (ny) { S.rod = ny; uppfaert(cid, ny, el); });
       else if (a === 'turbo') turbo(el, cid, S);
     });
@@ -1058,7 +1327,7 @@
     p.className = 'bgr-turbo' + (villa ? ' bgr-villa' : '');
     p.innerHTML = '<b>' + (villa ? 'Turbo stöðvaðist' : lokid ? 'Turbo lokið' : 'Turbo í gangi') + '</b>' +
       '<ol>' + TURBO_STIG.map(function (x, k) { return '<li class="' + (k < i || lokid ? 'gert' : k === i && !villa ? 'nuna' : '') + '">' + (k < i || lokid ? '✓ ' : '') + esc(x[1]) + '</li>'; }).join('') + '</ol>' +
-      '<small>' + esc(v.skilabod || '') + (v.status === 'bida' ? ' — bíður þess að vél taki verkið (Arnold-vaktin)' : '') + '</small>';
+      '<small>' + esc(v.skilabod || '') + (v.status === 'bida' ? '. Bíður eftir að tölva byrji á verkinu.' : '') + '</small>';
   }
   function turboFylgja(el, cid, S) {
     if (el._turbo) return;
@@ -1120,9 +1389,26 @@
    * opnast glugginn með þessu og maður getur prentað út"). Takkinn situr fyrir framan Teikning-takkann; Þjónustusamningur
    * er kominn í ⋯-valmyndina (405). Glugginn hýsir sama spjald og undir hæðunum (Skýrsla · Brunavarnatexti · Prenta · Greina aftur). */
   var TAKKI = 'bgr-takki', GLUGGI = 'bgr-glugga';
+  var merktVinna = {};
   var vitad = {};   // cid → true/false: er virk greining til (fyllist þegar spjaldið eða takkinn hefur spurt)
+  // 29.11.2026 (Agnar: „að opna í gegnum gamalt falið er bull“): glugginn er gefinn út svo nýi prófíllinn (500)
+  // kalli beint á hann í stað þess að smella á #bgr-takki í földu gamla-prófíls-DOM-i.
+  window.BunadargreiningGluggi = {
+    opna: function (cid) { return glugga(String(cid)); },
+    prentanlegt: function (r, bord) {
+      return !!r && Array.isArray(r.tki) && (r.tki.length > 0 || r.stada === 'yfirfarin') &&
+        allarHaedir(r, bord).some(function (x) { return /^(https?:\/\/|\/(?!\/))/i.test(x.h.image_url || ''); });
+    }
+  };
   function merkjaTakka(cid, r) {
+    const kennt = vitad[String(cid)];
+    const lykill = r && (r.id || (r.stada || '') + '|' + (r.teikningar || []).length + '|' + (r.tki || []).length);
     vitad[String(cid)] = !!r;
+    const fyrst = !Object.prototype.hasOwnProperty.call(merktVinna, cid);   // fyrsti LESTUR, ekki vistun — 534 las þá sömu röð sjálfur rétt áður
+    if (fyrst || merktVinna[cid] !== lykill || kennt !== !!r) {
+      merktVinna[cid] = lykill;
+      document.dispatchEvent(new CustomEvent('profill:verk-vistad', { detail: { companyId: cid, fyrst: fyrst } }));
+    }
     var b = document.getElementById(TAKKI);
     if (b && b._cid === String(cid)) stillaTakka(b);
   }
@@ -1164,7 +1450,10 @@
     o.innerHTML = '<div class="bgr-g-k" role="dialog" aria-modal="true" aria-label="Búnaðargreining"><div class="bgr-g-h"><strong>Búnaðargreining</strong><span style="flex:1"></span>' +
       '<button type="button" class="bgr-g-x" aria-label="Loka" title="Loka (Esc)">Loka</button></div><div class="bgr-g-b"><div class="bgr-rot bgr-g-m"><div class="bgr-m">Sæki…</div></div></div></div>';
     document.body.appendChild(o);
-    var loka = function () { o.remove(); document.removeEventListener('keydown', esc, true); };
+    // bgr-opinn felur ☰ (z 9999, lá ofan á titlinum); 333 gefur glugganum símastærð og ramma milli króms í Öppum.
+    var rot = document.documentElement, staerd = function () { try { if (window.AppPageZoom) AppPageZoom.endurmeta(); } catch (_) {} };
+    rot.classList.add('bgr-opinn'); staerd();
+    var loka = function () { o.remove(); rot.classList.remove('bgr-opinn'); staerd(); document.removeEventListener('keydown', esc, true); };
     var esc = function (e) { if (e.key === 'Escape' && !document.getElementById('cfh-stort')) { e.stopPropagation(); loka(); } };
     document.addEventListener('keydown', esc, true);
     o.addEventListener('click', function (e) { if (e.target === o) loka(); });
@@ -1193,6 +1482,9 @@
       '#' + GLUGGI + ' .bgr-g-x{height:28px;padding:0 12px;border:1px solid #d6d3cc!important;border-radius:6px!important;background:#fff!important;color:#2b2a27!important;font:600 12px system-ui,sans-serif!important;cursor:pointer;box-shadow:none!important}',
       '#' + GLUGGI + ' .bgr-g-b{overflow:auto;container-type:inline-size;padding:12px}',
       '#' + GLUGGI + ' .bgr-g-m{margin:0!important;border:0!important;border-radius:0!important}',
+      // Undir stjórn 333 (._sz-m: zoom og rammi) fyllir kortið rammann — vh stækkar ekki með zoominu.
+      '#' + GLUGGI + '._sz-m .bgr-g-k{max-height:100%!important}',
+      'html.bgr-opinn body #_mnav_btn{visibility:hidden!important}',
       // stór sýn teikningar greiningarinnar: þysjun, dráttur, sía
       '#cfh-stort .cfh-s-m.bgr-zm{overflow:hidden;cursor:grab;touch-action:none;user-select:none}',
       '#cfh-stort .cfh-s-m.bgr-dregur{cursor:grabbing}',
@@ -1201,7 +1493,7 @@
       '#cfh-stort .bgr-sia label{display:inline-flex;align-items:center;gap:5px;font:600 12px system-ui,sans-serif;cursor:pointer;color:#2b2a27}',
       '#cfh-stort .bgr-sia i{width:10px;height:10px;border-radius:50%;display:inline-block}',
       '#cfh-stort .bgr-pre{display:inline-flex;gap:4px;margin-right:6px}',
-      '#cfh-stort .bgr-pre button{height:24px;padding:0 9px;border:1px solid #d6d3cc;border-radius:6px;background:#fff;font:600 11.5px system-ui,sans-serif;cursor:pointer;color:#2b2a27}',
+      '#cfh-stort .bgr-pre button{height:24px;padding:0 9px;border:1px solid #d6d3cc;border-radius:6px;background:#fff;font:600 12px system-ui,sans-serif;cursor:pointer;color:#2b2a27}',
       '#cfh-stort .bgr-lag{display:inline-flex;gap:2px;margin-left:12px;padding:2px;border:1px solid #d6d3cc;border-radius:7px;background:#f4f2ee}',
       '#cfh-stort .bgr-lag label{display:inline-flex;align-items:center;padding:3px 9px;border-radius:5px;font:600 12px system-ui,sans-serif;cursor:pointer;color:#2b2a27}',
       '#cfh-stort .bgr-lag input{position:absolute;opacity:0;pointer-events:none}',

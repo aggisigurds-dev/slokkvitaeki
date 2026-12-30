@@ -16,11 +16,17 @@
 // ⚠️ Innri síða — arfar (skort á) auðkenningu hub-sins; á að vera á bak við
 // væntanlega hub-innskráningu. Öll skrif nota service-role (aldrei í vafra).
 
+require('./_bh-toki.cjs'); // lota 13: köll á föll Brunahólfs fá tíma-tóka (x-hub-toki)
+const Sync = require('./_gatt-samstilling.cjs');
 const P = require('./_portal.cjs');
+const H = require('./_starfshlid.cjs');   // starfsmannahliðið (15.11.2026)
+const HUB = require('./hub-adgangar.cjs'); // póst-tókinn fyrir „svara-post“ (x-postur-toki)
+const PU = require('./_postur-ut.cjs');    // 30.12.2026 (verk 810f6484): aðgangspóstur fer um Gmail (brunaholf /api/gmail-send), ekki Resend
+const DAGBOK = require('./_dagbok.cjs');   // Dagbókin (18.12.2026): hver svaraði/sendi hvað — gleypir allar villur
 const crypto = require('crypto');
-// Póstur fer gegnum slokkvitaeki /api/email-send (Resend). „from" verður að vera
-// staðfest lén í Resend — stillanlegt með PORTAL_MAIL_FROM env.
-const MAIL_FROM = process.env.PORTAL_MAIL_FROM || 'Slökkvitæki ehf <noreply@slokkvitaeki.is>';
+// Aðgangspóstur fer um _postur-ut.cjs → brunaholf /api/gmail-send, úr pósthólfinu eldklar@eldklar.is (sama leið og „svara-post“
+// hér að neðan). Gamli Resend-sendandinn noreply@slokkvitaeki.is og env-breytan PORTAL_MAIL_FROM eru ekki lesin lengur.
+const postVilla = (s) => P.json(s.ovist ? 504 : 502, { error: s.ovist ? 'Óvíst hvort pósturinn fór. Athugaðu Sent í ' + PU.POSTHOLF + ' áður en þú sendir aftur.' : 'Póstur sendist ekki', detail: String(s.detail || '').slice(0, 300) });
 
 function slugify(s) {
   return String(s || '').toLowerCase()
@@ -45,7 +51,9 @@ const M = require('./_gatt-myndir.cjs');
 const VF = require('./_gatt-verkfaeri.cjs');
 async function verkListi() {
   const since = new Date(Date.now() - 30 * 864e5).toISOString();
-  const sel = 'id,customer_base_id,fyrirtaeki_id,title,summary,status,created_at,updated_at,tags,punktur,myndir,eftirmyndir,abyrgd,lokid_at,lokid_af,lokid_lysing,tilkynnt_at,einkunn,einkunn_ath,einkunn_at';
+  // notes + channel_ref + svar (18.11.2026): Agnar „hvernig á ég að svara fyrirspurnum þegar ég sé ekki textann". Innri
+  // nótan og upprunalegi pósturinn fylgja NÚ með — þetta er innri síða (starfshlið); gatt.cjs (kúnnahliðin) sækir hvorugt.
+  const sel = 'id,customer_base_id,fyrirtaeki_id,title,summary,notes,channel_ref,source,svar,svarad_at,status,created_at,updated_at,tags,punktur,myndir,eftirmyndir,abyrgd,lokid_at,lokid_af,lokid_lysing,tilkynnt_at,einkunn,einkunn_ath,einkunn_at';
   const filt = 'and=(or(source.eq.gatt,tags.cs.' + encodeURIComponent('["gatt"]') + '),or(status.not.in.(lokad,klarad),updated_at.gte.' + encodeURIComponent(since) + '))';
   const r = await P.sbGet(`thjonustubeidni?${filt}&deleted_at=is.null&select=${sel}&order=created_at.desc&limit=150`);
   if (!r.ok) return [];
@@ -69,14 +77,48 @@ async function verkListi() {
     }
   }
   const mynd = (L) => (Array.isArray(L) ? L : []).map((m) => m && m.path && slod[m.path] ? { url: slod[m.path], at: m.at || null, af: m.af || null } : null).filter(Boolean);
+  const postar = await postThraedir(rows);
   return rows.map((x) => {
     const f = fnafn[x.fyrirtaeki_id] || {}, hs = haedir[x.fyrirtaeki_id] || [];
     const haed = x.punktur && hs[x.punktur.haed] ? hs[x.punktur.haed] : null;
     return { id: x.id, base_id: x.customer_base_id, fid: x.fyrirtaeki_id, eign: f.nafn || '', heimilisfang: f.heimilisfang || '', title: x.title, summary: x.summary || '',
       status: x.status, abyrgd: x.abyrgd || 'okkar', tags: Array.isArray(x.tags) ? x.tags : [], created_at: x.created_at, updated_at: x.updated_at,
       punktur: x.punktur || null, haed, myndir: mynd(x.myndir), eftirmyndir: mynd(x.eftirmyndir), lokid_at: x.lokid_at, lokid_af: x.lokid_af, lokid_lysing: x.lokid_lysing, tilkynnt_at: x.tilkynnt_at,
-      einkunn: x.einkunn || null, einkunn_ath: x.einkunn_ath || null, einkunn_at: x.einkunn_at || null };
+      einkunn: x.einkunn || null, einkunn_ath: x.einkunn_ath || null, einkunn_at: x.einkunn_at || null,
+      notes: x.notes || '', source: x.source || '', svar: x.svar || null, svarad_at: x.svarad_at || null,
+      postur: postar[x.id] || null, netfang_ur_beidni: netfangUrTexta(x.summary || x.notes) };
   });
+}
+// Netfang úr nýskráningarbeiðni („Netfang: x@y.is") — svo hægt sé að svara henni líka.
+function netfangUrTexta(t) { const m = String(t || '').match(/Netfang:\s*([^\s<>,;]+@[^\s<>,;]+\.[a-z]{2,})/i); return m ? m[1] : null; }
+// Upprunalegur póstur máls: channel_ref = 'email:<email_digest.id>'. Skilar póstinum sjálfum + þræðinum (sama efni án Re:/RE:/Fwd:,
+// nýjast fyrst, mest 8) svo Agnar sjái allt samtalið áður en hann svarar.
+function grunnEfni(s) { return String(s || '').replace(/^\s*((re|sv|fw|fwd|aw)\s*:\s*)+/i, '').trim(); }
+async function postThraedir(rows) {
+  const tengsl = {};
+  rows.forEach((x) => { const m = /^email:(\d+)$/.exec(String(x.channel_ref || '')); if (m) tengsl[x.id] = +m[1]; });
+  const ids = [...new Set(Object.values(tengsl))];
+  if (!ids.length) return {};
+  const cols = 'id,sender_name,sender_email,to_addresses,subject,body_preview,received_at,has_attachment,attachment_names,message_id';
+  const r = await P.sbGet(`email_digest?id=in.(${ids.join(',')})&select=${cols}`);
+  if (!r.ok) return {};
+  const poss = {}; (await r.json()).forEach((e) => { poss[e.id] = e; });
+  const thraedir = {};
+  await Promise.all(Object.values(poss).map(async (e) => {
+    const g = grunnEfni(e.subject); if (g.length < 6) { thraedir[e.id] = [e]; return; }
+    const q = '*' + g.replace(/[*,()]/g, ' ').slice(0, 80) + '*';
+    const tr = await P.sbGet(`email_digest?subject=ilike.${encodeURIComponent(q)}&select=${cols}&order=received_at.desc&limit=8`);
+    const L = tr.ok ? await tr.json() : [];
+    thraedir[e.id] = L.some((y) => y.id === e.id) ? L : [e].concat(L);
+  }));
+  const ut = {};
+  Object.keys(tengsl).forEach((mid) => {
+    const e = poss[tengsl[mid]]; if (!e) return;
+    const fra = (y) => ({ id: y.id, fra: y.sender_name || y.sender_email, netfang: y.sender_email, til: y.to_addresses || null, efni: y.subject, dags: y.received_at,
+      texti: String(y.body_preview || '').slice(0, 4000), vidhengi: y.has_attachment ? (y.attachment_names || true) : null, okkar: /@(eldklar\.is|brunaholf\.is|slokkvitaeki\.is)$/i.test(y.sender_email || '') });
+    ut[mid] = { postur: fra(e), thradur: (thraedir[e.id] || [e]).map(fra), message_id: e.message_id || null };
+  });
+  return ut;
 }
 function pubRow(r) { // aldrei skila pass_hash í vafra
   return { id: r.id, base_id: r.base_id, slug: r.slug, email: r.email || '', hasPassword: !!r.pass_hash,
@@ -95,7 +137,11 @@ async function baseNames(ids) {
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: P.secHeaders(), body: '' };
   if (!P.dbReady()) return P.json(503, { error: 'Supabase env vantar' });
-  const _g = P.requireStaff(event); if (_g) return _g;
+  const _g = await H.krefjastStarfsmanns(event); if (_g) return _g;
+  // Nafn starfsmannsins fyrir Dagbókina — sótt AÐEINS þegar skrá á (einu sinni á beiðni) og aldrei látið fella neitt.
+  let _nafn;
+  const nafnSt = async () => { if (_nafn === undefined) { try { _nafn = (await H.starfsmadur(event)).nafn || null; } catch (_) { _nafn = null; } } return _nafn; };
+  const skraDagbok = async (f) => { try { f.notandi = await nafnSt(); await DAGBOK.skra(f); } catch (_) { /* aldrei */ } };
 
   try {
     // ── GET ──
@@ -126,13 +172,19 @@ exports.handler = async (event) => {
       if (bases.length) { const sr = await P.sbGet(`fyrirtaeki?customer_base_id=in.(${bases.join(',')})&deleted_at=is.null&select=id,customer_base_id,nafn,heimilisfang,er_i_thjonustu&order=nafn`); if (sr.ok) stadir = await sr.json(); }
       const names = await baseNames([...access.map((a) => a.base_id), ...messages.map((m) => m.base_id), ...verk.map((v) => v.base_id), ...mal.map((m) => m.customer_base_id)]);
       verk.forEach((v) => { v.base_nafn = (names[v.base_id] || {}).nafn || ('#' + v.base_id); });
+      // 27.11.2026 (537): talning gáttarerinda per félag (öll mál með tagið gatt eða source gatt) fyrir rekstrarfélagsyfirlitið
+      const erindi_talning = {};
+      try {
+        const tr = await P.sbGet(`thjonustubeidni?or=(source.eq.gatt,tags.cs.${encodeURIComponent('["gatt"]')})&deleted_at=is.null&select=customer_base_id,status,tags,source,created_at,updated_at&limit=5000`);
+        if (tr.ok) (await tr.json()).forEach((m) => { const b = m.customer_base_id; if (b == null) return; const t = erindi_talning[b] || (erindi_talning[b] = { opin: 0, lokid: 0 }); if (m.status === 'lokad' || m.status === 'klarad') t.lokid++; else if (Sync.history(m)) t.saga=(t.saga||0)+1; else t.opin++; });
+      } catch (_) {}
       const bannerG = await M.globalBanner(3600);
       return P.json(200, {
         banner: bannerG ? { url: bannerG.url, at: bannerG.at, af: bannerG.af } : null,
         access: access.map((a) => Object.assign(pubRow(a), { base_nafn: (names[a.base_id] || {}).nafn || ('#' + a.base_id) })),
         messages: messages.map((m) => ({ id: m.id, base_id: m.base_id, base_nafn: (names[m.base_id] || {}).nafn || ('#' + m.base_id),
           sender: m.sender, body: m.body, author_name: m.author_name, created_at: m.created_at, read_by_staff: m.read_by_staff })),
-        verk, notendur, stadir,
+        verk, notendur, stadir, erindi_talning,
         mal: mal.map((m) => ({ id: m.id, base_id: m.customer_base_id, base_nafn: (names[m.customer_base_id] || {}).nafn || ('#' + m.customer_base_id), fid: m.fyrirtaeki_id,
           af: m.customer_nafn || '', titill: String(m.title || '').replace(/\s+af þjónustuvef/i, ''), lysing: m.summary || '', status: m.status, tags: m.tags || [], svar: m.svar || null, svarad: m.svarad_at || null, visun: m.visun || [], dags: m.created_at, abyrgd: m.abyrgd || 'okkar' })),
       });
@@ -141,6 +193,13 @@ exports.handler = async (event) => {
     if (event.httpMethod !== 'POST') return P.json(405, { error: 'GET eða POST only' });
     let body; try { body = JSON.parse(event.body || '{}'); } catch { return P.json(400, { error: 'Ógilt JSON' }); }
     const action = body.action;
+    if(action==='samstilling'){
+      const [u]=await P.sbGet('portal_users?id=eq.'+encodeURIComponent(String(body.id||''))+'&select=base_id,syn,stillingar&limit=1')
+        .then(r=>r.ok?r.json():[]);
+      if(!u)return P.json(404,{error:'Aðgangur fannst ekki'});
+      try{return P.json(200,await Sync.audit(P,u));}
+      catch(_){return P.json(503,{error:'Ekki tókst að staðfesta samstillingu'});}
+    }
 
     // Aðalbanner gáttarinnar — sameiginlegur öllum kúnnum. mynd = data-URL (JPEG/PNG/WebP, ≤ 6 MB) eða null = sjálfgefin mynd.
     if (action === 'banner-global') {
@@ -232,6 +291,33 @@ exports.handler = async (event) => {
       return P.json(200, { ok: true, row: pubRow((await r.json())[0]) });
     }
 
+    // 27.11.2026 (537): hvað kúnninn sér af skjölum og eignum — listinn og falda mengið
+    if (action === 'gogn' || action === 'gogn-vista') {
+      const id = String(body.id || '');
+      const ur = await P.sbGet(`portal_users?id=eq.${encodeURIComponent(id)}&select=id,base_id,stillingar&limit=1`);
+      const u = ur.ok ? (await ur.json())[0] : null;
+      if (!u) return P.json(404, { error: 'Aðgangur fannst ekki' });
+      const st = (u.stillingar && typeof u.stillingar === 'object') ? u.stillingar : {};
+      const tolur = (L) => [...new Set((Array.isArray(L) ? L : []).map(Number).filter((x) => Number.isInteger(x) && x > 0))].slice(0, 3000);
+      if (action === 'gogn-vista') {
+        const ny = Object.assign({}, st);
+        if (Array.isArray(body.falin_skjol)) ny.falin_skjol = tolur(body.falin_skjol);
+        if (Array.isArray(body.faldar_eignir)) ny.faldar_eignir = tolur(body.faldar_eignir);
+        const pr = await P.sbPatch(`portal_users?id=eq.${encodeURIComponent(id)}&select=id`, { stillingar: ny });
+        if (!pr.ok) return P.json(pr.status, { error: 'Vistun mistókst', detail: await pr.text() });
+        return P.json(200, { ok: true, falin_skjol: ny.falin_skjol || [], faldar_eignir: ny.faldar_eignir || [] });
+      }
+      const hopur = await P.baseHopur(u.base_id);
+      const ids = hopur.ids.join(',');
+      const er = await P.sbGet(`fyrirtaeki?customer_base_id=in.(${ids})&deleted_at=is.null&select=id,nafn,heimilisfang,er_i_thjonustu&order=nafn`);
+      const eignir = er.ok ? await er.json() : [];
+      const fids = eignir.map((e) => e.id);
+      const sia = fids.length ? `or=(customer_base_id.in.(${ids}),fyrirtaeki_id.in.(${fids.join(',')}))` : `customer_base_id=in.(${ids})`;
+      const dr = await P.sbGet(`customer_documents?${sia}&is_duplicate=not.is.true&select=id,doc_type,year,doc_date,invoice_number,amount,fyrirtaeki_id,skodun_ar_man&order=doc_date.desc.nullslast&limit=3000`);
+      const skjol = (dr.ok ? await dr.json() : []).map((d) => ({ id: d.id, tegund: d.doc_type, ar: d.year, dags: d.doc_date, nr: d.invoice_number, upphaed: d.amount, fid: d.fyrirtaeki_id, man: d.skodun_ar_man }));
+      return P.json(200, { ok: true, eignir, skjol, falin_skjol: tolur(st.falin_skjol), faldar_eignir: tolur(st.faldar_eignir), falin_reikningar: Array.isArray(st.falin_reikningar) ? st.falin_reikningar : [] });
+    }
+
     if (action === 'toggle') {
       const id = String(body.id || '');
       const r = await P.sbPatch(`portal_users?id=eq.${id}&select=*`, { active: !!body.active });
@@ -258,20 +344,16 @@ exports.handler = async (event) => {
       const url = origin(event) + '/gatt/?c=' + u.slug;
       const pw = (typeof body.password === 'string' && body.password) ? body.password : null;
       const html = '<div style="font-family:Arial,sans-serif;font-size:14px;color:#222">' +
-        '<p>Sæl/l,</p>' +
+        '<p>Góðan daginn,</p>' +
         '<p>Hér er aðgangur að þjónustuvef Slökkvitækja ehf. þar sem þú sérð stöðu brunavarna, úttektarskýrslur og reikninga fyrir ' + esc(u.display_name || 'félagið') + '.</p>' +
         '<p><b>Vefslóð:</b> <a href="' + esc(url) + '">' + esc(url) + '</a><br>' +
         '<b>Notandanafn:</b> ' + esc(u.email || '') + (pw ? '<br><b>Lykilorð:</b> ' + esc(pw) : '') + '</p>' +
         '<p style="color:#666;font-size:12px">Kveðja,<br>Slökkvitæki ehf.</p></div>';
-      const hdrs = { 'Content-Type': 'application/json' };
-      if (process.env.EDGE_SHARED_KEY) hdrs['x-eldklar-key'] = process.env.EDGE_SHARED_KEY;
-      let mres;
-      try {
-        mres = await fetch(origin(event) + '/api/email-send', { method: 'POST', headers: hdrs,
-          body: JSON.stringify({ from: MAIL_FROM, to: [to], subject: 'Aðgangur að þjónustuvef Slökkvitækja ehf.', html: html }) });
-      } catch (e) { return P.json(502, { error: 'Póstur sendist ekki', detail: String((e && e.message) || e) }); }
-      if (!mres.ok) { const t = await mres.text().catch(() => ''); return P.json(502, { error: 'Póstur sendist ekki', detail: t.slice(0, 300) }); }
-      return P.json(200, { ok: true, sent_to: to });
+      let s;
+      try { s = await PU.senda({ to: [to], subject: 'Aðgangur að þjónustuvef Slökkvitækja ehf.', html: html }, { notandi: await nafnSt() }); }
+      catch (e) { return P.json(502, { error: 'Póstur sendist ekki', detail: String((e && e.message) || e) }); }
+      if (!s.ok) return postVilla(s);
+      return P.json(200, s.tvisending ? { ok: true, sent_to: to, tvisending: true, message: s.detail } : { ok: true, sent_to: to });
     }
 
     // ── Notendur félags (portal_notendur) ──
@@ -323,14 +405,13 @@ exports.handler = async (event) => {
       const u = ur.ok ? (await ur.json())[0] : null;
       const url = origin(event) + '/gatt/?c=' + ((u && u.slug) || '');
       const pw = (typeof body.password === 'string' && body.password) ? body.password : null;
-      const html = '<div style="font-family:Arial,sans-serif;font-size:14px;color:#222"><p>Sæl/l' + (n.nafn ? ' ' + esc(n.nafn) : '') + ',</p>' +
+      const html = '<div style="font-family:Arial,sans-serif;font-size:14px;color:#222"><p>Góðan daginn,</p>' +
         '<p>Hér er aðgangur þinn að þjónustugátt Slökkvitækja ehf. fyrir ' + esc((u && u.display_name) || 'félagið') + '.</p>' +
         '<p><b>Vefslóð:</b> <a href="' + esc(url) + '">' + esc(url) + '</a><br><b>Notandanafn:</b> ' + esc(n.email) + (pw ? '<br><b>Lykilorð:</b> ' + esc(pw) : '') + '</p>' +
         '<p style="color:#666;font-size:12px">Kveðja,<br>Slökkvitæki ehf.</p></div>';
-      const hdrs = { 'Content-Type': 'application/json' }; if (process.env.EDGE_SHARED_KEY) hdrs['x-eldklar-key'] = process.env.EDGE_SHARED_KEY;
-      let mres; try { mres = await fetch(origin(event) + '/api/email-send', { method: 'POST', headers: hdrs, body: JSON.stringify({ from: MAIL_FROM, to: [n.email], subject: 'Aðgangur að þjónustugátt Slökkvitækja ehf.', html }) }); } catch (e) { return P.json(502, { error: 'Póstur sendist ekki' }); }
-      if (!mres.ok) return P.json(502, { error: 'Póstur sendist ekki', detail: (await mres.text().catch(() => '')).slice(0, 200) });
-      return P.json(200, { ok: true, sent_to: n.email });
+      let s; try { s = await PU.senda({ to: [n.email], subject: 'Aðgangur að þjónustugátt Slökkvitækja ehf.', html }, { notandi: await nafnSt() }); } catch (e) { return P.json(502, { error: 'Póstur sendist ekki' }); }
+      if (!s.ok) return postVilla(s);
+      return P.json(200, s.tvisending ? { ok: true, sent_to: n.email, tvisending: true, message: s.detail } : { ok: true, sent_to: n.email });
     }
 
     // Staða verkbeiðnar af vef (nytt → i_vinnslu). Lokun með eftirmynd fer um /api/verkbeidni-lokid.
@@ -342,7 +423,7 @@ exports.handler = async (event) => {
       const u = ur.ok ? (await ur.json())[0] : null;
       if (!u) return P.json(404, { error: 'Aðgangur fannst ekki' });
       const VP = require('./gatt-vikupostur.cjs');
-      const res = await VP.sendaFelagi(u, { origin: origin(event), thvinga: true, vidtakandi: String(body.to || '').trim().toLowerCase() || null });
+      const res = await VP.sendaFelagi(u, { origin: origin(event), thvinga: true, vidtakandi: String(body.to || '').trim().toLowerCase() || null, notandi: await nafnSt() });
       return P.json(res.ok ? 200 : 502, res);
     }
 
@@ -394,8 +475,52 @@ exports.handler = async (event) => {
       if (!pr.ok) return P.json(pr.status, { error: 'Villa', detail: (await pr.text()).slice(0, 200) });
       const rows = await pr.json(); const m = rows && rows[0];
       if (!m) return P.json(404, { error: 'Mál fannst ekki' });
+      await skraDagbok({ flokkur: 'svar', adgerd: 'svar_gatt', tafla: 'thjonustubeidni', rod_id: id, lysing: 'Svar í gátt við erindi „' + String(m.title || '').replace(/\s+af þjónustuvef.*$/i, '').slice(0, 90) + '“' + (loka ? ' · lokað' : '') });
       try { await P.sbPost('portal_messages', { base_id: m.customer_base_id, sender: 'starf', body: 'Svar við erindi: ' + String(m.title || '').replace(/\s+af þjónustuvef.*$/i, '') + '\n' + svar, author_name: af, read_by_staff: true }); } catch (_) {}
       return P.json(200, { ok: true, status: m.status });
+    }
+
+    // Svara máli MEÐ PÓSTI (18.11.2026). Agnar ýtir sjálfur á Senda — ekkert fer sjálfvirkt.
+    // Agnar 18.11: „ég er ekki með resend … á að koma frá eldklar@eldklar.is". Því fer svarið um SÖMU leið og allur annar
+    // póstur appsins: brunaholf /api/gmail-send með póst-tóka (sjá postur-senda.cjs), úr Gmail-pósthólfinu eldklar@eldklar.is.
+    // Þá lendir það í Sent og (með inReplyTo) í sama þræði hjá báðum. Á eftir: svar + svarad_at á málinu (kúnninn sér það í
+    // gáttinni sem „Svarað"), lína aftast í notes, valfrjálst lokað.
+    if (action === 'svara-post') {
+      const id = parseInt(body.id, 10), to = String(body.to || '').trim(), efni = String(body.efni || '').trim().slice(0, 200), texti = String(body.texti || '').trim().slice(0, 8000), loka = !!body.loka;
+      if (!id || !texti) return P.json(400, { error: 'Svarið er tómt' });
+      if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[a-z]{2,}$/i.test(to)) return P.json(400, { error: 'Netfang viðtakanda er ekki gilt' });
+      const gr = await P.sbGet(`thjonustubeidni?id=eq.${id}&deleted_at=is.null&select=id,customer_base_id,title,notes,status&limit=1`);
+      const m0 = gr.ok ? (await gr.json())[0] : null;
+      if (!m0) return P.json(404, { error: 'Mál fannst ekki' });
+      const af = String(body.af || 'Slökkvitæki ehf.').slice(0, 60);
+      const fraHolf = 'eldklar@eldklar.is';
+      const html = '<div style="font-family:Arial,sans-serif;font-size:14px;color:#222;white-space:pre-wrap">' + esc(texti) + '</div>';
+      const payload = { account: fraHolf, from: 'Slökkvitæki ehf <' + fraHolf + '>', to: [to], subject: efni || ('Re: ' + String(m0.title || '').replace(/\s+—\s+[^—]*$/, '')), html };
+      if (body.message_id) payload.inReplyTo = String(body.message_id).slice(0, 300);
+      const toki = await HUB.posturToki().catch(() => null);
+      if (!toki) return P.json(503, { error: 'Náði ekki í póstlykilinn — pósturinn var EKKI sendur. Reyndu aftur.' });
+      const ac = new AbortController(), teljari = setTimeout(() => ac.abort(), 8500);
+      let mres, mj = {};
+      try {
+        mres = await fetch('https://brunaholf.netlify.app/api/gmail-send', { method: 'POST', signal: ac.signal,
+          headers: { [HUB.POSTUR_HAUS]: toki, 'content-type': 'application/json', 'user-agent': 'slokkvitaeki-gatt-admin' }, body: JSON.stringify(payload) });
+        mj = await mres.json().catch(() => ({}));
+      } catch (e) {
+        return P.json(ac.signal.aborted ? 504 : 502, { error: ac.signal.aborted ? 'Póstþjónninn svaraði ekki í tæka tíð — pósturinn GÆTI hafa farið. Athugaðu Sent í eldklar@eldklar.is áður en þú sendir aftur.' : 'Póstur sendist ekki: ' + String((e && e.message) || e).slice(0, 120) });
+      } finally { clearTimeout(teljari); }
+      const dbTitill = String(m0.title || '').replace(/\s+—\s+[^—]*$/, '').slice(0, 90);
+      if (!mres.ok || !mj.ok) {
+        await skraDagbok({ flokkur: 'sent_ut', adgerd: 'post_hafnad', tafla: 'thjonustubeidni', rod_id: id, villa: true, lysing: 'Svar með pósti EKKI sent til ' + to + ' (HTTP ' + mres.status + '): „' + dbTitill + '“' });
+        return P.json(502, { error: 'Póstur sendist ekki', detail: String(mj.message || mj.error || ('HTTP ' + mres.status)).slice(0, 300) });
+      }
+      await skraDagbok({ flokkur: 'svar', adgerd: 'post_svar', tafla: 'thjonustubeidni', rod_id: id, lysing: 'Svar sent með pósti til ' + to + ': „' + dbTitill + '“' + (loka ? ' · lokað' : '') });
+      const nu = new Date().toISOString(), dags = nu.slice(8, 10) + '.' + nu.slice(5, 7) + '.' + nu.slice(0, 4);
+      const patch = { svar: texti.slice(0, 2000), svarad_at: nu, updated_at: nu,
+        notes: String(m0.notes || '') + '\n\n— Svarað með pósti ' + dags + ' (' + af + ' → ' + to + '): ' + texti.replace(/\s+/g, ' ').slice(0, 300) };
+      if (loka) Object.assign(patch, { status: 'lokad', lokid_at: nu, lokid_af: af, lokid_lysing: texti.slice(0, 1000) });
+      const pr = await P.sbPatch(`thjonustubeidni?id=eq.${id}&select=id,status`, patch);
+      if (!pr.ok) return P.json(200, { ok: true, sent_to: to, vistun: 'Pósturinn fór en málið uppfærðist ekki' });
+      return P.json(200, { ok: true, sent_to: to, status: loka ? 'lokad' : m0.status });
     }
 
     if (action === 'reply-msg') {
@@ -404,6 +529,7 @@ exports.handler = async (event) => {
       if (!baseId || !text) return P.json(400, { error: 'base_id/body vantar' });
       const ins = await P.sbPost('portal_messages', { base_id: baseId, sender: 'starf', body: text, author_name: body.author_name || 'Slökkvitæki', read_by_staff: true });
       if (!ins.ok) return P.json(ins.status, { error: 'Villa', detail: await ins.text() });
+      await skraDagbok({ flokkur: 'svar', adgerd: 'svar_gatt_skilabod', tafla: 'portal_messages', rod_id: baseId, lysing: 'Svar í skilaboðaþræði þjónustugáttar (félag nr. ' + baseId + ')' });
       return P.json(200, { ok: true, row: (await ins.json())[0] });
     }
 

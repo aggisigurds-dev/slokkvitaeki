@@ -41,12 +41,14 @@ var Companies = {
       // companies × 3000 units this changes 1.36M iterations into 456
       // hash lookups.
       var _ubc = (DB.cache && DB.cache.unitsByClient) || {};
-      html += '<div class="company-grid">' + L.map(function(c) {
+      // 24.12.2026 (afköst): companieslist.js felur spjöldin og sýnir töflu yfir ÖLL félögin úr Companies.list — aðeins þau
+      // spjöld sem sjást í eitt augnablik á undan töflunni eru teiknuð (mælt fyrir: 1.372 spjöld = 22.000 hnútar sem enginn sá).
+      html += '<div class="company-grid">' + (window.CompaniesListSpjold ? L.slice(0, window.CompaniesListSpjold) : L).map(function(c) {
         var units = _ubc[c.nafn] || [];
         // "Overdue" = active unit whose next inspection is in the past. Real status values
         // are 'active'/'geymsla'/etc. — there's no 'overdue' status string.
         var _today = new Date().toISOString().substring(0,10);
-        var ov = units.filter(function(u) { return u.status !== 'urelt' && u.next_insp && u.next_insp < _today; }).length;
+        var ov = units.filter(function(u) { return !taekiUrNotkun(u.status) && u.next_insp && u.next_insp < _today; }).length;
         var nafn = U.e(c.nafn);
         var simi = c.simi ? '<div class="company-meta">' + U.e(c.simi) + '</div>' : '';
         var addr = c.heimilisfang || c.heimilisFang || '';
@@ -99,7 +101,7 @@ var Companies = {
     if (this.currentId === c.id && this._detailUnits) return this._detailUnits;
     var all = (window.DB && DB.cache && DB.cache.units) || [];
     return all.filter(function(u) {
-      if (String(u.status) === 'urelt') return false;
+      if (taekiUrNotkun(u.status)) return false;
       return (u.fyrirtaeki_id != null) ? (+u.fyrirtaeki_id === +c.id) : (u.client === c.nafn);
     });
   },
@@ -266,7 +268,7 @@ var Companies = {
     // faldi þau áður fyrir slysni, auðkennis-sían gerir það ekki. Sama regla og
     // 129/168 nota (NONBILL) og audit-status-gildi ver.
     var units = ((window.DB && DB.cache && DB.cache.units) || []).filter(function(u) {
-      if (String(u.status) === 'urelt') return false;
+      if (taekiUrNotkun(u.status)) return false;
       return (u.fyrirtaeki_id != null) ? (u.fyrirtaeki_id === c.id) : (u.client === c.nafn);
     });
     this._detailUnits = units;
@@ -291,6 +293,11 @@ var Companies = {
     // fyrstu tveir stafirnir eru 41 eða hærri. Einstaklingur fengi hlekk sem endar í 404.
     // 1819 er símaskrá og á við hvort tveggja.
     var ktTolur = String(c.kennitala || '').replace(/\D/g, '');
+    // 16.12.2026: staðarnúmerið (sama og fer á Payday sem „kt nr. N“) — aðeins þegar kennitalan á fleiri en einn stað.
+    var stadurNr = '';
+    if (c.stadur_nr != null && ktTolur.length === 10 && (+c.stadur_nr > 1 || (Companies.list || []).some(function (x) {
+      return x.id !== c.id && String(x.kennitala || '').replace(/\D/g, '') === ktTolur;
+    }))) stadurNr = ' <span class="co-banner-nr">nr. ' + (+c.stadur_nr) + '</span>';
     var ktMerki = '';
     if (ktTolur.length === 10) {
       var ktStrik = ktTolur.slice(0, 6) + '-' + ktTolur.slice(6);
@@ -314,7 +321,7 @@ var Companies = {
     var inspBadge = '';
     try {
       var _vd = (window.SlokkVisitDate && SlokkVisitDate.get) ? SlokkVisitDate.get(c.id) : null;
-      if (_vd && _vd.manudur) inspBadge = '📅 Skoðun: ' + U.e(_vd.manudur);
+      if (_vd && _vd.manudur && !_vd.sjalf) inspBadge = '📅 Skoðun: ' + U.e(_vd.manudur);
     } catch (_e) {}
     // 2026-05-19: redesigned header \u2014 company name gets its own line at
     // the top (no longer squeezed next to a row of 8 action buttons),
@@ -345,7 +352,7 @@ var Companies = {
           '<div class="co-banner-mono">' + c.nafn.slice(0, 2).toUpperCase() + '</div>' +
           '<div style="min-width:0">' +
             '<div class="co-banner-name" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' + nafn + ((window.RekstrarfelagBadge && (c.customer_base_id != null || c.kennitala)) ? RekstrarfelagBadge.html(c.kennitala, c.customer_base_id) : '') + '</div>' +
-            (kt ? '<div class="co-banner-kt">kt. ' + kt + ktMerki + '</div>' : '') +
+            (kt ? '<div class="co-banner-kt">kt. ' + kt + stadurNr + ktMerki + '</div>' : '') +
             '<div class="co-banner-facts">' +
               (addr    ? '<span><a href="' + addrMaps + '" data-adr-maps="1" target="_blank" rel="noopener" title="Opna heimilisfangi\u00f0 \u00ed Google Maps">\ud83d\udccd <b>' + addr + '</b></a></span>' : '') +
               (simi    ? '<span>\ud83d\udcde <a href="tel:' + simi + '">' + simi + '</a></span>' : '') +
@@ -393,12 +400,16 @@ var Companies = {
     html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">' +
       '<span style="font-size:14px;font-weight:600">Sl\u00f6kkvit\u00e6ki (' + units.length + ')</span>' +
       '</div>';
-    if (!units.length) {
-      html += '<div class="empty-state" style="padding:24px"><div class="es-sub">Engin t\u00e6ki skr\u00e1\u00f0 fyrir \u00feetta fyrirt\u00e6ki</div></div>';
-    } else if (window.UttektTaeki && UttektTaeki.buildHtml) {
+    if (window.UttektTaeki && UttektTaeki.buildHtml) {
       // v6 design (patch 224): grouped two-column rows, wired to the same
       // UnitServicePicker billing choices the cost panel reads.
+      // 24.11.2026: alltaf teikna .ut-list — líka með 0 tæki. Annars birtist aðeins
+      // „Engin tæki skráð…" og „+ Bæta við tæki" hverfur: 404 setur umboðstakkann í
+      // Úttekt-hausinn, en upprunalega takkaröðin (features.js data-co-id) er flokkuð
+      // undir „Aðrar þjónustur" í prófílnum (500) þegar félagið á kennitölu.
       html += UttektTaeki.buildHtml(c.id, units);
+    } else if (!units.length) {
+      html += '<div class="empty-state" style="padding:24px"><div class="es-sub">Engin t\u00e6ki skr\u00e1\u00f0 fyrir \u00feetta fyrirt\u00e6ki</div></div>';
     } else {
       html += '<div class="tcard"><table class="dtbl"><thead><tr>' +
         '<th>Ra\u00f0n\u00famer</th><th>Tegund</th><th>Sta\u00f0setning</th><th>N\u00e6sta sko\u00f0un</th><th>Sta\u00f0a</th><th></th>' +
@@ -787,12 +798,12 @@ var Settings = {
     this.render();
   },
   addRow: function(type) {
-    var h = prompt(type === 'tg' ? 'Heiti t\u00e6kjategundar:' : 'Heiti \u00feJ\u00f3nustu:');
+    var h = prompt(type === 'tg' ? 'Heiti t\u00e6kjategundar:' : 'Heiti \u00fej\u00f3nustu:');
     if (!h) return;
     var tbl = type === 'tg' ? 'taekjategundier' : 'thjonustategundier';
     var arr = type === 'tg' ? this.taekjategundier : this.thjonustategundier;
     var item = { heiti: h.trim(), virkur: true };
-    if (type === 'tg') { var l = prompt('L\u00fdSing (valfr\u00e1lst):') || ''; item.lysing = l.trim(); }
+    if (type === 'tg') { var l = prompt('L\u00fdsing (valfrj\u00e1lst):') || ''; item.lysing = l.trim(); }
     if (DB.online) {
       var self = this;
       DB.sb.from(tbl).insert(item).select().single().then(function(r) {

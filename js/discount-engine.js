@@ -46,6 +46,13 @@
   var BY_KEY = {};
   CATEGORIES.forEach(function (c) { BY_KEY[c.key] = c; });
 
+  // Fastir þjónustuliðir (akstur, vinna, uppsetning, skýrslugerð/vottun) — sér-
+  // flokkur UTAN hópanna sem fær ALDREI afslátt (Agnar 08.12.2026: „hafðu þetta
+  // bara í sér afsláttarflokk … ekki inní centerhotels og heimaleigu og benna").
+  // Ekki í CATEGORIES (enginn reitur í hópunum), en þekktur svo byKey/label virki.
+  var FAST = 'fast_service';
+  BY_KEY[FAST] = { key: FAST, col: null, colVerd: null, label: 'Fastir þjónustuliðir', stutt: 'Fastur liður', icon: '🚗', exempt: true };
+
   // ── Flokkun ───────────────────────────────────────────────────────────────
   // Vöruskráin (`vorur`) er ekki merkt þessum sex flokkum, svo við lesum úr
   // `flokkur` + `nafn`. Raunveruleg dæmi úr skránni eru í prófunum neðst í
@@ -62,6 +69,8 @@
   var RE_SYSTEM   = /(brunakerf|viðvörunarkerf|vidvorunarkerf|kerfis)/;
   var RE_CO2      = /(co₂|co2|kolsýr|kolsyr)/;
   var RE_GRAMM    = /\d+\s*(gr|g)\b/;
+  // Fastir þjónustuliðir — alltaf fullt verð, í öllum þjónustum.
+  var RE_FAST     = /(akstur|uppsetning|rafvirkjavinn|tímavinn|timavinn|dagvinn|yfirvinn|skýrslugerð|skyrslugerd|vottun|\bvinna\b)/;
 
   function norm(s) {
     return String(s == null ? '' : s).toLowerCase().trim();
@@ -81,6 +90,44 @@
     return (BY_KEY[v] || v === NONE) ? v : null;
   }
 
+  // ── Sérflokkar (gagnastýrðir, Agnar 08.12.2026) ────────────────────────────
+  // Agnar bætir við eigin flokkum í viðmótinu (geymt í app_settings.discount_cats);
+  // appið kallar DiscountEngine.setExtraCategories() við ræsingu. Hver flokkur:
+  // { key, label, stutt, icon, kw (leitarorð aðskilin með |), sort, hidden }.
+  // Þeir standa UTAN innbyggðu CATEGORIES og fá gildi úr tier.extra[key]
+  // ({pct, verd}) í stað dálks. Innbyggðu lyklana má ekki yfirskrifa.
+  var EXTRA = [];
+  function _reserved(k) {
+    if (k === NONE || k === FAST) return true;
+    for (var i = 0; i < CATEGORIES.length; i++) if (CATEGORIES[i].key === k) return true;
+    return false;
+  }
+  function compileKw(s) {
+    s = String(s == null ? '' : s).trim().toLowerCase();
+    if (!s) return null;
+    try { return new RegExp(s); } catch (e) { return null; }
+  }
+  function setExtraCategories(arr) {
+    EXTRA.forEach(function (c) { if (BY_KEY[c.key] === c) delete BY_KEY[c.key]; });
+    EXTRA = [];
+    (Array.isArray(arr) ? arr : []).forEach(function (c) {
+      if (!c || c.key == null) return;
+      var key = String(c.key).trim();
+      if (!key || _reserved(key)) return;
+      var cat = {
+        key: key, label: c.label || key, stutt: c.stutt || c.label || key,
+        icon: c.icon || '🏷️', extra: true, kw: c.kw || '', _re: compileKw(c.kw),
+        sort: (+c.sort || 0), hidden: !!c.hidden
+      };
+      EXTRA.push(cat); BY_KEY[key] = cat;
+    });
+    EXTRA.sort(function (a, b) { return a.sort - b.sort; });
+    return EXTRA.slice();
+  }
+  function allCategories() {
+    return CATEGORIES.concat(EXTRA.filter(function (c) { return !c.hidden; }));
+  }
+
   /**
    * classifyItem({ id, nafn|desc, flokkur, type }[, overrides]) → category key
    * Handvirk stilling fyrst, svo sértækasti sjálfvirki flokkurinn; allt sem er
@@ -93,6 +140,29 @@
     if (ov) return ov;
     var name = norm(item.nafn || item.desc || item.name);
     var flokkur = norm(item.flokkur);
+
+    // Lína sem HEFST á akstri eða vinnu er akstur eða vinna, líka þegar kerfið er nefnt á eftir („Akstur vegna brunakerfis") —
+    // annars fengi hún afslátt kerfisins (28.12.2026).
+    if (/^(akstur|vinna|rafvirkjavinna|tímavinna|timavinna|dagvinna|yfirvinna)(\s|$|[.,:;(\/-])/.test(name)) {
+      for (var _a = 0; _a < EXTRA.length; _a++) if ((EXTRA[_a].key === 'akstur_vinna' || EXTRA[_a].key === 'vinna') && EXTRA[_a]._re && EXTRA[_a]._re.test(name)) return EXTRA[_a].key;
+      return FAST;
+    }
+
+    // Sérflokkar fyrst (gagnastýrðir): leitarorð flokksins finnst í heitinu.
+    // Þeir ganga framar bæði innbyggðum flokkum og fasta-liða-varnarnetinu.
+    for (var _x = 0; _x < EXTRA.length; _x++) {
+      if (EXTRA[_x]._re && EXTRA[_x]._re.test(name)) return EXTRA[_x].key;
+    }
+    return innbyggdur(item, name, flokkur);
+  }
+
+  // Innbyggði flokkurinn, án sérflokka (líka notaður þegar sérflokkur línunnar er auður hjá hópnum, sjá grunnflokkur)
+  function innbyggdur(item, name, flokkur) {
+    // Fastir þjónustuliðir (akstur, vinna, uppsetning, skýrslugerð/vottun) — sér-
+    // flokkur sem fær ALDREI afslátt, á undan öllu öðru (líka á undan vöru-/
+    // þjónustugreiningu, svo t.d. flokkur „akstur" lendi hér þótt heitið þegi).
+    if (RE_FAST.test(name) || flokkur === 'akstur' || flokkur === 'vinna' || flokkur === 'vinna og akstur') return FAST;
+    if (/^leiga.*byrjunargjald/.test(name)) return 'hardware_purchase';   // sami flokkur og leigan sjálf, ekki áfylling
 
     var isService =
       SERVICE_FLOKKAR.indexOf(flokkur) >= 0 ||
@@ -127,12 +197,51 @@
     return (Math.round(p * 100) / 100).toString().replace('.', ',');
   }
 
-  /** Prósenta hópsins fyrir tiltekinn flokk — null ef reiturinn er auður. */
-  function tierPct(tier, categoryKey) {
+  // ── Línusérverð (16.12.2026, Agnar: „kanski ættu fyrirtækin að lesa úr Sérverð-flipanum") ──────────────
+  // Sérverð einnar línu hjá afsláttarhópi: tier.extra._serverd = { "<lykill>": { pct, verd, heimild, ts } }.
+  //   lykill  v:<vöru-id>              — vara úr vöruskrá (Sala, úttektir)
+  //           b:<heiti línu, lágstafir> — skoðunarlína brunakerfis (aðeins þegar item.kerfi === 'brunakerfi')
+  // Sérverð línu gengur framar flokks-prósentu og flokks-fastaverði hópsins. Aðeins ritað úr Sérverð-flipa rekstrarfélagsins
+  // (578), svo hópurinn og línurnar sem eru frábrugðnar honum búa á EINUM stað.
+  function normName(s) { return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function serverdKey(item) {
+    if (typeof item === 'string') item = { nafn: item };
+    if (!item) return null;
+    if (item.id != null && item.id !== '') return 'v:' + item.id;
+    if (item.kerfi === 'brunakerfi') { var n = normName(item.nafn || item.desc || item.name); return n ? 'b:' + n : null; }
+    return null;
+  }
+  function lineOverride(tier, item) {
+    if (!tier || tier.virkt === false) return null;
+    var m = tier.extra && typeof tier.extra === 'object' ? tier.extra._serverd : null;
+    if (!m || typeof m !== 'object') return null;
+    var key = serverdKey(item); if (!key) return null;
+    var e = m[key]; if (!e || typeof e !== 'object') return null;
+    var p = parsePct(e.pct), v = parseVerd(e.verd);
+    if (p === null && v === null) return null;
+    return { key: key, pct: p, verd: v, heimild: e.heimild ? String(e.heimild) : '', ts: e.ts ? String(e.ts) : '' };
+  }
+
+  // 28.12.2026: sérflokkur sem hópurinn hefur EKKERT skráð á tekur ekki afsláttinn af línunni — innbyggði flokkurinn gildir þá áfram
+  // („Ársskoðun brunakerfis" hélt −20 % „Aðrir þjónustuliðir" hjá félagi án brunakerfisafsláttar). Skráð gildi, líka 0, ræður alltaf.
+  function grunnflokkur(tier, cat, item) {
+    if (!cat.extra || !item) return cat;
+    var e = tier.extra && tier.extra[cat.key];
+    if (e && (parsePct(e.pct) !== null || parseVerd(e.verd) !== null)) return cat;
+    var it = typeof item === 'string' ? { nafn: item } : item, nafn = norm(it.nafn || it.desc || it.name);
+    return nafn ? (BY_KEY[innbyggdur(it, nafn, norm(it.flokkur))] || cat) : cat;
+  }
+
+  /** Prósenta hópsins fyrir tiltekinn flokk — null ef reiturinn er auður. Með `item` gengur sérverð línunnar framar. */
+  function tierPct(tier, categoryKey, item) {
     if (!tier) return null;
+    if (item) { var o = lineOverride(tier, item); if (o && o.pct !== null) return o.pct; }
     var cat = BY_KEY[categoryKey];
     if (!cat) return null;
     if (tier.virkt === false) return null;
+    cat = grunnflokkur(tier, cat, item);
+    if (cat.exempt) return null;
+    if (cat.extra) { var ep = tier.extra && tier.extra[cat.key]; return ep ? parsePct(ep.pct) : null; }
     return parsePct(tier[cat.col]);
   }
 
@@ -146,21 +255,31 @@
     return n;
   }
 
-  /** Fast verð hópsins (ISK án vsk) fyrir flokkinn — null ef ekkert sett. */
-  function tierFast(tier, categoryKey) {
+  /** Fast verð hópsins (ISK án vsk) fyrir flokkinn — null ef ekkert sett. Með `item` gengur sérverð línunnar framar. */
+  function tierFast(tier, categoryKey, item) {
     if (!tier) return null;
+    if (item) { var o = lineOverride(tier, item); if (o) return o.verd; }   // sérprósenta á línu (verd null) víkur föstu verði flokksins til hliðar
     var cat = BY_KEY[categoryKey];
-    if (!cat || !cat.colVerd) return null;
+    if (!cat) return null;
     if (tier.virkt === false) return null;
+    // auður sérflokkur sækir PRÓSENTU innbyggða flokksins (tierPct) en aldrei fast verð hans: 3.000 kr á „aðra þjónustuliði" er ekki verð kerfisskoðunar
+    if (cat.extra) { var ev = tier.extra && tier.extra[cat.key]; return ev ? parseVerd(ev.verd) : null; }
+    if (!cat.colVerd) return null;
     return parseVerd(tier[cat.colVerd]);
   }
 
   /** Ber hópurinn yfirhöfuð einhverja prósentu eða fast verð? */
   function tierHasAny(tier) {
-    return CATEGORIES.some(function (c) {
+    var sv = tier && tier.extra && typeof tier.extra === 'object' ? tier.extra._serverd : null;
+    if (sv && typeof sv === 'object') for (var sk in sv) { if (sv[sk] && (parsePct(sv[sk].pct) !== null || parseVerd(sv[sk].verd) !== null)) return true; }
+    var builtin = CATEGORIES.some(function (c) {
       return parsePct(tier && tier[c.col]) !== null ||
              parseVerd(tier && tier[c.colVerd]) !== null;
     });
+    if (builtin) return true;
+    var ex = tier && tier.extra;
+    if (ex) for (var k in ex) { if (ex[k] && (parsePct(ex[k].pct) !== null || parseVerd(ex[k].verd) !== null)) return true; }
+    return false;
   }
 
   function tierOf(clientRow, opts) {
@@ -191,19 +310,27 @@
     var cat = BY_KEY[category] ||
       { key: NONE, col: null, label: 'Utan hópsflokka', stutt: 'Utan flokka', icon: '🚫' };
 
+    // Fastir þjónustuliðir (fast_service) hafa col/colVerd = null, svo hvorki
+    // hóps-prósenta né fast hópsverð næst á þá (tierPct/tierFast skila null) —
+    // þeir fá því ENGAN hóps-/flokka-afslátt (t.d. ekki brunakerfi −20% á akstur).
+    // EN almennur „af öllu" afsláttur (afslattur_pct) gengur framar og gildir
+    // líka á þá, svo enginn missi afsláttinn sinn (Agnar 08.12.2026). Það gerist
+    // sjálfkrafa hér fyrir neðan af því fromTier verður null → flat-leiðin tekur við.
     var tier = tierOf(clientRow, opts);
 
     // Fast verð hópsins gengur framar ÖLLU (líka prósentu hópsins) — en aðeins
     // niður á við: fast verð hærra en grunnverðið er hunsað (afsláttarhópur
     // hækkar aldrei verð).
-    var fast = tierFast(tier, category);
+    var itemObj = (itemCategory && typeof itemCategory === 'object') ? itemCategory : null;
+    var lo = itemObj ? lineOverride(tier, itemObj) : null;
+    var fast = tierFast(tier, category, itemObj);
     if (fast !== null && base > 0 && fast <= base) {
       var fpct = Math.round((1 - fast / base) * 10000) / 100;
       return {
         category: category,
         category_label: cat.label,
         discount_pct: fpct,
-        discount_source: 'tier_fast',
+        discount_source: (lo && lo.verd !== null) ? 'tier_line' : 'tier_fast',
         discount_desc: 'Afsláttarhópur „' + (tier.tier_name || 'ónefndur') + '" · ' + cat.label + ' — fast verð ' + Math.round(fast) + ' kr',
         base_price: base,
         final_price: Math.round(fast),
@@ -211,14 +338,14 @@
       };
     }
 
-    var fromTier = tierPct(tier, category);
+    var fromTier = tierPct(tier, category, itemObj);
     var flat = parsePct(clientRow && clientRow.afslattur_pct) || 0;
 
     var pct, source, desc;
     if (fromTier !== null) {
       // Hópurinn gengur framar — líka þegar hann segir 0%.
       pct = fromTier;
-      source = 'tier';
+      source = (lo && lo.pct !== null) ? 'tier_line' : 'tier';
       desc = pct > 0
         ? 'Afsláttarhópur „' + (tier.tier_name || 'ónefndur') + '" · ' + cat.label + ' −' + fmtPct(pct) + '%'
         : 'Afsláttarhópur „' + (tier.tier_name || 'ónefndur') + '" · ' + cat.label + ' — enginn afsláttur';
@@ -271,7 +398,7 @@
       var s = r.qty * r.final_price;
       tot += s;
       // Línur með hóps-afslátt EÐA fast hópsverð fá ekki körfu-afsláttinn ofan á.
-      if (r.discount_source !== 'tier' && r.discount_source !== 'tier_fast') open += s;
+      if (r.discount_source !== 'tier' && r.discount_source !== 'tier_fast' && r.discount_source !== 'tier_line') open += s;
     });
     return {
       lines: out,
@@ -284,6 +411,9 @@
   return {
     CATEGORIES: CATEGORIES,
     NONE: NONE,
+    setExtraCategories: setExtraCategories,
+    allCategories: allCategories,
+    extraCategories: function () { return EXTRA.slice(); },
     byKey: function (k) { return BY_KEY[k] || null; },
     classifyItem: classifyItem,
     parsePct: parsePct,
@@ -291,6 +421,8 @@
     fmtPct: fmtPct,
     tierPct: tierPct,
     tierFast: tierFast,
+    lineOverride: lineOverride,
+    serverdKey: serverdKey,
     tierHasAny: tierHasAny,
     calculateLineItemPrice: calculateLineItemPrice,
     calculateCart: calculateCart

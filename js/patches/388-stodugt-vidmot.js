@@ -24,6 +24,10 @@
   if (window.Stodugt) return;
 
   const esc = s => (window.CSS && CSS.escape) ? CSS.escape(s) : String(s).replace(/["\\]/g, '\\$&');
+  // 28.12.2026 (afköst): scrollTop/getComputedStyle á hverjum forföður og hverjum hnút innan rótar þvingaði útlit allrar síðunnar við
+  // hverja endurteikningu. Aðeins það sem HEFUR skrunast getur átt skrunstöðu — scroll-atburðurinn (capture) segir hvað það er.
+  const skrunad = new Set(); let siduskrun = false;
+  document.addEventListener('scroll', e => { if (e.target === document) siduskrun = true; else if (e.target && e.target.nodeType === 1) skrunad.add(e.target); }, { capture: true, passive: true });
   const skrunandi = el => {
     try {
       const st = getComputedStyle(el);
@@ -57,13 +61,14 @@
     try {
       if (!rot || !rot.parentElement) return () => {};
       let n = rot;
-      while (n && n !== document.body) {
-        if (skrunandi(n) && (n.scrollTop || n.scrollLeft)) ytri.push([n, n.scrollTop, n.scrollLeft]);
+      skrunad.forEach(el => { if (!el.isConnected) skrunad.delete(el); });
+      while (skrunad.size && n && n !== document.body) {
+        if (skrunad.has(n) && skrunandi(n) && (n.scrollTop || n.scrollLeft)) ytri.push([n, n.scrollTop, n.scrollLeft]);
         n = n.parentElement;
       }
       const rotSkrun = document.scrollingElement || document.documentElement;
-      if (rotSkrun && (rotSkrun.scrollTop || rotSkrun.scrollLeft)) ytri.push([rotSkrun, rotSkrun.scrollTop, rotSkrun.scrollLeft]);
-      rot.querySelectorAll('*').forEach(el => {
+      if (siduskrun && rotSkrun && (rotSkrun.scrollTop || rotSkrun.scrollLeft)) ytri.push([rotSkrun, rotSkrun.scrollTop, rotSkrun.scrollLeft]);
+      Array.from(skrunad).filter(el => el !== rot && rot.contains(el)).forEach(el => {
         if ((el.scrollTop || el.scrollLeft) && skrunandi(el)) {
           const k = kenni(rot, el);
           if (k) innri.push([k, el.scrollTop, el.scrollLeft]);
@@ -89,8 +94,8 @@
 
     return function aftur() {
       try {
-        ytri.forEach(([el, t, l]) => { if (el && el.isConnected) { if (t) el.scrollTop = t; if (l) el.scrollLeft = l; } });
-        innri.forEach(([k, t, l]) => { const el = finna(rot, k); if (el) { if (t) el.scrollTop = t; if (l) el.scrollLeft = l; } });
+        ytri.forEach(([el, t, l]) => { if (el && el.isConnected) { if (el !== document.scrollingElement) skrunad.add(el); if (t) el.scrollTop = t; if (l) el.scrollLeft = l; } });
+        innri.forEach(([k, t, l]) => { const el = finna(rot, k); if (el) { skrunad.add(el); if (t) el.scrollTop = t; if (l) el.scrollLeft = l; } });
         if (fokus) {
           const el = finna(rot, fokus.k);
           if (el && el.focus) {

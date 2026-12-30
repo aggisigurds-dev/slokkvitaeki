@@ -25,11 +25,11 @@
   var MONO = '"JetBrains Mono",ui-monospace,monospace';
   var SANS = '"IBM Plex Sans",system-ui,-apple-system,sans-serif';
   var DISPLAY = '"Playfair Display",Georgia,serif';
-  var METAL = 'linear-gradient(145deg,#08080a 0%,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709 100%)';
+  var METAL = 'radial-gradient(90% 80% at 12% 0%,rgba(148,163,184,.16) 0%,rgba(15,23,42,0) 60%),radial-gradient(70% 70% at 92% 100%,rgba(59,130,246,.08) 0%,transparent 65%),linear-gradient(180deg,#121621 0%,#0b0e15 58%,#080a0f 100%)';
   var METAL_BTN = 'linear-gradient(180deg,#3d4048 0%,#1c1e23 100%)';
   var TABLE_HEAD = 'linear-gradient(180deg,#2b2f37,#15171c)';
   var SILVER = 'linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%)';
-  var PLATE_IMG = 'repeating-linear-gradient(108deg,rgba(255,255,255,.34) 0 1px,transparent 1px 4px),linear-gradient(180deg,#e8ebf0 0%,#dce1e8 100%)';
+  var PLATE_IMG = 'linear-gradient(180deg,#e8ebf0 0%,#dce1e8 100%)';
   var SAEKJA = 'linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%)';
   var RIVET = 'radial-gradient(circle at 35% 30%,#f4f6f8 0%,#aab1bb 40%,#3b3f46 100%)';
   var FAM = { duft: ['Duft', '#2563eb'], lettv: ['Léttvatn', '#38bdf8'], co2: ['CO₂', '#dc2626'], slanga: ['Slanga', '#14b8a6'], reyk: ['Reykskynjari', '#8a93a3'], annad: ['Annað', '#8a93a3'] };
@@ -156,6 +156,7 @@
     var stal = el('div', 'b404-stal');
     // ── valstika (= .ut-bulk, óbreytt innihald) ──
     bulk.classList.add('b404-valstika');
+    var ramma = bulk.querySelector('.ut-bulk-takkar'); if (ramma) { while (ramma.firstChild) bulk.insertBefore(ramma.firstChild, ramma); ramma.remove(); }   // takkarammi 224 er fyrir símann; hér standa takkarnir beint í stikunni
     // B42 (Agnar 30.09: „valstikan … samanfelld sjálfgefið, hægt að opna"): aðgerðirnar (Yfirferð · Hleðsla · Ónýtt · Breyta stærð ·
     // Síðasta/Næsta skoðun · Prenta QR · Eyða) eru faldar þar til opnað er með „Aðgerðir" eða tæki er valið (val = ætlun um aðgerð).
     // Valið er munað í Vidmot ('profill.valstika', 472 — eitt val fyrir allar vélar, 15.10.2026; var localStorage valstika_opin).
@@ -172,7 +173,7 @@
       var cnt = bulk.querySelector('.ut-bulk-cnt'); if (cnt && cnt.nextSibling) bulk.insertBefore(t, cnt.nextSibling); else bulk.appendChild(t);
       mala();
     })();
-    Array.prototype.slice.call(bulk.querySelectorAll('button')).forEach(function (b) { if (b.classList.contains('ut-bulk-clear')) { b.innerHTML = svg('<path d="M18 6 6 18M6 6l12 12"/>', 2.5, 14); b.setAttribute('aria-label', 'Hætta við val'); return; } b.textContent = stripEmoji(txt(b)).replace(/^[─-◿]\s*/, ''); });
+    Array.prototype.slice.call(bulk.querySelectorAll('button')).forEach(function (b) { if (b.classList.contains('ut-bulk-clear')) { b.innerHTML = svg('<path d="M18 6 6 18M6 6l12 12"/>', 2.5, 14); b.setAttribute('aria-label', 'Hætta við val'); return; } if (b.classList.contains('dd-date-btn')) { b.innerHTML = svg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', 2, 14); b.setAttribute('aria-label', 'Opna dagatal'); return; } b.textContent = stripEmoji(txt(b)).replace(/^[─-◿]\s*/, ''); });
     Array.prototype.slice.call(bulk.querySelectorAll('.ut-bulk-lbl')).forEach(function (s) { s.textContent = stripEmoji(txt(s)); });
     var sel = bulk.querySelector('.ut-selall'); if (sel) sel.textContent = /Hreinsa/.test(txt(sel)) ? 'Hreinsa val' : 'Velja allt';
     stal.appendChild(bulk);
@@ -190,6 +191,11 @@
       g.style.setProperty('contain-intrinsic-size', 'auto ' + (48 + radir.length * 54) + 'px');   // mælt: röð 54 px með bili
       stal.appendChild(g);
     });
+    // 24.11.2026: tómt félag — 224 teiknar .ut-empty; án flutnings hingað fær það
+    // b404-gamalt og hverfur. Sama texta ef 224 er eldri útgáfa.
+    var tom = list.querySelector(':scope > .ut-empty');
+    if (tom) { tom.classList.add('b404-tomskyring'); stal.appendChild(tom); }
+    else if (!grps.length) { stal.appendChild(el('div', 'b404-tomskyring', 'Engin tæki skráð fyrir þetta fyrirtæki — ýttu á „+ Bæta við tæki" til að byrja.')); }
     var lock = list.querySelector(':scope > .ut-listlock'); if (lock) { lock.textContent = stripEmoji(txt(lock)); lock.classList.add('b404-lock'); stal.appendChild(lock); }
     root.appendChild(stal);
     // leifar (óþekkt gagnvirkt) → sýnilegar neðst
@@ -288,6 +294,12 @@
       // í hausinn í SAMA tifi. Engin millistaða málast.
       var main = document.getElementById('companies-main');
       var geymt = [];
+      // Skrunstaðan er tekin ÁÐUR en reitirnir eru teknir úr hausnum (16.12.2026): hausinn styttist, vafrinn hliðrar
+      // skruninu á móti (scroll anchoring) og 224 geymdi þá hliðruðu töluna. Mælt: prófíllinn hoppaði 50 px við hverja
+      // endurteikningu tækjalistans (skýrsla búin til, vistun tækis að berast aftur um rauntímann).
+      var skrun = [];
+      for (var n2 = main; n2 && n2 !== document.body; n2 = n2.parentElement) if (n2.scrollTop) skrun.push([n2, n2.scrollTop]);
+      var rot = document.scrollingElement; if (rot && rot.scrollTop) skrun.push([rot, rot.scrollTop]);
       if (main) {
         ['._pm_quick_inspect_month', '._pm_quick_inspect'].forEach(function (s) {
           var n = main.querySelector(s);
@@ -302,6 +314,8 @@
         }
         tick();
       } catch (e) { console.error('[404]', e); }
+      // hausinn er aftur eins → sama tala og fyrir, í sama tifi (engin millistaða málast)
+      skrun.forEach(function (x) { if (x[0].isConnected && x[0].scrollTop !== x[1]) x[0].scrollTop = x[1]; });
       return out;
     };
     U.rerender.__b404 = true;
@@ -351,6 +365,7 @@
       r('.b404-btn-malmur', 'all:unset;cursor:pointer;height:36px;padding:0 14px 0 12px;border-radius:9px;border:1px solid #000;background:' + METAL_BTN + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 6px rgba(0,0,0,.45);color:#eef1f4;font-family:' + SANS + ';font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:7px;box-sizing:border-box;margin:0!important'),
       // stálplata
       r('.b404-stal', 'padding:10px 10px 16px;display:flex;flex-direction:column;gap:6px'),
+      r('.b404-tomskyring,.ut-empty.b404-tomskyring', 'padding:28px 18px;text-align:center;font-family:' + SANS + ';font-size:14px;font-weight:600;color:#3b4453;background:rgba(255,255,255,.72);border:1px dashed rgba(20,24,34,.22);border-radius:10px;margin:4px 0 8px'),
       // valstika
       r('.b404-valstika', 'display:flex!important;align-items:center;gap:6px;flex-wrap:wrap;background:' + TABLE_HEAD + '!important;border:1px solid #000;border-radius:8px;padding:8px 10px!important;color:#eef1f4;box-shadow:inset 0 1px 0 rgba(255,255,255,.1);margin-bottom:4px'),
       r('.b404-valstika .ut-bulk-cnt', 'font-family:' + MONO + ';font-size:12px;font-weight:700;color:#fff;margin:0 6px 0 2px'),
@@ -361,9 +376,17 @@
       r('.b404-valstika.b404-samanfelld > *:not(.ut-selall):not(.ut-bulk-cnt):not(.b404-valtoggle)', 'display:none!important'),
       r('.b404-valstika .b404-valtoggle', 'background:transparent!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:none!important;color:#eef1f4!important;font-family:' + MONO + '!important;font-size:10.5px!important;font-weight:700!important;letter-spacing:.08em;text-transform:uppercase;height:28px;padding:0 8px 0 10px!important;border-radius:6px!important;display:inline-flex;align-items:center;gap:4px;cursor:pointer;margin-left:2px'),
       r('.b404-valstika .b404-valtoggle.opin svg', 'transform:rotate(180deg)'),
-      r('.b404-valstika .ut-bulk-datewrap', 'border-left:1px solid rgba(255,255,255,.14)!important;margin-left:4px!important;padding-left:8px!important;gap:6px!important'),
       r('.b404-valstika .ut-bulk-lbl', 'font-family:' + MONO + '!important;font-size:10.5px!important;font-weight:700!important;letter-spacing:.1em;text-transform:uppercase;color:#d5dbe6!important'),
       r('.b404-valstika input[type="date"]', 'height:30px!important;padding:0 8px!important;border:1px solid rgba(20,24,34,.14)!important;border-radius:6px!important;background:#eef1f6!important;color:#141822!important;box-shadow:inset 0 2px 5px rgba(0,0,0,.18)!important;font-family:' + MONO + '!important;font-size:12px!important'),
+      // Dagsetningarnar (24.12.2026, leysir breiddarreglurnar frá 18.12 af hólmi): merki efst, reitur + dagatal + Uppfæra undir.
+      // Reiturinn teygir sig innan 230 px kassa; þar sem kassinn er þrengri (sími) fer Uppfæra í eigin línu undir reitinn. Sömu gildi í 402 (app).
+      r('.b404-valstika .ut-bulk-dags', 'display:flex!important;flex:1 1 100%!important;flex-wrap:nowrap!important;gap:12px!important;min-width:0!important;margin:2px 0 0!important'),
+      r('.b404-valstika .ut-bulk-datewrap', 'display:flex!important;flex:1 1 0!important;flex-wrap:wrap!important;align-content:flex-start!important;gap:4px!important;min-width:0!important;max-width:230px!important;width:auto!important;margin:0!important;padding:0!important;border:0!important'),
+      r('.b404-valstika .ut-bulk-datewrap .ut-bulk-lbl', 'flex:1 0 100%!important'),
+      r('.b404-valstika .dd-date-wrap', 'flex:1000 1 116px!important;min-width:0!important'),
+      r('.b404-valstika .dd-date-wrap input.dd-date-text', 'flex:1 1 84px!important;width:84px!important;min-width:0!important;height:30px!important;min-height:0!important;padding:0 6px!important;font-size:12px!important'),
+      r('.b404-valstika .dd-date-wrap button.dd-date-btn', 'flex:0 0 28px!important;width:28px!important;height:30px!important;min-height:0!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;color:#1f2530!important'),
+      r('.b404-valstika .ut-bulk-lastset,.b404-valstika .ut-bulk-dateset', 'flex:1 0 auto!important;height:30px!important;min-height:0!important;padding:0 10px!important;font-size:12px!important;white-space:nowrap!important;justify-content:center!important;text-align:center!important'),
       // hópar
       r('.b404-grp .ut-grp-h', 'width:100%;display:flex;align-items:center;gap:10px;padding:8px 12px 6px 14px;background:transparent!important;border:0!important;cursor:pointer;font-family:' + SANS + ';text-align:left'),
       r('.b404-grp .ut-grp-h::before', 'content:"";width:4px;height:20px;border-radius:2px;background:#8a93a3;flex:none'),

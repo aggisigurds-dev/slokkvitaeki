@@ -1,3 +1,5 @@
+import Hlid from './_starfshlid.cjs';
+import Spegill from './_teikn-spegill.cjs';
 // teikn-mynd — same-origin proxy fyrir gólfplan-myndina.
 //
 // Tekur FotoWeb .info-permalink (úr teikn-listi), sækir myndina gegnum
@@ -8,7 +10,10 @@
 // þakið stoppi ekki stærri teikningar.
 
 const FETCH_PLAN = process.env.KJARNI_FETCH_PLAN || 'https://slokkvitaeki.vercel.app/api/turbopaint/fetch-plan';
-const LEYFDIR = new Set(['skjalasafn.reykjavik.is', 'teikningar.hafnarfjordur.is']);
+// luks.mos.is (26.11.2026): Mosfellsbæjar-kortasjá afhendir skannanir sem .TIF BEINT (Nesdekk, Völuteigur 29 — 119448.TIF).
+// Vafrinn les ekki TIFF, svo blaðið er afkóðað client-megin (384 TIF-vélin, UTIF) og JPEG vistað í Storage; þessi hýsill
+// þarf samt að vera leyfður svo proxy-slóðin (og teikn-pdf, sem TIF-vélin notar) nái í frumritið.
+const LEYFDIR = new Set(['skjalasafn.reykjavik.is', 'teikningar.hafnarfjordur.is', 'luks.mos.is']);
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -23,8 +28,9 @@ function villa(status, error) {
   });
 }
 
-export default async (req) => {
+export default async (req, context) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  const _hlid = await Hlid.vefHlid(req); if (_hlid) return _hlid;
 
   const sp = new URL(req.url).searchParams;
   const raw = sp.get('url') || '';
@@ -81,14 +87,18 @@ export default async (req) => {
       }
       // forskoðunin brást (lykillinn getur hafa skipst MILLI uppflettingar og sóknar) — full mynd fyrir neðan
     }
+    // 24.12.2026: eintakið okkar á Supabase fyrst — safnið er aðeins spurt um blað sem hefur aldrei verið sótt
+    const lykill = Spegill.myndLykill(target.href);
+    const eintak = staerd ? null : await Spegill.saekjaSpegil(target.href, 6000, lykill);
     // prefer=image: fetch-plan skilar bráðum upprunalegu VIGUR-PDF fyrir .pdf-permalinka (kjarni#124, fyrir TurboPaint).
     // Hér fer myndin í <img> og á <canvas> — PDF myndi brjóta „Sækja teikningu". Vigurinn sækir teikn-pdf sér.
-    const r = await fetch(FETCH_PLAN + '?prefer=image&url=' + encodeURIComponent(raw), {
+    const r = eintak || await fetch(FETCH_PLAN + '?prefer=image&url=' + encodeURIComponent(raw), {
       signal: AbortSignal.timeout(60000),
     });
     if (!r.ok || !r.body) return villa(r.status || 502, 'Myndin fékkst ekki (' + r.status + ')');
     const headers = new Headers(cors);
-    headers.set('Content-Type', r.headers.get('content-type') || 'application/octet-stream');
+    headers.set('Content-Type', eintak ? 'image/jpeg' : r.headers.get('content-type') || 'application/octet-stream');
+    headers.set('X-Content-Type-Options', 'nosniff');
     const len = r.headers.get('content-length');
     if (len) headers.set('Content-Length', len);
     // 13.10.2026 (Agnar: „auka hraðann á teikningaglugganum"): fyrsta sókn fer gegnum Kjarna til skjalasafnsins og tók
@@ -100,7 +110,17 @@ export default async (req) => {
     // Ný birting tæmir skyndiminnið sjálfgefið (og hér er birt nánast daglega) — merkið heldur myndunum yfir birtingar.
     // Breytist ÚTTAK fallsins þarf að hreinsa merkið (Netlify purge, cache_tags: ["teikn-mynd"]).
     headers.set('Netlify-Cache-ID', 'teikn-mynd');
-    return new Response(r.body, { status: 200, headers });
+    // 28.12.2026: Mosfellsbær skilar .TIF sem vafrinn sýnir ekki. Svarið festist í árs-skyndiminni, svo JPEG-eintak sem kom síðar á Supabase
+    // sást aldrei (Sölkugata 19, Völuteigur 7). Snið sem <img> ræður ekki við geymist því hvergi.
+    if (!/^image\/(jpeg|png|webp|gif)/i.test(headers.get('Content-Type'))) {
+      headers.set('Cache-Control', 'no-store');
+      headers.delete('Netlify-CDN-Cache-Control');
+    }
+    headers.set('X-Teikn-Leid', eintak ? 'spegill' : 'beint');
+    // staerd sem féll á fullu myndina er líka full mynd — geymd undir sama lykli
+    // Aðeins FYRSTI kostur safnsins er geymdur (x-plan-val 0): svari hann villu skilar fetch-plan þeim næsta, oft minni mynd, og hún
+    // má ekki festast sem mynd blaðsins — merkin og skurðurinn eru í pixlum þeirrar stóru.
+    return new Response(eintak || r.headers.get('x-plan-val') !== '0' ? r.body : Spegill.geymaMed(r, lykill, context), { status: 200, headers });
   } catch (_) {
     return villa(502, 'Náði ekki í mynd');
   }

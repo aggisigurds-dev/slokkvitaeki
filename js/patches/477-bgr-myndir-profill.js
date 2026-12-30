@@ -149,13 +149,16 @@
     });
     return kort;
   }
-  function perRod(kort) { const w = kort.clientWidth; return w > 900 ? 4 : w > 560 ? 3 : 2; }
+  // 28.12.2026 (afköst): breiddin kemur frá ResizeObserver (kort._b) — clientWidth hér þvingaði útlit allrar síðunnar í hverri umferð (0,2–0,5 s)
+  function perRod(kort) { const w = kort._b != null ? kort._b : kort.clientWidth; return w > 900 ? 4 : w > 560 ? 3 : 2; }
   function uppfaeraTakka(kort) {
     const cid = kort.dataset.cid, m = _minni.get(cid);
     const b = kort.querySelector('[data-bgm="fleiri"]'); if (!b || !m) return;
-    const alls = _allar.get(cid) === true, n = m.rod.length, p = perRod(kort);
+    const alls = _allar.get(cid) === true, n = m.rod.length;
     kort.classList.toggle('alt', alls);
     if (n <= 2) { b.hidden = true; return; }
+    if (ro && kort._b == null) return;       // vaktin mælir breiddina fyrir málun og kallar aftur hingað
+    const p = perRod(kort);
     b.hidden = false;
     b.textContent = alls ? 'Sýna færri' : 'Sjá fleiri hæðir (' + Math.max(0, n - p) + ')';
     b.setAttribute('aria-expanded', alls ? 'true' : 'false');
@@ -171,12 +174,13 @@
       '<a class="bgm-t" href="' + esc(x.url) + '" target="_blank" rel="noopener" title="Opna í fullri stærð — ' + esc(x.haed || '') + '">' +
         '<span class="bgm-m"><img loading="lazy" decoding="async" alt="' + esc(x.haed || '') + '" src="' + esc(x.url) + '"></span>' +
         '<span class="bgm-f"><b>' + esc(x.haed || '') + '</b><span class="bgm-n">' + tala(x) + '</span></span></a>').join('') + '</div>' +
-      (til ? '<p class="bgm-nota">Tillögur Arnolds' + (m.till ? ' (' + dagsBirt(m.till) + ')' : '') + ' eru áætlun út frá reglum um slökkvibúnað (gr. 9.4.4–9.4.5, 165.BR1) þar sem teikningin sýnir engin slökkvitæki eða slöngukefli — ekki hönnun. Staðfest á staðnum við næstu skoðun.</p>' : '');
+      (til ? '<p class="bgm-nota">Tillögurnar' + (m.till ? ' (' + dagsBirt(m.till) + ')' : '') + ' eru áætlun út frá reglum um slökkvibúnað (gr. 9.4.4–9.4.5, 165.BR1) þar sem teikningin sýnir engin slökkvitæki eða slöngukefli — ekki hönnun. Staðfest á staðnum við næstu skoðun.</p>' : '');
     if (kort._html !== html) { kort._html = html; buk.innerHTML = html; }
     uppfaeraTakka(kort);
   }
 
   /* ── FESTING Á PRÓFÍLNUM ─────────────────────────────────────────────────────────────────────────── */
+  const ro = window.ResizeObserver ? new ResizeObserver((L) => { for (const e of L) { const k = e.target; if (!k.isConnected) { ro.unobserve(k); continue; } k._b = k.clientWidth; if (k._html) uppfaeraTakka(k); } }) : null;
   const opidCid = () => {
     const n = parseInt(window._currentCompanyId != null ? window._currentCompanyId : (window.Companies && Companies.currentId), 10);
     return isFinite(n) && n > 0 ? String(n) : null;
@@ -196,7 +200,7 @@
     if (!a) { if (kort) kort.remove(); return; }
     injectCss();
     if (kort && kort.dataset.cid !== cid) { kort.remove(); kort = null; }
-    if (!kort) kort = smida(cid);
+    if (!kort) { kort = smida(cid); if (ro) ro.observe(kort); }
     const sam = main.querySelector(':scope > ._samskipti-host');
     const teikn = main.querySelector(':scope > #co-fp-section.t485');   // 485: Teikning + Búnaðargreining í einum glugga rétt undir Samskiptum — akkeri keðjunnar (annars togast þau á um sama stað)
     const akkeri = teikn || sam || banner;
@@ -230,10 +234,5 @@
     try { festa(); } catch (err) { console.warn('[477]', err); }
   }
   // Breidd spjaldsins breytist (snúningur, þrengri gluggi) → „Sjá fleiri" telur upp á nýtt
-  if (window.ResizeObserver) {
-    const ro = new ResizeObserver(() => { const k = document.getElementById(ID); if (k && k._html) uppfaeraTakka(k); });
-    const bida = setInterval(() => { const k = document.getElementById(ID); if (k && !k._ro) { k._ro = true; ro.observe(k); } }, 1500);
-    window.addEventListener('pagehide', () => clearInterval(bida), { once: true });
-  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', vakta); else vakta();
 })();

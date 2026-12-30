@@ -1329,6 +1329,8 @@
   }
 
   function openCustomer(coId, kt) {
+    // Öpp-villa 4: í appi án 'companies' sló fókuslásinn switchView til baka og prófíllinn lagðist yfir póstlistann.
+    if (coId && typeof window._openCompanySafe === 'function' && window.App && window.Companies) { window._openCompanySafe(+coId); return; }
     if (coId && window.Companies && Companies.openDetail) {
       if (window.App && App.switchView) App.switchView('companies');
       setTimeout(() => { try { Companies.openDetail(+coId); } catch (_) {} }, 60);
@@ -1384,6 +1386,8 @@
   }
   function openModal(html) { const el = modalEl(); el.querySelector('.rpm-card').innerHTML = html; el.style.display = 'flex'; return el.querySelector('.rpm-card'); }
   function closeModal() { const el = document.getElementById('_rp-modal'); if (el) el.style.display = 'none'; }
+  // Lokun felur aðeins gluggann, svo sending sem bíður eftir skrá (601) þarf að spyrja hvort hann sé enn opinn með sama takka.
+  function ennOpid(takki) { const el = document.getElementById('_rp-modal'); return !!(takki && takki.isConnected && el && el.style.display !== 'none'); }
 
   function blobToB64(blob) {
     return new Promise((res, rej) => {
@@ -1458,6 +1462,7 @@
     const r = await SB.from('customer_documents')
       .select('id,doc_type,year,doc_date,invoice_number,file_name,drive_file_id,amount')
       .or(skil.join(','))
+      .neq('doc_type', 'adfangareikningur')   // reikningar TIL okkar fara aldrei sem viðhengi til kúnna
       .not('drive_file_id', 'is', null)
       .order('doc_date', { ascending: false, nullsFirst: false })
       .limit(60);
@@ -1511,12 +1516,9 @@
   // Uppkast að svari. Forskrifað svo ekki þurfi að byrja á auðu blaði, en það
   // er UPPKAST — reiturinn er opinn og textinn fer ekki óskoðaður.
   function uppkast(m, sale) {
-    // `sender_name` er stundum netfangið sjálft (mælt: „Sæl(l)
-    // hussjodurinn@hussjodurinn.is,"). Nafn sem inniheldur @ eða punkt á
-    // undan léni er ekki nafn — þá er hlutlaus kveðja réttari en röng.
-    const hrátt = String(m.sender_name || '').trim();
-    const nafn = (!hrátt || hrátt.indexOf('@') >= 0) ? '' : hrátt.split(/\s+/)[0];
-    const kvedja = nafn ? 'Sæl(l) ' + nafn + ',' : 'Góðan daginn,';
+    // Ávarpið er alltaf „Góðan daginn," (Agnar 20.11.2026: „Sæl(l)" var ekki flott). Áður var fornafn sendanda
+    // notað, en `sender_name` er stundum netfangið sjálft (mælt: „Sæl(l) hussjodurinn@hussjodurinn.is,").
+    const kvedja = 'Góðan daginn,';
     const hvad = sale && sale.num ? 'reikningur ' + sale.num : 'umbeðin skjöl';
     return kvedja + '\n\nMeðfylgjandi er ' + hvad + ' eins og beðið var um.' +
       '\n\nKveðja,\nBrunahólf Slökkvitæki ehf.';
@@ -1570,12 +1572,16 @@
   }
   function buildEmailHtml(sale, co, note) {
     const noteHtml = note ? '<p style="color:#334155;font-size:13.5px;white-space:pre-wrap;margin:0 0 14px">' + esc(note) + '</p>' : '';
+    // Ávarpið kemur EINU sinni (Agnar 20.11.2026: „Allstaðar“ — „Góðan daginn“): uppkastið byrjar á „Góðan daginn,“ og þá
+    // sleppir umgjörðin sínu eigin ávarpi. Áður stóð „Sæl/l,“ efst og „Sæl(l) …,“ rétt undir því.
+    const avarpHtml = /^\s*(Góðan dag|Sæl|Kæri|Kæra|Halló)/i.test(note || '') ? '' :
+      '<p style="color:#334155;font-size:13.5px;margin:0 0 14px">Góðan daginn,</p>';
     return '<!DOCTYPE html><html><head><meta charset="utf-8"></head>' +
       '<body style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;padding:22px;color:#0f172a">' +
       '<div style="background:#C93C1D;padding:16px 20px;border-radius:10px 10px 0 0"><h1 style="margin:0;color:#fff;font-size:18px">Brunahólf Slökkvitæki ehf</h1>' +
       '<p style="margin:4px 0 0;color:rgba(255,255,255,.85);font-size:13px">Reikningur ' + esc(sale.num || '') + '</p></div>' +
       '<div style="background:#fff;border:1px solid #e2e8f0;border-top:none;padding:20px;border-radius:0 0 10px 10px">' +
-        '<p style="color:#334155;font-size:13.5px;margin:0 0 14px">Sæl/l,</p>' +
+        avarpHtml +
         noteHtml +
         '<p style="color:#334155;font-size:13.5px;margin:0 0 14px">Meðfylgjandi er reikningur <strong>' + esc(sale.num || '') + '</strong>' +
           (co && co.nafn ? ' fyrir ' + esc(co.nafn) : '') + ', að upphæð <strong>' + fmtKr(sale.samtals) + '</strong>.</p>' +
@@ -1675,7 +1681,7 @@
             : '<div class="meta">⚠ annað hólf en fékk fyrirspurnina (' + esc(m && m.account || 'óþekkt') + ')</div>') +
         '</div></div>' +
         '<div class="rpm-row"><label class="rpm-lbl">Efni</label><div>' + esc(payload.subject) + '</div></div>' +
-        '<div class="rpm-row"><label class="rpm-lbl">Viðhengi (' + (payload.attachments || []).length + ')</label><ul style="margin:0;padding-left:18px">' + (vidh || '<li>engin</li>') + '</ul></div>' +
+        '<div class="rpm-row"><label class="rpm-lbl">Viðhengi (' + (payload.attachments || []).length + ')</label><ul style="margin:0;padding-left:18px">' + (vidh || '<li>engin</li>') + '</ul><div id="_rpm-eigin"></div></div>' +
         '<div class="rpm-row"><label class="rpm-lbl">Skilaboð</label><div style="white-space:pre-wrap">' + esc(note || '(engin)') + '</div></div>' +
       '</div>' +
       '<div class="rpm-foot"><span class="rpm-msg" id="_rpm-msg"></span>' +
@@ -1699,7 +1705,21 @@
     }));
     card.querySelector('.rpm-x').onclick = closeModal;
     card.querySelector('#_rpm-back').onclick = () => openSendModal(m);
-    card.querySelector('#_rpm-go').onclick = () => sendaNuna(m, payload);
+    // 30.12.2026: eigin viðhengi (601). Skrárnar bætast við á smellinum; `payload` sjálft helst óbreytt.
+    const eigin = window.EiginVidhengi ? EiginVidhengi.setja(card.querySelector('#_rpm-eigin')) : null;
+    card.querySelector('#_rpm-go').onclick = async () => {
+      const go = card.querySelector('#_rpm-go'), ms = card.querySelector('#_rpm-msg');
+      const stopp = (t) => { ms.textContent = t; ms.className = 'rpm-msg bad'; go.disabled = false; };
+      go.disabled = true;   // annar smellur á meðan skrá er lesin sendi tvisvar
+      let minar = [];
+      try { minar = eigin ? await eigin.tilbuin() : []; } catch (e) { stopp((e && e.message) || String(e)); return; }
+      if (!ennOpid(go)) return;
+      if (!minar.length) return sendaNuna(m, payload);
+      const allt = Object.assign({}, payload, { attachments: (payload.attachments || []).concat(minar) });
+      const ofStort = EiginVidhengi.ofStort(allt.attachments);
+      if (ofStort) { stopp(ofStort); return; }
+      return sendaNuna(m, allt);
+    };
   }
   /* Skrefið sem SENDIR. Aðskilið frá `undirbua` af ásettu ráði: sendingin sjálf
    * á að vera stutt og læsileg, því hún er það eina sem ekki verður tekið til
@@ -1832,6 +1852,7 @@
         '</div>' +
         '<div class="rpm-row"><label class="rpm-lbl">Efni</label><input id="_rpm-subj" type="text" value="Re: ' + esc(m.subject || '') + '"></div>' +
         '<div class="rpm-row"><label class="rpm-lbl">Svar (yfirfarðu áður en þú sendir)</label><textarea id="_rpm-reply" class="reply" placeholder="Smelltu á ✨ Semja svar…"></textarea></div>' +
+        '<div class="rpm-row"><label class="rpm-lbl">Viðhengi</label><div id="_rpm-eigin"></div></div>' +
       '</div>' +
       '<div class="rpm-foot"><span class="rpm-msg" id="_rpm-msg"></span>' +
         '<button class="rpm-btn ai" type="button" id="_rpm-gen">✨ Semja svar</button>' +
@@ -1848,7 +1869,8 @@
       const ta = card.querySelector('#_rpm-reply');
       try { navigator.clipboard.writeText(ta.value); if (window.Toast && Toast.show) Toast.show('✓ Afritað'); } catch (_) { ta.select(); document.execCommand('copy'); }
     };
-    card.querySelector('#_rpm-reply-send').onclick = () => sendReply(m);
+    const eigin = window.EiginVidhengi ? EiginVidhengi.setja(card.querySelector('#_rpm-eigin')) : null;   // 30.12.2026: eigin viðhengi (601)
+    card.querySelector('#_rpm-reply-send').onclick = () => sendReply(m, eigin);
     // Forvinna af Þjónustuborði: fylla svarið og yfirlitið, hoppa yfir Claude.
     // Ekkert sent hér — notandinn ýtir á Senda svar.
     if (m.draftBody) {
@@ -1969,7 +1991,7 @@
     }
   }
 
-  async function sendReply(m) {
+  async function sendReply(m, eigin) {
     const card = modalEl();
     const msg = card.querySelector('#_rpm-msg');
     const btn = card.querySelector('#_rpm-reply-send');
@@ -1989,6 +2011,9 @@
       // hvert svar frá eldklar@, og þráðaleit gmail-send fann ekki póst sem kom inn á bokhald@.
       const postholf = String(m.account || '').trim();
       const payload = { from: /^(eldklar|bokhald)@eldklar\.is$/i.test(postholf) ? postholf : emailFrom(), to: [to], subject, html, inReplyTo: m.message_id || undefined };
+      const minar = eigin ? await eigin.tilbuin() : [];
+      if (!ennOpid(btn)) return;
+      if (minar.length) payload.attachments = minar;
       // 19.09.2026: hér stóð varaleið á /api/email-send. Sú leið er DAUÐ fyrir
       // eldklar.is (sjá 254:341) — hún hefði skilað svari sem lítur út eins og
       // sending og notandinn fengið „✓ Sent" um póst sem fór aldrei. Vanti

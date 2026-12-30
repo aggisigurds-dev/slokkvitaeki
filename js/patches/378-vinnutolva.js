@@ -121,11 +121,27 @@
     //    má aldrei sýna gamalt gildi (docs/VERKLAG.md: vistun má ekki glatast).
     if (adferd !== 'GET' && adferd !== 'HEAD') {
       const t = tafla(slod);
-      if (t) for (const k of [...minni.keys()]) if (tafla(k) === t) minni.delete(k);
-      return upprunalegt(inn, valk);
+      // 03.12.2026 (mælt á lifandi síðu): skrif um RPC (app_settings_merge, thjonusta_setja …) bera heiti FALLSINS í slóðinni, ekki
+      // töflunnar, svo ekkert hreinsaðist og næsti lestur skilaði allt að 30 s gömlu svari. Verð sem var slegið inn í verðlista
+      // „hvarf", glugginn sagði ranglega „annar notandi breytti" og næsta vistun byggði á gamla afritinu og þurrkaði þá fyrri.
+      // RPC getur snert hvaða töflu sem er → allt hreinsað. Sýnir (v_*) eru reiknaðar úr töflum → hreinsaðar við hvert töfluskrif.
+      // Hreinsað aftur þegar skrifið lendir: lestur sem fór út Á MEÐAN bar gömlu stöðuna.
+      if (t === 'hradamaelingar' || t === 'app_problems') return upprunalegt(inn, valk);   // mæli- og villuskrár skrifa sjálfar í bakgrunni
+      const hreinsa = () => {
+        if (!t || t.indexOf('rpc/') === 0) { minni.clear(); return; }
+        for (const k of [...minni.keys()]) { const kt = tafla(k); if (kt === t || kt.indexOf('v_') === 0) minni.delete(k); }
+      };
+      hreinsa();
+      const svar = upprunalegt(inn, valk);
+      try { svar.then(hreinsa, hreinsa); } catch (_) {}
+      return svar;
     }
 
     if (!a()) return upprunalegt(inn, valk);
+    // 03.12.2026: stillingarnar (app_settings) eru ALDREI geymdar hér — „lesa ferskt rétt fyrir vistun"-varnirnar (85 · 502 · 145 ·
+    // 273 · 303 · 305 · 368) byggja á glænýjum lestri, líka gagnvart öðrum tækjum (sama undanþága og í rest-samnyting og 441).
+    // Sá sem biður um cache:'no-store' fær líka alltaf ferskt.
+    if (tafla(slod) === 'app_settings' || (valk && valk.cache === 'no-store')) return upprunalegt(inn, valk);
 
     // Range-hausar (síðuflettingar) eru hluti af fyrirspurninni og verða að
     // vera hluti af lyklinum, annars blandast síða 1 og síða 2 saman.
@@ -163,14 +179,20 @@
   function merki() {
     let el = document.getElementById('_vt-merki');
     if (!a()) { if (el) el.remove(); return; }
+    if (!document.getElementById('_vt-css')) {
+      const st = document.createElement('style');
+      st.id = '_vt-css';
+      st.textContent =
+        '#_vt-merki{position:fixed;right:10px;bottom:10px;z-index:99980;border:1px solid #16a34a;background:#f0fdf4;color:#15803d;border-radius:999px;padding:4px 11px;font:600 11px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}'
+        + 'html.syn-sala #_vt-merki{right:auto;left:50%;transform:translateX(-50%);bottom:8px;white-space:nowrap}'
+        + '@media (max-width:900px){#_vt-merki{display:none!important}}';
+      document.head.appendChild(st);
+    }
     if (!el) {
       el = document.createElement('button');
       el.id = '_vt-merki';
       el.type = 'button';
       el.title = 'Vinnutölva: lesin gögn geymd og sýnd strax, ferskt sótt í bakgrunni. Smelltu til að slökkva.';
-      el.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:99998;border:1px solid #16a34a;'
-        + 'background:#f0fdf4;color:#15803d;border-radius:999px;padding:4px 11px;font:600 11px/1 system-ui,sans-serif;'
-        + 'cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)';
       el.onclick = () => { kveikja(false); };
       document.body.appendChild(el);
     }

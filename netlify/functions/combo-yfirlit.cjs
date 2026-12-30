@@ -26,7 +26,9 @@
 // Mælt 07.11.2026: fjórir Heimaleigu-staðir (Midtown 61, Máni 54, Ice Apartments 8,
 // Höfuðstöðvar 6 = 129 tæki) stóðu með skoðun frá okt. 2025 og voru bókaðir 10.–11.11.
 
+require('./_bh-toki.cjs'); // lota 13: köll á föll Brunahólfs fá tíma-tóka (x-hub-toki)
 const P = require('./_portal.cjs');
+const Hlid = require('./_starfshlid.cjs');
 
 const nu = () => new Date();
 const iso = (d) => d.toISOString().slice(0, 10);
@@ -66,10 +68,13 @@ async function sbRadir(leid, select, radir) {
  */
 const FLOKKAR = [
   /* ── KRÖFUYFIRLIT ─────────────────────────────────────────────────────────── */
-  { f: 'krofur', k: 'krafa-ekki-send', h: 'Reikningur til — krafa ekki send',
-    leid: 'v_krafa_ekki_send', thak: 23, krona: 'samtals',
-    select: 'num,customer_nafn,samtals,dags,dagar,kreditfaerdur,gengid_inn',
-    heimild: 'sýnin v_krafa_ekki_send (sama skilyrði og patch 489)',
+  // 16.11.2026 (ein skilgreining, Agnar 15.11): v_krafa_ekki_send taldi kreditfærða frumreikninga (14 af 19, 1,83 m kr)
+  // og sölur á bið. Línan les nú AÐGERÐAHÆFA hlutann — sömu sýn og audit-krafa-ekki-send, 489 og Tony. Þakið 9 er
+  // grunnlína þeirrar sýnar 07.11.2026 (sama og vörðurinn), ekki 23 sem átti við breiðu sýnina.
+  { f: 'krofur', k: 'krafa-ekki-send', h: 'Reikningur til — krafa ekki send (tilbúin til sendingar)',
+    leid: 'v_krafa_ekki_send_adgerd', thak: 9, krona: 'samtals',
+    select: 'num,customer_nafn,samtals,dags,dagar',
+    heimild: 'sýnin v_krafa_ekki_send_adgerd (án kreditfærðra, gengið-inn, niðurfelldra í Payday og ⏸ á bið) — sama og 489',
     adgerd: 'Senda kröfuna, eða merkja ⏸ BÍÐA í krafa_note með ástæðu.' },
 
   { f: 'krofur', k: 'kredit-an-endurgerdar', h: 'Kreditfært og aldrei endurgert',
@@ -211,7 +216,7 @@ const FLOKKAR = [
    */
   { f: 'tengingar', k: 'taeki-an-vidskiptamanns', h: 'Lifandi tæki án viðskiptamanns',
     leid: 'uttaeki?customer_base_id=is.null&status=neq.urelt', thak: 0,
-    select: 'id,nafn,fyrirtaeki_id',
+    select: 'id,serial,client,fyrirtaeki_id',
     heimild: 'tafla uttaeki (customer_base_id tómt)',
     adgerd: 'Tengja við customer_base_id fyrirtækisins sem tækið stendur á.' },
 
@@ -514,6 +519,7 @@ async function skrifaMal(svar) {
 
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: P.secHeaders(), body: '' };
+  const g = await Hlid.krefjastStarfsmanns(event); if (g) return g;
   if (event.httpMethod !== 'GET') return P.json(405, { error: 'GET only' });
   if (!P.dbReady()) return P.json(503, { error: 'SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY vantar' });
 
@@ -567,3 +573,7 @@ exports.handler = async (event) => {
 
   return P.json(200, svar);
 };
+
+// Ráðgjafinn (Tony, _radgjafinn.cjs) les SÖMU línur á morgnana — ENGIN NÝ TALA (15.11.2026).
+exports.maela = maela;
+exports.dagskra = dagskra;

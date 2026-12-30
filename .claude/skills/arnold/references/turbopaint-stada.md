@@ -24,6 +24,11 @@ eitthvað af þessu er „lagað aftur“ — margt hér var sagt bilað lengi �
 | 11.11 | **HÖKTIÐ í veggjabreytingum** (Agnar: „erfitt að gera línu eins og maður þarf … fínstilltu allt, svo það sé ekki hökt“). Fjórar rætur, hver mæld: (1) blaðið var teiknað með `shadowBlur` 18; (2) blaðið var í sama Konva-lagi og veggirnir; (3) `ObjectNode` var ekki minnisaður og fékk nýja meðhöndlara + `dragBoundFunc` við hverja teikningu → react-konva uppfærði ALLA hnúta og merkti lögin óhrein; (4) hvert form með fyllingu + strik + skugga/ógagnsæi fór um aukastriga Konva á stærð sviðsins (`perfectDraw`), og rúðunetið (`sceneFunc` nýtt fall) teiknaðist í hvert sinn | PR #314 (skuggi), #315 (eigið lag), #316 (`React.memo` + stöðugir meðhöndlarar), #317 (`perfectDrawEnabled={false}` á öll form, `GridLayer` minnisað) · `ObjectNode.tsx`, `BoardCanvas.tsx`, `SymbolNode.tsx`, `GridLayer.tsx` | framleiðsla, Krókháls 9 1. hæð, 150 hreyfingar á veggenda (`tp-teikna-maeling.cjs`): löng verk **150 → 0**, versta 297 ms → ekkert; talning (`tp-teikna-talning.cjs`, 60 hreyfingar): teikningar blaðs 59 → 0, rúðunets 59 → 0, heilskjáa samsetningar 472 → 0. Virknipróf (`tp-log-prof.cjs`): táknadráttur, val á mynd með Transformer, útflutningur; skjámynd fyrir/eftir: munur 0,000 |
 | 11.11 | **„Vista í úttekt“ sést þegar hæð opnast án borðs** — galli úr #296: borðinn var falinn (og „Vista sem borð“ sýnt) þar til fyrsta breytingin var gerð | PR #313 · `WhiteboardApp.tsx` (`skodunUttekt`) | framleiðsla (`tp-vista.cjs`): takkinn til við opnun; smellur → skrif í geymslu, `turbopaint_boards` og `teikning_bord` (gripin) |
 | 10.11 | **HÆÐATAPIÐ** — „mest ein hæð sem dettur síðan út“, „nokkrir mánuðir og þetta hefur ekki virkað“. Rót: `383 sameinaHaedir` skipti staðbundna hæðalistanum út fyrir lista þjónsins þegar röð hans barst 0,4–40 s eftir opnun; nýja hæðin hvarf, virka hæðin datt á fyrstu hæð og upphlaðna myndin lenti ÞAR — og þurrkaði skurð og veggi hennar (`beita()`). Nú halda hæðir sem urðu til hér (`G.nyjarHer`) sér þar til þær eru á þjóninum; eydd hæð annars staðar fer eins og áður | patch 383 + 375 (commit f31e917f) | `tools/teikning-haed-tap-vafri.cjs` (skrifvarið, keyrir appið af vinnutrénu): 5 → 4 hæðir FYRIR, 5 → 5 EFTIR, eydd hæð fer |
+| 24.12 | **Sími: „Sæki teikninguna…“ endalaust, „Náði ekki í myndina“, „Fann ekki húsið“, „Loka / Vista“ hulin.** (1) 103 af 294 röðum í `teikning_bord` báru `image_url = null` (innflutningar frá 15.12 skrifuðu aðeins `haedir`) og 375 sótti því aldrei mynd: `adalslod(row)` tekur nú fyrstu hæðina, raðirnar fylltar. **Leiðrétt sama kvöld: grunnurinn fyllir efstu reitina nú sjálfur, innflutningur þarf aðeins að skrifa `haedir`.** Áður: **Innflutningur á alltaf að skrifa `image_url` = slóð fyrstu hæðar** (grunnurinn gerir það sjálfur síðan sama kvöld, sjá neðar). (2) Forskoðun 374 setti `onerror` á eftir `bindSrc` og þurrkaði út varaleið 558 (létt eintak → JPEG); 558 notar nú hlustara svo röðin skiptir ekki máli. (3) `#_simi-dock` (48 px, 528) lá yfir fæti gluggans: 440 setur `gluggi-yfir` líka fyrir `#modal-floorplan.open`. (4) Húsnúmer sem er ekki í Staðfangaskrá: blöð annars félags í sama húsi boðin (`TeiknSaekja.husLykill`), annars hús götunnar. (5) Teikningasafn Hafnarfjarðar lokar með bæjargáttunum (24.–27.12 og 31.12–3.1): teikn-listi ber `safnLokad`, teikn-pdf segir frá strax | patch 374, 375, 383, 438, 440, 558; teikn-listi, teikn-pdf, teikn-blad | Símahermir S26 + 390 og tölva á lifandi gögnum, skrif lokuð: vistuð teikning opnast á 0,8–3,1 s (áður aldrei), forskoðun 1,2 s; `test/teikning-simi.test.cjs` |
+| 24.12 | **Tvö kerfi, ein röð** (Agnar: „bara láta það virka vel saman“). (1) TurboPaint á enga innskráningu og sýndi „Staður 661“ og „Tæki staðarins · 0“; nú svarar appið um nafn og tækjalista (brú, `postMessage`, aðeins lestur). (2) Vistun vissi ekki hver breytti hverju: sími sem hafði legið opinn færði tæki aftur á gamla staðinn. Nú þríhliða samanburður báðum megin, og óbreytt teikning skrifar ekkert. (3) „Vista“ beið eftir myndaafriti allra hæða og vistaði ekkert ef eitt brást; röðin er nú vistuð fyrst. (4) „← Slökkvitæki“ lokar TurboPaint og varar við óvistuðu | patch 566, 375, 383, 433, 474; kjarni `app-bru.ts`, `uttekt.ts`, `TilBakaIApp.tsx` | `test/teikning-vistun.test.cjs`, `samruni.test.ts`; báðir vefir opnaðir saman í hermi (S26 í tölvusíðu og tölva) með skrif gripin: eitt merki fært, aðeins það breyttist |
+| 24.12 | **Blöðin geymd á Supabase** — hvert blað er lesið úr `turbopaint/teikn-spegill/` fyrst og safn sveitarfélagsins aðeins spurt um blað sem vantar, sem er þá geymt um leið | `_teikn-spegill.cjs`, `teikn-pdf`, `teikn-mynd`, `teikn-blad`; kjarni `api/turbopaint/spegill.ts`; `tools/teikningar-a-supabase.cjs` | `test/teikn-geymsla.test.cjs`, `spegill.test.ts`; talning tólsins |
+| 24.12 | **Efstu reitir raðarinnar fylgja fyrstu hæð** — 7 staðir báru aðra teikningu efst en á 1. hæð. Grunnurinn heldur þessu nú réttu fyrir alla sem skrifa | `sql/2026-12-24_teikning_bord_efsta_haed.sql` | 0 raðir ósamstæðar eftir á |
+| 24.12 | **Sími í „Tölvusíðu“** (980 px á 411 dp): snertifletir gluggans 17–25 → 40–46 dp; stikur TurboPaint byrja í 1,75× svo „Vista í úttekt“ sést og er snertanlegur | patch 564; kjarni `UiScale.tsx`, `styles.css` | hermir, mælt í dp |
 
 ## Hvernig á að prófa án þess að skrifa (mynstrið)
 
@@ -51,7 +56,49 @@ veggja). Kandídatinn `net3_allt.pt` (allar 11 hæðir, 24.000 itr) er EKKI í n
 í ÓLÍKUM byggingum hjálpa mest (489 hæð 2–4 eru sama merkingin þrisvar). Hvernig hæð verður þjálfunargögn: leiðrétt í
 TurboPaint („Vista í úttekt“ með `leidrett.af = turbopaint`) → `samstilla.py --skrifa` tekur hana inn.
 
+## Veggjavélin — næturþjálfun 11.11.2026 (14 hæðir, `nott.py` á heimatölvunni)
+
+Þrjár hæðir bættust við (Krókháls 9 1. hæð — aðeins merkti hlutinn, `skurdur` handsettur í gt-skrána; Máni Apartments 6. hæð;
+Ice Apartments 1. hæð) → 14 hæðir í 8 byggingum. Tvö líkön: `net3_n4utan219.pt` (6000 itr, Breiðhöfði haldinn frá) og
+`net3_n4allt.pt` (16.000 itr, allar 14). Keyrslan tók 01:12–06:42. Tölurnar eru í `~/vegg-tilraun/NIDURSTODUR_nott_2026-11-11.md`.
+
+| Mat á hæð sem líkanið sá ALDREI | Veggir F1 línur (pixlar) | Hurðir @0,35: rétt af (nákvæmni) |
+|---|---|---|
+| Helgarlíkanið `net3_allt` á Krókhálsi 9, 1. hæð | 0,71 (0,79) | 4 af 16 (0,22) |
+| Helgarlíkanið á Mána, 6. hæð | 0,83 (0,85) | 10 af 13 (0,53) |
+| Helgarlíkanið á Ice, 1. hæð | 0,61 (0,63) | 3 af 6 (0,19) |
+| Breiðhöfði: 10 hæðir í þjálfun (helgin) → 13 hæðir (`n4utan219`) | 0,33 (0,35) → 0,35 (0,37) | 8 af 25 (0,33) → **4 af 25 (0,15)** |
+
+Niðurstaða: nýju hæðirnar þrjár breyttu veggjum á Breiðhöfða ekki (0,02 er innan sveiflu einnar keyrslu) og **hurðir versnuðu
+þar** á öllum þröskuldum (@0,25: 10 réttar af 42 spám → 8 af 57). Ekkert bendir til að `net3_n4allt.pt` sé betra en
+`net3_allt.pt`; það sá allar 14 hæðirnar og verður því ekki metið á þeim. Kandídatinn er áfram `net3_allt.pt`, ekkert í notkun.
+Líkanið dugar sem drög á íbúða- og gistihús (0,61–0,83 á óséðum húsum) en ekki á vöruhús með rekkum (0,35). Það sem vantar
+er **önnur húsgerð í safnið** (vöruhús/verkstæði á eina hæð af 14), ekki fleiri íbúðahæðir.
+
+Gildrur úr þessari keyrslu:
+- **Berðu saman á SAMA þröskuldi.** Hurðatölur eru til á 0,15 / 0,25 / 0,35 / 0,5; „8 af 25“ á 0,25 hjá nýja líkaninu og „8 af 25“
+  á 0,35 hjá því gamla eru ekki sami árangur (svarið 11.11 bar þetta saman þvert á þröskulda og sagði „óbreytt“ — það var rangt).
+- **Lækkandi tap er ekki árangur.** Tapið í `log4_n4allt.txt` (9,8 → ~1,3) er mælt á þjálfunargögnunum sjálfum; aðeins mat á
+  hæð sem líkanið sá ekki segir eitthvað.
+- **Líkan sem sá allt verður ekki metið.** Áður en „allt“-líkan er þjálfað: keyra `utan<bygging>` fyrir hverja NÝJA byggingu,
+  annars er engin tala til um hvort nýju gögnin hjálpuðu þeim.
+- Bakgrunnsferli sem á að lifa endurræsingu lotunnar: `Invoke-CimMethod -ClassName Win32_Process -MethodName Create`
+  (`Start-Process` dó með lotunni kl. 02:03); `nott.py` heldur áfram frá vistunarpunkti (250 itr) og sleppir mati sem er til.
+- `eval4_nytt_219.txt` er cp1252 (hinar eru UTF-8) — lestu með `grep -a`, ekki breyta skránni.
+
+## Endurprófað 16.11.2026 (eftir að aðrar lotur sameinuðu #320–#326: PWA, Verkefni-forsíða)
+
+Prófskrifturnar eru nú geymdar í skillinu: `scripts/turbopaint-prof/` (README þar segir hvað hver svarar og hver rétt útkoma er;
+þær voru áður aðeins í vinnumöppu lotunnar). Sömu skrifvörðu próf og 11.11, á framleiðslu, Krókháls 9 1. hæð: `tp-teikna-talning.cjs` — 60 hreyfingar á veggenda: blað 0 teikningar,
+rúðunet 0, aðallag 59 (aðeins 8 tákn teiknuð beint, 200×128, enginn heilskjáastrigi); `tp-log-prof.cjs` — þrjú lög, tákn dregst,
+blaðið valið með smelli, útflutningur skilar mynd; `tp-vista.cjs` — hæð opnuð án borðs sýnir „Vista í úttekt“, 0 skrif við opnun,
+smellur skrifar geymslu + `turbopaint_boards` + `teikning_bord` (gripið). Gögn Krókháls 9 óbreytt: 8 merki og 126 veggjalínur á 1. hæð.
+Engin ný leiðrétt hæð hafði bæst við þjálfunarsafnið (síðasta: Ice 1. hæð 10.11).
+
 ## Enn opið (ekki lagað — ekki segja að það sé það)
+
+- **Barónsstígur 18** (staður 1941, heitir „Baronstígur 18“ í `fyrirtaeki`): Agnar sagði 10.11 að 1. hæð væri „ready“, en engin röð er í `teikning_bord` 16.11 — ekkert var vistað. Hæðin fer í þjálfun þegar hún er vistuð og leiðrétt.
+- **„+ Hæð“ í Teikning-glugganum** hefur ekki verið smellt á lifandi vef eftir lagfæringuna 10.11 (þarf innskráningu); Agnar hefur ekki sagt hvort hæðir detta enn út. **Leiðrétt 25.12.2026:** takkinn opnar valmynd síðan 25.10 og er prófaður enda á milli í tölvu og símahermi. „Bæta við hæð“: heiti → hæðin fer í rétta röð (Kjallari … Ris) og vistast strax → teikning úr safni, úr tækinu eða engin. Próf: `test/teikning-ny-haed.test.cjs`.
 
 - **2. hæð Breiðhöfða finnst ekki sjálfvirkt**: raunveruleg veggjavél (verk 303, 10.11) + þunnveggjaleit með útlínu um allt húsið = 30 veggir / 43 m, 1 hurð — aðeins efri útveggurinn (vafraleitin ein: 8 veggir). Hæðin er vöruhús (rekkar) með skrifstofukjarna neðst til hægri. Handleiðin er komin: Húsið → „Útveggir úr útlínu“ → teikna kjarnann í ritlinum. Veggirnir þar eru tvöfaldar hárfínar línur sem klassíska skönnunarleitin sér ekki; veggjavélin (U-Net) fann 68 línur 05.11 en F1 líkansins á þessu húsi er 0,33. Þetta er næsta stóra verkið — þunnveggjaleit (`finnaThunnaVeggi`) eða fleiri leiðréttar hæðir af þessari húsgerð.
 - Lifandi prófun á Teikning-glugganum (hæðatapið) á slokkvitaeki.netlify.app þarf innskráningu — sannreynt af vinnutrénu og að lagfæringin sé í lifandi búntinu (`_bundle-4`: `nyjarHer`), ekki með smelli á lifandi vef.

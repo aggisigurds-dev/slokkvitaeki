@@ -1,3 +1,6 @@
+import Hlid from './_starfshlid.cjs';
+import Leidretting from './_heimilisfang-leidretting.cjs';
+import Smamynd from './_rvk-smamynd.cjs';
 /**
  * Húsupplýsingar úr opinberum skrám — fyrir fyrirtækjabannerinn (patch 363).
  *
@@ -104,9 +107,9 @@ const minni = new Map();
 // Sama mynstur og geocode.js hefur notað fyrir geocode_cache.
 // Bregðist taflan (vantar, RLS, net) er þagað og farið í upprunann — ekkert brotnar.
 const SB_URL = 'https://osfdzskyvisifcwyjkuk.supabase.co';
-const SB_KEY = 'sb_publishable_YVpznM5EK01qOdevQwOcIg_rMjTkT7f';
+const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const SB_HAUS = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` };
-const UTGAFA = '2026-10-19b';   // Mosfellsbær bættist við (bein kortasjá); tóm 270/271-svör frá 2026-10-02 detta út
+const UTGAFA = '2026-12-02';    // götuheitaleiðrétting (broddstafir/innsláttarvillur); eldri óviss svör endurmetin
 
 function hefurBlod(svar) {
   if (!svar || typeof svar !== 'object') return false;
@@ -505,6 +508,10 @@ export async function husUpplysingar(heimilisfang, frestMs = FRESTUR_MS) {
   if (altGata) await reynaStadfang(() => naekvaemtStadfang({ ...h, gata: altGata }, deadline));
   await reynaStadfang(() => finnaStadfang(h, deadline));
   if (altGata) await reynaStadfang(() => finnaStadfang({ ...h, gata: altGata }, deadline));
+  // 02.12.2026: götuheitið leiðrétt á móti Staðfangaskrá áður en lausa (óvissa) leitin tekur við — broddstafir
+  // („Raudararstigur"), innsláttarvillur og fall sem WFS-samanburðurinn (nákvæmt ILIKE) nær ekki.
+  const leidr = !st ? Leidretting.finnaGotu(h.gata, h.postnr) : null;
+  if (leidr && leidr.nf !== h.gata) await reynaStadfang(() => finnaStadfang({ ...h, gata: leidr.nf }, deadline));
   await reynaStadfang(() => landeignLeit(`${h.gata} ${h.husnr}${h.bokst ? h.bokst : ''}`, h.postnr, h.husnr, deadline, h.gata));
   if (altGata) await reynaStadfang(() => landeignLeit(`${altGata} ${h.husnr}${h.bokst ? h.bokst : ''}`, h.postnr, h.husnr, deadline, altGata));
   if (!st) {
@@ -588,6 +595,7 @@ export async function husUpplysingar(heimilisfang, frestMs = FRESTUR_MS) {
 
 export default async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  const _hlid = await Hlid.vefHlid(req); if (_hlid) return _hlid;
   const url = new URL(req.url);
   const heimilisfang = (url.searchParams.get('heimilisfang') || '').normalize('NFC').trim();
   if (heimilisfang.length < 4) return json({ error: 'heimilisfang vantar' }, 400);
@@ -598,9 +606,12 @@ export default async (req) => {
   if (gamalt && Date.now() - gamalt.t < MINNI_MS) return json(gamalt.v);
   // varanlega skyndiminnið: lifir kalt tilvik og er sameiginlegt öllum vélum
   const geymt = await lesaVaranlegt(lykill);
-  if (geymt && !ovissRong(geymt, heimilisfang)) { minni.set(lykill, { t: Date.now(), v: geymt }); return json(geymt); }
+  if (geymt && !ovissRong(geymt, heimilisfang)) {
+    const ut = Smamynd.svar(geymt);   // eldri raðir bera útrunnar FotoWeb-cache-slóðir
+    minni.set(lykill, { t: Date.now(), v: ut }); return json(ut);
+  }
   try {
-    const v = await husUpplysingar(heimilisfang);
+    const v = Smamynd.svar(await husUpplysingar(heimilisfang));   // cache-slóðir eru aldrei geymdar
     v.utgafa = UTGAFA;
     if ((!v.error || v.eign) && !v.reynaAftur) {
       minni.set(lykill, { t: Date.now(), v });

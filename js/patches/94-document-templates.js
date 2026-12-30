@@ -41,7 +41,7 @@
   function buildSeedTemplates() { return [
     {
       id: 'seed_thjonustusamningur',
-      name: 'Þjónustusamningur',
+      name: 'Samningur um slökkvitækjaþjónustu',
       type: 'thjonusta',
       _seed: true,
       html: `
@@ -53,7 +53,7 @@
   <div style="text-align:right;font-size:13px;color:#0f172a;margin:0 0 6px">Dags: {{dagsetning}}</div>
 
   <div style="text-align:center;margin:0 0 16px">
-    <div style="font-size:24px;font-weight:800;letter-spacing:0.3px">Þjónustusamningur</div>
+    <div style="font-size:24px;font-weight:800;letter-spacing:0.3px">Samningur um slökkvitækjaþjónustu</div>
   </div>
 
   <div style="font-size:13.5px;line-height:1.5;margin-bottom:12px">
@@ -72,26 +72,43 @@
   </div>
 
   <div style="margin-bottom:8px;font-size:13.5px;font-weight:700">Umsjón með:</div>
+  <!-- 08.12.2026 (Agnar): sex liðir til viðbótar. Hver röð ber data-dt-row svo augað í forminu
+       geti falið óhakaða röð á samningnum (sjá radSynd / fillTemplate). -->
   <div style="font-size:13.5px;line-height:2.15">
-    {{chk_slokkvitaeki}} &nbsp;Handslökkvitæki<br>
-    {{chk_reykskynjarar}} &nbsp;Reykskynjarar<br>
-    {{chk_brunaslongur}} &nbsp;Brunaslöngur<br>
-    {{chk_brunavidvorun}} &nbsp;Brunaviðvörunarkerfi<br>
-    {{chk_slokkvikerfi}} &nbsp;Slökkvikerfi
+    <div data-dt-row="chk_slokkvitaeki">{{chk_slokkvitaeki}} &nbsp;Handslökkvitæki</div>
+    <div data-dt-row="chk_reykskynjarar">{{chk_reykskynjarar}} &nbsp;Reykskynjarar</div>
+    <div data-dt-row="chk_brunaslongur">{{chk_brunaslongur}} &nbsp;Brunaslöngur</div>
+    <div data-dt-row="chk_brunavidvorun">{{chk_brunavidvorun}} &nbsp;Brunaviðvörunarkerfi</div>
+    <div data-dt-row="chk_slokkvikerfi">{{chk_slokkvikerfi}} &nbsp;Slökkvikerfi</div>
+    <div data-dt-row="chk_stigleidsla">{{chk_stigleidsla}} &nbsp;Stigleiðslur</div>
+    <div data-dt-row="chk_udakerfi">{{chk_udakerfi}} &nbsp;Úðakerfi</div>
+    <div data-dt-row="chk_neydarlysing">{{chk_neydarlysing}} &nbsp;Neyðarlýsing</div>
+    <div data-dt-row="chk_reyklugur">{{chk_reyklugur}} &nbsp;Brunakerfi / reyklúgur</div>
+    <div data-dt-row="chk_utljos">{{chk_utljos}} &nbsp;Útljós / leiðamerkingar</div>
+    <div data-dt-row="chk_eldvarnaeftirlit">{{chk_eldvarnaeftirlit}} &nbsp;Eldvarnaeftirlit</div>
   </div>
 
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:auto;padding-top:24px">
-    <div style="text-align:center">
-      <div style="font-size:12.5px;font-weight:700;color:#b91c1c">Samþykki staðfest með tölvupósti</div>
-      <div style="font-size:13px;font-weight:700;margin:4px 0 2px">slokkvitaeki@brunaholf.is</div>
-      <div style="height:38px;display:flex;align-items:flex-end;justify-content:center;font-weight:700;font-size:13px">{{sig_slokkvitaeki}}{{starfsmadur}}</div>
-      <div style="border-top:1px solid #0f172a;padding-top:6px;font-size:12.5px;font-weight:700;text-align:left">Fyrir hönd Brunahólf Slökkvitæki ehf.:</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:auto;padding-top:24px;align-items:stretch">
+    <!-- 08.12.2026 (Agnar): hvor dálkur er flex-súla og undirritunarblokkin botnjöfnuð
+         (margin-top:auto) svo línurnar tvær standist á þótt vinstri hliðin missi tölvu-
+         póststaðfestinguna þegar undirskrift er valin. Tölvupósturinn stendur beint fyrir
+         ofan nafnið/undirskriftina. -->
+    <div style="text-align:center;display:flex;flex-direction:column">
+      <div style="margin-top:auto">
+        <!-- Þegar undirskriftarmynd starfsmanns er valin dettur „Samþykki staðfest" út. -->
+        <div data-dt-hide-if-sig="sig_slokkvitaeki" style="font-size:12.5px;font-weight:700;color:#b91c1c">Samþykki staðfest með tölvupósti</div>
+        <div data-dt-hide-if-sig="sig_slokkvitaeki" style="font-size:13px;font-weight:700;margin:4px 0 2px">slokkvitaeki@brunaholf.is</div>
+        <div style="height:38px;display:flex;align-items:flex-end;justify-content:center;font-weight:700;font-size:13px">{{sig_slokkvitaeki}}{{starfsmadur}}</div>
+        <div style="border-top:1px solid #0f172a;padding-top:6px;font-size:12.5px;font-weight:700;text-align:center">Fyrir hönd Brunahólf Slökkvitæki ehf.:</div>
+      </div>
     </div>
-    <div style="text-align:center">
-      <div style="font-size:12.5px;font-weight:700;color:#b91c1c">Samþykki staðfest með tölvupósti</div>
-      <div style="font-size:13px;font-weight:700;margin:4px 0 2px">{{netfang}}</div>
-      <div style="height:38px;display:flex;align-items:flex-end;justify-content:center">{{sig_vidskiptavinur}}</div>
-      <div style="border-top:1px solid #0f172a;padding-top:6px;font-size:12.5px;font-weight:700;text-align:left">Fyrir hönd fyrirtækis/húsfélags:</div>
+    <div style="text-align:center;display:flex;flex-direction:column">
+      <div style="margin-top:auto">
+        <div style="font-size:12.5px;font-weight:700;color:#b91c1c">Samþykki staðfest með tölvupósti</div>
+        <div style="font-size:13px;font-weight:700;margin:4px 0 2px">{{netfang}}</div>
+        <div style="height:38px;display:flex;align-items:flex-end;justify-content:center">{{sig_vidskiptavinur}}</div>
+        <div style="border-top:1px solid #0f172a;padding-top:6px;font-size:12.5px;font-weight:700;text-align:center">Fyrir hönd fyrirtækis/húsfélags:</div>
+      </div>
     </div>
   </div>
 
@@ -107,7 +124,7 @@
     },
     {
       id: 'seed_thjonustusamningur_brunakerfi',
-      name: 'Þjónustusamningur brunakerfi',
+      name: 'Samningur um brunakerfisþjónustu',
       type: 'thjonusta_brunakerfi',
       _seed: true,
       html: `
@@ -119,7 +136,7 @@
   <div style="text-align:right;font-size:13px;color:#475569;margin:0 0 6px">Dagsetning: {{dagsetning}}</div>
 
   <div style="text-align:center;margin:0 0 14px">
-    <div style="font-size:24px;font-weight:800;letter-spacing:0.5px">Þjónustusamningur</div>
+    <div style="font-size:24px;font-weight:800;letter-spacing:0.5px">Samningur um brunakerfisþjónustu</div>
     <div style="font-size:14px;font-weight:600;margin-top:4px;color:#0f172a">Hleðsla — Sala — Þjónusta</div>
     <div style="font-size:13px;color:#475569;margin-top:2px">Sími: 565-4080</div>
   </div>
@@ -571,6 +588,12 @@
     chk_brunaslongur: 'Brunaslöngur',
     chk_brunavidvorun: 'Brunaviðvörunarkerfi',
     chk_slokkvikerfi: 'Slökkvikerfi',
+    chk_stigleidsla: 'Stigleiðslur',
+    chk_udakerfi: 'Úðakerfi',
+    chk_neydarlysing: 'Neyðarlýsing',
+    chk_reyklugur: 'Brunakerfi / reyklúgur',
+    chk_utljos: 'Útljós / leiðamerkingar',
+    chk_eldvarnaeftirlit: 'Eldvarnaeftirlit',
     netfang: 'Netfang viðskiptavinar (samþykki)',
     sig_slokkvitaeki: 'Undirritun (Slökkvitæki ehf)',
     sig_vidskiptavinur: 'Undirritun (viðskiptavinur)',
@@ -664,16 +687,42 @@
     return fields;
   }
 
+  // 08.12.2026 (Agnar: „auga icon í hverri röð … hvort það eigi að sýna tómu valmöguleikana eða ekki").
+  // Röð með data-dt-row="<chk-lykill>" sést á skjalinu ef hakað er við hana EÐA augað er opið.
+  // Augað býr í values['syna_<lykill>']; án gildis gildir sjálfgefið: eldri fimm liðirnir sjást
+  // (óbreytt útlit eldri samninga), nýju sex eru faldir þar til hakað er við þá.
+  const RAD_FALIN_SJALFGEFID = { chk_stigleidsla: 1, chk_udakerfi: 1, chk_neydarlysing: 1, chk_reyklugur: 1, chk_utljos: 1, chk_eldvarnaeftirlit: 1 };
+  function augaOpid(key, values) {
+    const s = values ? values['syna_' + key] : null;
+    return s == null ? !RAD_FALIN_SJALFGEFID[key] : !!s;
+  }
+  function radSynd(key, values) { return !!(values && values[key]) || augaOpid(key, values); }
+
+  // 08.12.2026: raunveruleg undirskriftarmynd starfsmanns — annaðhvort teiknuð (data:image)
+  // eða nafn úr starfsmannalistanum sem á vistaða mynd (app_settings.undirskriftir). Nafn eitt
+  // án myndar telst EKKI undirskrift (þá stendur nafnið áfram og tölvupóststaðfestingin gildir).
+  function sigMynd(v) {
+    if (!v || typeof v !== 'string') return '';
+    if (v.startsWith('data:image/')) return v;
+    return (window.UttektUndirritun && UttektUndirritun.mynd) ? (UttektUndirritun.mynd(v) || '') : '';
+  }
+
   function fillTemplate(html, values, opts) {
     // 2026-05-13: `opts.forPrint=true` renders empty fields as truly empty
     // (no helper `[Label]` placeholder text). Use this when printing or
     // saving — the helper text belongs only in the on-screen editor preview
     // so the user knows which boxes to fill.
     const forPrint = !!(opts && opts.forPrint);
+    html = html.replace(/<div data-dt-row="([^"]+)"[^>]*>[\s\S]*?<\/div>/g, (rod, key) => radSynd(key, values || {}) ? rod : '');
+    // 08.12.2026: lína merkt data-dt-hide-if-sig="<sig-lykill>" hverfur þegar sú undirskrift á raunverulega mynd.
+    html = html.replace(/<div data-dt-hide-if-sig="([^"]+)"[^>]*>[\s\S]*?<\/div>/g, (lina, key) => sigMynd(values && values[key]) ? '' : lina);
     return html.replace(/\{\{([^}]+)\}\}/g, (_, key) => {
       const k = key.trim();
       const t = fieldType(k);
       const v = values[k];
+
+      // Þegar undirskriftarmynd starfsmanns er valin á nafnið ekki að cramast aftan við hana — reiturinn tómur.
+      if (k === 'starfsmadur' && sigMynd(values.sig_slokkvitaeki)) return '';
 
       if (t === 'checkbox') {
         const glyph = v ? '☒' : '☐';
@@ -694,6 +743,22 @@
       if (t === 'signature') {
         if (v && typeof v === 'string' && v.startsWith('data:image/')) {
           return '<img src="' + v + '" alt="undirritun" style="max-height:55px;max-width:100%;display:inline-block">';
+        }
+        // 19.11.2026: sig_slokkvitaeki stores a NAME chosen from the staff
+        // dropdown (not drawn ink) — look the signature image up fresh here
+        // rather than at save time, so a signature uploaded later
+        // (app_settings.undirskriftir) appears on documents already saved with
+        // just the name, exactly like 168's úttektarskýrsla. No image yet →
+        // the plain name, never a blank box with a name picked and nothing shown.
+        if (k === 'sig_slokkvitaeki' && v && typeof v === 'string') {
+          const img = (window.UttektUndirritun && UttektUndirritun.mynd) ? UttektUndirritun.mynd(v) : '';
+          if (img) return '<img src="' + img + '" alt="undirritun" style="max-height:55px;max-width:100%;display:inline-block">';
+          // Avoid printing the name twice when this template also shows it via a
+          // separate {{starfsmadur}} field right next to this one (the dropdown
+          // sets both at once, see the select's change handler) — only fall back
+          // to printing the name here when no such field exists to carry it.
+          const sameAsStarfsmadur = typeof values.starfsmadur === 'string' && values.starfsmadur.trim() === v.trim();
+          return sameAsStarfsmadur ? '' : '<span style="font-weight:700">' + esc(v) + '</span>';
         }
         return ''; // empty when no signature drawn
       }
@@ -808,7 +873,7 @@
     if (!main.querySelector('._dt-filled-section')) {
       const filled = document.createElement('div');
       filled.className = '_dt-filled-section';
-      filled.style.cssText = 'max-width:1180px;margin:24px auto 0;padding-top:18px;border-top:1px dashed #e2e8f0';
+      filled.style.cssText = 'max-width:min(1180px,100%);margin:24px auto 0;padding-top:18px;border-top:1px dashed #e2e8f0';
       filled.innerHTML = renderFilledSection();
       main.appendChild(filled);
       wireFilledSection(filled);
@@ -1154,6 +1219,17 @@
     const formEl = dlg.querySelector('#_dt-form');
     const previewEl = dlg.querySelector('#_dt-preview');
 
+    let augaHintKomid = false;
+    const augaSvg = opid => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="' + (opid ? '#0f172a' : '#94a3b8') + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' + (opid ? '' : '<path d="M4 4l16 16"/>') + '</svg>';
+    const augaStilla = hn => {
+      const k = hn.dataset.auga, opid = augaOpid(k, values);
+      hn.innerHTML = augaSvg(opid);
+      hn.setAttribute('aria-pressed', opid ? 'true' : 'false');
+      hn.title = opid ? 'Sést á samningnum þótt óhakað — smelltu til að fela' : 'Falið á samningnum meðan óhakað — smelltu til að sýna';
+      hn.setAttribute('aria-label', (FIELD_LABELS[k] || k) + ': ' + hn.title);
+    };
+
     if (!fields.length) {
       formEl.innerHTML = '<div style="color:#64748b;font-size:13px;padding:12px">Engir reitir í þessu sniðmáti — beint að prenta.</div>';
     } else {
@@ -1161,14 +1237,37 @@
         fields.map(f => {
           const v = values[f.key] || '';
           if (f.type === 'checkbox') {
-            return '<div style="margin-bottom:8px">' +
-              '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#0f172a;cursor:pointer;padding:8px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px">' +
+            // Röð sem sniðmátið merkir með data-dt-row fær auga: sýna óhakaða röð á samningnum eða ekki.
+            const medAuga = t.html.indexOf('data-dt-row="' + f.key + '"') >= 0;
+            const hint = (medAuga && !augaHintKomid) ? '<div style="font-size:11.5px;font-style:italic;color:#94a3b8;margin:0 0 6px">Augað ræður hvort óhakaður liður sést á samningnum. Hakaður liður sést alltaf.</div>' : '';
+            if (medAuga) augaHintKomid = true;
+            return hint + '<div style="margin-bottom:8px;display:flex;align-items:stretch;gap:6px">' +
+              '<label style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:13px;color:#0f172a;cursor:pointer;padding:8px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px">' +
                 '<input type="checkbox" data-field="' + esc(f.key) + '" data-type="checkbox" ' + (v ? 'checked' : '') + ' style="width:18px;height:18px;cursor:pointer;flex-shrink:0">' +
                 '<span>' + esc(f.label) + '</span>' +
               '</label>' +
+              (medAuga ? '<button type="button" data-auga="' + esc(f.key) + '" style="flex:none;width:42px;min-height:40px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #e2e8f0;border-radius:6px;cursor:pointer;padding:0">' + augaSvg(augaOpid(f.key, values)) + '</button>' : '') +
             '</div>';
           }
           if (f.type === 'signature') {
+            // 19.11.2026 (Agnar: „undirskriftin sem var sett inn á úttektarskýrslurnar
+            // frá Ársskoðun líka inn á Þjónustusamninga … velja starfsmennina … og
+            // undirskriftin kemur þarna"): Slökkvitækis EIGIN undirritun velur úr
+            // sama starfsmannalista og Ársskoðun (165/168), og vistaða myndin
+            // (app_settings.undirskriftir[nafn]) kemur sjálfkrafa — sjá fillTemplate.
+            // Aðrar sig_* undirritanir (kúnni, skoðunarmaður, útgerð o.fl.) eru áfram
+            // handteiknaðar — þær eru ekki starfsmenn okkar og eiga enga mynd í listanum.
+            const _undL = (window.UttektUndirritun && Array.isArray(UttektUndirritun.listi)) ? UttektUndirritun.listi : null;
+            if (f.key === 'sig_slokkvitaeki' && _undL) {
+              return '<div style="margin-bottom:14px">' +
+                '<label style="display:block;font-size:11px;font-weight:600;color:#475569;margin-bottom:3px">' + esc(f.label) + '</label>' +
+                '<select data-sig-select="' + esc(f.key) + '" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:13px;box-sizing:border-box;background:#fff;color:#0f172a">' +
+                  '<option value="">— veldu —</option>' +
+                  _undL.map(n => '<option value="' + esc(n) + '"' + (n === v ? ' selected' : '') + '>' + esc(n) + '</option>').join('') +
+                '</select>' +
+                '<div style="font-size:11px;color:#94a3b8;margin-top:3px">Undirskriftin kemur sjálfkrafa sé hún til (sama og á úttektarskýrslum); annars stendur nafnið eitt.</div>' +
+              '</div>';
+            }
             return '<div style="margin-bottom:14px">' +
               '<label style="display:block;font-size:11px;font-weight:600;color:#475569;margin-bottom:3px">' + esc(f.label) + '</label>' +
               '<div data-sig-field="' + esc(f.key) + '" class="_dt-sig-wrap" style="border:1px dashed #94a3b8;border-radius:6px;background:#fff;position:relative;height:90px;cursor:crosshair">' +
@@ -1204,6 +1303,16 @@
       formEl.querySelectorAll('input[data-type="checkbox"]').forEach(cb => {
         cb.addEventListener('change', () => {
           values[cb.dataset.field] = cb.checked;
+          updatePreview();
+        });
+      });
+
+      // Augað: sýna/fela óhakaða röð á samningnum (vistast með skjalinu í values.syna_<lykill>)
+      formEl.querySelectorAll('button[data-auga]').forEach(hn => {
+        augaStilla(hn);
+        hn.addEventListener('click', () => {
+          values['syna_' + hn.dataset.auga] = !augaOpid(hn.dataset.auga, values);
+          augaStilla(hn);
           updatePreview();
         });
       });
@@ -1257,6 +1366,28 @@
         canvas.addEventListener('touchstart', start, { passive: false });
         canvas.addEventListener('touchmove', move, { passive: false });
         canvas.addEventListener('touchend', end);
+      });
+
+      // Wire the Slökkvitæki-own signature picker (sig_slokkvitaeki): choosing a
+      // name stores it as the field value (the image, if any, is looked up fresh
+      // at render time — see fillTemplate) and mirrors it into the separate
+      // "starfsmadur" text field when this template has one, so the two stay in
+      // sync the way the preview line {{sig_slokkvitaeki}}{{starfsmadur}} expects
+      // instead of asking the user to type the same name twice.
+      formEl.querySelectorAll('select[data-sig-select]').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const key = sel.dataset.sigSelect;
+          values[key] = sel.value;
+          if (key === 'sig_slokkvitaeki' && fields.some(ff => ff.key === 'starfsmadur')) {
+            // Nafn aðeins í starfsmanns-reitinn ef engin undirskriftarmynd er til — annars er myndin
+            // ein á blaðinu og reiturinn tómur (Agnar 08.12.2026: „starfsmaður kassinn tómur").
+            const nafnUtanMyndar = sel.value && !sigMynd(sel.value) ? sel.value : '';
+            values.starfsmadur = nafnUtanMyndar;
+            const nameInp = formEl.querySelector('input[data-field="starfsmadur"]');
+            if (nameInp) nameInp.value = nafnUtanMyndar;
+          }
+          updatePreview();
+        });
       });
 
       // Wire signature clear buttons
@@ -1391,7 +1522,7 @@
           pop.querySelector('#_dt-sendlink-mail').onclick = () => {
             const subj = encodeURIComponent('Brunakerfi skoðun — ' + verkkaupi);
             const body = encodeURIComponent(
-              'Sæll/sæl,\n\nHér er tengill til að fylla út árlega skoðun á brunakerfinu hjá ' + verkkaupi + ':\n\n' + url +
+              'Góðan daginn,\n\nHér er tengill til að fylla út árlega skoðun á brunakerfinu hjá ' + verkkaupi + ':\n\n' + url +
               '\n\nGildir í 14 daga.\n\nKveðja,\nSlökkvitæki ehf'
             );
             window.location.href = 'mailto:?subject=' + subj + '&body=' + body;
@@ -1517,6 +1648,9 @@
     if (values.chk_brunaslongur) annadParts.push('Brunaslöngur');
     if (values.chk_brunavidvorun || template.type === 'thjonusta_brunakerfi') annadParts.push('Brunaviðvörunarkerfi');
     if (values.chk_slokkvikerfi) annadParts.push('Slökkvikerfi');
+    // 08.12.2026: nýju liðirnir sex eiga engan dálk — þeir fara í umsjon_annad eins og í 550.
+    [['chk_stigleidsla', 'Stigleiðslur'], ['chk_udakerfi', 'Úðakerfi'], ['chk_neydarlysing', 'Neyðarlýsing'], ['chk_reyklugur', 'Brunakerfi / reyklúgur'],
+     ['chk_utljos', 'Útljós / leiðamerkingar'], ['chk_eldvarnaeftirlit', 'Eldvarnaeftirlit']].forEach(x => { if (values[x[0]]) annadParts.push(x[1]); });
 
     const rec = {
       company_nafn: (values.vidskiptavinur_nafn || '').trim(),

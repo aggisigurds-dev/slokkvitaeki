@@ -92,10 +92,14 @@ const GRUNNLINA_OSTIMPLUD = 0;
     const d = byId.get(p.invoice_doc_id);
     if (!d) return false;
     const t = tegund(d);
+    // 21.12.2026 (Agnar: „tengdu hann þá á Stakkholt“): par sem Agnar sjálfur tengdi við reikning ANNARS GREIÐANDA (kassasala/búð sem greiðandi borgaði fyrir
+    // staðinn) er ákvörðun hans, ekki villa framhjá triggernum — matched_by 'agnar_annar_greidandi_<dags>'. Aðeins þetta eina heiti; önnur pör dæmast eins og áður.
+    if (/^agnar_annar_greidandi_\d{8}$/.test(String(p.matched_by || ''))) return false;
     // Óflokkað (null/ovisst) er EKKI talið rangt — 77 reikningar eru óvissir og
     // sama undanþága gildir í patch 187, annars slokknaði á Hamraborg 7 o.fl.
-    if (p.service_type === 'uttekt') return t === 'bud' || t === 'brunakerfi';
-    if (p.service_type === 'brunakerfi') return t === 'bud' || t === 'uttekt';
+    // 28.11.2026: + slokkvikerfi (05.10) og vatnsudakerfi (sql/2026-11-28_vatnsudakerfi_grunnur.sql) — hvorugt parast sem úttekt
+    if (p.service_type === 'uttekt') return t === 'bud' || t === 'brunakerfi' || t === 'slokkvikerfi' || t === 'vatnsudakerfi' || t === 'stigleidsla' || t === 'neydarlysing';
+    if (p.service_type === 'brunakerfi') return t === 'bud' || t === 'uttekt' || t === 'stigleidsla' || t === 'neydarlysing';
     return false;
   });
 

@@ -39,6 +39,10 @@
   const BUN_LABELS = ['Stjórnstöð', 'Boðbúnaður', 'Reykskynjarar', 'Hitaskynjarar', 'Handboðar', 'Bjöllur / Sírenur', 'Rafhlöður'];
   const HLJOD_LABELS = ['Mesti hljóðst. 1M frá hljóðgjöfum', 'Mesti umhverfishávaði', 'Hljóðst. bjöllu með umhverfishávaða', 'Minnsti hljóðst. bjöllu í húsi', 'Hljóðst. í svefnherbergi'];
   const CHECK_LABELS = ['Spenna: 24V', 'Spenna: 230V', 'Staða rása í stöð', 'Staða bjöllurása/slaufu', 'Brunaboð frá öllum rásum', 'Lampaprófun', 'Innri væla í stöð'];
+  // Stöðulína reyklúga (mál #1249, gamla Drive-sniðið hafði hana): data.reyklosun = '' | 'ok' | 'fail' | 'na'.
+  // Óvalin línan prentast ekki — eldri skýrslur breytast því ekki þótt PDF-ið sé endurgert.
+  const REYK_HEITI = 'Reyklúgur / reyklosun';
+  const REYK_OPTS = [['ok', 'Í lagi'], ['fail', 'Í ólagi'], ['na', 'Á ekki við']];
   // röðun í skýrslu + lista (README); fellivalið sýnir algengasta fyrst (frumgerð)
   const FL_ORDER = ['Stjórnstöð', 'Boðbúnaður', 'Reykskynjarar', 'Hitaskynjarar', 'Handboðar', 'Bjöllur / Sírenur', 'Rafhlöður', 'Annað', 'Hljóðstyrksmælingar', 'Yfirlitsmynd'];
   const FL_SELECT = ['Reykskynjarar', 'Hitaskynjarar', 'Handboðar', 'Bjöllur / Sírenur', 'Stjórnstöð', 'Boðbúnaður', 'Rafhlöður', 'Hljóðstyrksmælingar', 'Yfirlitsmynd', 'Annað'];
@@ -125,6 +129,9 @@
   // 21.09.2026 (úttekt): úreldingarvörður verðlistans — sjá savePriceItems.
   let _pricelistAsOf = '', _verdlistiUreltur = false; const _minarVistanir = [];
   let _reports = null, _repAt = 0, _logoData = null;
+  // true meðan 274 teiknar blaðið á skjánum (renderSheet) — þá birtist Samantekt-reiturinn
+  // alltaf (líka tómur, svo megi smella og skrifa); í prentun/PDF birtist hann aðeins með texta.
+  let _sheetMode = false;
 
   function SB() { return (window.DB && DB.sb) || null; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -147,7 +154,8 @@
   function blank(co, nr) {
     return {
       meta: { nr: nr || '', dags: new Date().toISOString().slice(0, 10), stadur: 'Hafnarfjörður',
-        madur: (function () { try { return localStorage.getItem('bs_employee') || 'Elías'; } catch (_) { return 'Elías'; } })() },
+        madur: 'Brynjar' // Default for new fire-alarm inspections; existing signed records keep their stored inspector.
+       },
       customer: { nafn: co.nafn || '', kt: fmtKt(co.kennitala), heimili: co.heimilisfang || '',
         umbedid: '', tengi: co['tengiliður'] || co.tengilidur || '' },
       bunadur: BUN_LABELS.map(label => ({ label, iLagi: 0, ekki: 0, vantar: 0, nytt: 0 })).concat(defaultBunadurRows()),
@@ -158,6 +166,8 @@
       aths: [],
       cNew: { fl: 'Reykskynjarar', numer: '', svaedi: '', teg: 'Vantar', lysing: '' },
       abend: '',
+      samantekt: '',
+      reyklosun: '',
       verd: { linur: [] }
     };
   }
@@ -182,6 +192,7 @@
       spenna: String(num(r.spenna_eftir) || ''), i1: r.i1 || '', i2: r.i2 || '', ending: String(num(r.lagm_ending) || '12') };
     b.aths = (d.aths || []).map(x => ({ fl: x.bunadur || 'Annað', numer: x.numer || '', svaedi: x.svaedi || '', teg: x.athugasemd || 'Annað', lysing: x.lysing || '' }));
     b.abend = (d.abendingar || []).join('\n');
+    b.samantekt = d.samantekt || '';
     return b;
   }
 
@@ -401,12 +412,20 @@
   function ensureOverlay() {
     let ov = document.getElementById('_bks-overlay'); if (ov) return ov;
     ov = document.createElement('div'); ov.id = '_bks-overlay';
+    // Klasinn fylgir yfirlaginu sjálfu (style/class/hidden): 276, 386 og 408 loka því eða fella það inn í prófílinn án closeOverlay().
+    // Innfelld skýrsla felur EKKI valmyndina, hún hylur þá ekki skjáinn.
+    if (typeof MutationObserver === 'function') new MutationObserver(() => {
+      const a = ov.style.display === 'block' && !ov.hidden && ov.parentNode === document.body;
+      if (document.body.classList.contains('bks-opin') !== a) document.body.classList.toggle('bks-opin', a);
+    }).observe(ov, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
     ov.innerHTML = '<style>' +
       '#_bks-overlay{position:fixed;inset:0;z-index:9500;background:#e8eaee;overflow-y:auto;display:none;font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;-webkit-overflow-scrolling:touch;color:#16181c}' +
       '#_bks-overlay *{box-sizing:border-box}' +
       '#_bks-overlay ._bks-top{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,#101216,#191c22);border-bottom:1px solid #2a2e36;color:#fff;display:flex;align-items:center;gap:12px;padding:10px 18px;flex-wrap:wrap}' +
       '#_bks-overlay ._bks-logo{background:#fff;border-radius:8px;padding:3px 10px;display:flex;align-items:center}' +
       '#_bks-overlay ._bks-logo img{height:30px;display:block}' +
+      // 27.12.2026 (Agnar, skjáskot): valmyndarhnappurinn lá yfir lógóinu og „← Til baka" í síma meðan skýrslan er opin
+      'body.bks-opin :is(#_mnav_btn,#_mobnav_btn,#_slokk_hamb){visibility:hidden!important}' +
       '#_bks-overlay ._bks-ttl{font-size:14.5px;font-weight:700;line-height:1.2}' +
       '#_bks-overlay ._bks-sub{font-size:11px;color:#8b93a1}' +
       '#_bks-overlay ._bks-tbtns{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}' +
@@ -461,6 +480,7 @@
       '#_bks-overlay ._bks-okbtn,#_bks-overlay ._bks-badbtn{padding:5px 11px;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer;border:1px solid #d0d4da;background:#fff;color:#59606c;white-space:nowrap;min-height:32px}' +
       '#_bks-overlay ._bks-okbtn._on{background:#1f8a4c;border-color:#1f8a4c;color:#fff}' +
       '#_bks-overlay ._bks-badbtn._on{background:#c93c1d;border-color:#c93c1d;color:#fff}' +
+      '#_bks-overlay ._bks-nabtn._on{background:#59606c;border-color:#59606c;color:#fff}' +
       '#_bks-overlay ._bks-seg button{background:#fff;color:#59606c;border:1px solid #d0d4da;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer}' +
       '#_bks-overlay ._bks-seg button:first-child{border-radius:7px 0 0 7px}' +
       '#_bks-overlay ._bks-seg button:last-child{border-radius:0 7px 7px 0}' +
@@ -485,6 +505,7 @@
       '#_bks-overlay ._bks-vtot>div{display:flex;justify-content:space-between;padding:3px 0}' +
       '#_bks-overlay ._bks-vtot ._big{font-size:15.5px;font-weight:800;border-top:2px solid #141619;padding-top:6px;margin-top:3px}' +
       '#_bks-overlay textarea._bks-in{min-height:86px;resize:vertical;line-height:1.5}' +
+      '#_bks-overlay ._bks-in::placeholder,#_bks-overlay input::placeholder,#_bks-overlay textarea::placeholder{color:#b4bbc7!important;font-weight:400!important;font-style:italic!important;opacity:1!important}' +
       '#_bks-overlay ._bks-note{background:#eef2f7;border-bottom:1px solid #d7dade;color:#59606c;font-size:12.5px;padding:9px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}' +
       '#_bks-overlay ._bks-backbtn{padding:7px 13px;border-radius:8px;border:1px solid #141619;background:#141619;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer}' +
       '#_bks-overlay ._bks-sheetwrap{padding:18px 8px 60px;display:none}' +
@@ -512,7 +533,31 @@
       if (act === 'report') return setMode('report');
       if (act === 'print') { setMode('report'); setTimeout(() => window.print(), 500); return; }
       if (act === 'save') { try { await saveDraft(); toast('Drög vistuð ✓'); } catch (err) { toast('Villa við vistun: ' + (err.message || err), true); } return; }
-      if (act === 'final') { await finalize(b); return; }
+      if (act === 'final') {
+        // 09.12.2026 (554): lokun skýrslunnar stofnar reikningsdrög (291) — afsláttarhópur félagsins er sannreyndur áður, í sama
+        // glugga og á hinum leiðunum. Lásinn er tekinn Á UNDAN lestrinum (netkall) svo tvísmellur ljúki ekki skýrslunni tvisvar.
+        // Beri skýrslan þegar reikning verða engin ný drög til og þá er ekki spurt. Ábending, aldrei læsing.
+        if (b.disabled) return;
+        b.disabled = true;
+        let afram = true;
+        // 16.12.2026: aðstoð — óútfylltur listi, engar/verðlausar línur, gömul dagsetning, kennitala vantar. Ábending, aldrei læsing.
+        try {
+          const av = adstodVidvaranir(S && S.data, !!(S && S.data && S.data.verd && S.data.verd.sale_id));
+          if (av.length && window.Vidvaranir && Vidvaranir.spyrja) afram = await Vidvaranir.spyrja('bks-adstod:' + (S && S.co && S.co.id), av, { titill: 'Skýrslan er ekki alveg tilbúin', afram: 'Ljúka samt' });
+        } catch (_) { afram = true; }
+        if (!afram) { b.disabled = false; return; }
+        try {
+          const tilReikn = !!(S && S.data && S.data.verd && S.data.verd.sale_id);
+          if (!tilReikn && window.Vidvaranir && Vidvaranir.spyrja && window.AfslattarVordur && S && S.co && S.co.id != null) {
+            const vv = await AfslattarVordur.vidvorun(S.co.id, 'brunakerfi', (S.data.verd && S.data.verd.linur) || [],
+              { teg: l => l.teg || tegAgiskun(l.name), el: (nr) => Array.from(document.querySelectorAll('#_bks-verd [data-vk="afsl"]')).filter(e => !nr || nr.indexOf(+e.dataset.vi) >= 0) });
+            if (vv.length) afram = await Vidvaranir.spyrja('bks-final:' + S.co.id, vv, { titill: 'Áður en skýrslunni er lokið og reikningsdrög verða til', afram: 'Ljúka samt' });
+          }
+        } catch (_) { afram = true; }
+        if (!afram) { b.disabled = false; return; }   // „Laga fyrst": takkinn opnast aftur
+        try { await finalize(b); } finally { b.disabled = false; }   // finalize opnar takkann sjálft nema það hætti snemma
+        return;
+      }
     });
     window.addEventListener('beforeunload', e => { if (_dirty && S) { e.preventDefault(); e.returnValue = ''; } });
     return ov;
@@ -541,6 +586,7 @@
         '<button type="button" class="_bks-hb" data-act="close">← Til baka</button>' +
         '<button type="button" class="_bks-hb _on" data-act="work">Vinnusvæði</button>' +
         '<button type="button" class="_bks-hb" data-act="report">Skýrsla</button>' +
+        (window.BrunakerfiTeikn && S && S.co ? BrunakerfiTeikn.takki(S.co.id, '_bks-hb') : '') +   // 593: hæðirnar með skynjurunum
         '<button type="button" class="_bks-hb" data-act="save">💾 Vista drög</button>' +
         '<button type="button" class="_bks-hb _grn" data-act="print">🖨 Prenta / Vista PDF</button>' +
         '<button type="button" class="_bks-hb _grn" data-act="final">✅ Ljúka &amp; vista PDF</button>' +
@@ -562,7 +608,20 @@
     for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]];
     o[ks[ks.length - 1]] = val;
   }
-  function markDirty() { _dirty = true; savedNote('· óvistað…'); scheduleAutosave(); }
+  // 595: samantektin fylgir skýrslunni þar til hún er skrifuð í höndunum
+  function semjaSamantekt() {
+    if (!S || S.status === 'final' || !window.BrunakerfiSjalf || !BrunakerfiSjalf.fylgja(S.data)) return;
+    const t = document.querySelector('#_bks-overlay textarea[data-k="samantekt"]'); if (t && document.activeElement !== t) t.value = S.data.samantekt;
+  }
+  // 595: hökin á teikningunni (593) → „Í lagi“ í opnum drögum. Lokin skýrsla og handslegnar tölur eru aldrei snertar.
+  async function saekjaHokin() {
+    const s = S; if (!s || !s.data || s.status === 'final' || !window.BrunakerfiSjalf) return;
+    const h = await BrunakerfiSjalf.hok(s.co.id); if (!h || S !== s || s.status === 'final' || !BrunakerfiSjalf.beita(s.data, h)) return;
+    try { samraemaNyttS(true); } catch (_) {}
+    markDirty(); renderWork(); updStats();
+  }
+  window.addEventListener('bk593:lokad', e => { const o = document.getElementById('_bks-overlay'); if (o && o.style.display === 'block' && S && S.co && +S.co.id === +e.detail.fid) saekjaHokin(); });
+  function markDirty() { semjaSamantekt(); _dirty = true; savedNote('· óvistað…'); scheduleAutosave(); }
 
   function custField(k, label, ph, type, big, span) {
     const v = k.split('.').reduce((o, p) => o[p], S.data);
@@ -699,6 +758,7 @@
       '<button type="button" class="_bks-hb" id="_bks-v-edit" style="background:#fff;border:1px solid #d0d4da;color:#334155;min-height:37px;border-radius:8px;padding:8px 12px;font-size:12.5px;font-weight:700;cursor:pointer">🏷 Breyta verðlista</button>' +
     '</div>' +
     (m.linur.length ?
+      '<div id="_bks-v-vordur"></div>' +   // 09.12.2026: afsláttarhópur félagsins (554) — sést áður en reikningur verður til
       '<div class="_bks-vhead"><span>Liður</span><span style="text-align:center">Magn</span><span style="text-align:right">Einingaverð</span><span style="text-align:center">Afsl.%</span><span style="text-align:right">Samtals án vsk</span><span></span></div>' +
       m.linur.map((l, i) =>
         '<div class="_bks-vrow">' +
@@ -756,7 +816,7 @@
                   '<span style="grid-column:2 / span 3;text-align:center;font-size:11px;color:#8b93a1;font-style:italic">falið — birtist ekki í skýrslu</span>' +
                   '<span></span><span></span></div>';
               }
-              return '<div class="_bks-eqrow"><span>' + esc(r.label) + ' ' + hideBtn + delBtn + '</span>' +
+              return '<div class="_bks-eqrow"><span>' + esc(r.label) + ' ' + hideBtn + delBtn + (window.BrunakerfiSjalf && S.status !== 'final' ? BrunakerfiSjalf.merki(r, i) : '') + '</span>' +
                 '<span style="text-align:center">' + step('iLagi', '#1f8a4c') + '</span>' +
                 '<span style="text-align:center">' + step('ekki', '#c93c1d') + '</span>' +
                 '<span style="text-align:center">' + step('vantar', '#b07a10') + '</span>' +
@@ -768,6 +828,9 @@
           '<div class="_bks-card"><div class="_bks-ch">Athugasemdir<small id="_bks-athsum">' + s.aths.length + ' skráðar</small></div><div class="_bks-body">' +
             '<div class="_bks-athform" id="_bks-athform">' + athFormHtml() + '</div>' +
             '<div id="_bks-athlist"></div>' +
+          '</div></div>' +
+          '<div class="_bks-card"><div class="_bks-ch">Samantekt skoðunar<small>skrifast sjálf úr skýrslunni, má breyta</small><button type="button" id="_bks-semja" class="_bks-add" style="margin-left:auto;font-size:12.5px;padding:7px 12px">↻ Semja texta</button></div><div class="_bks-body">' +
+            '<textarea class="_bks-in" data-k="samantekt" placeholder="Stutt lýsing á úttektinni og því sem var gert, t.d.: Skipt var um 2 reykskynjara á 3. hæð. Brunaboð bárust frá öllum rásum.">' + esc(s.samantekt || '') + '</textarea>' +
           '</div></div>' +
           '<div class="_bks-card"><div class="_bks-ch">Ábendingar</div><div class="_bks-body">' +
             '<textarea class="_bks-in" data-k="abend" placeholder="Ein ábending í hverja línu, t.d.: Mælt er með að skipta út gömlum reykskynjurum">' + esc(s.abend) + '</textarea>' +
@@ -786,6 +849,9 @@
               '<div class="_bks-chk"><span>' + esc(c.label) + '</span><span style="display:flex;gap:6px">' +
               '<button type="button" class="_bks-okbtn' + (c.st === 'ok' ? ' _on' : '') + '" data-tgp="checks" data-tgi="' + i + '" data-tgv="ok">✓ Í lagi</button>' +
               '<button type="button" class="_bks-badbtn' + (c.st === 'fail' ? ' _on' : '') + '" data-tgp="checks" data-tgi="' + i + '" data-tgv="fail">✗ Ekki í lagi</button></span></div>').join('') +
+            '<div class="_bks-chk" style="flex-wrap:wrap"><span>' + esc(REYK_HEITI) + '</span><span style="display:flex;gap:6px">' +
+              REYK_OPTS.map(([v, l]) => '<button type="button" class="' + (v === 'ok' ? '_bks-okbtn' : v === 'fail' ? '_bks-badbtn' : '_bks-okbtn _bks-nabtn') + (s.reyklosun === v ? ' _on' : '') + '" data-reyk="' + v + '">' + esc(l) + '</button>').join('') +
+            '</span></div>' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">' +
               '<div><div class="_bks-lbl">Heiti fjargæsluaðila</div><input class="_bks-in" data-k="stod.fjargaesla" value="' + esc(s.stod.fjargaesla) + '" placeholder="t.d. Öryggismiðstöðin"></div>' +
               '<div><div class="_bks-lbl">Yfirlitsmynd teiknuð af</div><input class="_bks-in" data-k="stod.teiknud" value="' + esc(s.stod.teiknud) + '"></div>' +
@@ -906,8 +972,27 @@
     const m = model();
     return priceItems()
       .filter(it => it.link && (!adeins || adeins(it)))
-      .map(it => ({ name: it.name, qty: String(magnTengingar(m, it.link)), price: String(it.price), teg: it.teg || tegAgiskun(it.name), sjalfNytt: erNytt(it.link) ? it.link : undefined }))
+      .map(it => {
+        const q = String(magnTengingar(m, it.link));
+        const l = { name: it.name, qty: q, price: String(it.price), teg: it.teg || tegAgiskun(it.name), sjalfNytt: erNytt(it.link) ? it.link : undefined };
+        // 27.11.2026: skoðunarlína tengd búnaði ber tenginguna, svo hún fylgi teljaranum áfram (og hverfi við 0)
+        if (it.link !== 'fast' && !erNytt(it.link)) { l.sjalfLink = it.link; l.sjalfMagn = q; }
+        return l;
+      })
       .filter(l => +l.qty > 0);
+  }
+  // 27.11.2026: lína sem notandinn EYÐIR sjálfur kemur ekki aftur við næstu talningu — tengingin er munuð í
+  // verd.sleppt. „⚡ Reikna út frá skýrslunni" hreinsar listann; lína sem er sett inn aftur (úr verðlista) líka.
+  function linkLinu(l) {
+    if (!l) return '';
+    if (l.sjalfLink) return l.sjalfLink;
+    const it = priceItems().find(x => x.link && x.link !== 'fast' && !erNytt(x.link) && lidLykill(x.name) === lidLykill(l.name));
+    return it ? it.link : '';
+  }
+  function merkjaSleppt(verd, l) {
+    const k = linkLinu(l); if (!k || !verd) return;
+    if (!Array.isArray(verd.sleppt)) verd.sleppt = [];
+    if (verd.sleppt.indexOf(k) < 0) verd.sleppt.push(k);
   }
 
   // „Þar af nýtt" STÝRIR vörulínunum (Agnar 01.10: „láta útreikningana sækja verðin og uppfærast miðað við fjöldann sem
@@ -920,15 +1005,34 @@
   // tengdar búnaði (t.d. reykhita = reyk- + hitaskynjarar) fylgja nú teljurunum líka — en AÐEINS þegar skýrslan er
   // ritstýrð (medSkodun), aldrei við hleðslu yfir allar skýrslur félagsins, svo sendir reikningar fyrri ára haggast
   // ekki. Handslegin tala heldur sér: lína fylgir búnaðinum meðan qty === sjalfMagn (síðasta sjálfvirka talan).
-  // Engri línu er bætt við né eytt — aðeins magni línu sem er þegar til.
-  function samraemaSkodunS(m, linur) {
+  // 27.11.2026 (Agnar: „Vinnuhamur uppfærir verðin ekki · ekki heldur í aðal"): áður var engri línu bætt við né eytt —
+  // aðeins magni línu sem var þegar til. Ný skýrsla fékk því ENGA skoðunarlínu þótt búnaður væri talinn (26-0017:
+  // boðbúnaður 1, handboðar 1, bjöllur 1 — þrjár fastar línur og ekkert annað). Nú: talinn búnaður með tengdan lið í
+  // verðlistanum fær línu á verðlistaverði, og sjálfvirk lína sem enginn hefur handbreytt hverfur þegar talið er niður
+  // í 0. Lína sem notandinn eyddi sjálfur (verd.sleppt) kemur ekki aftur; handslegið magn stendur.
+  // LOKIN skýrsla heldur gömlu reglunni óbreyttri (aðeins magn línu sem er til) — reikningur hennar er þegar farinn
+  // út og línum er hvorki bætt við né eytt sjálfkrafa þar.
+  function samraemaSkodunS(m, linur, verd) {
     let breytt = false;
+    const lokid = !!(S && S.status === 'final');
+    const sl = (verd && Array.isArray(verd.sleppt)) ? verd.sleppt : [];
     priceItems().filter(it => it.link && it.link !== 'fast' && !erNytt(it.link)).forEach(it => {
       const n = magnTengingar(m, it.link);
-      if (n <= 0) return;
       let ix = linur.findIndex(l => l && l.sjalfLink === it.link);
       if (ix < 0) ix = linur.findIndex(l => l && !l.sjalfNytt && !l.sjalfLink && lidLykill(l.name) === lidLykill(it.name));
-      if (ix < 0) return;
+      if (n <= 0) {
+        if (ix >= 0 && !lokid) {
+          const l0 = linur[ix];
+          if (l0.sjalfLink === it.link && l0.sjalfMagn != null && (num(l0.qty) || 0) === (num(l0.sjalfMagn) || 0)) { linur.splice(ix, 1); breytt = true; }
+        }
+        return;
+      }
+      if (ix < 0) {
+        if (lokid || sl.indexOf(it.link) >= 0) return;
+        linur.push({ name: it.name, qty: String(n), price: String(it.price), afsl: '', teg: it.teg || tegAgiskun(it.name), sjalfLink: it.link, sjalfMagn: String(n) });
+        breytt = true; return;
+      }
+      const si = sl.indexOf(it.link); if (si >= 0) sl.splice(si, 1);   // línan er komin aftur (sett inn handvirkt) → ekki lengur sleppt
       const l = linur[ix];
       if (l.sjalfLink === it.link && l.sjalfMagn != null && (num(l.qty) || 0) !== (num(l.sjalfMagn) || 0)) return;
       if ((num(l.qty) || 0) !== n || l.sjalfLink !== it.link) { l.qty = String(n); l.sjalfLink = it.link; l.sjalfMagn = String(n); breytt = true; }
@@ -939,7 +1043,7 @@
     const m = model();
     const verd = S.data.verd = S.data.verd || { linur: [] };
     const linur = verd.linur = verd.linur || [];
-    let breytt = medSkodun ? samraemaSkodunS(m, linur) : false;
+    let breytt = medSkodun ? samraemaSkodunS(m, linur, verd) : false;
     priceItems().filter(it => erNytt(it.link)).forEach(it => {
       const n = magnTengingar(m, it.link);
       let ix = linur.findIndex(l => l && l.sjalfNytt === it.link);
@@ -983,12 +1087,95 @@
   // 🧾 reikningur úr verðlínunum → solur (greitt_med=reikningur) → Kröfu yfirlit;
   // PDF-ið fer sjálfkrafa í reikningsdálk ársins gegnum patch 233. Sama talna-
   // regla og annars staðar: samtals = án-vsk + vsk, vsk tekur afrúnun.
+  // 16.12.2026 (Agnar: „Binni lendir alltaf í vesen … festist í drögum, koma 2 reikningar"): aðstoð og viðvaranir.
+  // Hreinar aðgerðir (taka gögnin sem breytu) svo hægt sé að prófa þær án viðmóts — sjá window.BrunakerfiSkyrsla.adstod / .linuMunur.
+  function linuStada(linur) {
+    return (linur || []).map(l => ({ name: String((l && l.name) || ''), qty: String((l && l.qty) == null ? '' : l.qty), price: String((l && l.price) == null ? '' : l.price), afsl: String((l && l.afsl) || '') }));
+  }
+  function linuMunur(fyrir, eftir) {
+    const ut = [], kort = t => (t.length > 30 ? t.slice(0, 29) + '…' : t);
+    (eftir || []).forEach(e => {
+      const f = (fyrir || []).find(x => x.name === e.name);
+      if (!f) { ut.push('+ ' + kort(e.name) + ' (' + e.qty + ' stk)'); return; }
+      if (f.qty !== e.qty) ut.push(kort(e.name) + ': ' + f.qty + ' → ' + e.qty + ' stk');
+      if (f.price !== e.price) ut.push(kort(e.name) + ': verð ' + f.price + ' → ' + e.price);
+    });
+    (fyrir || []).forEach(f => { if (!(eftir || []).find(x => x.name === f.name)) ut.push('− ' + kort(f.name)); });
+    return ut;
+  }
+  function adstodVidvaranir(d, tilReikn, nu) {
+    const v = [];
+    d = d || {};
+    const checks = (d.stod && d.stod.checks) || [];
+    const otut = checks.filter(c => !c || !c.st).length;
+    if (checks.length && otut === checks.length) v.push({ t: 'Skoðunarlistinn er óútfylltur (0 af ' + checks.length + ')', nanar: 'Enginn liður á stöðvarlistanum er merktur svo skýrslan yrði tóm. Farðu yfir listann í vinnusvæðinu.' });
+    else if (otut) v.push({ t: otut + ' af ' + checks.length + ' liðum stöðvarlistans ekki útfylltir', nanar: 'Merktu hvern lið (í lagi eða frávik) áður en skýrslunni er lokið.' });
+    const linur = (d.verd && d.verd.linur) || [];
+    if (!tilReikn) {
+      if (!linur.length) v.push({ t: 'Engar verðlínur', nanar: 'Reikningsdrögin yrðu með einni 0 kr línu. Ýttu á ⚡ (reikna úr búnaði) eða bættu við línum.' });
+      else {
+        const an = linur.filter(l => !(num(l && l.price) > 0)).length;
+        if (an) v.push({ t: an + (an === 1 ? ' verðlína er' : ' verðlínur eru') + ' án verðs', nanar: 'Lína með 0 kr er óverðlögð, ekki ókeypis. Settu verð eða fjarlægðu hana.' });
+      }
+    }
+    const dags = String((d.meta && d.meta.dags) || '');
+    const dd = /^\d{4}-\d{2}-\d{2}/.test(dags) ? Date.parse(dags.slice(0, 10)) : NaN;
+    if (isNaN(dd)) v.push({ t: 'Dagsetning skoðunar vantar', nanar: 'Skýrslan og reikningurinn bera dagsetningu skoðunarinnar.' });
+    else {
+      const dagar = Math.round(((nu || Date.now()) - dd) / 86400000);
+      if (dagar > 45) v.push({ t: 'Skoðunin er dagsett ' + dags.slice(8, 10) + '.' + dags.slice(5, 7) + '.' + dags.slice(0, 4) + ' (' + dagar + ' dögum síðan)', nanar: 'Er dagsetningin rétt, eða er þetta gömul skýrsla sem festist í drögum?' });
+      else if (dagar < -1) v.push({ t: 'Dagsetning skoðunar er í framtíðinni', nanar: 'Athugaðu dagsetninguna.' });
+    }
+    if (String((d.customer && d.customer.kt) || '').replace(/\D/g, '').length !== 10) v.push({ t: 'Kennitala greiðanda vantar eða er ekki 10 tölustafir', nanar: 'Reikningurinn fer á þessa kennitölu.' });
+    return v;
+  }
+  function breyttBordi(munur) {
+    try {
+      const ov = document.getElementById('_bks-overlay'); if (!ov || !munur.length) return;
+      let b = document.getElementById('_bks-breytt'); if (b) b.remove();
+      b = document.createElement('div'); b.id = '_bks-breytt';
+      b.style.cssText = 'margin:10px 16px 0;padding:10px 14px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#78350f;font:13px/1.45 system-ui,sans-serif;display:flex;gap:10px;align-items:flex-start';
+      b.innerHTML = '<div style="flex:1"><b>Verðlínur voru uppfærðar sjálfkrafa þegar drögin voru opnuð</b> (samræmt við talinn búnað og verðlista): ' +
+        munur.slice(0, 6).map(esc).join(' · ') + (munur.length > 6 ? ' · +' + (munur.length - 6) + ' í viðbót' : '') +
+        '. Skoðaðu línurnar áður en reikningur er búinn til.</div><button type="button" style="border:0;background:none;color:#78350f;font-size:18px;cursor:pointer" aria-label="Loka">✕</button>';
+      b.querySelector('button').addEventListener('click', () => b.remove());
+      const top = ov.querySelector('._bks-top'); if (top && top.parentNode) top.parentNode.insertBefore(b, top.nextSibling); else ov.insertBefore(b, ov.firstChild);
+    } catch (_) {}
+  }
   async function createInvoice(rerender) {
     const sb = SB(); if (!sb) return toast('Engin gagnabankatenging', true);
     const m = model();
     if (!m.linur.length) { toast('Engar verðlínur — reiknaðu (⚡) eða bættu við línum fyrst.', true); return; }
     const prev = S.data.verd.sale_num;
-    if (!confirm((prev ? 'Reikningur ' + prev + ' er þegar til fyrir þessa skýrslu.\nBúa til ANNAN reikning?\n\n' : '') +
+    // 16.12.2026 (Agnar: „koma 2 reikningar", R-001590/R-001591 sömu skýrslu með 24 sek. millibili): TVÍTAKAVÖRN í gagnagrunninum, ekki
+    // aðeins í drögunum — reikningur sem er þegar til (sama félag, brunakerfi, sama upphæð, síðustu 36 klst., ekki niðurfelldur) er TENGDUR
+    // við skýrsluna í stað þess að búa til annan. Dugar þótt vistun draganna eftir fyrri reikninginn hafi brugðist eða hinn fyrsti hafi verið gerður á annarri vél.
+    let leitBrast = '';   // 24.12.2026: brostin leit er sögð í staðfestingunni, ekki lesin sem „enginn til" (vistun er samt leyfð)
+    try {
+      const toG = Math.round(m.verdTotal);
+      const dyr = await sb.from('solur').select('id,num,samtals,status,created_at').eq('customer_id', S.co.id).eq('source', 'brunakerfi').neq('status', 'void')
+        .gte('created_at', new Date(Date.now() - 36 * 3600 * 1000).toISOString());
+      if (dyr && dyr.error) throw dyr.error;
+      const eins = ((dyr && dyr.data) || []).filter(x => Math.abs(Number(x.samtals) - toG) <= 1);
+      if (eins.length) {
+        const x = eins[0];
+        if (!S.data.verd.sale_id) { S.data.verd.sale_num = x.num; S.data.verd.sale_id = x.id; markDirty(); try { await saveDraft(); } catch (_) {} rerender(); }
+        toast('Reikningur ' + x.num + ' upp á ' + fmtKr(toG) + ' er þegar til fyrir þetta félag — ekki búinn til annar. Hann er tengdur við skýrsluna.', true);
+        alert('Reikningur ' + x.num + ' upp á ' + fmtKr(toG) + ' m. vsk var búinn til fyrir þetta félag síðustu 36 klst. Annar eins var EKKI búinn til.\n\nHann er í Kröfu yfirliti og tengdur við þessa skýrslu. Þurfi annan reikning, breyttu þá línum eða upphæð.');
+        return;
+      }
+    } catch (e) { console.warn('[bks] tvítakavörn', e); leitBrast = '⚠ Gat ekki athugað hvort eins reikningur er þegar til fyrir þetta félag.\n\n'; }
+    // 09.12.2026 (554): afsláttarhópur félagsins er sannreyndur ÁÐUR en reikningurinn verður til — ábending, aldrei læsing
+    if (window.Vidvaranir && Vidvaranir.spyrja) {
+      let vv;
+      try {
+        vv = window.AfslattarVordur
+          ? await AfslattarVordur.vidvorun(S.co.id, 'brunakerfi', S.data.verd.linur, { teg: l => l.teg || tegAgiskun(l.name), el: (nr) => Array.from(document.querySelectorAll('#_bks-verd [data-vk="afsl"]')).filter(e => !nr || nr.indexOf(+e.dataset.vi) >= 0) })
+          : [{ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Afsláttarvörðurinn er ekki hlaðinn — athugaðu afsláttinn á línunum.' }];
+      } catch (_) { vv = [{ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Athugaðu afsláttinn á línunum.' }]; }
+      if (vv.length && !(await Vidvaranir.spyrja('bks-afsl:' + S.co.id, vv, { titill: 'Áður en reikningur er búinn til', afram: 'Búa til reikning samt' }))) return;
+    }
+    if (!confirm(leitBrast + (prev ? 'Reikningur ' + prev + ' er þegar til fyrir þessa skýrslu.\nBúa til ANNAN reikning?\n\n' : '') +
       'Búa til reikning upp á ' + fmtKr(m.verdTotal) + ' m. vsk fyrir ' + (S.co.nafn || '') + ' og setja í Kröfu yfirlit?')) return;
     // Línu-afslátturinn er BAKAÐUR inn í einingaverðið og merktur í lýsingunni
     // (165-venjan). Patch 10 les merkið aftur og sýnir Afsl.%-dálkinn á PDF-inu
@@ -1023,6 +1210,15 @@
   function wireVerd(w) {
     const box = w.querySelector('#_bks-verd'); if (!box) return;
     const rerender = () => { box.innerHTML = verdBodyHtml(); wireVerd(w); };
+    // 09.12.2026 (554): afsláttarhópur félagsins sést í spjaldinu; takkinn fyllir AÐEINS auða afsláttarreiti á skoðunarlínum
+    const vordurEl = box.querySelector('#_bks-v-vordur');
+    const vordurTeikna = () => {
+      if (!vordurEl || !S.co || S.co.id == null) return;
+      if (!window.AfslattarVordur) { vordurEl.textContent = 'Afsláttarvörðurinn er ekki hlaðinn — sannreyndu afsláttinn á línunum.'; return; }
+      AfslattarVordur.festa(vordurEl, { fid: S.co.id, kerfi: 'brunakerfi', linur: () => S.data.verd.linur, teg: l => l.teg || tegAgiskun(l.name),
+        eftirFyllingu: (n, vm) => { markDirty(); rerender(); toast('Afsláttur ' + String(vm.pct).replace('.', ',') + ' % settur á ' + n + (n === 1 ? ' línu' : ' línur')); } });
+    };
+    vordurTeikna();
     const inv = box.querySelector('#_bks-v-invoice');
     if (inv) inv.addEventListener('click', () => { inv.disabled = true; createInvoice(rerender).finally(() => { inv.disabled = false; }); });
     const auto = box.querySelector('#_bks-v-auto');
@@ -1030,7 +1226,7 @@
       const lines = autoVerdLines();
       if (!lines.length) { toast('Enginn búnaður talinn enn — eða engir liðir tengdir í verðlistanum (🏷).', true); return; }
       if (S.data.verd.linur.length && !confirm('Skipta út núverandi verðlínum fyrir reiknaðar línur úr skýrslunni?')) return;
-      S.data.verd.linur = lines; markDirty(); rerender();
+      S.data.verd.linur = lines; S.data.verd.sleppt = []; markDirty(); rerender();
       toast('⚡ ' + lines.length + ' línur reiknaðar úr búnaðaryfirlitinu');
     });
     const pick = box.querySelector('#_bks-v-pick');
@@ -1074,6 +1270,7 @@
     const edit = box.querySelector('#_bks-v-edit');
     if (edit) edit.addEventListener('click', () => openPriceEditor(rerender));
     box.querySelectorAll('[data-vdel]').forEach(b => b.addEventListener('click', () => {
+      merkjaSleppt(S.data.verd, S.data.verd.linur[+b.dataset.vdel]);
       S.data.verd.linur.splice(+b.dataset.vdel, 1); markDirty(); rerender();
     }));
     box.querySelectorAll('[data-vk]').forEach(inp => inp.addEventListener('input', () => {
@@ -1093,6 +1290,7 @@
         if (kids[1]) { const b = kids[1].querySelector('b'); if (b) b.textContent = fmtKr(m.verdVsk); }
         const big = tot.querySelector('._big span:last-child'); if (big) big.textContent = fmtKr(m.verdTotal);
       }
+      vordurTeikna();   // línan um afsláttarhópinn fylgir innslættinum (annar hnútur — fókusinn í reitnum stendur)
     }));
   }
 
@@ -1302,6 +1500,11 @@
       row.querySelector('._bks-okbtn').classList.toggle('_on', list[i].st === 'ok');
       row.querySelector('._bks-badbtn').classList.toggle('_on', list[i].st === 'fail');
     }));
+    // reyklúgur / reyklosun — smellur á valið aftur afvelur
+    w.querySelectorAll('[data-reyk]').forEach(b => b.addEventListener('click', () => {
+      S.data.reyklosun = S.data.reyklosun === b.dataset.reyk ? '' : b.dataset.reyk; markDirty();
+      w.querySelectorAll('[data-reyk]').forEach(x => x.classList.toggle('_on', x.dataset.reyk === S.data.reyklosun));
+    }));
     // kerfisgerð
     w.querySelectorAll('[data-gerd]').forEach(b => b.addEventListener('click', () => {
       S.data.stod.gerd = b.dataset.gerd; markDirty();
@@ -1313,14 +1516,19 @@
     // fela/sýna lið í þessari skýrslu
     w.querySelectorAll('[data-eqhide]').forEach(b => b.addEventListener('click', () => {
       const i = +b.dataset.eqhide, r = S.data.bunadur[i]; if (!r) return;
-      r.hidden = !r.hidden; markDirty(); renderWork(); updStats();
+      r.hidden = !r.hidden; markDirty(); try { samraemaNyttS(true); } catch (_) {} renderWork(); updStats();
     }));
     // fjarlægja sérsniðinn lið alveg
     w.querySelectorAll('[data-eqdel]').forEach(b => b.addEventListener('click', () => {
       const i = +b.dataset.eqdel;
       if (!confirm('Fjarlægja „' + (S.data.bunadur[i] || {}).label + '" úr skýrslunni?')) return;
-      S.data.bunadur.splice(i, 1); markDirty(); renderWork(); updStats();
+      S.data.bunadur.splice(i, 1); markDirty(); try { samraemaNyttS(true); } catch (_) {} renderWork(); updStats();
     }));
+    w.querySelectorAll('[data-hoknota]').forEach(b => b.addEventListener('click', () => {
+      BrunakerfiSjalf.nota(S.data.bunadur[+b.dataset.hoknota]); try { samraemaNyttS(true); } catch (_) {} markDirty(); renderWork(); updStats();
+    }));
+    const semja = w.querySelector('#_bks-semja');
+    if (semja) semja.addEventListener('click', () => { if (window.BrunakerfiSjalf && BrunakerfiSjalf.semja(S.data)) { markDirty(); renderWork(); } });
     wireAthForm(w);
     wireVerd(w);
     const rep = w.querySelector('#_bks-toreport');
@@ -1346,11 +1554,12 @@
     '._bksr ._num{text-align:center}' +
     '._bksr h3{font-size:11px;font-weight:800;letter-spacing:.03em;margin:14px 0 5px;text-transform:uppercase}' +
     '._bksr h4{font-size:11.5px;font-weight:800;margin:0 0 3px}' +
-    '._bksr ._sig{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:26px;margin-top:8px}' +
+    '._bksr ._sig{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:26px;margin-top:8px;align-items:end}' +
     '._bksr ._sig ._ln{border-top:1px solid #444;padding-top:3px;font-size:8px;color:#666}' +
     '._bksr ._sig ._v{font-size:10.5px;font-weight:700;padding-bottom:3px;min-height:15px}' +
     '._bksr ._legal{font-size:7.5px;color:#666;margin-top:7px}' +
     '._bksr ._costrip{border-top:1px solid #c9ccd2;margin-top:6px;padding-top:4px;font-size:8px;font-weight:600;text-align:center;color:#16181c}' +
+    '._bksr ._samt{border:1px solid #c9ccd2;border-radius:4px;padding:7px 9px;font-size:10.5px;line-height:1.5;white-space:pre-wrap;min-height:38px}' +
     '@page{size:A4;margin:0}' +
     // efri/neðri spássíur á HVERRI síðu: ytri thead/tfoot endurtaka sig í prentun
     '@media print{._bksr>table>thead td{padding-top:9mm!important}._bksr>table>tfoot td{padding-bottom:8mm!important}}';
@@ -1370,7 +1579,14 @@
       '<div class="_sig">' +
         '<div><div class="_v">' + esc(s.meta.stadur || '') + '</div><div class="_ln">Staður</div></div>' +
         '<div><div class="_v">' + esc(m.dagsFmt) + '</div><div class="_ln">Dags.</div></div>' +
-        '<div><div class="_v">' + esc(s.meta.madur || '') + '</div><div class="_ln">F.h. Brunahólf slökkvitæki ehf.</div></div>' +
+        // 03.12.2026 (Agnar: „vil undirskriftirnar þangað líka"): undirskriftarmynd skoðunarmanns (168 UttektUndirritun, sama mynd og
+        // úttektarskýrslan) situr á línunni og nafnið fer undir hana; eigi nafnið enga mynd stendur það skrifað eins og áður.
+        (function () {
+          let um = ''; try { um = (window.UttektUndirritun && UttektUndirritun.fyrir && UttektUndirritun.fyrir(s.meta.madur)) || ''; } catch (_) {}
+          return um
+            ? '<div><div class="_v" style="padding-bottom:0;line-height:0"><img src="' + um + '" alt="Undirskrift" style="height:30px;display:block;margin:0 auto -2px"></div><div class="_ln">' + esc(s.meta.madur || '') + ' · F.h. Brunahólf slökkvitæki ehf.</div></div>'
+            : '<div><div class="_v">' + esc(s.meta.madur || '') + '</div><div class="_ln">F.h. Brunahólf slökkvitæki ehf.</div></div>';
+        })() +
       '</div>' +
       '<div class="_legal">' + esc(FOOT_1) + '<br>' + esc(FOOT_2) + '</div>' +
       '<div class="_costrip">' + esc(FOOT_CO) + '</div>';
@@ -1392,7 +1608,7 @@
       '<table class="_cust _sec" style="margin:8px 0 10px"><tbody>' +
         custRow('Viðskiptavinur', m.custLine) + custRow('Umbeðið af', s.customer.umbedid) +
         custRow('Tengiliður á verkstað', s.customer.tengi) + custRow('Aðsetur', s.customer.heimili) +
-        custRow('Dags. skoðunar', m.dagsFmt) +
+        '<tr><td>Dags. skoðunar:</td><td data-meta="dags" style="font-weight:700">' + esc(m.dagsFmt || '—') + '</td></tr>' +
       '</tbody></table>' +
 
       '<div class="_sec"><table class="_rt"><thead><tr><th>BÚNAÐUR</th><th style="width:70px;text-align:center">SAMTALS</th><th style="width:70px;text-align:center">ÞAR AF NÝTT</th><th style="width:70px;text-align:center">Í LAGI</th><th style="width:80px;text-align:center">EKKI Í LAGI</th><th style="width:70px;text-align:center">VANTAR</th></tr></thead><tbody>' +
@@ -1434,8 +1650,25 @@
         '</div>' +
       '</div>' +
 
+      ((_sheetMode || s.reyklosun) ?
+        '<div class="_sec" style="margin-top:12px"><table class="_lt"><thead><tr><th>' + esc(REYK_HEITI.toUpperCase()) + '</th>' +
+          REYK_OPTS.map(([, l]) => '<th style="width:80px;text-align:center">' + esc(l.toUpperCase()) + '</th>').join('') +
+          '</tr></thead><tbody><tr data-reykrod="1"><td style="color:#444">Staða</td>' +
+          REYK_OPTS.map(([v]) => '<td class="_num" data-rv="' + v + '"' + (v === 'fail' ? ' style="color:#b3341a;font-weight:700"' : '') + '>' + xm(s.reyklosun, v) + '</td>').join('') +
+        '</tr></tbody></table></div>' : '') +
+
+      ((_sheetMode || (s.samantekt || '').trim()) ?
+        '<div class="_sec" style="margin-top:14px"><h3 style="margin-top:0">Samantekt skoðunar</h3>' +
+          '<div class="_samt" data-txt="samantekt">' +
+            ((s.samantekt || '').trim() ? esc(s.samantekt).replace(/\n/g, '<br>')
+              : (_sheetMode ? '<span style="color:#9aa1ac">Smelltu til að lýsa úttektinni…</span>' : '')) +
+          '</div></div>' : '') +
+
       (m.hasNextPage ?
-        '<div style="font-size:10.5px;font-style:italic;color:#555;margin-top:12px">Athugasemdir og ábendingar á næstu síðu</div>' +
+        // 30.11.2026 (Agnar: „prentun og vista pdf skilar tómu"): þessi „á næstu síðu"-nóta
+        // flæddi EIN yfir á nýja blaðsíðu þegar aðalsíðan var full, og break-before ýtti svo
+        // ATHUGASEMDIR enn lengra → AUÐ millisíða. Sannreynt með raun-PDF (headless Chrome):
+        // með nótunni 3 síður (miðjan auð), án hennar 2 hreinar síður. Fjarlægð.
         '<div style="break-before:page;page-break-before:always">' +
           '<div style="font-size:13px;font-weight:800;letter-spacing:.03em;margin:2px 0 10px">ATHUGASEMDIR OG ÁBENDINGAR</div>' +
           m.athGroups.map(g => '<div class="_sec" style="margin-bottom:14px"><h4>' + esc(g.fl) + '</h4>' + athTable(g) + '</div>').join('') +
@@ -1499,12 +1732,16 @@
       const cols = [[ML, 140, s.meta.stadur || ''], [ML + 166, 140, m.dagsFmt], [ML + 332, CW - 332, s.meta.madur || '']];
       const labs = ['Staður', 'Dags.', 'F.h. Brunahólf slökkvitæki ehf.'];
       cols.forEach((c, i) => {
+        // 03.12.2026: undirskriftarmynd skoðunarmanns (168 UttektUndirritun) á línunni — 30 pt há, innan 14 pt spássíunnar ofan við
+        // fótinn (LIMIT); nafnið fer þá í skýringarlínuna undir. Án myndar: nafnið skrifað á línuna eins og áður.
+        let mynd = false;
+        if (i === 2 && c[2]) { try { const u = window.UttektUndirritun; mynd = !!(u && u.teiknaPdf && u.teiknaPdf(doc, c[2], c[0], c[1], FOOT_TOP + 15, 30)); } catch (_) {} }
         doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
-        doc.text(String(c[2]), c[0] + c[1] / 2, FOOT_TOP + 10, { align: 'center' });
+        if (!mynd) doc.text(String(c[2]), c[0] + c[1] / 2, FOOT_TOP + 10, { align: 'center' });
         doc.setDrawColor(68, 68, 68); doc.setLineWidth(0.7);
         doc.line(c[0], FOOT_TOP + 15, c[0] + c[1], FOOT_TOP + 15);
         doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor.apply(doc, GRAY);
-        doc.text(labs[i], c[0] + c[1] / 2, FOOT_TOP + 23, { align: 'center' });
+        doc.text(mynd ? String(c[2]) + ' · ' + labs[i] : labs[i], c[0] + c[1] / 2, FOOT_TOP + 23, { align: 'center' });
         doc.setTextColor.apply(doc, INK);
       });
       doc.setFontSize(6.5); doc.setTextColor.apply(doc, GRAY); doc.setFont('helvetica', 'normal');
@@ -1579,7 +1816,15 @@
       { t: r.iLagi, color: GREEN }, { t: r.ekki, bold: r.ekki > 0, color: r.ekki > 0 ? RED : INK },
       { t: r.vantar, bold: r.vantar > 0, color: r.vantar > 0 ? AMBER : INK }]));
 
-    // tveir dálkar: hljóð+rafhl vinstri, aðalstöð hægri — teiknum í röð með eigin y
+    // tveir dálkar: hljóð+rafhl vinstri, aðalstöð hægri — teiknum í röð með eigin y.
+    // Áður: ef vinstri dálkurinn flæddi yfir á næstu síðu hélt hægri dálkurinn GAMLA
+    // y-gildinu (af fyrri síðu) og lenti hálfa leið niður með risaeyðu fyrir ofan —
+    // nákvæmlega eyðan sem Agnar sá. Lausn: áætla hæð blokkarinnar og halda henni allri
+    // á EINNI síðu; komist hún ekki fyrir neðan núverandi stöðu er byrjað á nýrri síðu.
+    const _rh = 18;
+    const _leftEst = 12 + 18 + s.hljod.length * _rh + 10 + 12 + 10 * _rh;
+    const _rightEst = 12 + _rh + 18 + s.stod.checks.length * _rh + 8 + 3 * _rh;
+    if (y + 6 + Math.max(_leftEst, _rightEst) > LIMIT) newPage();
     const yTop = y + 6;
     const colW = (CW - 16) / 2, LX = ML, RX = ML + colW + 16;
 
@@ -1616,6 +1861,23 @@
     [['Heiti fjargæsluaðila', s.stod.fjargaesla || '—'], ['Tegund búnaðar', s.stod.tegund || '—'], ['Yfirlitsmynd teiknuð af', s.stod.teiknud || '—']]
       .forEach(r => row(RX, [{ w: colW * 0.5 }, { w: colW * 0.5 }], [{ t: r[0], color: GRAY, size: 8 }, { t: r[1], bold: true, size: 8 }], { size: 8 }));
     y = Math.max(leftEnd, y);
+
+    // Reyklúgur / reyklosun — stöðulína (aðeins sé hún valin)
+    if (s.reyklosun) {
+      y += 10; ensure(2 * _rh);
+      const rkCols = [{ w: CW - 240 }, { w: 80, align: 'center' }, { w: 80, align: 'center' }, { w: 80, align: 'center' }];
+      row(ML, rkCols, [{ t: REYK_HEITI.toUpperCase(), bold: true, bg: LIGHT, size: 7.5 }]
+        .concat(REYK_OPTS.map(([, l]) => ({ t: l.toUpperCase(), bold: true, bg: LIGHT, size: 7.5 }))), { size: 7.5 });
+      row(ML, rkCols, [{ t: 'Staða', color: GRAY, size: 8 }]
+        .concat(REYK_OPTS.map(([v]) => ({ t: s.reyklosun === v ? 'x' : '', bold: true, size: 8, color: v === 'fail' ? RED : INK }))), { size: 8 });
+    }
+
+    // Samantekt skoðunar — lýsir úttektinni (hvað var gert), ekki athugasemd per tæki
+    if ((s.samantekt || '').trim()) {
+      title('Samantekt skoðunar');
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor.apply(doc, INK);
+      doc.splitTextToSize(String(s.samantekt).trim(), CW).forEach(ln => { ensure(13); doc.text(ln, ML, y + 9); y += 12.5; });
+    }
 
     // athugasemdir + ábendingar á nýrri síðu (eins og skýrslan)
     if (m.hasNextPage) {
@@ -1717,25 +1979,35 @@
 
   async function saveDraft() {
     const sb = SB(); if (!sb) throw new Error('engin gagnabankatenging');
-    const rec = { fyrirtaeki_id: S.co.id, year: yearOf(), uttekt_nr: S.data.meta.nr || null,
-      status: S.status || 'draft', data: S.data, updated_at: new Date().toISOString() };
-    if (S.id) {
-      const r = await sb.from('brunakerfi_skyrslur').update(rec).eq('id', S.id);
+    const s = S, ar = yearOf();   // skýrslan sem er vistuð, þótt annarri sé flett upp á meðan beðið er
+    if (!s.data.meta.nr) {        // númerið fékkst ekki við opnun (netlaus kjallari): sótt nú, og sést í reitnum
+      const nr = await nextNr();
+      if (nr && !s.data.meta.nr) {
+        s.data.meta.nr = nr;
+        const reitur = S === s && document.querySelector('#_bks-overlay [data-k="meta.nr"]');
+        if (reitur && !reitur.value) reitur.value = nr;
+      }
+    }
+    const rec = { fyrirtaeki_id: s.co.id, year: ar, uttekt_nr: s.data.meta.nr || null,
+      status: s.status || 'draft', data: s.data, updated_at: new Date().toISOString() };
+    if (s.id) {
+      const r = await sb.from('brunakerfi_skyrslur').update(rec).eq('id', s.id);
       if (r.error) throw r.error;
     } else {
       const r = await sb.from('brunakerfi_skyrslur').insert(rec).select('id').single();
       if (r.error) throw r.error;
-      S.id = r.data.id;
+      s.id = r.data.id;
     }
     _dirty = false; _reports = null;
     try { localStorage.removeItem('bks_mirror'); } catch (_) {}
   }
 
-  async function finalize(btn) {
+  async function finalize(btn, opts) {
     const sb = SB(); if (!sb) return toast('Engin gagnabankatenging', true);
     if (btn) { btn.disabled = true; btn.textContent = '⏳ Bý til PDF…'; }
     let tengiVilla = '';   // 17.09.2026: doc_id-tengingin mistókst → segja frá í lokatoastinu
     try {
+      semjaSamantekt();   // síðustu tölur með í textann (595) — aðeins ef skýrslan var enn drög
       S.status = 'final';
       await saveDraft();
       const pdf = await buildPdfBlob();
@@ -1791,14 +2063,16 @@
       // stöðvar ALDREI lokunina þótt reikningsstofnun mistakist. Idempotent
       // (291 finnur fyrirliggjandi brunakerfi-reikning félagsins fyrir árið).
       try {
-        if (window.BrunakerfiReikningur && BrunakerfiReikningur.onFinal) {
+        // 02.12.2026: „Búa til skoðunarskýrslu" á prófílnum (274) býr AÐEINS til skýrsluna — reikningurinn verður til
+        // á „Klára — búa til reikning", eins og í slökkvitækjaþjónustunni (opts.anReiknings)
+        if (!(opts && opts.anReiknings) && window.BrunakerfiReikningur && BrunakerfiReikningur.onFinal) {
           const mInv = model();
           BrunakerfiReikningur.onFinal({
             co: S.co, year: yearOf(),
             nr: (S.data.meta && S.data.meta.nr) || '',
             dags: (S.data.meta && S.data.meta.dags) || '',
             madur: (S.data.meta && S.data.meta.madur) || '',
-            linur: mInv.linur, autoLinur: autoVerdLines(),
+            linur: mInv.linur, autoLinur: autoVerdLines(), texti: String((S.data.verd && S.data.verd.texti) || '').trim(),
             verdTotal: mInv.verdTotal, verdGross: mInv.verdGross,
             saleId: (S.data.verd && S.data.verd.sale_id) || null,
             saleNum: (S.data.verd && S.data.verd.sale_num) || null,
@@ -1835,11 +2109,19 @@
   }
 
   // ── opnun ───────────────────────────────────────────────────────────────────
+  // 23.12.2026 (Center Hótel Plaza): númerið var 1 + FJÖLDI raða í allri töflunni. Eyðing draga (eða röð frá öðru ári) fækkaði röðunum og
+  // næsta skýrsla fékk númer sem var þegar í notkun — 26-0023 er nú á tveimur skýrslum (Hlíðasmári 17 og Plaza), 26-0003 á tveimur. Nú: hæsta
+  // númer ÁRSINS + 1, svo númer eru aldrei endurnotuð þótt röð sé eytt.
+  // 24.12.2026: sé ekki hægt að lesa töfluna fær skýrslan EKKERT númer í bili. Áður kom það úr klukkunni (26-9xxx) og hefði orðið „hæsta númer" ársins.
   async function nextNr() {
+    const yy = String(new Date().getFullYear()).slice(-2);
     try {
-      const r = await SB().from('brunakerfi_skyrslur').select('id', { count: 'exact', head: true });
-      return String(new Date().getFullYear()).slice(-2) + '-' + String(1 + (r.count || 0)).padStart(4, '0');
-    } catch (_) { return String(new Date().getFullYear()).slice(-2) + '-' + String(Date.now()).slice(-4); }
+      const r = await SB().from('brunakerfi_skyrslur').select('uttekt_nr').like('uttekt_nr', yy + '-%').order('uttekt_nr', { ascending: false }).limit(1000);
+      if (!r || r.error) throw (r && r.error) || new Error('ekkert svar');
+      // Númerið má slá inn í höndunum: aðeins sniðið ÁÁ-NNNN telur, svo „26-A" endurræsir ekki röðina.
+      const haest = (r.data || []).reduce((h, x) => { const m = /^\d{2}-(\d{4})$/.exec(String(x.uttekt_nr || '')); return m ? Math.max(h, +m[1]) : h; }, 0);
+      return yy + '-' + String(haest + 1).padStart(4, '0');
+    } catch (e) { console.warn('[brunakerfi] næsta númer fékkst ekki', e); return ''; }   // ekkert númer enn; saveDraft reynir aftur
   }
   async function fetchCo(coId) {
     const sb = SB(); if (!sb) return null;
@@ -1859,9 +2141,18 @@
     ov.style.display = 'block';
     document.body.style.overflow = 'hidden';
     const go = () => { renderTop(); renderWork(); setMode('work'); savedNote(''); };
-    if (S.data) go();
+    // 27.11.2026: óloki drög sem eru opnuð fá verðlínurnar samræmdar við talda búnaðinn strax (vistast með sjálfvistun)
+    let samr = false, munur = [];
+    // (drög sem bera enga línu eru ekki fyllt við opnun eina — þau fyllast við fyrstu talningu eða ⚡)
+    if (S.data && existing && S.status !== 'final' && S.data.verd && (S.data.verd.linur || []).length) {
+      const fyrir = linuStada(S.data.verd.linur);
+      try { samr = samraemaNyttS(true); } catch (_) {}
+      // 16.12.2026: samræmingin var þögul — drögin breyttust (og vistuðust) án þess að nokkur sæi það. Nú sést hvað breyttist.
+      if (samr) munur = linuMunur(fyrir, linuStada(S.data.verd.linur));
+    }
+    if (S.data) { go(); if (samr) markDirty(); if (munur.length) setTimeout(() => breyttBordi(munur), 300); saekjaHokin(); }
     else nextNr().then(nr => {
-      S.data = blank(co, nr); go();
+      S.data = blank(co, nr); go(); setTimeout(saekjaHokin, 1500);   // eftir að drögin hafa fengið röð
       // 23.10.2026 (Agnar: „ef ég fer til baka úr vinnuham þá sloknar á … þarf að velja eitthvað og ýta á reikna"): ný skýrsla var
       // aðeins til í minni þar til eitthvað breyttist (_dirty) — „Til baka" án breytingar týndi henni og spjaldið sagði aftur
       // „engin skoðun enn". Skoðun sem er HAFIN er vistuð strax sem drög; mistakist það tekur sjálfvistunin við.
@@ -1881,7 +2172,7 @@
     const nr = await nextNr();
     const data = blank(co, nr);
     const m = String(data.meta.dags || '').match(/^(\d{4})/);
-    const r = await sb.from('brunakerfi_skyrslur').insert({ fyrirtaeki_id: co.id, year: m ? +m[1] : ar, uttekt_nr: nr, status: 'draft', data, updated_at: new Date().toISOString() }).select('id').single();
+    const r = await sb.from('brunakerfi_skyrslur').insert({ fyrirtaeki_id: co.id, year: m ? +m[1] : ar, uttekt_nr: nr || null, status: 'draft', data, updated_at: new Date().toISOString() }).select('id').single();
     if (r.error) throw r.error;
     _reports = null;
     return { id: r.data.id, nytt: true };
@@ -2042,14 +2333,14 @@
   function renderSheet(co, row) {
     const st = stateFor(co, row); if (!st) return '';
     ensureOverlay();
-    const prev = S; S = st;
-    try { return reportInner(); } finally { S = prev; }
+    const prev = S; S = st; _sheetMode = true;
+    try { return reportInner(); } finally { S = prev; _sheetMode = false; }
   }
   // Lokin skýrsla breytt í aflæstu blaði → sama leið og „Ljúka & vista PDF": vistar, endurgerir PDF-ið og skjalaröðina.
-  async function rebuildPdf(co, row) {
+  async function rebuildPdf(co, row, opts) {
     const st = stateFor(co, row); if (!st) return false;
     const prev = S; S = st;
-    try { await finalize(null); return true; }
+    try { await finalize(null, opts); return S.status === 'final'; }
     catch (e) { toast('PDF endurgerðist EKKI: ' + ((e && e.message) || e), true); return false; }
     finally { if (prev && prev !== st) S = prev; }
   }
@@ -2078,7 +2369,26 @@
   }
   // 14.10.2026: priceItems + savePriceItems opin svo 410 (Brunak. verð-glugginn í Vörur og þjónusta) geti breytt
   // verðum beint í listanum — sama geymsla, sami úreldingarvörður (Agnar: „fyrri listinn ætti að geta breytt verðunum").
-  window.BrunakerfiSkyrsla = { openFlow, openForm, stofnaDrog, openPriceEditor, renderSheet, rebuildPdf, pdfBlob, verdlistiMedTegund, nyttLinur, tegAgiskun, samraemaNytt, radaLinum, priceItems, savePriceItems };
+  // 02.12.2026 „Endurreikna verð" (274, sama heiti og í slökkvitækjaþjónustunni): skoðunarlínur og fastar línur settar
+  // upp á nýtt úr búnaðinum og verðlistanum; línur sem notandinn skrifaði sjálfur (ekki í verðlistanum) standa.
+  // Breytir row.data á staðnum, vistar EKKI. Skilar fjölda lína.
+  function endurreikna(co, row) {
+    if (!row || !row.data) return 0;
+    const st = stateFor(co, row); if (!st) return 0;
+    const prev = S; S = st;
+    try {
+      const nyjar = autoVerdLines().map(l => Object.assign({ afsl: '' }, l));
+      if (!nyjar.length) return 0;
+      const lyklar = nyjar.map(l => lidLykill(l.name));
+      const verdlisti = priceItems().map(it => lidLykill(it.name));
+      const eigin = ((S.data.verd && S.data.verd.linur) || []).filter(l => l && !l.sjalfLink && !l.sjalfNytt && String(l.name || '').trim() && lyklar.indexOf(lidLykill(l.name)) < 0 && verdlisti.indexOf(lidLykill(l.name)) < 0);
+      S.data.verd = S.data.verd || { linur: [] };
+      S.data.verd.linur = nyjar.concat(eigin); S.data.verd.sleppt = [];
+      radaLinum(S.data.verd.linur);
+      return S.data.verd.linur.length;
+    } finally { S = prev; }
+  }
+  window.BrunakerfiSkyrsla = { adstod: adstodVidvaranir, linuMunur, linuStada, openFlow, openForm, stofnaDrog, endurreikna, openPriceEditor, renderSheet, rebuildPdf, pdfBlob, verdlistiMedTegund, nyttLinur, tegAgiskun, samraemaNytt, merkjaSleppt, radaLinum, priceItems, savePriceItems };
   console.log('[patch-273] Brunakerfi skoðunarskýrsla v2 (PDF + verð) installed');
 })();
 /* === END BRUNAKERFI SKOÐUNARSKÝRSLA === */

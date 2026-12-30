@@ -84,7 +84,9 @@
       holder.innerHTML = '<div style="color:#dc2626;padding:20px">Villa: ' + esc(r.error.message) + '</div>';
       return;
     }
-    const rows = r.data || [];
+    let rows;
+    try { rows = await DB.anKreditfaerdra(r.data || []); }
+    catch (e) { holder.innerHTML = '<div style="color:#dc2626;padding:20px">Villa: ' + esc((e && e.message) || e) + '</div>'; return; }
     if (!rows.length) {
       holder.innerHTML = '<div style="padding:40px;text-align:center;color:#94a3b8">🎉 Engir ógreiddir reikningar</div>';
       return;

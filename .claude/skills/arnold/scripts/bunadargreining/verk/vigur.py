@@ -152,7 +152,7 @@ ut = {}
 for nafn, b in M['blod'].items():
     if b.get('tegund') != 'vigur':
         continue
-    d = pymupdf.open(os.path.join(D, b['skra'])); pg = d[0]
+    d = pymupdf.open(os.path.join(D, b['skra'])); pg = d[max(1, min(len(d), int(b.get('sida') or 1))) - 1]   # valin síða setts
     fl = [h for h in M['haedir'] if h['blad'] == nafn]
     if not fl:
         continue

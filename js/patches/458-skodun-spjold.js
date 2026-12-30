@@ -15,7 +15,7 @@
   if (window.__skodunSpjold458) return;
   window.__skodunSpjold458 = true;
 
-  var VIEWS = ['view-brunaskra', 'view-slokkvikerfi'];
+  var VIEWS = ['view-brunaskra', 'view-slokkvikerfi', 'view-kerfi-vatnsudakerfi', 'view-kerfi-stigleidsla'];   // 549: Úðakerfis- og Stigleiðsluþjónusta (07.12.2026)
   var F = ':not(#_p458a):not(#_p458b):not(#_p458c):not(#_p458d):not(#_p458e):not(#_p458f):not(#_p458g):not(#_p458h)';
   var MONO = '"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace';
   var SANS = '"IBM Plex Sans",-apple-system,"Segoe UI",system-ui,sans-serif';

@@ -12,12 +12,20 @@
   if (window.__companiesOpenEditInstalled) return;
   window.__companiesOpenEditInstalled = true;
 
-  // Sækir póstnúmer úr frjálsu heimilisfangi — síðasti gildi 3-stafa strengur
-  // á íslenska póstnúmera-bilinu (100–902). Notað til að forfylla reitinn.
+  // Sækir póstnúmer úr frjálsu heimilisfangi til að forfylla reitinn. SAMA regla og sync_postnumer í grunninum
+  // (28.12.2026): áður var tekin síðasta þriggja stafa talan, svo húsnúmer og bilanúmer urðu að póstnúmerum.
   function pcFromAddr(addr) {
-    var s = String(addr || ''), re = /(?:^|\D)(\d{3})(?=\D|$)/g, m, best = null;
-    while ((m = re.exec(s))) { var n = +m[1]; if (n >= 100 && n <= 902) best = m[1]; }
-    return best; // strengur eins og "105" eða null
+    var s = String(addr || '').replace(/(^|[^0-9a-záðéíóúýþæö])(bil|íbúð|herbergi|herb\.?|eining|rými)\s*\d+[a-z]?/gi, '$1 ');
+    var reglur = [
+      /,\s*([1-9]\d{2})(?![0-9A-Za-zÁÐÉÍÓÚÝÞÆÖáðéíóúýþæö])/g,         // „…, 105 …“
+      /(?:^|[\s,])([1-9]\d{2})\s+(?=[^\s\d(.,])/g,                      // „221 Hafnarfjörður“
+      /(?:\d[a-zA-Z]?|hæð)\s+([1-9]\d{2})\s*$/g                         // aftast á eftir húsnúmeri eða hæð
+    ];
+    for (var i = 0; i < reglur.length; i++) {
+      var m, re = reglur[i];
+      while ((m = re.exec(s))) { if (+m[1] >= 101 && +m[1] <= 902) return m[1]; }
+    }
+    return null;
   }
 
   function ensure() {
@@ -46,7 +54,7 @@
     } catch (_) {}
     const modal = document.getElementById('modal-nyfyrirtaeki');
     if (!modal) {
-      alert('Edit-form not found');
+      alert('Breytingaformið fannst ekki');
       return;
     }
     const set = (id, val) => { const el = document.getElementById(id); if (el) el.value = val == null ? '' : val; };
@@ -89,7 +97,7 @@
             '<input id="nf-bokunarnumer" type="text" maxlength="100" placeholder="t.d. 4520 eða deildarheiti" ' +
               'style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:14px;background:#fff;box-sizing:border-box">' +
             '<div style="font-size:10.5px;color:#94a3b8;margin-top:3px">Ferðast í rafræna reikningnum (XML) svo hann bókist rétt hjá kúnnanum. Tómt = staðir rekstrarfélaga fá sjálfkrafa kennitölu + nr. (t.d. „450905-1430 nr. 8").</div>' +
-            '<label style="display:block;font-size:12px;font-weight:600;color:#475569;margin:10px 0 4px">#️⃣ Staðurinnúmer (innan kennitölu)</label>' +
+            '<label style="display:block;font-size:12px;font-weight:600;color:#475569;margin:10px 0 4px">#️⃣ Staðarnúmer (innan kennitölu)</label>' +
             '<input id="nf-stadur-nr" type="text" inputmode="numeric" maxlength="8" placeholder="t.d. 8" ' +
               'style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:14px;background:#fff;box-sizing:border-box">' +
             '<div style="font-size:10.5px;color:#94a3b8;margin-top:3px">Notað <b>með</b> kennitölunni — Plaza er nr. 2 hjá Center og Máni nr. 2 hjá Heimaleigu. Einkvæmt aðeins sem kt + nr.</div>';
@@ -165,6 +173,8 @@
     // annars yrði tómt gildi skrifað yfir það sem er í grunninum.
     const thekktir = new Set(Object.keys(co));
     const upphaf = lesaForm();
+    // 23.11.2026 (527): forskoðun á því sem fylgir nafni/heimilisfangi/kt-breytingu — stöðvar aldrei vistun.
+    try { if (window.AudkenniVidvorun) window.AudkenniVidvorun.festaVidForm({ sb: window.DB && DB.sb, id: id, co: co, lesaForm: lesaForm }); } catch (_) {}
 
     const titleEl = modal.querySelector('h2');
     const origTitle = titleEl ? titleEl.textContent : null;
@@ -192,6 +202,7 @@
     }
 
     function restore() {
+      try { if (window.AudkenniVidvorun) window.AudkenniVidvorun.haetta(); } catch (_) {}   // 527: gluggi lokaður — ekkert gamalt samhengi lifir
       if (titleEl && origTitle != null) titleEl.textContent = origTitle;
       if (saveBtn) {
         saveBtn.disabled = false;
@@ -254,6 +265,8 @@
           restore();
           if (window.Modal && Modal.close) Modal.close('modal-nyfyrirtaeki');
           if (window.Toast && Toast.show) Toast.show('✓ ' + nafn + ' uppfært');
+          // 23.11.2026 (527): viðvörun um það sem þarf mannshönd (ósendur/sendur reikningur, skýrsla, deildur greiðandi). Ekki beðið eftir henni.
+          try { if (window.AudkenniVidvorun) window.AudkenniVidvorun.eftirVistun(sb, id, co, r.data); } catch (_) {}
           setTimeout(() => Companies.openDetail(id), 100);
         } catch (e) {
           if (window.Toast && Toast.show) Toast.show('Villa: ' + (e.message || e));

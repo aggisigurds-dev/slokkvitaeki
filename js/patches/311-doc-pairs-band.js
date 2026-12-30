@@ -173,7 +173,7 @@
 
   // Combined-send: hakað val (skýrsla + reikningur) → venjulegi póst-glugginn (254).
   async function sendBundle(kind, year, b, idty) {
-    if (!(window.ReceiptSender && ReceiptSender.compose)) { toast('Póstsending ekki tilbúin — endurhladdu síðunni.'); return; }
+    if (!(window.ReceiptSender && ReceiptSender.compose)) { toast('Póstsending ekki tilbúin — endurhladdu síðuna.'); return; }
     const isBk = kind === 'brunakerfi';
     const choices = [];
     const rep = b && b.rep;
@@ -288,7 +288,12 @@
           .or('customer_kt.eq.' + ktd + ',customer_kt.eq.' + ktDashed(ktd))
           .in('source', ['uttekt', 'brunakerfi']).neq('status', 'void').order('created_at', { ascending: false }).limit(400);   // 05.10.2026: ógilt (R-001076) tók sæti R-001082 — nýjasti gildi reikningurinn
       }
+      // 17.11.2026 (517): kreditfærður reikningur er ekki reikningur ársins — parið fór annars með GAMLA reikninginn
+      // (gömul kt) þótt nýr hefði verið gerður, eða sýndi kreditfærðan sem gildan áður en sá nýi kom.
+      const _kred = (window.ReikningurSolu && ReikningurSolu.saekjaKredit)
+        ? await ReikningurSolu.saekjaKredit(sb, (sr && sr.data || []).map(s => s.num)).catch(() => ({})) : {};
       (sr && sr.data || []).forEach(s => {
+        if (_kred[s.num]) return;
         if (s.source === 'uttekt' && window.VidbotUttekt && VidbotUttekt.erVidbot(s.num, s.krafa_note)) return;   // viðbótarreikningur (488) er ekki aðalreikningur ársins
         const y = String(s.created_at || '').slice(0, 4);
         const k = (s.source || '') + '|' + y;
@@ -326,7 +331,7 @@
     // brunakerfisreikning í 🧯-hólfið — og þaðan í „Senda"-pakkann. Óþekkt tegund reiknings heldur gömlu hegðuninni.
     const passarHolfi = (key, d, erReikningur) => {
       if (!d) return false;
-      if (erReikningur) { const t = String(d.vidskiptategund || '').toLowerCase(); return key === 'brunakerfi' ? (!t || t === 'brunakerfi' || t === 'ovisst') : ['brunakerfi', 'slokkvikerfi', 'bud'].indexOf(t) < 0; }
+      if (erReikningur) { const t = String(d.vidskiptategund || '').toLowerCase(); return key === 'brunakerfi' ? (!t || t === 'brunakerfi' || t === 'ovisst') : ['brunakerfi', 'slokkvikerfi', 'vatnsudakerfi', 'stigleidsla', 'neydarlysing', 'bud'].indexOf(t) < 0; }
       return key === 'brunakerfi' ? d.doc_type === 'brunakerfi' : d.doc_type === 'uttektarskyrsla';
     };
     // 4) document_pairs (Brunahólf's durable bundle table). Fills gaps the

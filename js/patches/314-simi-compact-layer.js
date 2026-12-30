@@ -77,6 +77,11 @@
     g(' .thm .app-page .stat-card__icon') + '{width:36px!important;height:36px!important;border-radius:11px!important;font-size:16px!important}',
     g(' .thm .app-page .stat-card__value') + '{font-size:16px!important;white-space:nowrap!important}',
     g(' .page-title') + '{flex-direction:column!important;align-items:stretch!important;gap:10px!important;margin-bottom:12px!important}',
+    // 27.11.2026: `.thm .page-title__lead{flex:1 1 280px}` var skrifad fyrir ROD.
+    // Thegar reglan ad ofan snyr hausnum i DALK verdur flex-basis ad HAED - 280 px
+    // af tomu plassi efst a hverri sidu (maelt 224 px eftir shrink a #vorur,
+    // sama a #krofuyfirlit). Agnar 27.11: „faera ofar". Basis aftur i auto.
+    g(' .page-title__lead') + '{flex:0 0 auto!important;min-width:0!important;width:100%!important}',
     g(' .page-title__tools') + '{justify-content:flex-start!important;flex-wrap:wrap!important;width:100%!important;gap:7px!important}',
     g(' .page-title h1') + '{font-size:20px!important;line-height:1.15!important}',
     g(' .frow2') + '{grid-template-columns:1fr!important}',
@@ -330,7 +335,10 @@
   function pinPad() {
     const app = !!(document.body && document.body.classList.contains('appmode'));
     const mobile = document.documentElement.getAttribute('data-viewmode') === 'mobile';
-    if (!app && !mobile) return;
+    // Appham: 353 er eini ritarinn á padding-top/bottom (mæld haushæð). Annars slær
+    // þessi 48/86 px og mælingin til skiptis.
+    if (app) return;
+    if (!mobile) return;
     // 86px = 66px slim banner + 12px loft. Stílstjórinn (323) getur mjókkað eða
     // falið bannerinn — þá verður þessi tala að fylgja, annars situr gat eftir
     // (eða efnið fer undir bannerinn). `__peBannerPad` er sett þar; ósett = 86px.

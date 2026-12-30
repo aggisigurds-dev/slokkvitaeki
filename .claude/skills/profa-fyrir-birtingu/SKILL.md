@@ -21,7 +21,8 @@ skýrslugerð." Þetta ferli er skilyrði, ekki tillaga: **breyting sem fór ekk
    auto-sync) eru nefndar og EKKI birtar með — ókláruð skrá annarrar lotu drap heilt búnt 10.11.2026.
 2. **Málfræði ALLRA skráa**, ekki aðeins þinnar:
    `fail=0; for f in js/patches/*.js js/*.js; do node --check "$f" || fail=1; done; echo CHECK_EXIT=$fail` → verður 0.
-3. **Verðir:** `node tools/audit-all.cjs --static`, og EXIT lesið í sér skipun (aldrei `| tail && push`). Rauður
+3. **Verðir:** `git add` nýjar skrár FYRST (skráarnafnavörðurinn les `git ls-files` og sér ekki óskráða skrá: 27.12.2026 var allt grænt hér en rautt í CI),
+   síðan `node tools/audit-all.cjs --static`, og EXIT lesið í sér skipun (aldrei `| tail && push`). Rauður
    vörður er lesinn og annaðhvort lagaður eða nefndur orðrétt í skilunum.
 4. **Vörðuð leið?** Snertir breytingin reikning út (`10/233/254`), kennitölu (`121`, `pos.js`), `payday-push.cjs`
    eða talninguna (`153/187`): lestu `docs/ORYGGISNET.md` og farðu um `netvordur` áður en lengra er haldið.
@@ -42,7 +43,7 @@ skýrslugerð." Þetta ferli er skilyrði, ekki tillaga: **breyting sem fór ekk
    Tvær eða fleiri mælingar; ein mæling er ekki mæling.
 
 ## Skref — birting og EFTIR hana
-7. Birta: eitt commit með `[deploy]` (aldrei orðin „skip ci" í skilaboðum), aðeins þínar skrár í `git add`.
+7. Birta: eitt commit með `[deploy]` í FYRIRSÖGN, haus-commit á master (leiðrétt 24.12.2026: hér stóð „eitt commit með `[deploy]`“; aldrei orðin „skip ci" í skilaboðum), aðeins þínar skrár í `git add`.
 8. **Bíða eftir réttri útgáfu:** `curl -s https://slokkvitaeki.netlify.app/build.json` þar til `commit` er þitt
    commit. Falli build-ið (málfræðivörður) stendur síðan á fyrri útgáfu — lestu Actions-villuna, laga, aftur skref 1.
 9. **Lesa lifandi síðuna:** breytingin sést (texti/tala á réttum stað) og reykprófin úr skrefi 6 endurtekin á

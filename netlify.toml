@@ -26,11 +26,23 @@
 [functions]
   directory = "netlify/functions"
 
+# 02.12.2026: götuheitaskrá Staðfangaskrár fyrir leiðréttingu heimilisfanga (_heimilisfang-leidretting.cjs) —
+# tekin með beint svo hún fylgi örugglega, hvaða bundler sem rekur require-kallið.
+[functions.landnr]
+  included_files = ["netlify/functions/_gotuheiti.json", "netlify/functions/_heimilisfang-leidretting.cjs"]
+[functions."teikn-listi"]
+  included_files = ["netlify/functions/_gotuheiti.json", "netlify/functions/_heimilisfang-leidretting.cjs"]
+[functions."hus-upplysingar"]
+  included_files = ["netlify/functions/_gotuheiti.json", "netlify/functions/_heimilisfang-leidretting.cjs"]
+
 # 26.10.2026 (Agnar: gáttin opnast hægt): Supabase er í eu-west-1 (Írland) en föllin keyrðu í us-east-1 — hver
 # raðbundin fyrirspurn ~250 ms yfir hafið. Svæðisstillingin í Netlify-viðmótinu skilaði sér ekki (deploy sýndi
 # functions_region "iad" áfram), svo svæðið er sett hér per fall („dub" = EU Ireland) fyrir gáttarföllin.
 [functions.gatt]
+  included_files = ["netlify/functions/_gatt-engine.cjs"]
   region = "dub"
+[functions.gatt-admin]
+  included_files = ["netlify/functions/_gatt-engine.cjs"]
 [functions.gatt-status]
   region = "dub"
 [functions.gatt-doc]
@@ -40,6 +52,10 @@
 [functions.gatt-login]
   region = "dub"
 [functions.gatt-adgangur]
+  region = "dub"
+[functions.rekstur-yfirlit]
+  region = "dub"
+[functions.tekjulidir]
   region = "dub"
 [functions.hreyfingaryfirlit]
   region = "dub"
@@ -147,8 +163,30 @@
   to = "/#opp"
   status = 302
 
+# Aðalappið á scope /pwa/ — EKKI "/" — svo /app/<key>/ falli ekki innan þess.
+# Annars grípur uppsetta Slökkvitæki-appið alla undirslóðina og Android setur
+# hin öppin upp sem flýtileið, ekki sem eigið WebAPK.
+#
+# /pwa/img/* ÁÐUR en /pwa/*: hlutfallslegar myndslóðir (img/…) úr /pwa/ lentu
+# annars á index.html (text/html) og villuvaktin skráði „Náði ekki í img"
+# hundruð sinnum af #arsskodun (icon-192, brunaholf-mark). 14.12.2026.
+[[redirects]]
+  from = "/pwa/img/*"
+  to = "/img/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/pwa"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/pwa/*"
+  to = "/index.html"
+  status = 200
+
 # Installable mini-apps get their OWN path + PWA scope (/app/<key>/) so no app
-# claims the whole origin ("/") and they can be installed side-by-side without
+# claims the whole origin and they can be installed side-by-side without
 # Chrome collapsing them into one ("open in Fjármál" everywhere). Each path
 # serves the same SPA; the app boots into the right profile from the pathname.
 [[redirects]]
@@ -188,6 +226,22 @@
 # The mini-app paths serve index.html via rewrite — revalidate them too.
 [[headers]]
   for = "/app/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+    X-Content-Type-Options = "nosniff"
+    Content-Security-Policy = "frame-ancestors 'self' https://brunaholf.netlify.app"
+    Referrer-Policy = "no-referrer"
+
+[[headers]]
+  for = "/pwa"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+    X-Content-Type-Options = "nosniff"
+    Content-Security-Policy = "frame-ancestors 'self' https://brunaholf.netlify.app"
+    Referrer-Policy = "no-referrer"
+
+[[headers]]
+  for = "/pwa/*"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
     X-Content-Type-Options = "nosniff"
@@ -238,6 +292,43 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# 23.11.2026: /gatt/* og /vefverslun/* (nema HTML) voru max-age=0, svo hver heimsókn
+# sótti portal.js, CSS og myndir aftur. Skriftur og CSS eru sóttar með ?v= og
+# vafrinn notar alla slóðina sem lykil. HTML er áfram max-age=0, svo nýtt ?v=
+# sést strax. Ekki immutable í eitt ár: ?v= er handskrifað, og gleymt merki
+# festir þá gamla skrá í ár (sama ástæða og /js/* er klukkustund). Myndir án
+# hash fylgja /img/*. Reglurnar eru eftir HTML-reglunum; Netlify tekur síðasta
+# samsvörun. /gatt/ og /vefverslun/ (HTML) falla ekki undir *.js / *.css / myndir.
+[[headers]]
+  for = "/gatt/*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=3600, stale-while-revalidate=86400"
+
+[[headers]]
+  for = "/gatt/*.css"
+  [headers.values]
+    Cache-Control = "public, max-age=3600, stale-while-revalidate=86400"
+
+[[headers]]
+  for = "/gatt/myndir/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+
+[[headers]]
+  for = "/vefverslun/*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=3600, stale-while-revalidate=86400"
+
+[[headers]]
+  for = "/vefverslun/*.css"
+  [headers.values]
+    Cache-Control = "public, max-age=3600, stale-while-revalidate=86400"
+
+[[headers]]
+  for = "/vefverslun/myndir/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+
 # Sjálfvirk greiðslu-samstilling úr Payday tvisvar á dag: kl. 10:00 og 15:00
 # (cron er í UTC; Ísland = UTC allt árið → sömu tímar að staðartíma). Sami
 # vinnsluferill og 🔄 takkinn á Kröfu yfirlit.
@@ -262,6 +353,33 @@
 
 [functions."trio-cron"]
   schedule = "0 6 * * *"
+
+# Jafnóðum (26.11.2026) — nýr póstur sem bíður svars → Claude semur drög → „Tilbúið verk"-spjald í Afgreiðslu, tilbúið svo
+# Agnar sendi úr símanum. Á 30 mín. fresti (eins og verkefnalisti-vision); kveikir á postur-jafnodum-background. Engin ný
+# spurning → ekkert gert (ein til tvær SQL-fyrirspurnir). EKKERT er sent — spjaldið er drög sem Agnar sendir sjálfur.
+[functions."postur-jafnodum-cron"]
+  schedule = "*/30 * * * *"
+
+# Einkaritarinn (16.11.2026) — morgunyfirlit á Þjónustuborði Agnars: vikan í tölum, samningar, forgangsröðun, áminningar.
+# Sama mynstur og Ráðgjafinn: 30 sek. áætlunarkall sem ræsir einkaritari-background (15 mín.).
+[functions."einkaritari-cron"]
+  schedule = "45 6 * * *"
+
+# Ráðgjafinn (15.11.2026) — morgunyfirlit á Þjónustuborði Agnars í rödd Tony Stark: fréttir úr póstinum við Heimaleigu og
+# Center Hotels, ráð dagsins og ein betri leið, skrifuð af Claude úr gögnunum. Tilbúið áður en Agnar mætir.
+# Áætlað fall hefur 30 sek. þak, svo radgjafinn-morgun RÆSIR radgjafinn-background (15 mín.). Sjá _radgjafinn.cjs.
+[functions."radgjafinn-morgun"]
+  schedule = "45 6 * * *"
+
+# Grunnvaktin (24.12.2026) — svarar gagnagrunnurinn og svara vefirnir? Á 15 mín. fresti; falli það sama tvisvar fer póstur beint á
+# Agnar (Resend, þarf ekki grunninn). Mínúturnar eru á skjön við störfin sem keyra á heila og hálfa tímanum.
+[functions."grunnvakt-cron"]
+  schedule = "3,18,33,48 * * * *"
+
+# Markmið (16.11.2026) — morgunmæling allra mælanlegra markmiða (markmid-cron.cjs), svo talan á Markmiðum sé fersk
+# þegar Agnar mætir og sagan fái einn punkt á dag. Eitt SQL-kall per markmið, innan 30 sek. þaksins.
+[functions."markmid-cron"]
+  schedule = "20 6 * * *"
 
 # Framlínan (10.11.2026) — ÁÆTLUN TEKIN AF 11.11.2026 (Agnar: „mér vantar verkfæri ekki plaggat" — síðan sýnir póst en þar er
 # ekkert hægt að gera; Tölvupóstar á Þjónustuborðinu eru vinnutækið). Flokkunin keyrir því ekki lengur sjálf. Síðan

@@ -5,8 +5,8 @@ reykskynjara í sameign sem er þá bara stigagangurinn upp og kjallari ef slík
 
 ## Reglan um staðsetningu
 
-- Húsfélag sér um **sameign**; íbúðir eru séreign. (Hver ber ábyrgð á búnaði inni í íbúðum hefur ekki verið
-  flett upp í lögum um fjöleignarhús 26/1994 — gerðu það áður en þú fullyrðir.)
+- Húsfélag sér um **sameign**; íbúðir eru séreign. **Inni í íbúð ber íbúðareigandinn ábyrgð** á slökkvitæki og
+  reykskynjurum (rg. 723/2017, 7. gr.). Slökkvitæki er líka skylt í öllum bílgeymslum (sama grein og 112/2012, 9.4.4).
 - **Sameign:** stigagangar/stigahús, anddyri, gangar, kjallari (geymslugangur, hjóla- og vagnageymsla, þvottahús,
   þurrkherbergi, tæknirými/inntak, sorp), sameiginleg bílgeymsla.
 - Slökkvitæki húsfélags: í stigagangi (við inngang / á stigapöllum, sama stað á öllum hæðum) og í kjallara.

@@ -87,7 +87,8 @@
         // Verð frá Agnari 11.11.2026 (verkferill neyðarlýsingar, 504): tímavinna 14.500 kr./klst. án vsk., lágmark 2 klst. = 29.000 kr.
         V(G('ne-sjon', 'Árleg skoðun neyðar- og útgöngulýsingar — sjónræn ástandsyfirferð', 'skoðun', 'skodun', 'Lágmarksgjald: 2 klst. tímavinna; stærri byggingar eftir tíma. Viðgerðir, rafhlöðuskipti og ljósmælingar ekki innifalin'), 29000, 'fra'),
         G('ne-a', 'Árleg skoðun og prófun neyðarlýsingar', 'skoðun', 'skodun', 'Full ending (60 mín) og álagsprófun rafhlaðna — ÍST EN 50172'),
-        G('ne-ljos', 'Prófun á hvert neyðarljós / útljós', 'stk', 'skodun', 'Verð á hvert ljós'),
+        // Agnar 27.12.2026: „settu bara 1500 kr +vsk á hverja ljós einingu“ — reikningsspjaldið á Neyðarlýsing (591) telur ljósin inn á þennan lið
+        V(G('ne-ljos', 'Skoðun neyðarljóss / útljóss', 'stk', 'skodun', 'Verð á hvert ljós'), 1500),
         G('ne-m', 'Mánaðarleg virkniprófun', 'skoðun', 'skodun', 'ÍST EN 50172'),
         G('ne-midl', 'Álagsprófun miðlægs rafhlöðukerfis', 'kerfi', 'skodun', 'ÍST EN 50171'),
         G('ne-lux', 'Ljósmæling', 'skoðun', 'skodun', 'Við afhendingu og á 5 ára fresti — ÍST EN 50172'),
@@ -134,7 +135,7 @@
     // (🍳, 410/386) og á ekki að eiga tvö verð.
     { id: 'havakerfi', nafn: 'Háfakerfi', takn: '♨️', litur: 'gull', vsk: 24, rod: 60,
       lysing: 'Hreinsun og skoðun eldhúsháfa og útsogsröra — leiðbeiningar SHS',
-      heimild: 'Leiðbeiningar Slökkviliðs höfuðborgarsvæðisins „Útsogsrör, háfar, slökkvikerfi og Ozon-kerfi á veitingastöðum" og byggingarreglugerð 112/2012 gr. 9.6.14: „Háfa og stokka/rör skal hreinsa reglulega, mismunandi eftir notkun, minnst einu sinni á ári og loftsíur daglega ef að með þarf. Hreinsun stokka/röra skal framkvæmd af sérfróðum aðilum." Gaumlúgur til hreinsunar eiga að vera á um 4 m fresti og fitugildrur (síur) í öllum háfum. Bræðivör í sjálfvirkum slökkvibúnaði skal skipta um árlega. Skoðun slökkvikerfisins sjálfs er verðlögð í „Slökkvikerfis verð" og krefst starfsleyfis HMS fyrir slökkvikerfi í eldhúsháfa.',
+      heimild: 'Leiðbeiningar Slökkviliðs höfuðborgarsvæðisins „Útsogsrör, háfar, slökkvikerfi og Ozon-kerfi á veitingastöðum" og byggingarreglugerð 112/2012 gr. 9.6.14: „Háfa og stokka/rör skal hreinsa reglulega, mismunandi eftir notkun, minnst einu sinni á ári og loftsíur daglega ef að með þarf. Hreinsun stokka/röra skal framkvæmd af sérfróðum aðilum." Gaumlúgur til hreinsunar eiga að vera á um 4 m fresti og fitugildrur (síur) í öllum háfum. Bræðivör í sjálfvirkum slökkvibúnaði: skipt árlega (SHS), skoðuð og endurnýjuð á 6 mánaða fresti eða eftir framleiðanda (HMS 6.048). Skoðun slökkvikerfisins sjálfs er verðlögð í „Slökkvikerfis verð" og krefst starfsleyfis HMS fyrir slökkvikerfi í eldhúsháfa.',
       hopar: [{ id: 'hreinsun', heiti: 'Hreinsun' }, { id: 'skodun', heiti: 'Skoðun' }, H_VINNA, H_EFNI],
       lidir: [
         G('ha-hafur', 'Hreinsun eldhúsháfs', 'stk', 'hreinsun', 'Minnst einu sinni á ári, oftar eftir notkun — SHS'),
@@ -144,7 +145,7 @@
         G('ha-stadf', 'Staðfesting á hreinsun', 'stk', 'hreinsun', 'Skrifleg staðfesting sérfróðs aðila'),
         G('ha-skodun', 'Skoðun háfs, fitugildra og gaumlúga', 'stk', 'skodun', 'Vökvaþétt samskeyti, fitugildrur, gaumlúgur á um 4 m fresti'),
         G('ha-ozon', 'Þjónusta ozon-kerfis', 'kerfi', 'skodun', 'Síur framan við útsogsblásara; ozon gengur aðeins með blásara')
-      ].concat(VINNA('ha'), [G('ha-fitusia', 'Fitusía — ný', 'stk', 'efni'), G('ha-braedivar', 'Bræðivar — skipti', 'stk', 'efni', 'Skipt árlega — SHS'), G('ha-m5', 'Sía í ozon-kerfi (M5)', 'stk', 'efni')]) }
+      ].concat(VINNA('ha'), [G('ha-fitusia', 'Fitusía — ný', 'stk', 'efni'), G('ha-braedivar', 'Bræðivar — skipti', 'stk', 'efni', 'Á 6 mánaða fresti eða eftir framleiðanda — HMS 6.048'), G('ha-m5', 'Sía í ozon-kerfi (M5)', 'stk', 'efni')]) }
   ];
 
   // ── hjálparföll ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -259,7 +260,7 @@
       SEL + '.' + P + '-takki{' + mt('var(--vl5-bg)', 'var(--vl5-rond)') + '}',
       SEL + '.' + P + '-takki:hover{filter:brightness(1.18)}',
       SEL + '.' + P + '-takki:active{transform:translateY(1px)}',
-      SEL + '.' + P + '-ny{' + mt('linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%)', 'rgba(20,24,34,.3)') + ';color:#1f2530!important;text-shadow:none!important}',
+      SEL.replace('.page-title__tools', '.vorur-actions') + '.' + P + '-ny{' + mt('linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%)', 'rgba(20,24,34,.3)') + ';color:#1f2530!important;text-shadow:none!important}',
       // glugginn
       '#' + P + '-bak{position:fixed;inset:0;z-index:12000;background:rgba(8,10,14,.66);display:flex;align-items:flex-start;justify-content:center;padding:28px 16px;overflow:auto;font-family:' + SANS + '}',
       '#' + P + '-gluggi{width:min(1180px,100%);background:#fff;border:1px solid #000;border-radius:12px;box-shadow:0 30px 60px -20px rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.3);overflow:hidden;overflow:clip;font:inherit}',
@@ -416,11 +417,13 @@
   function takkiHtml(l) { return esc(l.takn) + ' ' + esc(l.nafn); }
   function settaTakka() {
     const rod = document.querySelector('#view-vorur .page-title__tools'); if (!rod) return;
+    const adgerdir = document.querySelector('#view-vorur .vorur-actions'); if (!adgerdir) return;
     const ls = allir(false);
     const sig = ls.map(l => l.id + '|' + l.nafn + '|' + l.takn + '|' + l.litur + '|' + l.lysing).join(';');
-    if (rod.dataset.vl5Sig === sig && rod.querySelector('[data-vl5-takki]')) return;
+    if (rod.dataset.vl5Sig === sig && adgerdir.querySelector('.vl5-ny')) return;
     stilar();
     rod.querySelectorAll('[data-vl5-takki]').forEach(b => b.remove());
+    adgerdir.querySelector('.vl5-ny')?.remove();
     const fyrst = rod.firstElementChild;
     const bua = (l) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = P + '-takki'; b.setAttribute('data-vl5-takki', l.id);
@@ -433,16 +436,23 @@
     const ny = document.createElement('button'); ny.type = 'button'; ny.className = P + '-ny'; ny.setAttribute('data-vl5-takki', '_ny');
     ny.title = 'Búa til nýjan verðlista — t.d. Eldvarnareftirlit, Reyklosun, Hávakerfi, Stigleiðsla'; ny.textContent = '＋ Nýr verðlisti';
     ny.addEventListener('click', () => nyr());
-    rod.insertBefore(ny, fyrst);
+    adgerdir.prepend(ny);
     rod.dataset.vl5Sig = sig;
   }
+  // 24.12.2026: aðeins #view-vorur er vaktað (js/vorur.js býr sýnina til við ræsingu), ekki hver breyting á allri síðunni.
   (function vakta() {
-    if (!document.body) { setTimeout(vakta, 200); return; }
-    new MutationObserver(ms => { for (const m of ms) { const t = m.target; if (t && t.closest && t.closest('[data-vl5-takki],#' + P + '-bak,#' + P + '-f')) continue; schedule(); return; } }).observe(document.body, { childList: true, subtree: true });
+    const syn = document.getElementById('view-vorur');
+    if (!syn) { setTimeout(vakta, 200); return; }
+    new MutationObserver(ms => { for (const m of ms) { const t = m.target; if (t && t.closest && t.closest('[data-vl5-takki],#' + P + '-bak,#' + P + '-f')) continue;
+      // 16.12.2026 (verk cc44fd5a): nýteiknaður haus fær takkana strax (áður en hann málast) — áður bættust þeir við
+      // eftir á og ýttu vörulistanum niður um 41 px á tölvu og 118 px í síma (CLS 0,33 / 0,2).
+      const rod = document.querySelector('#view-vorur .page-title__tools');
+      if (rod && !rod.dataset.vl5Sig) { try { settaTakka(); } catch (e) { console.error('[502]', e); } } else schedule(); return; } }).observe(syn, { childList: true, subtree: true });
     if (window.AppSettings && AppSettings.onChange) AppSettings.onChange(() => schedule());
     schedule();
   })();
-  setInterval(() => { if (!document.hidden) schedule(); }, 1500);
+  const vorurOpnar = () => { const v = document.getElementById('view-vorur'); return !!v && v.classList.contains('active'); };
+  setInterval(() => { if (!document.hidden && vorurOpnar()) schedule(); }, 1500);   // sefur þegar Vörur eru ekki opnar
 
   // ── glugginn ───────────────────────────────────────────────────────────────────────────────────────────────
   const bakEl = () => document.getElementById(P + '-bak');

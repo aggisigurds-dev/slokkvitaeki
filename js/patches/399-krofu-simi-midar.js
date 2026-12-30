@@ -53,6 +53,11 @@
       // hvítt á ljósgráu er ólæsilegt (mælt 23.09: rgb(255,255,255) á #9ba1ad).
       // Hausinn fær því sitt eigið málmspjald — sama efni og hitt á síðunni.
       W + '.kym-head{background-image:' + STRIPE + METAL + '!important;background-color:#0a0a0c!important;border:1px solid #23262c!important;border-top:3px solid #971515!important;border-radius:2px!important;padding:14px 16px!important;margin-bottom:12px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 12px 26px -18px rgba(0,0,0,.75)!important}',
+      // 25.12.2026 (bb05f981): síminn teiknar EKKI kym-head heldur .page-title (166), svo titillinn og mánuðurinn stóðu áfram hvítir á
+      // ljósgráu (mælt 2,1:1 og 1,8:1 í 390 og 412 px, mánuðurinn 2,2:1 í 980 px). Sama málmspjald, þéttara.
+      'html[data-viewmode="mobile"] body #view-krofu-yfirlit#view-krofu-yfirlit' + P + ' .page-title{background-image:' + STRIPE + METAL + '!important;background-color:#0a0a0c!important;border:1px solid #23262c!important;border-top:3px solid #971515!important;border-radius:2px!important;padding:8px 10px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 12px 26px -18px rgba(0,0,0,.75)!important}',
+      // Platan er alltaf dökk, svo titillinn er alltaf hvítur: 409 (_s409-nidri) og 166 (appmode) dekkja hann annars þegar hann stendur neðarlega.
+      'html[data-viewmode="mobile"] body #view-krofu-yfirlit#view-krofu-yfirlit' + P + ' .page-title h1{color:#fff!important;-webkit-text-fill-color:#fff!important}',
       W + '.kym-title{font-size:30px!important;line-height:1!important;color:#fff!important}',
       W + '.kym-head .kym-sub,' + W + '.kym-head p,' + W + '.kym-head>div>div{color:#c9d0db!important}',
 
@@ -67,7 +72,7 @@
       W + '.stat-card--hero::after{background:#2f7fc9}',
       W + '.stat-card--blue::after,' + W + '.stat-card--info::after{background:#2f7fc9}',
       W + '.stat-card--green::after,' + W + '.stat-card--ok::after{background:#16783f}',
-      W + '.stat-card__label{font-family:' + MONO + '!important;font-size:9.5px!important;font-weight:700!important;letter-spacing:.12em!important;text-transform:uppercase!important;color:#aeb6c4!important}',
+      W + '.stat-card__label{font-family:' + MONO + '!important;font-size:12px!important;font-weight:700!important;letter-spacing:.02em!important;text-transform:uppercase!important;color:#aeb6c4!important}',
       W + '.stat-card__value{font-family:' + DISPLAY + '!important;font-weight:800!important;letter-spacing:-.02em!important;color:#fff!important}',
       W + '.stat-card__icon{background:rgba(255,255,255,.06)!important;border-radius:2px!important;border:1px solid rgba(255,255,255,.10)!important}',
       W + '.stat-card p,' + W + '.stat-card small,' + W + '.stat-card div:not(.stat-card__value):not(.stat-card__icon){color:#c9d0db!important}',
@@ -98,7 +103,7 @@
       // Ferkantaðir, silfraðir; sá sem er VIRKUR (.on) fær grænan málm — sama
       // regla og annars staðar: grænt = búið, ekki skraut.
       W + '.ky-abtn{border-radius:2px!important;border:1px solid rgba(20,24,34,.16)!important;background:' + SILVER + '!important;color:#3a4250!important;box-shadow:none!important;min-height:44px!important}',
-      W + '.ky-abtn .ky-abtn-lbl{font-family:' + MONO + '!important;font-size:9.5px!important;font-weight:700!important;letter-spacing:.04em!important}',
+      W + '.ky-abtn .ky-abtn-lbl{font-family:' + MONO + '!important;font-size:12px!important;font-weight:700!important;letter-spacing:-.02em!important}',
       W + '.ky-abtn.on{background-image:' + STRIPE + GREEN + '!important;border-color:rgba(52,168,98,.45)!important;color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.5)!important}',
       W + '.ky-abtn.on .ky-abtn-lbl{color:#fff!important}',
 
@@ -109,6 +114,9 @@
 
       // ── Minnispunkta-reiturinn í röðinni ────────────────────────────────
       W + '._ky-note{border-radius:2px!important;border:1px solid rgba(20,24,34,.14)!important;border-left:3px solid #d3ab4e!important;background:#fff!important;font-family:' + SANS + '!important}',
+
+      // ── Leturgólf (16.12.2026): kennitölur, netföng, „0 d.“ og merkimiðar eru með inline stærð úr 166 ──
+      ['8px', '8.5px', '9px', '9.5px', '10px', '10.5px', '11px', '11.5px'].map((v) => '[style*="font-size:' + v + '"],[style*="font-size: ' + v + '"]').join(',').split(',').map((x) => W + x).join(',') + '{font-size:12px!important}',
     ].join('\n');
   }
 

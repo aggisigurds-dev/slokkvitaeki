@@ -1,6 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>teikning-gluggi fixture</title>
+<link rel="stylesheet" href="../css/teikningar-brunaholf-v3.css">
 <style>
 /* Sama grind og app.css — bakgrunnur fullur, spjaldið 560 px. */
 .modal.open {
@@ -40,6 +41,11 @@
 <script>
 window.U = { e: function (s) { return String(s == null ? '' : s); } };
 window.Toast = { show: function () {} };
+var vidmot = new Map();
+window.Vidmot = {
+  lesaTaeki: function (key, fallback) { return vidmot.has(key) ? vidmot.get(key) : fallback; },
+  setjaTaeki: function (key, value) { vidmot.set(key, value); }
+};
 window.Modal = {
   open: function (id) {
     var el = document.getElementById(id);

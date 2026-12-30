@@ -343,7 +343,7 @@
     const row = {
       serial, type: type || null, size: size || null,
       client: clientName || null, customer_base_id: baseId || null,
-      seasonal_job_id: jobId || null, custody_status: 'móttekið', status: 'ok',
+      seasonal_job_id: jobId || null, custody_status: 'móttekið', status: 'active',
       received_at: todayIso(), picked_up_at: null,
     };
     let saved = null;
@@ -398,7 +398,7 @@
     const rows = serials.map(serial => ({
       serial, type: type || null, size: size || null,
       client: clientName || null, customer_base_id: baseId || null,
-      seasonal_job_id: jobId || null, custody_status: 'móttekið', status: 'ok',
+      seasonal_job_id: jobId || null, custody_status: 'móttekið', status: 'active',
       received_at: todayIso(), picked_up_at: null,
     }));
     let saved = [];

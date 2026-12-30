@@ -1,0 +1,39 @@
+{
+  "id": "/app/binni/",
+  "name": "Binni Firestarter — Slökkvitæki",
+  "short_name": "Firestarter",
+  "description": "Þjónusta á staðnum: ársskoðun slökkvitækja, brunakerfi, slökkvikerfi, úðakerfi, stigleiðsla, borðið, Kröfu yfirlit, Sala og Gera reikning.",
+  "start_url": "/app/binni/",
+  "scope": "/app/binni/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "lang": "is",
+  "icons": [
+    {
+      "src": "/img/app-tokn/png/22-eldur-metalraud-192.png?v=1",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/img/app-tokn/png/22-eldur-metalraud-512.png?v=1",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/img/app-tokn/png/22-eldur-metalraud-192-maskable.png?v=1",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/img/app-tokn/png/22-eldur-metalraud-512-maskable.png?v=1",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

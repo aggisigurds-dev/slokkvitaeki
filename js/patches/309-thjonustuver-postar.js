@@ -243,7 +243,7 @@
   // ── 21.09.2026 (úttekt): „svarað"-merkið býr í samskipti_stada (PK fyrirtaeki_id — sama tafla og 286/287) ──
   // Merkið gildir fyrir ALLAR byggingar félagsins (sama regla og 286 markHandled / 287 tMark).
   // localStorage (HKEY) er áfram skyndiminni + varaleið svo ekkert glatist ef netkallið bregst.
-  const hver = () => { try { return localStorage.getItem('ky_me') || localStorage.getItem('bs_employee') || me(); } catch (_) { return me(); } };
+  const hver = () => { try { return localStorage.getItem('ky_me') || localStorage.getItem('bs_employee') || (window.BordStarfsmadur && BordStarfsmadur.innskradur ? BordStarfsmadur.innskradur() : '') || me(); } catch (_) { return me(); } };
   const tms = (x) => { const t = Date.parse(x || ''); return isNaN(t) ? 0 : t; };
   async function saveHandledServer(sb, pairs) {   // pairs: [[base_id, iso]]
     const nu = nowIso(), who = hver(), rows = [];
@@ -470,6 +470,7 @@
         '<label>Efni</label><input id="tvp-subj" value="' + esc('Re: ' + (m.subject || '')) + '">' +
         '<label>Leiðbeining til AI (valfrjálst)</label><input id="tvp-instr" placeholder="t.d. „staðfestu að við sendum reikning á morgun"">' +
         '<label>Svar</label><textarea id="tvp-reply" placeholder="Skrifaðu svar — eða ýttu á ✨ Semja uppkast"></textarea>' +
+        '<label>Viðhengi</label><div id="tvp-vidh"></div>' +
       '</div>' +
       '<div class="mfoot">' +
         '<button class="tvp-btn dark" id="tvp-gen">✨ Semja uppkast</button>' +
@@ -478,7 +479,8 @@
         '<button class="tvp-btn prim" id="tvp-send">📤 Senda svar</button>' +
       '</div>';
     document.body.appendChild(bd); document.body.appendChild(md);
-    MODAL = { g, m };
+    const vidh = document.getElementById('tvp-vidh');
+    MODAL = { g, m, eigin: vidh && window.EiginVidhengi ? EiginVidhengi.setja(vidh) : null };   // 30.12.2026: eigin viðhengi (601)
     document.addEventListener('keydown', onModalKey);
     document.getElementById('tvp-mx').addEventListener('click', closeModal);
     document.getElementById('tvp-cancel').addEventListener('click', closeModal);
@@ -510,7 +512,7 @@
   }
   async function sendReply() {
     if (!MODAL) return;
-    const { g, m } = MODAL;
+    const minn = MODAL, { g, m, eigin } = minn;
     const to = (m.sender_email || '').trim();
     const subject = (document.getElementById('tvp-subj').value || '').trim() || ('Re: ' + (m.subject || ''));
     const bodyTxt = (document.getElementById('tvp-reply').value || '').trim();
@@ -520,9 +522,12 @@
     const btn = document.getElementById('tvp-send'); btn.disabled = true; mSet('Sendi…');
     const html = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#0f172a;white-space:pre-wrap;line-height:1.6">' + esc(bodyTxt) + '</div>';
     try {
-      const payload = { from: emailFrom(), to: [to], subject, html };
-      const r = await (window.AppMail ? window.AppMail.send(payload)
-        : fetch('/api/email-send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }));
+      const attachments = eigin ? await eigin.tilbuin() : [];
+      if (MODAL !== minn) return;   // glugganum var lokað á meðan skráin var lesin
+      const payload = Object.assign({ from: emailFrom(), to: [to], subject, html }, attachments.length ? { attachments } : {});
+      // /api/email-send (Resend) er dautt fyrir eldklar.is — engin varaleið, sjá 240.
+      if (!(window.AppMail && window.AppMail.send)) throw new Error('Póstleiðin (AppMail) hefur ekki hlaðist — endurhlaðið síðuna. Ekkert var sent.');
+      const r = await window.AppMail.send(payload);
       if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.message || e.error || ('HTTP ' + r.status)); }
       mSet('✓ Svar sent á ' + to, 'ok');
       toast('✓ Svar sent á ' + to);
@@ -649,7 +654,11 @@
       e.stopPropagation();                                      // opnar ekki/lokar spjaldinu
       if (e.ctrlKey || e.metaKey || e.shiftKey) return;         // nýr flipi: vafrinn sér um #company/<id>
       e.preventDefault();
-      try { if (window.App && App.switchView) App.switchView('companies'); if (window.Companies && Companies.openDetail) Companies.openDetail(+a.getAttribute('data-fyr')); }
+      try {
+        var fyr = +a.getAttribute('data-fyr');
+        if (typeof window._openCompanySafe === 'function' && window.App && window.Companies) window._openCompanySafe(fyr);
+        else if (window.App && App.switchView) { App.switchView('companies'); if (window.Companies && Companies.openDetail) Companies.openDetail(fyr); }
+      }
       catch (_) { location.hash = '#company/' + a.getAttribute('data-fyr'); }
     }));
     host.querySelectorAll('[data-act="reply"]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const g = byBase(b); if (g) openReply(g); }));

@@ -8,8 +8,13 @@
  * Proves:
  *   (1) SOURCE: lookupKt queries both dash and digits forms, keeps limit(20),
  *       walk-in 999999 still short-circuits, pickBest prefers pinned co_id.
- *   (2) DATA: a known hyphenated company with afslattur_pct>0 is found by the
+ *   (2) DATA: a known hyphenated company with a discount is found by the
  *       dual-form query (Colas Gullhella 15%).
+ *
+ * 24.12.2026: Colas fór úr afslattur_pct í afsláttarhóp 09.12.2026 (afslattur_pct = 0, hópurinn ber 15 %). Karfan fær hann
+ * þá úr 296 (fetchTierFor → applyCart), ekki úr lookupKt. Vörðurinn krafðist prósentunnar og var rauður á réttum gögnum.
+ * Nú gildir ANNAÐHVORT prósenta á félaginu EÐA virkur hópur sem gefur prósentu — og leið hópsins í körfuna er lesin líka,
+ * því bresti hún er 15 % farið án þess að afslattur_pct segi frá.
  *
  * Read-only, publishable key. Does not call Payday.
  */
@@ -48,16 +53,33 @@ if (!/posState\.discount_pct\s*=\s*\+m\.afslattur_pct/.test(ups)) {
   fail('114 selectCustomer does not copy afslattur_pct into cart discount_pct.');
 }
 
+// Hópurinn verður að rata í körfuna: 296 flettir honum upp á báðum rithætti kt og skrifar línuprósentuna.
+const hop = fs.readFileSync(path.join(__dirname, '..', 'js', 'patches', '296-afslattarhopar.js'), 'utf8');
+const pat = (hop.match(/function ktPatterns[\s\S]{0,400}?\n  }/) || [''])[0];
+if (!/slice\(0, ?6\)[\s\S]*slice\(6\)/.test(pat)) fail('296 ktPatterns no longer builds the hyphenated kennitala — the group lookup would miss every company.');
+if (!/from\('fyrirtaeki'\)\.select\('discount_tier_id'\)\.in\('kennitala', pats\)/.test(hop)) fail('296 fetchTierFor no longer reads discount_tier_id by kennitala.');
+if (!/l\.disc_pct = pct/.test(hop)) fail('296 applyCart no longer writes the group discount onto cart lines.');
+
+// Eftir fetch: exitCode + return, aldrei process.exit (libuv-hrun á Windows, útkóði 127).
+const raudt = (msg) => { console.log('RED: ' + msg); process.exitCode = 1; };
+const les = async (slod) => (await fetch(`${SUPA}/rest/v1/${slod}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } })).json();
+
 (async () => {
   const r = await fetch(
-    `${SUPA}/rest/v1/fyrirtaeki?or=(kennitala.eq.420187-1499,kennitala.eq.4201871499)&deleted_at=is.null&select=id,nafn,afslattur_pct,kennitala`,
+    `${SUPA}/rest/v1/fyrirtaeki?or=(kennitala.eq.420187-1499,kennitala.eq.4201871499)&deleted_at=is.null&select=id,nafn,afslattur_pct,discount_tier_id,kennitala`,
     { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } }
   );
   const rows = await r.json();
-  if (!Array.isArray(rows) || !rows.length) fail('dual-form query returned 0 Colas rows — hyphenated kt lookup is broken.');
+  if (!Array.isArray(rows) || !rows.length) return raudt('dual-form query returned 0 Colas rows — hyphenated kt lookup is broken.');
   const gull = rows.find(x => x.id === 218);
-  if (!gull) fail('Colas Gullhella #218 missing from dual-form result.');
-  if (!(+gull.afslattur_pct > 0)) fail('Gullhella afslattur_pct is 0 — card 15% would not reach the cart.');
+  if (!gull) return raudt('Colas Gullhella #218 missing from dual-form result.');
+  let hopur = null;
+  if (gull.discount_tier_id) {
+    const t = await les('discount_tiers?select=tier_name,virkt,ext_service_pct,ext_refill_pct,hardware_purchase_pct&id=eq.' + gull.discount_tier_id);
+    hopur = Array.isArray(t) && t[0] && t[0].virkt !== false ? t[0] : null;
+  }
+  const hopPct = hopur ? Math.max(+hopur.ext_service_pct || 0, +hopur.ext_refill_pct || 0, +hopur.hardware_purchase_pct || 0) : 0;
+  if (!(+gull.afslattur_pct > 0) && !(hopPct > 0)) return raudt('Gullhella ber hvorki afslattur_pct né virkan afsláttarhóp — 15 % ná ekki í körfuna.');
   const digitsOnly = await fetch(
     `${SUPA}/rest/v1/fyrirtaeki?kennitala=eq.4201871499&select=id`,
     { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } }
@@ -65,6 +87,6 @@ if (!/posState\.discount_pct\s*=\s*\+m\.afslattur_pct/.test(ups)) {
   if (Array.isArray(digitsOnly) && digitsOnly.length > 0) {
     console.log('(info) digits-only kt rows exist; dual-form still required for hyphenated majority.');
   }
-  console.log(`Colas sites via dual-form: ${rows.length} · Gullhella #218 = ${gull.afslattur_pct}%`);
-  console.log('GREEN: POS lookupKt finds hyphenated kt and copies afslattur_pct into the cart.');
-})().catch(e => fail(String(e && e.message || e)));
+  console.log(`Colas sites via dual-form: ${rows.length} · Gullhella #218 = ${hopPct > 0 ? 'hópurinn „' + hopur.tier_name + '" ' + hopPct : gull.afslattur_pct}%`);
+  console.log('GREEN: POS lookupKt finds hyphenated kt and the discount (percentage or group) reaches the cart.');
+})().catch(e => raudt(String(e && e.message || e)));

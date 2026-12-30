@@ -112,7 +112,9 @@
   // Á alvöru síma er ritillinn UNDIR forskoðuninni: telja hæð hans frá, ekki breidd.
   function fitScale(d) {
     const phone = isNativePhoneViewport();
-    const bh = phone ? 52 : 46;
+    // 28.11.2026: stikan brotnar í línur á tölvu (sjá open()), svo hæð hennar er MÆLD en ekki föst 46 px.
+    let bh = phone ? 52 : 46;
+    try { const st = overlay && overlay.firstElementChild; if (st && !phone && st.offsetHeight > bh) bh = st.offsetHeight + 8; } catch (_) {}
     const editorH = phone ? Math.round(Math.min(window.innerHeight * 0.42, 380)) : 0;
     const availH = Math.max(phone ? 140 : 280, window.innerHeight - bh - 26 - editorH);
     const chrome = phone ? 24 : EDITOR_W + 48;
@@ -163,7 +165,11 @@
       const dk = overlay.querySelector('#_df-dock');
       if (dk) { dk.style.display = ''; dk.textContent = docked ? '⇥ Fylla skjá' : '⇤ Til hliðar'; }
     }
-    if (scaler) scaler.style.transform = 'scale(' + sc + ')';
+    // 08.12.2026 (Agnar: „næ ekki að scrolla niður … skuggi eins og eitthvað liggi yfir"): `zoom` í stað
+    // `transform:scale`. transform minnkar EKKI layout-stærð, svo #_devframe-stage hélt fullri hæð rammans (phantom
+    // skrun) — skrun lenti á stage í stað efnis og dökka bakið undir sást. zoom minnkar layout-stærðina líka → ekkert
+    // phantom-skrun, skrun fer í efnið (iframe). Mælt: stage 868→459px, stageScrollable satt→ósatt.
+    if (scaler) { scaler.style.zoom = sc; scaler.style.transform = ''; }
     const lbl = overlay.querySelector('#_df-pct');
     if (lbl) lbl.textContent = Math.round(sc * 100) + '%' + (zoom == null ? ' · passa' : '');
     document.documentElement.style.setProperty('--devframe-dock', docked ? '1' : '0');
@@ -189,7 +195,10 @@
   function frameUrl(devKey, target) {
     try {
       const u = new URL(target || location.href, location.origin);
-      if (!target) u.searchParams.set('devframe', devKey);
+      // 28.11.2026: slóð frá kallanda sem BER devframe= (app eða allt kerfið úr Öpp-síðunni) fylgir tækinu sem er valið.
+      // Áður stóð gamla gildið eftir þegar skipt var um tæki í stikunni: S26-slóð í spjaldtölvuramma þvingaði símaham.
+      // Slóð án devframe (Brunahólfs-flipi, sjálfstæð HTML-síða) er áfram römmuð óbreytt.
+      if (!target || u.searchParams.has('devframe')) u.searchParams.set('devframe', devKey);
       const dv = DEVICES[devKey];
       if (dv && dv.krom) u.searchParams.set('simikrom', String(dv.krom));
       else u.searchParams.delete('simikrom');
@@ -263,8 +272,13 @@
     const bar = document.createElement('div');
     // Fjögur snið + heiti + ↗ ↻ ✕ komast ekki fyrir í mjóum glugga — barinn
     // skrunast frekar en að klippast (sama regla og annars staðar í appinu).
-    bar.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:8px;flex:none;'
-      + 'max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding-bottom:2px';
+    // 28.11.2026: á tölvu BROTNAR stikan í línur í stað þess að skrunast. Með „Benda Claude á" (540) komst hún ekki
+    // fyrir á 1440 px skjá og takkar hurfu hægra megin án þess að neitt sýndi að þeir væru til. Á alvöru síma skrunast
+    // hún áfram (fimm línur af tökkum ætu skjáinn). fitScale mælir hæðina.
+    bar.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:8px;flex:none;max-width:100%;'
+      + (isNativePhoneViewport()
+        ? 'overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding-bottom:2px'
+        : 'flex-wrap:wrap;row-gap:6px');
     bar.innerHTML =
       Object.keys(DEVICES).map(k =>
         '<button data-dev="' + k + '" style="all:unset;cursor:pointer;font:700 12.5px \'IBM Plex Sans\',-apple-system,\'Segoe UI\',sans-serif;color:' + (k === devKey ? '#0f1117' : '#e5e9f0') + ';background:' + (k === devKey ? '#fff' : 'rgba(255,255,255,.12)') + ';padding:8px 14px;border-radius:9px;flex:0 0 auto;white-space:nowrap">' + DEVICES[k].label + ' · ' + DEVICES[k].w + '×' + DEVICES[k].h + '</button>').join('') +
@@ -285,7 +299,7 @@
       '<button id="_df-refresh" style="all:unset;cursor:pointer;font:700 12.5px sans-serif;color:#e5e9f0;background:rgba(255,255,255,.12);padding:8px 12px;border-radius:9px" title="Endurhlaða rammann (sækir nýjustu stíla)">↻</button>' +
       '<button id="_df-close" title="Loka rammanum (Esc)" style="all:unset;cursor:pointer;position:sticky;right:0;flex:0 0 auto;white-space:nowrap;margin-left:auto;box-shadow:-10px 0 14px -6px rgba(8,10,14,.9);font:700 12.5px sans-serif;color:#fff;background:#c9403a;padding:8px 14px;border-radius:9px">✕ Loka</button>';
     scaler = document.createElement('div');
-    scaler.style.cssText = 'flex:none;transform:scale(' + scale + ');transform-origin:top center';
+    scaler.style.cssText = 'flex:none;zoom:' + scale;   // zoom (ekki transform:scale) svo layout-stærð fylgi — sjá applyView
     const bezel = document.createElement('div');
     bezel.style.cssText = 'padding:12px;background:linear-gradient(160deg,#2b2f36,#101216);border-radius:' + (d.radius + 12) + 'px;box-shadow:0 24px 70px -20px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.14)';
     iframe = document.createElement('iframe');

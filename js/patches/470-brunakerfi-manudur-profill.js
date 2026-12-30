@@ -55,7 +55,8 @@
     if (!AS || !AS.save || !AS.path) return { ok: false, villa: 'Stillingageymslan (AppSettings) er ekki hlaðin' };
     var fyrir = (AS.path(KEY) || {})[String(fid)];
     if (!fyrir) return { ok: false, villa: 'Fyrirtækið er ekki á áskriftarlista brunakerfa — bættu því við í „Brunakerfisþjónusta" fyrst' };
-    var sent = { inspect_month: +m || 0 };
+    // Mánuður valinn á prófílnum er handvirkur: kveikjan thjonusta_fra_blob les merkið (09.12.2026).
+    var sent = { inspect_month: +m || 0, inspect_month_manual: (+m || 0) > 0 };
     // Eldra `true`-snið: skrifið þarf að reisa hlutinn, annars félli djúp-sameiningin og staðfestingin (sbr. 388).
     if (typeof fyrir !== 'object') sent.co_id = +fid;
     var patch = {}; patch[String(fid)] = sent;
