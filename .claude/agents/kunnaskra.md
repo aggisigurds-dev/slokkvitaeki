@@ -144,6 +144,27 @@ banner-note efst. Notar EKKI patch 157 `doMerge()` (sem á við þegar tvær ra�
 — má eyða/breyta/skrifa yfir án afleiðinga. Serial-árekstrar við úttækjatilfærslu
 eru ekki vandi.
 
+**GILDRA — `uttaeki.client` er NAFNA-STRENGUR, ekki `customer_base_id` (2026-08-07,
+Strandasel 9-11 missti 7 tæki):** þótt `uttaeki` beri `customer_base_id`+`worksite_id`
+dálka (sjá Kerfis-kort-athugasemdina í brunaholf/CLAUDE.md) **nota fyrirtækjaprófíllinn
+(patch 158), merge-verkfærin (157:922) og Aksturslistinn (268, „Á verkstæði") öll
+`uttaeki.client === fyrirtaeki.nafn`-strengjasamanburð** til að finna tæki fyrirtækis
+— `customer_base_id` er til en EKKI lesinn fyrir þetta. Nafnbreyting á fyrirtæki
+(t.d. „Strandasel 9" → „Húsfélagið Strandasel 9-11") skilur tækin eftir á GAMLA
+nafninu → prófíllinn sýnir „Engin tæki skráð" (0) þótt tækin séu óhreyfð og virk.
+**Lagað 2026-08-07** með Postgres trigger `cascade_company_rename_to_equipment`
+(á `fyrirtaeki`+`vidskiptavinir`.`nafn` update → cascade-ar `uttaeki.client` +
+`lanstaeki.client` sjálfkrafa — sjá `sql/2026-08-07_cascade_rename_equipment.sql`).
+Eldri munaðarlausir hópar (frá ÁÐUR EN triggerinn var settur upp) finnast svona:
+```sql
+select u.client, count(*) from uttaeki u where u.status='active'
+  and not exists (select 1 from fyrirtaeki f where f.nafn=u.client and f.deleted_at is null)
+  and not exists (select 1 from vidskiptavinir v where v.nafn=u.client)
+group by u.client order by 2 desc;
+```
+5 slíkir hópar biðu Agnars staðfestingar við útgáfu (sjá Verkefnalisti): Eskivellir 5
+(5 tæki), Sléttuvegur 7 (12), Njálsgata (7), Írabakki (3), „Húsfélag" (7).
+
 Wiring: nýr `<script>` í index.html (eftir 235), `App.switchView('sameining')`
 hook, patch 218 ALIAS update fyrir `#sameining` deep-link, klónaður
 hliðarstiku-hnappur frá Bakendi. `window.Sameining = {open, reload}`.

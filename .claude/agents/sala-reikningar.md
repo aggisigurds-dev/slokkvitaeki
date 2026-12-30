@@ -109,6 +109,18 @@ birtist strax í „Skjöl & viðhengi" árstöflunni (patch 199), í úttektars
   án Drive-PDF (`_saleId`) er nú teiknaður sem PDF beint úr sölunni gegnum
   `ReceiptSender.invoiceAttachment` (sami háttur og 253 Fyrri viðskipti-búntið) svo
   reikningurinn dettur ALDREI úr búnti („nothing disappears"), líka fyrir eldri ár.
+- **GILDRA — afturkölluð Payday-krafa telst sem reikningur-kandídat (2026-08-07,
+  Þangbakki 8-10):** sjálf-tengingin í 199 (skýrsla ↔ reikningur per ár) krefst
+  NÁKVÆMLEGA eins reiknings það árið — með tveimur eða fleiri verður árið „óvíst"
+  og handvirki „— hvaða reikningur? —" veljarinn birtist í stað sjálfvirkrar
+  tengingar. Afturkölluð Payday-krafa er sjálf-skráð í `customer_documents` sem
+  TVÆR `reikningur`-raðir sem núlla hvor aðra (`notes` ber „Sjálfvirk skráning úr
+  Payday (CANCELLED)" +X og kredit-tvíburinn „...(CREDIT)" −X) — hvorug er alvöru
+  reikningur en báðar töldust með. `isVoidInvoiceDoc()` sleppir doc-röðum með
+  CANCELLED/CREDIT/AFTURK/KREDIT í `notes` úr reiknings-kandidötum ársins (aðeins
+  doc-raðir — viðhengi/sölu-raðir bera aldrei þessa Payday-notu). Athugaðu þetta
+  fyrst ef sjálf-tenging neitar á ári sem lítur út fyrir að hafa bara einn ALVÖRU
+  reikning.
 
 ## Ritanlegt PER STK-verð + Reykskynjari-kortlagning — 129/165/128/73 (2026-07-31)
 

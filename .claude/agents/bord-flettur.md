@@ -40,7 +40,11 @@ lestu öll þrjú, því þau grípa sama atburðinn.
   gallinn; patchar 100 + 136 voru bara til að afvopna hann). **Ekki endurvekja.**
 - **`276-brunakerfi-back.js` — bakk lokar efsta LAGI** (gluggar, form, ritlar,
   verðlista-ritill, greiðsluglugginn …). Ýtir færslum **án** slóðarbreytingar.
-  Í uppsettu öppunum (`/app/<key>/`) er læst buffer svo bakk loki aldrei appinu;
+  Í uppsettu öppunum (`/app/<key>/`) heldur hann botn-varnagla `{bkRoot:1}`
+  (`armRoot()`) sem er endurýtt í hvert sinn sem síðu-bakk myndi annars detta
+  út úr appinu — appið lokast því aldrei á bakk, en hvert bakk fer samt EITT
+  skref (sjá 2026-08-06 hér fyrir neðan — áður var hann einn fastur buffer sem
+  endurýtti sig á HVERT popstate, svo bakk hoppaði alltaf beint á forsíðuna).
   Bílstjórinn á sitt eigið `armBack` í 219.
 - **`277-nav-back.js` — bakk fer á fyrri SÍÐU í appinu** (2026-07-22, ósk
   Agnars: bakk „turned off the program" hversu langt sem maður var kominn inn).
@@ -52,6 +56,14 @@ lestu öll þrjú, því þau grípa sama atburðinn.
   skrifa sinn eigin hash (219/231/232/239). Beðið er eftir að slóðin sitji kyrr
   (~240ms) svo tveggja-skrefa skrif 235 (`#fyrirtaeki` → `#company/293`) gefi
   EINA færslu en ekki tvær.
+- **2026-08-06 (Agnar: „back only one step, everywhere — not all the way to
+  the beginning or closing the app"):** 277 var áður SLEPPT í öllum uppsettu
+  öppunum (`/app/<key>/`, `?app=`) — appið bjó þar ALDREI til síðu-bakk-færslur
+  og bakk hoppaði beint á forsíðuna. 277 keyrir núna **líka í uppsettu
+  öppunum** (aðeins Bílstjórinn er áfram undanskilinn — hann á sitt eigið
+  `armBack` í 219); 276 heldur botn-varnaglanum (sjá að ofan) svo appið lokist
+  samt aldrei. Sannreynt með einangruðu Chromium-history-prófi (app + vef):
+  ein bakk-færsla per síðuflakk, bakk fer eitt skref, appið lokast aldrei.
 
 Lögin stafla rétt: 276 situr ofan á 277, svo bakk lokar fyrst opnum glugga og
 fer svo á fyrri síðu. **Ef þú bætir `pushState` við einhvers staðar annars
@@ -276,4 +288,31 @@ Fjármála-appið (og Brunahólf-appið) fá tvær síður í viðbót, gegnum S
 fóru líka í einskiptis-`insertOnce`-migrations (`__rf1`, `__jv1`, `__jv1b`) — sama
 mynstur og `__brky1`/`__vkp1`. Þær bætast við ÞEGAR-vistaðar stillingar EINU SINNI;
 af-haki notandinn þær eftirá troða þær sér ekki inn aftur.
+
+## Modal → view: fleiri hnútar í 231/268-mynstrinu (2026-08-07)
+
+Ósk Agnars: „make the page yfirferð greiðslna and the page draft just a normal
+page.. I dont like this popup pages". **`143-drog-list.js`** (Drög) og
+**`193-payment-review.js`** (Yfirferð greiðslna) voru báðar fljótandi modal-
+gluggar (`position:fixed;inset:0` yfirlag á `body`) — nú venjulegar `view`-síður,
+fylgt sama mynstri og Verkborð (231) / Aksturslisti (268):
+
+- Hvor patch býr til sitt `#view-drog` / `#view-payrev` (`class="view"`) DÝNAMÍSKT
+  við hlið kjarna-view-anna — ENGIN ný `#view-*` div í index.html shell-inu þarf.
+  Modal-hausinn (titill, síur, röðun-select) færist í view-hausinn; ✕-takkinn og
+  bakgrunns-skyggingin hverfa — venjuleg síða hefur enga „lokun", maður fer í
+  burtu um hliðarstikuna eða bakk-takkann.
+- `App.switchView` vafið (`view===NAV_KEY` → `show()`, annars fram hjá + fela).
+  Sýnileiki keyrir á `.view.active{display:block}` (app.css) — ekkert sér-stílað.
+  Hliðarstiku-hnappurinn er `data-view`-hnappur, ekki lengur modal-opnari.
+- Slóðir skráðar í 218 `ALIAS` (`#drog`, `#payrev` + `#greidslur` sem fallegri
+  slóð → `#payrev`); hver patch les líka sína boot-slóð + `hashchange` (eins
+  og 268). Bakk-takkinn (276/277) virkar ÁN auka-kóða: `show()` skrifar hash
+  með `replaceState` → 277 gerir alvöru bakk-færslu af sjálfu sér.
+- Ytri kallarar (`window.DrogList.open`, `window.PaymentReview.open`, POS
+  „Drög"-hnappurinn) vísa nú á `show()` í stað þess að poppa modal — þeir
+  **flakka** núna í síðuna frekar en að leggja modal ofan á núverandi sýn.
+
+Næst þegar eitthvað á að hætta að vera popup: 231/268/143/193 eru núna FJÓRAR
+tilvísanir í sama mynstrið — lestu eina þeirra frekar en að finna upp nýtt.
 
