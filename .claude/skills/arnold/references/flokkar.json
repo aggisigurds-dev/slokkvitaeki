@@ -80,7 +80,7 @@
    "neydarlysing": {
     "skylt": true,
     "skilyrdi": "Í öllum notkunarflokkum nema 3: á flóttaleiðum, 60 mín, 1 lux í miðlínu flóttaleiðar, 5 lux í stigum; utan við útihurðir í flóttaleið. Prófun mánaðarlega/árlega (EN 50172). Staðfesting til slökkviliðs undirrituð af rafvirkjameistara.",
-    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4) · sjá neydarlysing.md",
+    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4)",
     "url": "https://island.is/reglugerdir/nr/0112-2012"
    },
    "utljos": {
@@ -199,7 +199,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skylt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    },
    {
     "id": "brunavidvorun",
@@ -276,7 +276,7 @@
    "neydarlysing": {
     "skylt": true,
     "skilyrdi": "Í öllum notkunarflokkum nema 3: á flóttaleiðum, 60 mín, 1 lux í miðlínu flóttaleiðar, 5 lux í stigum; utan við útihurðir í flóttaleið. Prófun mánaðarlega/árlega (EN 50172). Staðfesting til slökkviliðs undirrituð af rafvirkjameistara.",
-    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4) · sjá neydarlysing.md",
+    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4)",
     "url": "https://island.is/reglugerdir/nr/0112-2012"
    },
    "utljos": {
@@ -388,7 +388,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skylt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    }
   ],
   "ovissa": [
@@ -449,7 +449,7 @@
    "neydarlysing": {
     "skylt": true,
     "skilyrdi": "Í öllum notkunarflokkum nema 3: á flóttaleiðum, 60 mín, 1 lux í miðlínu flóttaleiðar, 5 lux í stigum; utan við útihurðir í flóttaleið. Prófun mánaðarlega/árlega (EN 50172). Staðfesting til slökkviliðs undirrituð af rafvirkjameistara.",
-    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4) · sjá neydarlysing.md",
+    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4)",
     "url": "https://island.is/reglugerdir/nr/0112-2012"
    },
    "utljos": {
@@ -561,7 +561,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skylt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    },
    {
     "id": "brunavidvorun",
@@ -671,7 +671,7 @@
    "neydarlysing": {
     "skylt": true,
     "skilyrdi": "Í öllum notkunarflokkum nema 3: á flóttaleiðum, 60 mín, 1 lux í miðlínu flóttaleiðar, 5 lux í stigum; utan við útihurðir í flóttaleið. Prófun mánaðarlega/árlega (EN 50172). Staðfesting til slökkviliðs undirrituð af rafvirkjameistara. Sérstaklega hættuleg svæði: fullur styrkur á 0,5 s.",
-    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4) · sjá neydarlysing.md",
+    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4)",
     "url": "https://island.is/reglugerdir/nr/0112-2012"
    },
    "utljos": {
@@ -783,7 +783,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skylt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    },
    {
     "id": "brunavidvorun",
@@ -866,7 +866,7 @@
    "neydarlysing": {
     "skylt": true,
     "skilyrdi": "Í öllum notkunarflokkum nema 3: á flóttaleiðum, 60 mín, 1 lux í miðlínu flóttaleiðar, 5 lux í stigum; utan við útihurðir í flóttaleið. Prófun mánaðarlega/árlega (EN 50172). Staðfesting til slökkviliðs undirrituð af rafvirkjameistara.",
-    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4) · sjá neydarlysing.md",
+    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4)",
     "url": "https://island.is/reglugerdir/nr/0112-2012"
    },
    "utljos": {
@@ -978,7 +978,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skylt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    },
    {
     "id": "brunavidvorun",
@@ -1052,7 +1052,7 @@
    "neydarlysing": {
     "skylt": true,
     "skilyrdi": "Í öllum notkunarflokkum nema 3: á flóttaleiðum, 60 mín, 1 lux í miðlínu flóttaleiðar, 5 lux í stigum; utan við útihurðir í flóttaleið. Prófun mánaðarlega/árlega (EN 50172). Staðfesting til slökkviliðs undirrituð af rafvirkjameistara.",
-    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4) · sjá neydarlysing.md",
+    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4)",
     "url": "https://island.is/reglugerdir/nr/0112-2012"
    },
    "utljos": {
@@ -1164,7 +1164,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skylt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    },
    {
     "id": "brunavidvorun",
@@ -1240,7 +1240,7 @@
    "neydarlysing": {
     "skylt": true,
     "skilyrdi": "Í öllum notkunarflokkum nema 3: á flóttaleiðum, 60 mín, 1 lux í miðlínu flóttaleiðar, 5 lux í stigum; utan við útihurðir í flóttaleið. Prófun mánaðarlega/árlega (EN 50172). Staðfesting til slökkviliðs undirrituð af rafvirkjameistara.",
-    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4) · sjá neydarlysing.md",
+    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4)",
     "url": "https://island.is/reglugerdir/nr/0112-2012"
    },
    "utljos": {
@@ -1358,7 +1358,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skylt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    },
    {
     "id": "slokkvikerfi",
@@ -1440,7 +1440,7 @@
    "neydarlysing": {
     "skylt": true,
     "skilyrdi": "Í öllum notkunarflokkum nema 3: á flóttaleiðum, 60 mín, 1 lux í miðlínu flóttaleiðar, 5 lux í stigum; utan við útihurðir í flóttaleið. Prófun mánaðarlega/árlega (EN 50172). Staðfesting til slökkviliðs undirrituð af rafvirkjameistara.",
-    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4) · sjá neydarlysing.md",
+    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4)",
     "url": "https://island.is/reglugerdir/nr/0112-2012"
    },
    "utljos": {
@@ -1551,7 +1551,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skylt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    },
    {
     "id": "brunavidvorun",
@@ -1633,7 +1633,7 @@
    "neydarlysing": {
     "skylt": true,
     "skilyrdi": "Í öllum notkunarflokkum nema 3: á flóttaleiðum, 60 mín, 1 lux í miðlínu flóttaleiðar, 5 lux í stigum; utan við útihurðir í flóttaleið. Prófun mánaðarlega/árlega (EN 50172). Staðfesting til slökkviliðs undirrituð af rafvirkjameistara.",
-    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4) · sjá neydarlysing.md",
+    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4)",
     "url": "https://island.is/reglugerdir/nr/0112-2012"
    },
    "utljos": {
@@ -1750,7 +1750,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skylt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    },
    {
     "id": "brunavidvorun",
@@ -1987,7 +1987,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skilyrt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    },
    {
     "id": "brunavidvorun",
@@ -2217,7 +2217,7 @@
    "neydarlysing": {
     "skylt": true,
     "skilyrdi": "Í öllum notkunarflokkum nema 3: á flóttaleiðum, 60 mín, 1 lux í miðlínu flóttaleiðar, 5 lux í stigum; utan við útihurðir í flóttaleið. Prófun mánaðarlega/árlega (EN 50172). Staðfesting til slökkviliðs undirrituð af rafvirkjameistara.",
-    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4) · sjá neydarlysing.md",
+    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4)",
     "url": "https://island.is/reglugerdir/nr/0112-2012"
    },
    "utljos": {
@@ -2348,7 +2348,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skylt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    },
    {
     "id": "eldvarnarteppi",
@@ -2541,7 +2541,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skilyrt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    },
    {
     "id": "rymingaruppdrattur",
@@ -2607,7 +2607,7 @@
    "neydarlysing": {
     "skylt": "skilyrt",
     "skilyrdi": "Fl. 3: í stigahúsum yfir fjórar hæðir, í öllum gluggalausum stigahúsum og göngum (líka í kjallara), við lyftuvél og tæknibúnað sem vinna þarf við í straumrofi. Óljóst hvort kjallari telst hæð.",
-    "heimild": "112/2012 9.4.12. gr. (meginregla 2) · 9.6.24. gr. · sjá neydarlysing.md",
+    "heimild": "112/2012 9.4.12. gr. (meginregla 2) · 9.6.24. gr.",
     "url": "https://island.is/reglugerdir/nr/0112-2012"
    },
    "utljos": {
@@ -2712,7 +2712,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skilyrt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    },
    {
     "id": "brunathettingar",
@@ -2890,7 +2890,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skylt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    },
    {
     "id": "merkingar",
@@ -2961,7 +2961,7 @@
    "neydarlysing": {
     "skylt": true,
     "skilyrdi": "Í öllum notkunarflokkum nema 3: á flóttaleiðum, 60 mín, 1 lux í miðlínu flóttaleiðar, 5 lux í stigum; utan við útihurðir í flóttaleið. Prófun mánaðarlega/árlega (EN 50172). Staðfesting til slökkviliðs undirrituð af rafvirkjameistara.",
-    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4) · sjá neydarlysing.md",
+    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4)",
     "url": "https://island.is/reglugerdir/nr/0112-2012"
    },
    "utljos": {
@@ -3052,7 +3052,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skylt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    },
    {
     "id": "merkingar",
@@ -3293,7 +3293,7 @@
    "neydarlysing": {
     "skylt": true,
     "skilyrdi": "Í öllum notkunarflokkum nema 3: á flóttaleiðum, 60 mín, 1 lux í miðlínu flóttaleiðar, 5 lux í stigum; utan við útihurðir í flóttaleið. Prófun mánaðarlega/árlega (EN 50172). Staðfesting til slökkviliðs undirrituð af rafvirkjameistara.",
-    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4) · sjá neydarlysing.md",
+    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4)",
     "url": "https://island.is/reglugerdir/nr/0112-2012"
    },
    "utljos": {
@@ -3404,7 +3404,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skylt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    },
    {
     "id": "brunavidvorun",
@@ -3487,7 +3487,7 @@
    "neydarlysing": {
     "skylt": true,
     "skilyrdi": "Í öllum notkunarflokkum nema 3: á flóttaleiðum, 60 mín, 1 lux í miðlínu flóttaleiðar, 5 lux í stigum; utan við útihurðir í flóttaleið. Prófun mánaðarlega/árlega (EN 50172). Staðfesting til slökkviliðs undirrituð af rafvirkjameistara.",
-    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4) · sjá neydarlysing.md",
+    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4)",
     "url": "https://island.is/reglugerdir/nr/0112-2012"
    },
    "utljos": {
@@ -3605,7 +3605,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skylt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    },
    {
     "id": "brunavidvorun",
@@ -3681,7 +3681,7 @@
    "neydarlysing": {
     "skylt": true,
     "skilyrdi": "Í öllum notkunarflokkum nema 3: á flóttaleiðum, 60 mín, 1 lux í miðlínu flóttaleiðar, 5 lux í stigum; utan við útihurðir í flóttaleið. Prófun mánaðarlega/árlega (EN 50172). Staðfesting til slökkviliðs undirrituð af rafvirkjameistara.",
-    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4) · sjá neydarlysing.md",
+    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4)",
     "url": "https://island.is/reglugerdir/nr/0112-2012"
    },
    "utljos": {
@@ -3792,7 +3792,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skylt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    },
    {
     "id": "brunavidvorun",
@@ -4000,7 +4000,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skilyrt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    },
    {
     "id": "brunavidvorun",
@@ -4068,7 +4068,7 @@
    "neydarlysing": {
     "skylt": true,
     "skilyrdi": "Í öllum notkunarflokkum nema 3: á flóttaleiðum, 60 mín, 1 lux í miðlínu flóttaleiðar, 5 lux í stigum; utan við útihurðir í flóttaleið. Prófun mánaðarlega/árlega (EN 50172). Staðfesting til slökkviliðs undirrituð af rafvirkjameistara.",
-    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4) · sjá neydarlysing.md",
+    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4)",
     "url": "https://island.is/reglugerdir/nr/0112-2012"
    },
    "utljos": {
@@ -4180,7 +4180,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skylt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    },
    {
     "id": "brunavidvorun",
@@ -4253,7 +4253,7 @@
    "neydarlysing": {
     "skylt": true,
     "skilyrdi": "Í öllum notkunarflokkum nema 3: á flóttaleiðum, 60 mín, 1 lux í miðlínu flóttaleiðar, 5 lux í stigum; utan við útihurðir í flóttaleið. Prófun mánaðarlega/árlega (EN 50172). Staðfesting til slökkviliðs undirrituð af rafvirkjameistara.",
-    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4) · sjá neydarlysing.md",
+    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4)",
     "url": "https://island.is/reglugerdir/nr/0112-2012"
    },
    "utljos": {
@@ -4358,7 +4358,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skylt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    },
    {
     "id": "brunavidvorun",
@@ -4438,7 +4438,7 @@
    "neydarlysing": {
     "skylt": true,
     "skilyrdi": "Í öllum notkunarflokkum nema 3: á flóttaleiðum, 60 mín, 1 lux í miðlínu flóttaleiðar, 5 lux í stigum; utan við útihurðir í flóttaleið. Prófun mánaðarlega/árlega (EN 50172). Staðfesting til slökkviliðs undirrituð af rafvirkjameistara.",
-    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4) · sjá neydarlysing.md",
+    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4)",
     "url": "https://island.is/reglugerdir/nr/0112-2012"
    },
    "utljos": {
@@ -4529,7 +4529,7 @@
     "heiti": "Eftirlit og prófanir neyðarlýsingar og útljósa (EN 50172)",
     "astaeda": "skylt",
     "rettindi": "Uppsetning: löggiltur rafverktaki; staðfesting til slökkviliðs undirrituð af rafvirkjameistara",
-    "heimild": "112/2012 9.4.12 · sjá neydarlysing.md"
+    "heimild": "112/2012 9.4.12"
    },
    {
     "id": "merkingar",
@@ -4604,7 +4604,7 @@
    "neydarlysing": {
     "skylt": true,
     "skilyrdi": "Í öllum notkunarflokkum nema 3: á flóttaleiðum, 60 mín, 1 lux í miðlínu flóttaleiðar, 5 lux í stigum; utan við útihurðir í flóttaleið. Prófun mánaðarlega/árlega (EN 50172). Staðfesting til slökkviliðs undirrituð af rafvirkjameistara.",
-    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4) · sjá neydarlysing.md",
+    "heimild": "112/2012 9.4.12. gr. (meginregla 2–4)",
     "url": "https://island.is/reglugerdir/nr/0112-2012"
    },
    "utljos": {
