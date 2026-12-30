@@ -176,3 +176,5 @@ Kveddu skýrt upp annað hvort:
 - **30.12.2026** — Leiga á slökkvitæki (pos.js): magn línunnar er tæki × dagar og `l.leiga` geymir hvort um sig; „Leiga — byrjunargjald“ fylgir fjölda TÆKJA og bætist aðeins sjálft við línur sem eru settar í körfuna í lotunni (`l.gjald`), aldrei við gömul drög. CO₂-gjaldið (138, `_bgLine`) er annað gjald: síur á /byrjunargjald/ verða að útiloka leiguna. Próf: test/leigugjald.test.cjs.
 
 - **30.12.2026** — 30.12.2026: CI-verðirnir (verdir/Öryggisnet) voru rauðir á hverri master-keyrslu 29.–30.12 (kóðaverðir 1/92 audit-agentar, alls 17/151). Rautt á PR er því borið saman röð fyrir röð við nýjustu master-keyrslu. Gagnaverðirnir eru skráðir á Verkefnalistann (71fd8f75, 0ae61dc1, a9cbbd35).
+
+- **30.12.2026** — tools/audit-fk-join.cjs segir OK þótt hún lesi 0 fyrirtæki (anon má ekki lesa fyrirtaeki): grænt svar hennar er ómarktækt þar til hún les með innskráningu eða verður rauð á núlli. [C#5619]
