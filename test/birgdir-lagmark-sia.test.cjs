@@ -4,10 +4,15 @@
 // PostgREST ber ekki saman tvo dálka í síu: `.filter('magn','lt','lagmark')` ber magn saman við STRENGINN 'lagmark' og
 // svarar 400 / 22P02. Mælt gegn lifandi grunni 30.12.2026:
 //   400  birgdir?select=id,nafn,magn,lagmark&magn=lt.lagmark   → invalid input syntax for type numeric: "lagmark"
-//   200  birgdir?select=id,nafn,magn,lagmark&order=id.asc&offset=0&limit=1000
+//   200  birgdir?select=id,nafn,flokkur,magn,lagmark,eining&limit=500                    (bjallan, 17 raðir)
+//   200  birgdir?select=id,nafn,flokkur,magn,lagmark&order=id.asc&offset=0&limit=1000    (Stjórnstöðin, 17 raðir)
 // Villan var í 61 (löguð 10.09.2026, 601dacd3) og 48 (löguð 12.05.2026, 9d36a996): raðirnar eru sóttar og síaðar í kóða.
 // Prófið keyrir load() BEGGJA skráa óbreytt (ásamt DB.fetchAll úr js/db.js) á gervi-PostgREST sem smíðar sömu slóð og
 // supabase-js og hafnar eins og sá raunverulegi. Ekkert fer á netið.
+//
+// EIN REGLA um lága birgðastöðu (30.12.2026): erLagt á Birgðasíðunni (36) er fyrirmyndin — við eða undir lágmarki; ótalið
+// (magn tómt), ekkert lágmark og „Nýjar vörur" teljast ekki. Bjallan og Stjórnstöðin bera sitt afrit af reglunni og
+// prófið fellur víki eitthvert þeirra þriggja frá hinum.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -19,14 +24,17 @@ const { greina } = require('./_fake-postgrest.cjs');
 const ROT = path.join(__dirname, '..');
 const les = (f) => fs.readFileSync(path.join(ROT, f), 'utf8');
 const K_DB = les('js/db.js'), K48 = les('js/patches/48-notifications.js'), K61 = les('js/patches/61-command-center.js');
+const K36 = les('js/patches/36-stock-management.js');
 
-// Tölulegir dálkar eins og þeir eru í grunninum (information_schema.columns, lesið 30.12.2026).
+// Dálkar birgdir eins og þeir eru í grunninum (information_schema.columns, lesið 30.12.2026) og hverjir eru tölulegir.
+const DALKAR = { birgdir: ['id', 'nafn', 'flokkur', 'eining', 'magn', 'lagmark', 'verd_an_vsk', 'birgi', 'notes', 'created_at'] };
 const TOLULEGIR = { birgdir: ['id', 'magn', 'lagmark', 'verd_an_vsk'] };
 const TALA = /^-?\d+(\.\d+)?$/;
 const afrit = (x) => JSON.parse(JSON.stringify(x));
 
 // Gervi-PostgREST með sama fyrirspurnarstíl og supabase-js. Hver kall er skráð í `kall` með slóðinni sem hefði farið út.
 // Kastar aldrei: villa kemur sem { data: null, error } eins og hjá supabase-js. `bilun(tafla)` hermir eftir sambandsleysi.
+// Svarið ber AÐEINS dálkana í select (eins og raunverulegt PostgREST): regla sem les dálk sem var ekki sóttur fær undefined.
 function gerviGrunnur(toflur, o = {}) {
   const kall = [];
   function svara(tafla, lidir, val) {
@@ -47,6 +55,13 @@ function gerviGrunnur(toflur, o = {}) {
     let l = radir.filter((r) => g.sia.every((f) => f(r)));
     if (g.order) l = l.slice().sort((a, b) => { for (const [d, att] of g.order) { const x = a[d] < b[d] ? -1 : a[d] > b[d] ? 1 : 0; if (x) return x * att; } return 0; });
     l = l.slice(offset, g.limit == null ? undefined : offset + g.limit);
+    const sel = (lidir.find((x) => x.startsWith('select=')) || 'select=*').slice(7);
+    if (sel !== '*') {
+      const d = sel.split(',');
+      const okunnur = d.find((x) => !(DALKAR[tafla] || d).includes(x));
+      if (okunnur) { k.status = 400; return { data: null, count: null, status: 400, error: { code: '42703', details: null, hint: null, message: 'column ' + tafla + '.' + okunnur + ' does not exist' } }; }
+      l = l.map((r) => Object.fromEntries(d.map((x) => [x, r[x] === undefined ? null : r[x]])));
+    }
     return { data: afrit(l), count: val.count ? l.length : null, status: 200, error: null };
   }
   const sb = { from(tafla) {
@@ -105,18 +120,24 @@ function heimur(radir, o) {
 }
 
 const rod = (id, nafn, magn, lagmark, flokkur = 'almennt') => ({ id, nafn, flokkur, eining: 'stk', magn, lagmark });
-// Raðirnar eins og PostgREST skilar þeim (numeric = JSON-tala eða null). Tvær eru lögunin sem er í grunninum í dag:
-// verkstæðisefni með 0 af lágmarki 5 (2 raðir) og „Nýjar vörur" án magns og lágmarks (15 raðir).
+// Raðirnar eins og PostgREST skilar þeim (numeric = JSON-tala eða null; mælt 30.12.2026). Tvær eru lögunin sem er í
+// grunninum í dag: verkstæðisefni með 0 af lágmarki 5 (2 raðir) og „Nýjar vörur" án magns og lágmarks (15 raðir).
+// Hinar eru mörkin sem reglurnar þrjár greindi á um fyrir 30.12.2026 (merkt *).
 const RADIR = [
   rod(1, 'Undir lágmarki', 2, 5),
   rod(2, 'Ekkert til', 0, 5),
-  rod(3, 'Jafnt lágmarki', 5, 5),
+  rod(3, 'Jafnt lágmarki', 5, 5),                             // * 48 og 61 töldu aðeins „undir"
   rod(4, 'Yfir lágmarki', 6, 5),
   rod(5, 'Lágmark tómt', 3, null),
   rod(6, 'Hugmynd án talna', null, null, 'Nýjar vörur'),
+  rod(7, 'Ótalið með lágmark', null, 5),                      // * 48 og 61 lásu tómt magn sem 0
+  rod(8, 'Lágmark tómt, magn neikvætt', -1, null),            // * 48 las tómt lágmark sem 0
+  rod(9, 'Hugmynd með tölum', 0, 5, 'Nýjar vörur'),           // * hugmyndir eru ekki lager
+  rod(10, 'Lágmark núll, ekkert til', 0, 0),
 ];
-// Bjallan og Stjórnstöðin telja „undir" (magn < lágmark). Birgðasíðan (36, erLagt) telur líka „jafnt" — sjá næsta próf-commit.
-const LAGT = ['Undir lágmarki', 'Ekkert til'];
+const LAGT = ['Undir lágmarki', 'Ekkert til', 'Jafnt lágmarki', 'Lágmark núll, ekkert til'];
+// Fyrirmyndin, orðrétt úr 36 (sama úrtak og test/lagmark-tillaga.test.cjs notar).
+const erLagt36 = vm.runInNewContext('const NYJAR = "Nýjar vörur"; ' + K36.match(/const erLagt = i => [^\n]+/)[0] + ' erLagt');
 
 test('gervið hafnar eins og lifandi PostgREST: gamla sían (magn borið saman við dálkheitið) svarar 400 / 22P02', async () => {
   const g = gerviGrunnur({ birgdir: RADIR });
@@ -129,7 +150,11 @@ test('gervið hafnar eins og lifandi PostgREST: gamla sían (magn borið saman v
   // Tala á móti tölulegum dálki er gild sía: magn < 5 (óháð lágmarki raðarinnar).
   const ok = await g.sb.from('birgdir').select('id,nafn,magn,lagmark').lt('magn', 5);
   assert.equal(ok.status, 200);
-  assert.deepEqual(ok.data.map((x) => x.nafn), ['Undir lágmarki', 'Ekkert til', 'Lágmark tómt']);
+  assert.deepEqual(ok.data.map((x) => x.id), [1, 2, 5, 8, 9, 10]);
+  assert.deepEqual(Object.keys(ok.data[0]), ['id', 'nafn', 'magn', 'lagmark'], 'svarið ber aðeins dálkana í select');
+  const rangt = await g.sb.from('birgdir').select('id,lagmagn');
+  assert.equal(rangt.status, 400);
+  assert.equal(rangt.error.code, '42703');
 });
 
 test('48 og 61 sækja birgdir án síu á magn eða lágmark og fá aldrei 400', async () => {
@@ -137,7 +162,11 @@ test('48 og 61 sækja birgdir án síu á magn eða lágmark og fá aldrei 400',
   await h.bjalla();
   await h.stjornstod();
   const k = h.birgdaKoll();
-  assert.equal(k.length, 2, 'eitt kall úr bjöllunni og eitt úr Stjórnstöðinni');
+  // Nákvæmlega slóðirnar sem voru keyrðar gegn lifandi grunni 30.12.2026 (báðar 200). Breytist select hér þarf að mæla aftur.
+  assert.deepEqual(k.map((x) => x.qs), [
+    'birgdir?select=id,nafn,flokkur,magn,lagmark,eining&limit=500',
+    'birgdir?select=id,nafn,flokkur,magn,lagmark&order=id.asc&offset=0&limit=1000',
+  ]);
   for (const x of k) {
     assert.equal(x.status, 200, x.qs);
     assert.match(x.qs, /^birgdir\?select=[\w,]+(&order=[\w.,]+)?(&offset=\d+)?(&limit=\d+)?$/, 'aðeins select, order, offset og limit: ' + x.qs);
@@ -146,11 +175,25 @@ test('48 og 61 sækja birgdir án síu á magn eða lágmark og fá aldrei 400',
   assert.equal(h.kall.filter((x) => x.status >= 400).length, 0);
 });
 
-test('bjallan (48): undir lágmarki birtist; jafnt, yfir og tómt lágmark ekki', async () => {
+test('ein regla: Birgðasíðan (36), bjallan (48) og Stjórnstöðin (61) eru sammála um hverja röð', async () => {
+  assert.deepEqual(RADIR.filter(erLagt36).map((r) => r.nafn), LAGT, 'fyrirmyndin í 36 breyttist: uppfærðu 48 og 61 með henni');
+  const h = heimur(RADIR);
+  assert.deepEqual((await h.bjalla()).nofn, LAGT, 'bjallan (48) víkur frá Birgðasíðunni');
+  assert.deepEqual((await h.stjornstod()).nofn, LAGT, 'Stjórnstöðin (61) víkur frá Birgðasíðunni');
+  // Hver röð ein og sér, svo fall segi hvaða mörk brugðust.
+  for (const r of RADIR) {
+    const e = heimur([r]);
+    const vaent = erLagt36(r);
+    assert.equal((await e.bjalla()).nofn.length === 1, vaent, 'bjallan: ' + r.nafn);
+    assert.equal((await e.stjornstod()).nofn.length === 1, vaent, 'Stjórnstöðin: ' + r.nafn);
+  }
+});
+
+test('bjallan (48): undir og jafnt lágmarki birtist; yfir, tómt lágmark, ótalið og hugmyndir ekki', async () => {
   const b = await heimur(RADIR).bjalla();
   assert.deepEqual(b.nofn, LAGT);
   assert.equal(b.fjoldi, LAGT.length);
-  assert.deepEqual(b.linur.map((l) => l.undir), ['2 stk (lágmark 5)', '0 stk (lágmark 5)']);
+  assert.deepEqual(b.linur.map((l) => l.undir), ['2 stk (lágmark 5)', '0 stk (lágmark 5)', '5 stk (lágmark 5)', '0 stk (lágmark 0)']);
 });
 
 test('Stjórnstöðin (61): sama mengi, talan á spjaldinu og listinn stemma', async () => {
@@ -158,8 +201,7 @@ test('Stjórnstöðin (61): sama mengi, talan á spjaldinu og listinn stemma', a
   assert.deepEqual(s.nofn, LAGT);
   assert.equal(s.tala, String(LAGT.length));
   assert.equal(s.undir, 'Þarf að panta');
-  assert.match(s.kafli, /2 \(lágmark 5\)/);
-  assert.match(s.kafli, /0 \(lágmark 5\)/);
+  assert.deepEqual([...s.kafli.matchAll(/>(-?\d+) \(lágmark (\d+)\)</g)].map((m) => m[1] + '/' + m[2]), ['2/5', '0/5', '5/5', '0/0']);
 });
 
 test('ekkert undir lágmarki: hópurinn hverfur úr bjöllunni og Stjórnstöðin segir „Allt í lagi"', async () => {
@@ -176,6 +218,9 @@ test('lesvilla á birgdir er ekki „0 · Allt í lagi": spjaldið á Stjórnst�
   const s = await h.stjornstod();
   assert.equal(s.tala, '?');
   assert.match(s.undir, /Náði ekki að lesa/);
+  // Listinn undir spjaldinu sagði áfram „✓ Engar lág-birgðir" þótt lesturinn hefði brugðist (lagað 30.12.2026).
+  assert.match(s.kafli, /Náði ekki að lesa/);
+  assert.doesNotMatch(s.kafli, /Engar lág-birgðir/);
   assert.equal((await h.bjalla()).fjoldi, null);
 });
 
