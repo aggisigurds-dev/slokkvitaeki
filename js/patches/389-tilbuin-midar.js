@@ -189,6 +189,17 @@
   }
 
   // ── Stakur miði ────────────────────────────────────────────────────────────
+  // Tæki sem eru aðeins merkt á verkstæði (269 hopar): ekkert R-númer og engin afhending hér, smellur opnar hópinn á Verkstæði.
+  function thjTicket(j, ctx) {
+    const infos = unitsOf([j], ctx.live), open = ' data-tbm-thj="' + esc(j.customer) + '" onclick="event.stopPropagation();VkLoaned.syna(this.dataset.tbmThj)"';
+    return '<div class="tbm-wrap tbm-wrap--thj"><div class="tbm-ticket tbm-ticket--nosott"' + typeStripe(infos) + '>' +
+      '<div class="tbm-stub"' + open + '><div class="tbm-thj-m">Úr þjónustu</div></div>' +
+      '<div class="tbm-body" role="button" tabindex="0" title="Opna á Verkstæði" onkeydown="_cwKbAct(event)"' + open + '>' +
+        '<div class="tbm-name-row"><span class="tbm-name">' + esc(j.customer || '—') + '</span></div>' + metaHtml(infos, '') + '</div>' +
+      '<div class="tbm-acts"><button type="button" class="tbm-icon-btn" aria-label="Opna á Verkstæði" title="Opna á Verkstæði"' + open + '>' + ICON.open + '</button></div>' +
+    '</div></div>';
+  }
+
   function ticket(card, ctx) {
     const j = card.jobs[0];
     const id = +j.id;
@@ -281,12 +292,12 @@
   };
 
   // ── Hausinn ────────────────────────────────────────────────────────────────
-  function headHtml(K, n, total, counts, searching) {
+  function headHtml(K, n, total, counts, searching, nThj) {
     const segs = BUCKETS.filter(b => counts[b.k] > 0)
-      .map(b => '<span class="tbm-c-' + b.k + '" style="flex-grow:' + counts[b.k] + '"></span>').join('');
-    const aria = 'Biðtími: ' + BUCKETS.map(b => counts[b.k] + ' verk ' + b.aria).join(', ');
+      .map(b => '<span class="tbm-c-' + b.k + '" style="flex-grow:' + counts[b.k] + '"></span>').join('') + (nThj ? '<span class="tbm-c-thj" style="flex-grow:' + nThj + '"></span>' : '');
+    const aria = 'Biðtími: ' + BUCKETS.map(b => counts[b.k] + ' verk ' + b.aria).join(', ') + (nThj ? ', ' + nThj + ' úr þjónustu' : '');
     const legend = BUCKETS.map(b =>
-      '<span' + (counts[b.k] ? '' : ' class="is-zero"') + '><i class="tbm-c-' + b.k + '" aria-hidden="true"></i>' + b.label + ' <b>' + counts[b.k] + '</b></span>').join('');
+      '<span' + (counts[b.k] ? '' : ' class="is-zero"') + '><i class="tbm-c-' + b.k + '" aria-hidden="true"></i>' + b.label + ' <b>' + counts[b.k] + '</b></span>').join('') + (nThj ? '<span title="Tæki merkt á verkstæði, án verkbeiðni"><i class="tbm-c-thj" aria-hidden="true"></i>Úr þjónustu <b>' + nThj + '</b></span>' : '');
     const label = searching ? 'af ' + total + ' verkum' : K.label(n);
     return '<div class="cw-col-head tbm-head tbm-head--' + K.cls + '">' +
       '<i class="tbm-rivet tl" aria-hidden="true"></i><i class="tbm-rivet tr" aria-hidden="true"></i>' +
@@ -313,8 +324,8 @@
     const K = KINDS[kind];
     ctx = Object.assign({}, ctx, { kind, K, shelves: shelfMap() });
     // Hópað eftir sama auðkenni og 78 (custKey: nafn + sími) — sama viðskiptavinur = einn miði.
-    const byKey = new Map();
-    (jobs || []).forEach(j => {
+    const byKey = new Map(), thj = (jobs || []).filter(j => j._thj);
+    (jobs || []).filter(j => !j._thj).forEach(j => {
       const k = ctx.custKey(j);
       if (!byKey.has(k)) byKey.set(k, []);
       byKey.get(k).push(j);
@@ -339,7 +350,7 @@
       const s = secs[BUCKETS.indexOf(bucketOf(c.days))];
       s.cards.push(c); s.n += c.jobs.length; counts[s.b.k] += c.jobs.length;
     });
-    let body = cards.length ? '' : '<div class="tbm-empty">Engin verk</div>';
+    let body = cards.length || thj.length ? '' : '<div class="tbm-empty">Engin verk</div>';
     if (K.sections) {
       secs.forEach(s => {
         if (!s.cards.length) return;
@@ -350,9 +361,10 @@
     } else {
       cards.forEach(c => { body += one(c); });
     }
+    if (thj.length) body += '<div class="tbm-sec tbm-sec--vika"><span class="tbm-sec-lbl">Komið úr þjónustu</span><span class="tbm-sec-n">' + thj.length + '</span><span class="tbm-sec-rule" aria-hidden="true"></span></div>' + thj.map(j => thjTicket(j, ctx)).join('');
     const n = (jobs || []).length;
     return '<div class="cw-col tbm-col tbm-col--' + K.cls + '" data-dalkur="' + kind + '" style="display:flex;flex-direction:column;background:#fff;border-radius:14px;border:1px solid #e5e7eb;overflow:hidden;min-height:0;min-width:0">' +
-      headHtml(K, n, ctx.total == null ? n : ctx.total, counts, !!ctx.searching) +
+      headHtml(K, n, ctx.total == null ? n : ctx.total, counts, !!ctx.searching, thj.length) +
       '<div class="cw-col-scroll tbm-scroll" style="overflow-y:auto;padding:6px;flex:1;min-height:0">' + body + '</div>' +
     '</div>';
   }
@@ -564,6 +576,7 @@
       V + '.tbm-legend span{display:inline-flex;align-items:center;gap:6px;font-weight:500;color:#d5dbe6!important}',
       V + '.tbm-legend span.is-zero,' + V + '.tbm-legend span.is-zero b{color:#a9b1bd!important}',
       V + '.tbm-legend i{width:7px;height:7px;border-radius:2px}',
+      V + '.tbm-c-thj{background:#93b4ff}' + V + '.tbm-thj-m{font-size:12.5px;font-weight:700;line-height:1.25;color:#3a4250;padding-right:8px}',
       V + '.tbm-legend b{font-weight:700;color:#fff!important}',
       // málmáferð á litalínunum í hausnum (sama og takkarnir): ljós brún efst, dökk rönd í miðjunni
       V + '.tbm-c-dag{background:linear-gradient(180deg,#7fe0a8 0%,#23a35a 40%,#0b5a2e 60%,#137a41 100%)}' +

@@ -152,9 +152,6 @@
       // Sölubreyting í síma: nafnið fær eigin línu (kennitölureiturinn krumpaðist saman) og töludálkarnir þrengjast svo lýsingin sjáist.
       S + '#_se-dlg div[style*="2fr 1fr 1fr"]' + P + '{grid-template-columns:1fr 1fr!important}',
       S + '#_se-dlg div[style*="2fr 1fr 1fr"] > div:first-child' + P + '{grid-column:1/-1!important}',
-      S + '#_se-lines th' + P + ',' + S + '#_se-lines td' + P + '{padding-left:3px!important;padding-right:3px!important}',
-      S + '#_se-lines td:nth-child(2)' + P + ',' + S + '#_se-lines td:nth-child(4)' + P + ',' + S + '#_se-lines td:nth-child(5)' + P + '{width:42px!important}',
-      S + '#_se-lines td:nth-child(3)' + P + '{width:72px!important}',
       gl('#_se-cl-ov > div', 'min(480px, ' + BR + ')', 'calc((100vh - 110px) / ' + Z + ')'),
       gl('#_sr-dialog .b49-kassi', 'min(720px, ' + BR + ')', HA),
       gl('.sm-overlay > .sm-modal', '', HA, 'min(720px, ' + BR + ')'),

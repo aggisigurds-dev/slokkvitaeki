@@ -45,10 +45,10 @@ test('síðuskipti: læstar töflur (allt 0) teljast ómældar og eru ekki geymd
   assert.match(keyra('audit-pagination.cjs', { allt: 0 }, 's2', [kodi]).texti, /raðatalning brást/);
   assert.match(keyra('audit-pagination.cjs', { tala: { stor: 900 } }, 's2', [kodi]).texti, /stor +.*a\.js:1/);
 });
-test('síðuskipti: 21 ópöguð fyrirspurn eða .limit yfir 1000 fellir vörðinn, 20 ekki', () => {
+test('síðuskipti: 5 ópagaðar fyrirspurnir eða .limit yfir 1000 fella vörðinn, 4 ekki', () => {
   const n = (i) => Array(i).fill("await SB.from('solur').select('id');");
-  skrifa(n(20)); assert.strictEqual(keyra('audit-pagination.cjs', {}, 's3', [kodi]).kodi, 0);
-  skrifa(n(21)); assert.strictEqual(keyra('audit-pagination.cjs', {}, 's3', [kodi]).kodi, 1);
+  skrifa(n(4)); assert.strictEqual(keyra('audit-pagination.cjs', {}, 's3', [kodi]).kodi, 0);
+  skrifa(n(5)); assert.strictEqual(keyra('audit-pagination.cjs', {}, 's3', [kodi]).kodi, 1);
   skrifa(["await SB.from('solur').select('id').limit(3000);"]); assert.strictEqual(keyra('audit-pagination.cjs', {}, 's3', [kodi]).kodi, 1);
 });
 test('dauðar síur: dálkur sem hverfur fellir vörðinn og er aldrei geymdur; engar raðir sóttar, mest 3 í einu', () => {

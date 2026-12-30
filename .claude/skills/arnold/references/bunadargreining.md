@@ -191,6 +191,8 @@ Handlesin greining (Claude/Arnold) er alltaf betri á skönnunum: hún les skýr
   þannig enga uppfærða skýrslu (gömlu skrárnar frá 29.10 stóðu eftir, 12 atriði, þótt ný greining hefði 19), og ég las
   útprentunina ranglega sem árangur. **Staðfestu á `storage.objects` (fatan `samningar`, `company_attachments/<cid>/`) hvort
   skráin er í raun ný** — berðu saman `created_at`, ekki bara nafnið. Að skipta út = eyða skjali viðskiptavinar → spyrja Agnar.
+  Undantekning (28.12.2026): PDF sem við bjuggum til og reyndist rangt má endurgera á sömu slóð með `almennt/skipta_pdf.cjs --fra <dagur>`;
+  það snertir ekkert eldra en `--fra` og geymir gamla eintakið.
 - **Endurteiknuð blöð.** Dalshraun 10 (1853): þrjú af fjórum blöðum á Teikningu eru endurteiknuð (blaðið segir sjálft
   „Endurteiknað (ChatGPT) … brunahólfun ekki merkt"). Herbergjaskipan stemmdi við samþykkta aðaluppdrætti 1991, en uppruni
   brunavarnamerkjanna er óstaðfestur. Lestu alltaf hvað blaðið segir um sjálft sig áður en tákn af því eru talin.
@@ -275,6 +277,10 @@ Blátt = á upprunalega blaðinu; rauðu merkin eru okkar. Hringirnir fylgja lí
 og fara aldrei í vistaða eða prentaða mynd.
 
 Ný hæð er lesin með augunum eins og í verkaðferðinni hér að ofan (skýringarnar fyrst) og röðin skrifuð með service-aðgangi.
+
+**Taflan fylgir ekki greiningunni sjálfkrafa** (mælt 30.12.2026). Á 47 nýgreindum stöðum þurfti að breyta 69 hæðum af 141 og ljósið vantaði á
+18 hæðum. Eftir hverja `vista`: `almennt/takn_ur_greiningu.cjs`. Það skrifar aðeins tegund sem greiningin fann og setur aldrei `false`. Gömlu
+staðirnir voru sums staðar táknið í skýringum blaðsins (Smiðjuvegur 5, 2. hæð), ekki tæki á hæðinni.
 
 **Hvað vélin nær — mælt á blöðum sem áttu þekkt tákn, með sniðmátum úr öðrum húsum eingöngu:** texti og form saman fundu slökkvitæki á
 42 af 69 síðum og slöngu á 36 af 80. Vélin ein svarar því ekki spurningunni; hún raðar stöðum sem maður eða lota skoðar. Það sem bætti

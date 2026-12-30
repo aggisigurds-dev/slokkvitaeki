@@ -146,6 +146,8 @@
     span.dataset.mailSt = st || '';
     span.title = tipFor(coId, st, d);
     span.style.cssText = 'display:inline-flex;align-items:center;margin-right:6px;cursor:pointer;vertical-align:middle';
+    // Í póstdálki Þjónustu-töflunnar núllar 153 spássíuna; fyllingin heldur punktinum frá nafninu við hliðina.
+    span.style.paddingRight = '8px';
     const color = DOT[st] || '#94a3b8';
     if (st === 'blue') {
       // blátt = beiðni / uppsögn. Eigið tákn (📩) svo það þekkist frá rauða
@@ -153,7 +155,7 @@
       // umslag hlið við hlið á lista er of líkt.
       span.innerHTML = '<span style="position:relative;display:inline-flex;font-size:13px;line-height:1;' +
         'filter:drop-shadow(0 0 3px rgba(37,99,235,.55))">📩' +
-        '<span style="position:absolute;top:-3px;right:-4px;width:8px;height:8px;border-radius:50%;background:' +
+        '<span style="position:absolute;top:-3px;right:-1px;width:8px;height:8px;border-radius:50%;background:' +
         color + ';box-shadow:0 0 0 1.5px var(--surface,#fff)"></span></span>';
     } else if (st === 'yellow') {
       // gult = mikilvægt / möguleg breyting → ljósapera (ósk Agnars: 💡 fyrir
@@ -168,7 +170,7 @@
     } else {
       // rautt: umslag með rauðum punkti (ósvarað — kallar á svar)
       span.innerHTML = '<span style="position:relative;display:inline-flex;font-size:13px;line-height:1">✉️' +
-        '<span style="position:absolute;top:-3px;right:-4px;width:8px;height:8px;border-radius:50%;background:' + color + ';box-shadow:0 0 0 1.5px var(--surface,#fff)"></span></span>';
+        '<span style="position:absolute;top:-3px;right:-1px;width:8px;height:8px;border-radius:50%;background:' + color + ';box-shadow:0 0 0 1.5px var(--surface,#fff)"></span></span>';
     }
     span.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); openPopover(coId, span); });
     return span;

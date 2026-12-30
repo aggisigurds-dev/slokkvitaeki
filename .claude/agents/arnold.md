@@ -160,3 +160,5 @@ SELECT * FROM service_prices WHERE service_kind = '<service_kind>' ORDER BY vend
 - **30.12.2026** — Margar hauslausar hleðslur í röð kveikja öryggisáskorun Vercel á kjarni.vercel.app (403) og síðan lifnar þá aldrei við. slokkvitaeki.vercel.app svaraði 200 á sama tíma: nota það lén í prófum og fækka hleðslum.
 
 - **30.12.2026** — „N greiningar án PDF“ úreldist á dögum: telja upp á nýtt úr bunadargreining á móti geymslunni áður en talan er endurtekin (30.12.: 4 með tæki, 104 án tækja). Hveragerði og Árborg: teikn-listi með landnr + svf; curl í Git Bash brenglar íslenska stafi, nota Node fetch.
+
+- **30.12.2026** — Búnaðargreining á 46 stöðum í einni lotu (28.12.): úrklippa sannar hnitin en ekki birtinguna, 20 voru rangar í appinu þótt hver úrklippa væri rétt. Lokaprófið er `hringaprof.cjs`, þar sem appið teiknar sjálft. `teikning_takn` fylgir ekki greiningunni sjálfkrafa: keyra `takn_ur_greiningu.cjs --skrifa` á eftir `vista`. 20 staðir bera `villa` með skýringu (rangt hús, rými félagsins ekki á blaðinu); ekki lesa þá aftur nema ný teikning komi. Verkferlið: verkferli/margir-stadir-i-einu.md.

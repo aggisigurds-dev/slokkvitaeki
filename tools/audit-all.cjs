@@ -11,7 +11,7 @@
  * A new invariant? Drop a tools/audit-<name>.cjs next to the others — it is picked
  * up here automatically.
  */
-const { execFileSync } = require('child_process');
+const { execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
@@ -74,9 +74,11 @@ function notarNet(f, leid = new Set()) {
 // grunnlínuna …"), og aðrir prenta aðeins lista og hætta með exit 1 — 7 af 19 gagnarauðum skráðust því sem „villa" í
 // oryggisnet_keyrslur og úrskurðurinn faldist. Nú: tímaút og hrun (stack trace) eru „villa"; annað fall er úrskurður
 // („rautt"), og fyrsta RED/RAUTT-línan er skilaboðin ef hún er til.
+// execFile (samhliða keyrslan) segir killed + SIGTERM þegar fresturinn rennur út; execFileSync sagði ETIMEDOUT.
+function erTimaut(e) { return !!e && (e.code === 'ETIMEDOUT' || (e.killed === true && e.signal === 'SIGTERM') || /ETIMEDOUT/.test(String(e.message || ''))); }
 function flokka(e, out) {
   const linur = String(out || '').split('\n').filter(Boolean);
-  const timaut = !!e && (e.code === 'ETIMEDOUT' || /ETIMEDOUT/.test(String(e.message || '')));
+  const timaut = erTimaut(e);
   const hrun = /^\s+at .+:\d+(:\d+)?\)?\s*$/m.test(String(out || '')) && /\b\w*Error\b/.test(String(out || ''));
   const raudLina = linur.find((l) => /^\s*(❌\s*)?RED\b|\bRED:|❌ RAUTT|^\s*RAUTT/.test(l));
   const stada = timaut || hrun ? 'villa' : 'rautt';
@@ -119,30 +121,47 @@ const merkja = (teg, titill, texti) => {
 // út fær EITT endurkall með 3× fresti. Standist hann þá er hann grænn, merktur „eftir tímaút“; tímist hann aftur út
 // er það skráð sem villa (ekki rautt) svo flökt og raunveruleg bilun aðgreinist í sögunni.
 const FRESTUR = +process.env.AUDIT_FRESTUR_MS || 60000;   // umhverfisbreytan aðeins fyrir test/audit-all-static.test.cjs
-const keyraVord = (a, ms) => execFileSync('node', [path.join(dir, a)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: ms, env: vordaEnv });
-const erTimaut = (e) => !!e && (e.code === 'ETIMEDOUT' || /ETIMEDOUT/.test(String(e.message || '')));
-for (const a of audits) {
-  process.stdout.write('  ' + a.padEnd(30) + ' ');
+const keyraVord = (a, ms) => new Promise((ja, nei) => {
+  const b = execFile(process.execPath, [path.join(dir, a)], { encoding: 'utf8', timeout: ms, env: vordaEnv, maxBuffer: 16 * 1024 * 1024 }, (e, stdout, stderr) => {
+    if (!e) return ja(stdout);
+    e.stdout = stdout; e.stderr = stderr; nei(e);
+  });
+  b.stdin.end();   // vörður sem læsi stdin á að fá lok, ekki bíða
+});
+/* 30.12.2026 — MEST ÞRÍR Í EINU. Áður keyrðu verðirnir (152) hver á eftir öðrum, svo einn sem rann út á tíma (60 s + 180 s í
+ * endurkalli) hélt öllum hinum: audit-daudar-siur gerði það 95 sinnum fram til 24.12. Þrír, ekki fleiri: gagnaverðirnir spyrja
+ * grunninn mest þriggja spurninga í einu hver (_lettsokn.cjs) og fjórar vélar geta keyrt þetta samtímis. AUDIT_SAMHLIDA=1 keyrir
+ * eins og áður. Línurnar prentast áfram í stafrófsröð. */
+const SAMHLIDA = Math.max(1, +process.env.AUDIT_SAMHLIDA || Math.min(3, require('os').cpus().length - 1));
+async function einnVordur(a) {
   const t0 = Date.now();
   try {
     let out, endurkall = false;
-    try { out = keyraVord(a, FRESTUR); } catch (e1) { if (!erTimaut(e1)) throw e1; endurkall = true; out = keyraVord(a, FRESTUR * 3); }
+    try { out = await keyraVord(a, FRESTUR); } catch (e1) { if (!erTimaut(e1)) throw e1; endurkall = true; out = await keyraVord(a, FRESTUR * 3); }
     const last = (out.trim().split('\n').filter(Boolean).pop() || 'ok') + (endurkall ? ' (eftir tímaút — endurkallað)' : '');
-    console.log('✅  ' + last.slice(0, 90));
-    nidurstodur.push({ audit: a, stada: 'graent', skilabod: last.slice(0, 400), ms: Date.now() - t0 });
+    return { audit: a, stada: 'graent', skilabod: last.slice(0, 400), ms: Date.now() - t0 };
   } catch (e) {
-    failed++;
     const out = String((e.stdout || '') + (e.stderr || '')).trim();
     const { stada, skilabod: last } = flokka(e, out);
-    console.log('❌  ' + last.slice(0, 90));
-    merkja('error', a, last);
-    nidurstodur.push({
-      audit: a,
-      stada,
-      skilabod: last.slice(0, 400), ms: Date.now() - t0
-    });
+    return { audit: a, stada, skilabod: last.slice(0, 400), ms: Date.now() - t0 };
   }
 }
+(async () => {
+const tilbuid = new Map();
+let naest = 0, prentad = 0;
+const prenta = () => {
+  for (; prentad < audits.length && tilbuid.has(prentad); prentad++) {
+    const n = tilbuid.get(prentad), ok = n.stada === 'graent';
+    console.log('  ' + n.audit.padEnd(30) + ' ' + (ok ? '✅  ' : '❌  ') + n.skilabod.slice(0, 90));
+    if (!ok) { failed++; merkja('error', n.audit, n.skilabod); }
+    nidurstodur.push(n);
+  }
+};
+await Promise.all(Array.from({ length: Math.min(SAMHLIDA, audits.length) }, async () => {
+  while (naest < audits.length) { const i = naest++; tilbuid.set(i, await einnVordur(audits[i])); prenta(); }
+}));
+const haegir = nidurstodur.filter(n => n.ms > 20000).sort((a, b) => b.ms - a.ms).slice(0, 3);
+if (haegir.length) console.log('\n⏱ Hægir verðir: ' + haegir.map(n => n.audit + ' ' + Math.round(n.ms / 1000) + ' s').join(' · '));
 console.log(`\n${failed ? '❌ ' + failed + ' of ' + audits.length + ' RED — a guarantee broke. Fix before pushing (see docs/ORYGGISNET.md).'
                        : '✅ All ' + audits.length + ' green — the net holds.'}`);
 merkja(failed ? 'error' : 'notice', 'Öryggisnet',
@@ -177,3 +196,4 @@ if (skra) {
 } else {
   process.exit(failed ? 1 : 0);
 }
+})();

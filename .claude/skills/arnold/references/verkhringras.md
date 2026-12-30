@@ -93,6 +93,16 @@ en hann les ekki `fyrirtaeki`, `uttaeki` og `customers_base` síðan 23.11.2026,
 
 **Hveragerði (kort.is, 30.10.2026):** staðfangaleit þekkir ekki Hveragerði — kallaðu `teikn-listi?landnr=<landnr>&svf=8716` (Hótel Örk, Breiðamörk 1C = landnr 171132); PDF-in koma af skrar.gagnaland.is gegnum `teikn-pdf`. Dagsetning blaða er oftast tóm — veldu nýjasta blað eftir efni (aðaluppdráttur með `haed`), ekki dagsetningu.
 
+## Lokaprófið: appið teiknar sjálft (28.12.2026)
+
+`yfirlag` sannar hnitin, ekki birtinguna. 28.12.2026 voru 20 af 46 greiningum rangar í appinu og í PDF þótt hver úrklippa væri rétt: hæðin átti
+ekki `frum` og blaðið var PDF. Lagað í 456 (langhlið / 6000) og í `vista` (tekur `frum` úr manifest). Keyrðu samt alltaf á eftir `skyrsla`:
+
+- `HUB_USER=<kaka> node .claude/skills/arnold/scripts/bunadargreining/almennt/hringaprof.cjs <cid…>` og lestu hverja mynd.
+- `node .claude/skills/arnold/scripts/bunadargreining/almennt/takn_ur_greiningu.cjs <cid…>`, svo með `--skrifa`: staðirnir fara í `teikning_takn`.
+
+Margir staðir í einu: `verkferli/margir-stadir-i-einu.md`.
+
 ## Reglur sem gilda alltaf
 
 * **Aldrei eyða, aldrei yfirskrifa:** virk greining fyrir fer í sögu (`fjarlaegt_at`); borðið er ósnert nema `bord` (nýtt) eða `nytt:true`.

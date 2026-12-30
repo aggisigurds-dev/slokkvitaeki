@@ -80,8 +80,9 @@ BÓKUN: Agnars — ekkert skrifað
 - Setja afslátt birgis á reikning kúnna (Charlize #410).
 
 ## Tengsl
+Efni keypt fyrir ákveðið verk sem finnst ekki á reikningi til kúnnans fer til `rukkari` á Kröfur-flipann: birgir, reikningsnúmer, upphæð án vsk, dagur og verkið. Sé verkið ósannað skaltu segja það.
 ```json
-{"kallar_a":["birgdastjori","endurskodandi","sala-reikningar","natalie","charlize"],"a_undan":["endurskodandi"],"svipad":["sara-organizer","natalie"]}
+{"kallar_a":["birgdastjori","endurskodandi","sala-reikningar","rukkari","natalie","charlize"],"a_undan":["endurskodandi"],"svipad":["sara-organizer","natalie"]}
 ```
 
 ## Grunnreglur allra agenta (04.11.2026)

@@ -133,6 +133,9 @@
       // 17.12.2026 (verk 4a578011, ein sókn per töflu): verkbeiðnirnar eru þegar í minni úr heildarsókninni sem lauk rétt áðan
       // (DB.ferskt, <8 s) — talið þaðan í stað tveggja HEAD-kalla. Önnur staða = spurt eins og áður. Sama skilgreining og
       // sían að neðan: NOT IN / IN sleppir röðum án stöðu (NULL), svo þær teljast hvorki hér né þar.
+      // 30.12.2026: fyrirtæki sem eiga aðeins MERKT tæki á verkstæði (269 hopar) sjást á báðum síðunum og teljast því líka.
+      var thj = []; try { thj = (window.VkLoaned && VkLoaned.hopar) ? VkLoaned.hopar() : []; } catch (_) {}
+      var thjVerkst = thj.filter(function (h) { return h.status !== 'ready'; }).length;
       var verkMinni = !!(window.DB && DB._ferskurAt && Date.now() - DB._ferskurAt < 8000 && DB.cache && Array.isArray(DB.cache.jobs));
       if (verkMinni) {
         var opinN = 0, verkstN = 0;
@@ -142,17 +145,17 @@
           if (st !== 'collected' && st !== 'eytt' && st !== 'cancelled') opinN++;
           if (st === 'received' || st === 'inprogress') verkstN++;
         });
-        setBadge('counter', opinN, 'blue');
-        setBadge('workshop', verkstN, 'orange');
+        setBadge('counter', opinN + thj.length, 'blue');
+        setBadge('workshop', verkstN + thjVerkst, 'orange');
       } else {
       const af = await sb.from('verkbeidnir').select('id', { count: 'exact', head: true })
         .not('status', 'in', '(collected,eytt,cancelled)');
-      setBadge('counter', af.count || 0, 'blue');
+      setBadge('counter', (af.count || 0) + thj.length, 'blue');
 
       // Verkstæði: jobs in workshop
       const ws = await sb.from('verkbeidnir').select('id', { count: 'exact', head: true })
         .in('status', ['received', 'inprogress']);
-      setBadge('workshop', ws.count || 0, 'orange');
+      setBadge('workshop', (ws.count || 0) + thjVerkst, 'orange');
       }
 
       // Lánstæki: loaned-out. 11.09.2026: 'til_radstofunar' er „laus" og 'verkstadi' er á

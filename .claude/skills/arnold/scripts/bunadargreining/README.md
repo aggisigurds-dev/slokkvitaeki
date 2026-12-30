@@ -46,3 +46,6 @@ Bash-tólinu — skrifaðu skriftu með Write og keyrðu hana.
 | | `profa_blod.cjs`, `profa_listi.cjs` | viðmótspróf (skrif lokuð): spjöld, stór sýn, prentun, listar á hæðaspjöldum |
 | | `mapis_prof.mjs` | hvort map.is hýsir kortasjá sveitarfélags (slóð, token, queryTeiknigrunn, hýsill skránna) |
 | | `reykjanesbaer_breyta.cjs` | fyrirmynd að tengingu nýs sveitarfélags í teikningaleitina (sjá f3b4dc07) |
+| | `hringaprof.cjs` | **lokaprófið**: appið teiknar úrklippu með hring um hvert tæki í virkri greiningu, ein mynd á félag (skrif lokuð) |
+| | `skipta_pdf.cjs` | okkar eigið PDF endurgert á sömu slóð (`--fra` ver eldri skjöl), gamla eintakið geymt; **skrifar** |
+| | `takn_ur_greiningu.cjs` | staðir úr greiningu → `teikning_takn` (bláa ljósið og hringirnir); telur nema `--skrifa`, afrit fyrst |

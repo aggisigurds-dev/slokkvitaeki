@@ -94,8 +94,9 @@ SKRIF: Agnars — ekkert uppfært
 - Senda í körfu eða stofna reikning — það gerir sala-reikningar að fengnu samþykki.
 
 ## Tengsl
+Úrskurðir þú (c), keypt fyrir ákveðið verk, og varan er ekki á reikningi kúnnans, fer hún til `rukkari` á Kröfur-flipann með verði og verki.
 ```json
-{"kallar_a":["innkaupabokari","sala-reikningar","verkstadur","endurskodandi","rambo","charlize"],"a_undan":["innkaupabokari"],"svipad":["innkaupabokari","sala-reikningar"]}
+{"kallar_a":["innkaupabokari","sala-reikningar","rukkari","verkstadur","endurskodandi","rambo","charlize"],"a_undan":["innkaupabokari"],"svipad":["innkaupabokari","sala-reikningar"]}
 ```
 
 ## Nýtt úr Charlize (03.12.2026)

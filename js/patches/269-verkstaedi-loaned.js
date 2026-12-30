@@ -102,6 +102,35 @@
   // 30.12.2026 (Agnar: „ekki fara á báða staðina"): tæki í verki er á verkkortinu (78, hægri dálkur) eða í Afgreiðslu.
   const aVerkkorti = () => { try { return new Set(DB.getWorkshopJobs().concat(DB.getReadyJobs()).flatMap(j => (j.units || []).filter(l => l && l.uttaeki_id && l.status !== 'eytt').map(l => +l.uttaeki_id))); } catch (_) { return new Set(); } };
   const synileg = () => { const kort = aVerkkorti(); return _shop.filter(u => !kort.has(+u.id)); };
+  /* 30.12.2026 (Agnar: sum fyrirtæki sáust í Afgreiðslu en ekki önnur sem voru líka á verkstæðinu): Afgreiðsla les verkbeiðnir, en tæki sem
+   * eru aðeins MERKT á verkstæði („+ Merkja tæki", bílstjóri) eiga enga. Hér er einn hópur per fyrirtæki í sama sniði og verk, svo Afgreiðsla (78/389),
+   * hliðarstikan (15) og hausinn á Samningshöfum telji það sama. Aðeins lestur: ekkert verk og engin sala verður til. */
+  function hopar() {
+    const units = (window.DB && DB.cache && DB.cache.units) || [];
+    const nyrri = _loadedAt && _loadedAt >= (+(window.DB && DB._ferskurAt) || 0);
+    const kort = aVerkkorti(), m = new Map();
+    (nyrri ? _shop : units.filter(u => u && u.status === 'loaned')).forEach(u => {
+      if (kort.has(+u.id)) return;
+      const k = u.client || '— óþekkt —'; if (!m.has(k)) m.set(k, []); m.get(k).push(u);
+    });
+    return [...m].map(([k, l]) => {
+      const buin = l.filter(u => u.custody_status === 'tilbuid' || u.custody_status === 'farid').length;
+      return { id: 'thj:' + k, _thj: true, num: 'Úr þjónustu', customer: k, phone: '', dropoff: null, created_at: null,
+        status: buin === l.length ? 'ready' : (buin || l.some(u => u.custody_status === 'komid')) ? 'inprogress' : 'received',
+        units: l.map(u => ({ id: u.id, serial: u.serial, type: u.type, size: u.size, service: '', status: 'received' })) };
+    });
+  }
+  // Miðinn í Afgreiðslu opnar hóp fyrirtækisins hér, þar sem hann er unninn.
+  function syna(client) {
+    if (window.App && App.switchView) App.switchView('workshop');
+    if (window.Workshop && Workshop.setShTab) { try { Workshop.setShTab('sh'); } catch (_) {} }
+    let n = 0; const leita = () => {
+      const g = [...document.querySelectorAll('#view-workshop .vkl-grp')].find(e => e.dataset.client === client);
+      if (!g) { if (++n < 40) setTimeout(leita, 150); return; }
+      g.scrollIntoView({ block: 'center' });
+      g.style.outline = '3px solid #c92a2a'; setTimeout(() => { g.style.outline = ''; }, 2500);
+    }; leita();
+  }
   function byClient() {
     const m = {};
     synileg().forEach(u => { const k = u.client || '— óþekkt —'; (m[k] = m[k] || []).push(u); });
@@ -639,7 +668,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch);
   else watch();
 
-  window.VkLoaned = { inject: () => inject(true), act: act, del: del, close: close, hluti: hluti, prenta: prenta, afturkalla: afturkalla, sottFyrirFelag: sottFyrirFelag, sottTaeki: sottTaeki, thjonustaAFelag: thjonustaAFelag, verkHafid: verkHafid };
+  window.VkLoaned = { hopar, syna, inject: () => inject(true), act: act, del: del, close: close, hluti: hluti, prenta: prenta, afturkalla: afturkalla, sottFyrirFelag: sottFyrirFelag, sottTaeki: sottTaeki, thjonustaAFelag: thjonustaAFelag, verkHafid: verkHafid };
   console.log('[verkstaedi-loaned] v7 installed (+ rólegur stíll eins og VERK-súlan)');
 })();
 /* === END VERKSTÆÐI: KOMIÐ ÚR ÞJÓNUSTU === */

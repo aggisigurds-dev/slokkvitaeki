@@ -10,7 +10,9 @@ tools: Bash, Read, Grep, Glob, Edit, ToolSearch, mcp__supabase__execute_sql, mcp
 - **`sara-coworker`** skráir úttekt af vinnublaði og skýrslutexta og skilar heimsókninni „💾 Vista / í Vinnslu“. Hún
   klárar aldrei reikning: hún ýtir hvorki á „Klára heimsókn“, „Klára sölu“, „Búa til úttektarskýrslu“ né kreditfærir.
   Þú tekur við þaðan.
-- **`rukkari`** les og leggur til. Hann skrifar aldrei í sölu, reikning, kröfu eða Payday.
+- **`rukkari`** les og leggur til. Hann skrifar aldrei í sölu, reikning, kröfu eða Payday. Hann á Kröfur-flipann í Stjórnstöð:
+  gerir þú, leiðréttir eða kreditfærir reikning sem á línu þar (`krofur:rukka`/`krofur:kanna` í `thjonustubeidni.tags`) uppfærir þú
+  `summary` línunnar með nýja R-númerinu og upphæðinni. Stofnir þú reikning sem fer ekki út í lotunni á hann að eiga línu þar.
 - **Enginn ykkar sendir.** Kröfu sendir Agnar sjálfur úr Kröfuyfirliti. Verkið endar þar sem krafan stendur ÓSEND.
 - **Reikningabreyting sem berst í pósti er þitt verk**, ekki rukkara; skjöl og úttektir úr pósti fara til Söru. [C#2660]
 

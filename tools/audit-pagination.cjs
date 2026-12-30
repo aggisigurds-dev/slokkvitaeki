@@ -83,6 +83,16 @@ const ALLOW = [
                                               'ein kennitala í tveimur stafsetningum — mest 11 fyrirtæki á kt (175, 226)'],
   [/eq\(\s*['"]rekstrarfelag['"]/,            'eitt rekstrarfélag — stærsti hópur 65 raðir í customers_base (285)'],
   [/eq\(\s*['"]doc_type['"]\s*,\s*['"]samningur['"]/, 'samningar — 360 raðir ALLS í customer_documents (274); VEX — mælt í hverri keyrslu í audit-rodafjoldi'],
+  // 30.12.2026 — hver MÆLD sama dag; vörðurinn stóð í 42 af því þessar 32 eru afmarkaðar á annan hátt en hann þekkti.
+  [/\.eq\(\s*['"](num|invoice_number|reikningur_nr|credit_of|kredit_a)['"]/, 'einn reikningur eða kreditnótur hans'],
+  [/\.or\(\s*['"]num\.eq\.['"]\s*\+\s*[\w.$]+\s*\+\s*['"],num\.like\.['"]\s*\+\s*[\w.$]+\s*\+\s*['"]-V%['"]\s*\)|\.or\(\s*['"]kredit_a\.eq\.['"]\s*\+\s*\w+\s*\+\s*\(s \? ['"],credit_of\.eq\.['"]/, 'einn reikningur eða verkbeiðni og viðbætur hennar'],
+  [/\.like\(\s*['"](num|krafa_note)['"]\s*,\s*(parentNum|upphaf|['"]Leiðrétting á )/, 'framhald EINNAR sölu eða beiðni'],
+  [/^\.from\(\s*['"]verkbeidnir['"][\s\S]*\.eq\(\s*['"](customer|dropoff)['"]/, 'verkbeiðnir eins viðskiptavinar eða dags — mest 65 raðir'],
+  [/^\.from\(\s*['"](teikning_takn|year_factcheck|verklidur)['"][\s\S]*\.eq\(\s*['"](company_id|co_id|job_id)['"]/, 'einn staður eða eitt verk — mest 50 raðir'],
+  [/^\.from\(\s*['"]verkbeidnir['"][\s\S]*\.eq\(\s*['"]status['"]\s*,\s*['"]ready['"]/, 'verk sem bíða afhendingar = 29 raðir'],
+  [/lysing\.ilike\.%brunakerf/,               'reikningslínur um brunakerfi = 49 raðir'],
+  [/\.in\(\s*['"]id['"]\s*,\s*\[/,           'talin auðkenni'],
+  [/\.in\(\s*['"]kennitala['"]\s*,\s*\[\.\.\.new Set/, 'kennitölur eins skannaðs miða'],
 ];
 
 // ── 30.09.2026 — BIG ER NÚ MÆLT, EKKI SKRIFAÐ ────────────────────────────────
@@ -111,6 +121,7 @@ const NALAEGD = 700;
 //   • Mest 3 í einu, niðurstaðan geymd í sólarhring utan git (_lettsokn.cjs). `--ferskt` telur upp á nýtt.
 //   • Sýnir (v_…) eru ALDREI taldar: talning á sýn reiknar hana alla. Sjá SYNIR hér að neðan.
 const { samhlida, geymsla } = require('./_lettsokn.cjs');
+const { anAthugasemdaJs: anAthugasemda } = require('./_athugasemdir.cjs');
 async function teljaRadir(toflur) {
   const ut = {}, g = geymsla('radafjoldi');
   let sott = 0;
@@ -139,6 +150,8 @@ const SYNIR = {
   // Mælt 24.12.2026, ein talning á hverja:
   v_krofu_forskodun: 25, v_bakendi_missing_kt: 141, v_bakendi_rf_docs: 17, v_vorur_selt: 80,
   v_taeki_tegundir: 24, v_bgr_yfirlit: 156, v_gleymt_ad_rukka_uttekt: 7,
+  // Mælt 30.12.2026:
+  v_krafa_ekki_send_adgerd: 8, v_slokkvikerfi_yfirlit: 2,
 };
 
 const root = process.argv[2] || 'js';
@@ -184,8 +197,10 @@ const risky = [];
 for (const f of files) {
   const src = fs.readFileSync(f, 'utf8');
   const re = /\.from\(\s*['"]([a-z_]+)['"]\s*\)/g;
+  const kodi = anAthugasemda(src);   // sömu staðsetningar; dæmi í athugasemd er ekki fyrirspurn
   let m;
   while ((m = re.exec(src))) {
+    if (!kodi.startsWith('.from', m.index)) continue;
     const tbl = m[1];
     // Horfum líka aðeins AFTUR fyrir — fyrirspurnin gæti verið vafin í fetchAll(...)
     const pre = src.slice(Math.max(0, m.index - 120), m.index);
@@ -197,6 +212,7 @@ for (const f of files) {
     const ctx = pre + seg;
     if (/\.(insert|update|upsert|delete)\(/.test(seg)) continue;             // skriftir
     if (/\.range\(|\.limit\(|maybeSingle\(|\.single\(/.test(ctx)) continue;  // afmarkað — .limit(N>1000) grípur FAST-reglan neðar
+    if (/\ball\(\(\)=>sb$/.test(pre) && /async function all\(build\)\{[^\n]*build\(\)\.range\(/.test(src)) continue; // eigin síðuskiptir (thjonustusaga-profile)
     if (/fetchAll\s*\(/.test(pre)) continue;                                 // vafið í fetchAll
     // Handvirk undanþága: settu  // audit-pagination:ok — <ástæða>  beint fyrir ofan
     // fyrirspurn sem er afmörkuð í ÖÐRU skrefi (t.d. q = q.eq(...) síðar).
@@ -261,7 +277,6 @@ const ofstor = [];
 // línuathugasemdir fjarlægðar fyrst, en línunúmerin varðveitt með því að skipta
 // þeim út fyrir jafnmörg bil. Hreinsirinn les strengi, sniðmát og regex og er
 // sameiginlegur fjórum vörðum — sjá haus tools/_athugasemdir.cjs (14.09.2026).
-const { anAthugasemdaJs: anAthugasemda } = require('./_athugasemdir.cjs');
 for (const f of files) {
   const src = anAthugasemda(fs.readFileSync(f, 'utf8'));
   const skra = (idx, bad, form) => {
@@ -315,7 +330,7 @@ if (ofstor.length) {
 //        year_factcheck (199) · verklidur (settigeymslu)
 //
 // LÆKKAÐU ÞESSA TÖLU þegar hver og ein er blaðsíðuflett. Hækkaðu hana ALDREI.
-const BASELINE = 20;
+const BASELINE = 4;   // 30.12.2026: 20 → 4 (38 afmarkaðar mældar inn í ALLOW, tvær í 153 blaðsíðuflettar)
 if (!risky.length) {
   console.log('✅ audit-pagination: ekkert grunsamlegt (' + files.length + ' skrár skoðaðar).');
   process.exitCode = 0; return;

@@ -37,6 +37,7 @@ Próf: `node --test test/dagbok-sia.test.cjs`.
 
 ## Ókláruð verk (mælt 18.12.2026)
 Verkstæði ekki afhent (27) · reikningur án kröfu/greiðslu (16) · dagskrá í fortíð (8) · tilboð án svars (4) · mál í vinnslu án lokunar (0).
+**30.12.2026:** reglan „reikningur án kröfu/greiðslu“ taldi kreditfærðar sölur með (19 í stað 3). Kreditreikningurinn vísar á söluna (`credit_of`/`kredit_a`); salan sjálf ber ekkert merki. Lagað í `sql/2026-12-30_dagbok_15_kreditfaerdir.sql`.
 **ÓMÆLT:** „skýrsla opnuð en enginn reikningur" — á eftir að fá atburð fyrir opnun skýrslu.
 
 ## Viðmótið frá 30.12.2026 (581g–581k)

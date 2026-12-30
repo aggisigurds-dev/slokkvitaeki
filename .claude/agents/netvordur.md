@@ -174,3 +174,5 @@ Kveddu skýrt upp annað hvort:
 
 - **30.12.2026** — Sala á reikning sendir ekki kröfu sjálf síðan 30.12.2026: hún bíður í Ósendar, svo audit-krafa-ekki-send og veidi-vaktin sýna fleiri ósendar kröfur og það er gagnarautt, ekki kóðabilun. Takki sem opnar lista valinn verður að hreinsa allar vistaðar síur (enginPostur faldi kröfuna). (js/patches/166-krofu-yfirlit.js, js/patches/121-pickup-checkout.js, js/pos.js, js/patches/07-sala-checkout-dialog.js)
 - **30.12.2026** — Leiga á slökkvitæki (pos.js): magn línunnar er tæki × dagar og `l.leiga` geymir hvort um sig; „Leiga — byrjunargjald“ fylgir fjölda TÆKJA og bætist aðeins sjálft við línur sem eru settar í körfuna í lotunni (`l.gjald`), aldrei við gömul drög. CO₂-gjaldið (138, `_bgLine`) er annað gjald: síur á /byrjunargjald/ verða að útiloka leiguna. Próf: test/leigugjald.test.cjs.
+
+- **30.12.2026** — 30.12.2026: CI-verðirnir (verdir/Öryggisnet) voru rauðir á hverri master-keyrslu 29.–30.12 (kóðaverðir 1/92 audit-agentar, alls 17/151). Rautt á PR er því borið saman röð fyrir röð við nýjustu master-keyrslu. Gagnaverðirnir eru skráðir á Verkefnalistann (71fd8f75, 0ae61dc1, a9cbbd35).

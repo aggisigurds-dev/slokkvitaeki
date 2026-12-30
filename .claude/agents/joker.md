@@ -383,3 +383,5 @@ efni hafa safnast þar færir næsta samstilling þær orðrétt í rétta tilv�
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 6 nýjar, 14 leiðréttar
 - **29.12.2026** — Úttekt og endurskipulag: skráin fór úr 753 línum í kjarna með verkefnatöflu (verk → skill → hver fer yfir); dagsettur lærdómur færður orðrétt í `.claude/skills/joker/references/` (sex skrár). `utlitsserfraedingur` er fastur yfirferðaraðili. Tólalistinn fékk `SendUserFile`, `Agent` og Chrome-tólin sem textinn vísaði á en vantaði.
 - **29.12.2026** — Símahermirinn fékk tækið `s26` (980 × 1940) og finnur nú Playwright í `C:\projects\luna-bridge`; mælt innskráð á `#sala`: innerWidth 980, hamur=mobile, ekkert lárétt skrun. Símaviðmót er ALLTAF unnið með `--taeki s26,412`, fyrir og eftir (ósk Agnars).
+
+- **30.12.2026** — Ársskoðun efst (414): stærri flísar klipptust á 1366 og 1450 px fyrr en miðbilið 1101–1720 fékk eigin reglu (gyllti dálkurinn 2fr, þéttari flísar). Stækkanir með föstum stærðum þarf að mæla á 1366, 1450 og 1900, ekki bara einni breidd. „623 staðir“ platan er falin upp að 1720 px. (js/patches/414-ars-efri-a.js)

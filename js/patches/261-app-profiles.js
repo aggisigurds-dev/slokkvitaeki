@@ -1914,7 +1914,14 @@
     try { if (window.AppKrom && AppKrom.measure) AppKrom.measure(); } catch (_) {}
     // Endurbygging (vaktarinn) á EKKI að hoppa til baka á fyrstu síðu — nema
     // núverandi síða hafi verið tekin úr appinu (þá förum við á home/fyrstu).
-    goPage((_curPage && pages.indexOf(_curPage) !== -1) ? _curPage : pages[0]);
+    // 30.12.2026: endurhleðsla eða bein slóð (/app/<app>/#sala) lenti alltaf á fyrstu síðu. Nefni slóðin innbyggða síðu appsins
+    // er hún opnuð við FYRSTU byggingu; rammasíður (#f-…) á restoreFromHash og djúptenglar (#company/12) haldast óbreyttir.
+    var _afSlod = '';
+    if (!_curPage) { try { var _h = (location.hash || '').replace(/^#/, ''); var _hp = _h && pages.indexOf(_h) !== -1 ? pageByKey(_h) : null; if (_hp && !_hp.url && !_hp.minarId) _afSlod = _h;
+      // Rammaslóð (#f-…) á síðu sem þetta app á ekki skildi stundum eftir AUÐAN skjá (mælt 2 af 4): slóðin er hreinsuð og heimasíðan opnast.
+      if (_h.indexOf('f-') === 0 && pages.indexOf(_h.slice(2)) === -1) history.replaceState(history.state, '', '#' + pages[0]);
+    } catch (_) {} }
+    goPage((_curPage && pages.indexOf(_curPage) !== -1) ? _curPage : (_afSlod || pages[0]));
     hideSplash();
   }
   function lokaMeira() { var b = document.getElementById('_app-meira-blad'); if (b) b.remove(); }
