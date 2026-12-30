@@ -1968,9 +1968,7 @@
           '<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f1f5f9"><span style="color:#64748b">Greitt með:</span><span style="font-weight:600">' + esc(info.methodLabel || ((window.Counter && Counter._payLabel) ? Counter._payLabel(info.method) : info.method))+ '</span></div>' +
           '<div style="display:flex;justify-content:space-between;padding:6px 0"><span style="color:#64748b">Verkstæði:</span><span style="font-weight:600;color:#1e40af">' + esc(info.verkMsg) + '</span></div>' +
         '</div>' +
-        // 07.12.2026 (Agnar: „það á ekkert að geyma neinar kröfur, þegar þær eru kláraðar"): sala á reikning fer í Payday
-        // strax — KrofuYfirlit.sendaIReit (166) sendir og skrifar útkomuna í þennan reit; stoppi hlið kemur ástæðan og
-        // „Opna í Kröfu yfirliti". Áður beið krafan þögul í Ósendar (11 slíkar, 488.822 kr, mælt 07.12.2026).
+        // 30.12.2026 (Agnar): krafan sendist ekki sjálf. Reiturinn segir að hún bíði og opnar hana í Kröfu yfirliti (166 bidurIReit).
         (String(info.method || '') === 'reikningur'
           ? '<div id="_ps-krafa" style="margin:0 22px 4px;background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:10px 12px;font-size:13px;color:#78350f;line-height:1.45"><b>📤 Krafa ' + esc(info.num) + ' er ósend.</b></div>'
           : '') +
@@ -1987,7 +1985,7 @@
     document.getElementById('_ps-close').onclick = closeOv;
     var _psKrafa = document.getElementById('_ps-krafa');
     if (_psKrafa) {
-      if (window.KrofuYfirlit && typeof KrofuYfirlit.sendaIReit === 'function') KrofuYfirlit.sendaIReit(_psKrafa, info.num, null, closeOv);
+      if (window.KrofuYfirlit && typeof KrofuYfirlit.bidurIReit === 'function') KrofuYfirlit.bidurIReit(_psKrafa, info.num, null, closeOv);
       else _psKrafa.insertAdjacentHTML('beforeend', ' Hún bíður í Kröfu yfirliti → Ósendar.');
     }
     document.getElementById('_ps-view').onclick = function(){

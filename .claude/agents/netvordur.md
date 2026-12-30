@@ -171,3 +171,5 @@ Kveddu skýrt upp annað hvort:
 - **30.12.2026** — Vörður sem ræsir git eða node einu sinni á hverja skrá fellur á tímamörkum á hlaðinni vél (ein ræsing 4–8 sek): lestu eða þýddu allt í EINU ferli. [C#5434]
 - **30.12.2026** — Áður en lifandi appið er opnað í prófunarvafra: localStorage.vb_starfsmadur = "ZZ-prof" á /manifest.json og öll skrif lokuð, líka POST /api/app-state. [C#5353]
 - **30.12.2026** — Full yfirferð tekur um 10 mín sé keyrt samhliða: `audit-all.cjs --static` og gagnaverðirnir sér með `HUB_USER` og `_sb-preload` í fjórum brautum. Próf í vm: sannreyndu að nýtt próf falli á gamla kóðanum, `deepEqual` hleypti villu í gegn. [C#5485, C#5486]
+
+- **30.12.2026** — Sala á reikning sendir ekki kröfu sjálf síðan 30.12.2026: hún bíður í Ósendar, svo audit-krafa-ekki-send og veidi-vaktin sýna fleiri ósendar kröfur og það er gagnarautt, ekki kóðabilun. Takki sem opnar lista valinn verður að hreinsa allar vistaðar síur (enginPostur faldi kröfuna). (js/patches/166-krofu-yfirlit.js, js/patches/121-pickup-checkout.js, js/pos.js, js/patches/07-sala-checkout-dialog.js)

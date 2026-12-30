@@ -790,7 +790,6 @@
         ex.discount_pct = nyVaraPct(saleLinur, dreiftPct); eins.add(ex);
         if (origAfslKr) urSoluAVidbot.set(ex, { adur: 0, eftir: ex.discount_pct });
       } });   // vara sem bætist við fær sama afslátt og hinar
-      html += '<div id="_pkc-afsl-bordi" role="status" style="margin-bottom:12px;padding:9px 12px;border:1px solid #c6d1dd;border-left:4px solid #475569;border-radius:8px;background:#f8fafc;font-size:13.5px;line-height:1.45;font-weight:600;color:#0f172a"></div>';
       const send = erSend(); let solRadir = '', solNedan = '';
       if (saleLinur.length) {
         saleLinur.forEach((l, li) => {
@@ -882,7 +881,7 @@
       // the `afslattur` column for reporting. Note is appended to audit.
       // B38: blokkin teiknast í #_pkc-loka (fóturinn), ekki í meginmálið
       let loka = '<div id="_pkc-loka-box" style="padding:0">' +
-        '<div style="font-size:12px;font-weight:700;color:#92400e;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px">Lokastilling fyrir kvittun</div>' +
+        '<div style="font-size:12px;font-weight:700;color:#92400e;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px">Afsláttur og athugasemd</div>' +
         '<div style="display:grid;grid-template-columns:auto auto 1fr;gap:8px 10px;align-items:center">' +
           '<label style="font-size:12px;font-weight:600;color:#78350f">Afsláttur á allt:</label>' +
           // 2026-08-10 (ósk Agnars): fastur kr-afsláttur til viðbótar við %-ið —
@@ -897,9 +896,9 @@
               'style="width:74px;padding:5px 7px;border:1px solid #fde68a;border-radius:5px;font:inherit;font-size:13px;text-align:right;background:#fff">' +
             '<span style="font-size:12px;color:#78350f;font-weight:600">kr</span>' +
           '</div>' +
-          '<div id="_pkc-disc-hint" style="font-size:11.5px;color:#92400e;font-style:italic">' +
-            ((pickupDiscountPct || pickupDiscountKr) ? (pickupDiscReplace ? '' : 'úr sölunni · breyttu ef þarf') : '') +
-          '</div>' +
+          '<div id="_pkc-disc-hint" style="font-size:11.5px"></div>' +
+          // 30.12.2026 (Agnar: „færa afsláttinn frekar niður gluggann"): skýringin stendur hjá reitunum og samtölunni, ekki á milli tækja og lína.
+          '<div id="_pkc-afsl-bordi" role="status" style="grid-column:1 / -1;padding:6px 10px;border-left:4px solid #475569;border-radius:6px;font-size:13px;line-height:1.4;font-weight:600;color:#0f172a"></div>' +
           '<label style="font-size:12px;font-weight:600;color:#78350f;align-self:start;padding-top:5px">Athugasemd:</label>' +
           '<textarea id="_pkc-note" rows="2" placeholder="t.d. afsláttur — fastur kúnni · kennitala send eftir á · annað" ' +
             'style="grid-column:2 / span 2;width:100%;padding:6px 9px;border:1px solid #fde68a;border-radius:5px;font:inherit;font-size:12.5px;line-height:1.4;resize:vertical;box-sizing:border-box;background:#fff">' + esc(pickupNote || '') + '</textarea>' +
@@ -1123,7 +1122,6 @@
       } else {
       totals.innerHTML =
         '<div style="display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-size:13px;font-variant-numeric:tabular-nums">' +
-          (original && diff !== 0 ? '<div style="color:#475569">Var í sölunni:</div><div style="color:#475569;text-align:right">' + esc(fmtKr(original)) + '</div>' : '') +
           '<div style="color:#475569">Sala, fullt verð:</div>' +
           '<div style="color:#475569;text-align:right">' + esc(fmtKr(t.fulltL)) + '</div>' +
           (t.fulltV ? '<div style="color:#475569">+ Viðbót, fullt verð:</div><div style="color:#475569;text-align:right">' + esc(fmtKr(t.fulltV)) + '</div>' : '') +
@@ -1141,9 +1139,9 @@
           '<div style="font-weight:800;font-size:15px;color:#0f172a;border-top:1px solid #cbd5e1;padding-top:5px;margin-top:3px">SAMTALS:</div>' +
           '<div style="font-weight:800;font-size:15px;color:#0f172a;text-align:right;border-top:1px solid #cbd5e1;padding-top:5px;margin-top:3px">' + esc(fmtKr(t.grand)) + '</div>' +
           (original && diff !== 0
-            ? '<div style="color:' + (diff < 0 ? '#16a34a' : '#dc2626') + ';font-size:12px;font-weight:600">' +
-                (diff < 0 ? '↓ Lægra um ' : '↑ Hærra um ') + esc(fmtKr(Math.abs(diff))) +
-              '</div><div></div>'
+            ? '<div style="color:' + (diff < 0 ? '#16a34a' : '#dc2626') + ';font-size:12px;font-weight:600;grid-column:1 / -1">' +
+                (diff < 0 ? '↓ Lægra um ' : '↑ Hærra um ') + esc(fmtKr(Math.abs(diff))) + ' en í sölunni (' + esc(fmtKr(original)) + ')' +
+              '</div>'
             : ''
           ) +
         '</div>';
@@ -1152,8 +1150,8 @@
       const hintEl = dlg.querySelector('#_pkc-disc-hint');
       if (hintEl) {
         const tv = !erSend() && t.linuDisc && (t.origDisc || t.discountKr);
-        hintEl.textContent = tv ? 'Leggst ofan á afslátt á línum. ' : t.origDisc ? 'úr sölunni, þegar reiknað' : t.discountKr ? 'á allar línur' : '';
-        hintEl.style.color = tv ? '#991b1b' : '#92400e';
+        hintEl.textContent = tv ? 'Leggst ofan á afslátt á línum. ' : '';
+        hintEl.style.color = '#991b1b';
         if (tv) {
           const b = document.createElement('button');
           b.type = 'button'; b.id = '_pkc-taka-af'; b.textContent = 'Taka af línunum';
@@ -1166,7 +1164,7 @@
       if (bordi) {
         const tx = bordiTexti(t), a = t.origDisc || t.discountKr || t.linuDisc;
         bordi.textContent = tx; bordi.style.display = tx ? '' : 'none';
-        bordi.style.borderLeftColor = a ? '#a43c08' : '#475569'; bordi.style.background = a ? '#fff7ed' : '#f8fafc';
+        bordi.style.borderLeftColor = a ? '#a43c08' : '#475569'; bordi.style.background = a ? '#fff7ed' : 'transparent';
       }
       uppfaeraLinur();
     }
@@ -1188,7 +1186,7 @@
 
     // Wire finalize
     dlg.querySelector('#_pkc-finalize').addEventListener('click', async () => {
-      if (netf) {   // skráða netfangið þarf að vera komið áður en spurt er hvert reikningurinn fer
+      if (netf) {   // kennitölu sem var breytt rétt í þessu er flett upp áður en netfangið er vistað
         const tk = dlg.querySelector('#_pkc-finalize'); tk.disabled = true;
         try { clearTimeout(netfTimi); saekjaNetfang(); await netf.tilbuid(); } finally { tk.disabled = false; }
         if (!dlg.isConnected) return;
@@ -1206,8 +1204,8 @@
         nafn: (dlg.querySelector('#_pkc-cust-nafn')?.value || '').trim(),
         kt: (dlg.querySelector('#_pkc-cust-kt')?.value || '').trim(),
         simi: (dlg.querySelector('#_pkc-cust-simi')?.value || '').trim(),
-        // krafa_netfang: undefined = reiturinn er ekki til · null = skráða netfangið gildir · fer = það sem reikningurinn fer á (sýnt í spurningunni)
-        krafa_netfang: netf ? netf.nytt() : undefined, fer: netf ? netf.fer() : null
+        // krafa_netfang: undefined = reiturinn er ekki til · null = skráða netfangið gildir
+        krafa_netfang: netf ? netf.nytt() : undefined
       };
       if (netf && netf.villa()) return;
       const finalBtn = dlg.querySelector('#_pkc-finalize');
@@ -1222,15 +1220,6 @@
         let ja = false;
         try { ja = (window.Confirm && Confirm.show) ? !!(await Confirm.show(ath, { okText: 'Afhenda samt', cancelText: 'Laga fyrst', varlega: true })) : window.confirm(ath); } finally { if (!ja) finalBtn.disabled = false; }
         if (!ja || !dlg.isConnected) return;
-      }
-      if (paySelect && krafaFerUt(sale, payMethod)) {
-        let ja = false;
-        try { ja = await spyrjaUmKrofu(t.grand, customerInfo, sale); } finally { if (!ja) finalBtn.disabled = false; }
-        if (!ja) return;   // glugginn stendur óbreyttur, ekkert vistað
-        if (!dlg.isConnected) {   // bakktakkinn lokaði glugganum á meðan spurt var
-          if (window.Toast && Toast.show) Toast.show('Glugginn var lokaður. Ekkert var vistað og ekkert sent.');
-          return;
-        }
       }
       finalBtn.textContent = 'Vista…';
       try {
@@ -1429,24 +1418,6 @@
   }
 
   // ── Finalize: update solur, mark verkbeidnir collected, mark units done ─
-  // 24.12.2026: sala á reikning fer STRAX út í Payday við afhendingu (offerReceiptPrint → 166 sendaIReit). Sama spurning og á söluborðinu (07),
-  // áður en nokkuð vistast. Á ekki við um senda sölu: þar bíður viðbótin ósend. Sendileiðin sjálf er óbreytt.
-  function krafaFerUt(sale, payMethod) { return payMethod === 'reikningur' && erSendSala(sale) !== true; }
-  // Tómur kt-reitur hreinsar ekki kennitölu sölunnar (finalizePickup vistar aðeins gilda innslegna kt): krafan fer þá á hana, svo hún er sýnd.
-  function krofuTexti(upphaed, info, sale) {
-    const gildKt = v => { const t = String(v || '').replace(/[^0-9]/g, ''); return t.length === 10 && t !== '9999999999' ? t : ''; };
-    const slegin = gildKt(info && info.kt), kt = slegin || gildKt(sale && sale.customer_kt);
-    return 'Reikningurinn og krafan fara STRAX út í Payday þegar þú staðfestir.\n\n' +
-      'Viðskiptavinur: ' + ((info && info.nafn) || 'nafn vantar') + '\n' +
-      'Kennitala: ' + (kt ? kt.slice(0, 6) + '-' + kt.slice(6) + (slegin ? '' : ' (skráð á söluna; reiturinn í glugganum er tómur eða rangur)') : 'engin í glugganum. Finnist engin á viðskiptavininum fer krafan ekki út') + '\n' +
-      'Upphæð: ' + fmtKr(upphaed) + ' m. vsk' +
-      (info && info.fer != null ? '\nNetfang: ' + (info.fer || (info.fer === false ? 'náðist ekki að lesa. Sé netfang skráð á viðskiptavininn fer reikningurinn þangað' : 'ekkert skráð. Reikningurinn fer þá ekki í tölvupósti')) : '');
-  }
-  async function spyrjaUmKrofu(upphaed, info, sale) {
-    const texti = krofuTexti(upphaed, info, sale);
-    return (window.Confirm && Confirm.show) ? !!(await Confirm.show(texti, { okText: 'Afhenda og senda kröfu', cancelText: 'Hætta við', varlega: true })) : window.confirm(texti);
-  }
-
   /* ── SEND SALA (17.11.2026, Verkefnalisti 60d00882 · Óðinn #33) ───────────────────────────────────────────────
    * Sala sem er KOMIN Í PAYDAY/DK (SaleEditor.erIPayday í 142 — ein heimild) er LÆST. Leið A hér að neðan breytti
    * línum og upphæðum hennar við afhendingu (viðbót eða tæki tekin af) en Payday-reikningurinn stóð óbreyttur — viðbótin
@@ -2025,7 +1996,7 @@
     if (!window.SalaInvoice || typeof SalaInvoice.renderFromSale !== 'function') return;
 
     document.getElementById('_pkc-print-prompt')?.remove();
-    // 07.12.2026: sala á reikning sem er ekki komin í Payday — sjá KrofuYfirlit.sendaIReit (166)
+    // 07.12.2026: sala á reikning sem er ekki komin í Payday — sjá KrofuYfirlit.bidurIReit (166)
     // „Er krafan ósend?" svarar 166 (ein heimild — audit-ein-heimild-krofur); án hennar dugar greiðslumátinn.
     const osendKrafa = sendur ? false : (window.KrofuYfirlit && typeof KrofuYfirlit.erOsend === 'function')
       ? KrofuYfirlit.erOsend(sale)
@@ -2079,11 +2050,10 @@
       closePrompt();
     }
     dlg.querySelector('#_pkc-print-go').addEventListener('click', doPrint);
-    // 07.12.2026 (Agnar: „það á ekkert að geyma neinar kröfur, þegar þær eru kláraðar"): krafan fer í Payday strax
-    // við afhendingu (166 sendaIReit). Stoppi hlið birtist ástæðan og „Opna í Kröfu yfirliti".
+    // 30.12.2026 (Agnar): krafan sendist ekki sjálf við afhendingu; hún bíður í Kröfu yfirliti og reiturinn opnar hana þar.
     const kr = dlg.querySelector('#_pkc-krafa');
     if (kr) {
-      if (window.KrofuYfirlit && typeof KrofuYfirlit.sendaIReit === 'function') KrofuYfirlit.sendaIReit(kr, sale.num, sale.id, closePrompt);
+      if (window.KrofuYfirlit && typeof KrofuYfirlit.bidurIReit === 'function') KrofuYfirlit.bidurIReit(kr, sale.num, sale.id, closePrompt);
       else kr.insertAdjacentHTML('beforeend', ' Hún bíður í Kröfu yfirliti → Ósendar.');
     }
     // Auto-focus the print button — Enter prints, Escape skips
@@ -2113,7 +2083,6 @@
 
   // Public API
   window.PickupCheckout = {
-    _krafa: { krafaFerUt, krofuTexti, spyrjaUmKrofu },   // próf: test/afhending-krafa-stadfesting.test.cjs
     open: openPickupModal,
     _ferskTaeki: ferskTaeki, _ath: athFyrirAfhendingu,   // próf: test/kutar-midar.test.cjs
     pricing: { afslPct, opnaVerðlínu, vistaVerðlínu, linuTot, dreifaAfsl, samanPct, nyVaraPct, tvofaldurAfsl, linurUrVerkum, linurFyrirTomaSolu, tomSala, nullAth },

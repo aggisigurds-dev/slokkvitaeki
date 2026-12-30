@@ -1,8 +1,8 @@
-// „Setja í reikning" í söluborðinu: spurt er með kúnna og upphæð ÁÐUR en salan vistast og krafan fer í Payday (07, 24.12.2026).
+// „Setja í reikning" í söluborðinu: kúnni, upphæð og netfang eru staðfest ÁÐUR en salan vistast, og krafan bíður í Kröfu yfirliti (07).
 // Keyrsla: node --test test/sala-krafa-stadfesting.test.cjs
 //
-// AF HVERJU: 23.12.2026 fóru tveir reikningar út í Payday þegar ætlunin var að búa til drög. Söluborðið sendir kröfuna um leið og sala á reikning
-// vistast (pos.js → KrofuYfirlit.sendaIReit, regla 07.12.2026) og greiðsluglugginn sagði það hvergi.
+// AF HVERJU: 23.12.2026 fóru tveir reikningar út í Payday þegar ætlunin var að búa til drög, því söluborðið sendi kröfuna sjálft. Frá 30.12.2026
+// sendir hvorki söluborðið né afhendingin (Agnar: „fari bara frekar í kröfuyfirlit"). Krafan bíður þar og fer þegar hann sendir hana.
 // Keyrir raunverulega 07 í hermdu DOM. Ekkert net, engin skrif. Gervigögn.
 'use strict';
 const test = require('node:test');
@@ -58,15 +58,15 @@ const osnert = ({ ut, win }) => {
   for (const k of ['_pendingPaymentMethod', '_pendingReikningurNum', '_pendingSkipVerk']) assert.strictEqual(win[k], undefined, k);
 };
 
-test('spurningin nefnir kúnna, kennitölu, upphæð og að krafan fari strax — og ekkert gerist fyrr en svarað er', async () => {
+test('spurningin nefnir kúnna, kennitölu, upphæð og að krafan bíði — og ekkert gerist fyrr en svarað er', async () => {
   let svara;
   const S = hlada({ kunni: { kt: KT, nafn: 'Prófun ehf.' }, svor: [() => new Promise((r) => { svara = r; })] });
   const smellur = S.takki('reikningur').smella();
   await bida(80);
   assert.strictEqual(S.ut.spurt.length, 1);
   const { texti, o } = S.ut.spurt[0];
-  for (const m of [/Prófun ehf\./, /111111-1119/, /12\.345 kr m\. vsk/, /STRAX út í Payday/, /Geyma sem drög/]) assert.match(texti, m);
-  assert.strictEqual(o.okText, 'Klára sölu og senda kröfu');
+  for (const m of [/Prófun ehf\./, /111111-1119/, /12\.345 kr m\. vsk/, /fer í Kröfu yfirlit og bíður þar/, /Ekkert er sent/]) assert.match(texti, m);
+  assert.strictEqual(o.okText, 'Klára sölu');
   osnert(S);
   svara(true);
   await smellur; await bida(80);
@@ -96,14 +96,14 @@ test('kort, peningur og greitt síðar fara áfram án spurningar', async () => 
     assert.strictEqual(S.ut.smellt, 1, m);
   }
 });
-test('án kennitölu segir textinn að krafan fari EKKI — salan er samt ekki stöðvuð', async () => {
+test('án kennitölu segir textinn að ekki sé hægt að senda kröfuna — salan er samt ekki stöðvuð', async () => {
   const listi = [{ id: 5, nafn: 'Prófun ehf.', kennitala: KT }];   // nafnið eitt og sér gefur sölunni enga kennitölu í pos.js
   for (const kunni of [{ nafn: 'Prófun ehf.' }, { kt: '999999-9999', nafn: 'Staðgreitt' }, {}]) {
     const S = hlada({ kunni, listi, svor: [true] });
     await S.takki('reikningur').smella(); await bida(80);
-    assert.match(S.ut.spurt[0].texti, /Engin kennitala .* krafan fer EKKI út/);
-    assert.doesNotMatch(S.ut.spurt[0].texti, /STRAX|111111-1119/);
-    assert.strictEqual(S.ut.spurt[0].o.okText, 'Klára sölu án kröfu');
+    assert.match(S.ut.spurt[0].texti, /Engin kennitala [\s\S]*Ekki er hægt að senda kröfuna/);
+    assert.doesNotMatch(S.ut.spurt[0].texti, /111111-1119/);
+    assert.strictEqual(S.ut.spurt[0].o.okText, 'Klára sölu');
     assert.strictEqual(S.ut.smellt, 1);
   }
 });
@@ -111,7 +111,7 @@ test('kennitalan er sú sem salan fær: af völdu fyrirtæki eða slegin í nafn
   const listi = [{ id: 5, nafn: 'Prófun ehf.', kennitala: KT }];
   assert.match(hlada({ kunni: { co_id: 5, nafn: 'Prófun ehf.' }, listi }).win.SalaCheckout.krofuSpurning().texti, /Kennitala: 111111-1119/);
   assert.match(hlada({ kunni: { nafn: 'Jón Prófs 1111111119' } }).win.SalaCheckout.krofuSpurning().texti, /Kennitala: 111111-1119/);
-  assert.match(hlada({ kunni: { co_id: 6, nafn: 'Ólesið' }, listi }).win.SalaCheckout.krofuSpurning().texti, /STRAX[\s\S]*Kennitala: fannst ekki/);
+  assert.match(hlada({ kunni: { co_id: 6, nafn: 'Ólesið' }, listi }).win.SalaCheckout.krofuSpurning().texti, /Kennitala: fannst ekki/);
 });
 test('lokist greiðsluglugginn á meðan spurt er (bakktakkinn) fer ekkert út þótt svarið sé já', async () => {
   const S = hlada({ kunni: { kt: KT, nafn: 'Prófun ehf.' }, svor: [(ut) => { ut.modal.remove(); return true; }] });
@@ -119,9 +119,19 @@ test('lokist greiðsluglugginn á meðan spurt er (bakktakkinn) fer ekkert út �
   osnert(S);
   assert.match(S.ut.toast[0], /ekkert sent/);
 });
-test('takkinn segir sjálfur að krafan fari strax, og forsendan stendur: pos.js sendir við vistun', () => {
+test('hvorki söluborðið né afhendingin sendir kröfu sjálft: reiturinn segir að hún bíði og opnar hana í Kröfu yfirliti', () => {
   const S = hlada({ kunni: { kt: KT, nafn: 'Prófun ehf.' } });
-  assert.match(S.ut.modal.innerHTML, /Setja í reikning<\/span>[\s\S]{0,300}Fer strax út í Payday/);
-  // Hætti söluborðið að senda sjálft er textinn í 07 orðinn rangur — þá á þetta að falla.
-  assert.match(les('js/pos.js'), /KrofuYfirlit\.sendaIReit\(_psKrafa, info\.num/);
+  assert.match(S.ut.modal.innerHTML, /Setja í reikning<\/span>[\s\S]{0,300}Bíður í Kröfu yfirliti/);
+  const [pos, sokn, kr] = ['js/pos.js', 'js/patches/121-pickup-checkout.js', 'js/patches/166-krofu-yfirlit.js'].map(les);
+  for (const x of [pos, sokn]) { assert.match(x, /KrofuYfirlit\.bidurIReit\(/); assert.doesNotMatch(x, /payday-push['"`]|sendaIReit|sendaStrax/); }
+  const a = kr.indexOf('  function bidurIReit('), b = kr.indexOf('\n  }\n', a) + 4, ut = [];
+  let smellur; const reitur = { innerHTML: '', querySelector: () => ({ addEventListener: (_, f) => { smellur = f; } }) };
+  const fetch = () => assert.fail('ekkert má senda');
+  vm.runInNewContext(kr.slice(a, b) + ';bidurIReit(reitur, "R-009100", 7, () => ut.push("lokað"))',
+    { reitur, ut, fetch, esc: String, refreshBadge() {}, opnaOsenda: (n, id) => ut.push([n, id]) });
+  assert.match(kr, /async function opnaOsenda[\s\S]{0,200}_state\.enginPostur = false/);   // sían má ekki fela kröfuna
+  assert.match(reitur.innerHTML, /R-009100 bíður ósend/);
+  assert.match(reitur.innerHTML, /Ekkert hefur verið sent/);
+  smellur();
+  assert.deepStrictEqual(ut, ['lokað', ['R-009100', 7]]);
 });
