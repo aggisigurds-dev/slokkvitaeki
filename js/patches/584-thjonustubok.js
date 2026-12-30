@@ -311,6 +311,210 @@ function printHtml(st,pages,sheets,opts={}){
  const body=sheets.map(s=>'<div class="paper'+(s.rot?' rot':'')+'">'+s.items.map(({page,n})=>'<article class="p '+(page.kind==='cover'?'p-cover':'')+'">'+page.html+(page.kind==='cover'?'':'<footer><span>Brunahólf · Slökkvitæki ehf.</span><span>'+n+'/'+pages.length+'</span></footer>')+'</article>').join('')+'</div>').join('');
  return '<!doctype html><html lang="is"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+esc(st.layout.titles.cover+' – '+st.layout.titles.service+' – '+st.company.nafn)+'</title><style>'+css+'</style></head><body>'+body+'</body></html>';
 }
+// ── Nýja útlitið: Skjalasnið (604), 30.12.2026 ──────────────────────────────────────────────────────────────────────────────────────────
+// Agnar bað um að öll skjöl kerfisins bæru sama útlit. Bókin er smíðuð úr SÖMU gögnum og makePages les (sömu orð, tölur, reitir og skilyrði).
+// Gamli smiðurinn (makePages / impose / printHtml) stendur óbreyttur hér að ofan og tekur við þegar sniðið vantar, neyðarrofinn
+// (app_settings.skjalasnid.gamalt) er á eða smíðin bregst: prentun og forskoðun stoppa aldrei á útlitinu.
+const snid=()=>{try{const S=window.Skjalasnid;return S&&S.virkt()?S:null}catch(_){return null}};
+function brast(st,e){
+ const t='þjónustubók '+(st?.company?.id??'?')+': '+String(e?.message||e).slice(0,160);
+ try{console.warn('[584] skjalasnid_smidi_brast',t)}catch(_){}
+ try{window.logProblem?.('skjalasnid_smidi_brast',t)}catch(_){}
+}
+// Stílar bókarinnar ofan á sniðið (604 ber ekki forsíðuband, tveggja dálka upplýsingar, skriflínur né arkaröðun). Forskeytið bk- er þessa skjals.
+const BK_CSS=
+ '.bk-fors{display:grid;grid-template-columns:1.5fr 1fr 1fr;border-radius:8px;overflow:hidden;color:#fff;background:linear-gradient(180deg,#12396c,#0b2851 55%,#081e41);border-bottom:4px solid #ff6702;box-shadow:0 1px 3px rgba(8,30,65,.07)}'+
+ '.bk-fors>div{min-width:0;padding:calc(11px + 7px*var(--k)) 18px calc(12px + 7px*var(--k))}.bk-fors>div+div{border-left:1px solid rgba(255,255,255,.22)}'+
+ '.bk-fors span{display:block;font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#dbe6f6}.bk-fors b{display:block;margin-top:2px;font-size:19px;font-weight:700;overflow-wrap:anywhere}.bk-fors .bk-ney span{color:#ffd9c0}'+
+ '.bk-2d{display:grid;grid-template-columns:1fr 1fr;align-items:start}.bk-2d>table+table{border-left:1px solid #e3ebf6}.bk-2d>table.bk-br{grid-column:1/-1;border-left:0;border-top:1px solid #e3ebf6}'+
+ '.tf.bk-kv td{overflow-wrap:anywhere}.bk-kv tr:not(.fy) td:first-child{width:40%;color:#4a5b7a}.bk-kv.bk-br tr:not(.fy) td:first-child{width:20%}.kort>.bk-kv tr:not(.fy) td:first-child{width:28%}'+
+ '.tf.bk-kv tr.bk-fr td{padding-top:0}.tf.bk-kv tbody tr.bk-fr:first-child td{padding-top:calc(3.6px + 3.4px*var(--k))}.tf.bk-kv tr:has(+.bk-fr) td{border-bottom:0;padding-bottom:1px}'+
+ '.tf.bk-tx td{border-bottom:0;padding:5px 16px 0;overflow-wrap:anywhere}.tf.bk-tx tr.bk-fr td{padding-top:0}.tf.bk-tx tr.bk-bil td{padding-top:13px}'+
+ '.tf.bk-tx tbody tr:first-child td{padding-top:calc(8px + 4px*var(--k))}.tf.bk-tx tbody tr:last-child td{padding-bottom:calc(10px + 4px*var(--k))}'+
+ '.tf td.bk-li,.bk-l.bk-li{position:relative}.tf.bk-tx td.bk-li{padding-left:40px}.bk-li>i{position:absolute;left:16px;font-style:normal;font-weight:600;color:#0b1c3d}.bk-l.bk-li{padding-left:24px}.bk-l.bk-li>i{left:0}'+
+ '.tf.bk-lei tr.fy td{padding:calc(10px + 3px*var(--k)) 16px 3px;border-bottom:1.5px solid #cdd9ea;color:#0b1c3d;font-size:11px;letter-spacing:.1em}'+
+ '.tf.bk-lei tr.fy td.bk-e{color:#c62828;border-bottom-color:#c62828}.tf.bk-lei tr.fy td.bk-b{color:#b34105;border-bottom-color:#ff6702}.tf.bk-lei tr.fy td.bk-h{color:#4a5b7a}'+
+ '.bk-lg{display:grid;grid-template-columns:1fr 1fr;gap:calc(9px + 4px*var(--k)) 16px;padding:calc(9px + 4px*var(--k)) 16px calc(12px + 4px*var(--k))}.bk-lg>div{min-width:0}'+
+ '.bk-lh{margin-bottom:6px;padding-bottom:3px;font-weight:700;font-size:13px;color:#0b1c3d;border-bottom:1.5px solid #cdd9ea}.bk-lh.bk-e{color:#c62828;border-color:#c62828}.bk-lh.bk-b{color:#b34105;border-color:#ff6702}.bk-lh.bk-h{color:#4a5b7a}'+
+ '.bk-l{color:#26385b;overflow-wrap:anywhere;margin-top:4px}.bk-l.bk-bil{margin-top:11px}.kort[data-bk="guide"] .kx{white-space:normal;text-align:right;overflow-wrap:anywhere}'+
+ '.tf.bk-log td{height:calc(26px + 8px*var(--k));overflow-wrap:anywhere}.tf.bk-log td+td{border-left:1px solid #e3ebf6}.tf.bk-log td:first-child{white-space:nowrap}.tf.bk-log tr.bk-fr td{height:auto;padding-top:0}.tf.bk-log tbody tr.bk-fr:first-child td{padding-top:calc(3.6px + 3.4px*var(--k))}.tf.bk-log tr:has(+.bk-fr) td{border-bottom-color:transparent;padding-bottom:0}'+
+ '.tf.bk-lin{width:calc(100% - 32px);margin:0 16px 10px}.tf.bk-lin td,.tf.bk-lin tbody tr:last-child td{height:calc(24px + 8px*var(--k));padding:0;border-bottom:1px solid #cdd9ea}'+
+ '.bk-samb{margin:calc(4px*var(--k)) 16px calc(12px + 4px*var(--k));display:flex;align-items:center;justify-content:space-between;gap:24px;background:#f6faff;border:1px solid #d6e0ef;border-left:4px solid #ff6702;border-radius:7px;padding:8px 14px;color:#3d4f70}'+
+ '.bk-samb b{font-weight:600;color:#0b1c3d}.bk-samb>div{display:flex;gap:28px}.bk-samb strong{margin-left:6px;font-size:15px;font-weight:700;color:#0b1c3d}'+
+ // fyllisíða bæklings: skriflínurnar fylla síðuna og sambandið stendur neðst
+ '.sida[data-bk-fyll] main>.kort{flex:1 1 auto;display:flex;flex-direction:column}.sida[data-bk-fyll] .tf.bk-lin{flex:1 1 auto}';
+// A5-bæklingur: síðan sjálf er A5 (tvær á A4 langsniði), 0,2 mm lægri en örkin eins og sniðið gerir við A4. Letrið heldur stærð sinni, spássíur og haus þéttast.
+const BK_A5=
+ '.sida{width:148.5mm;height:209.8mm}@media screen{body[data-zoom] .sida{min-height:209.8mm}}'+
+ 'header{height:56px;padding:0 26px}.m img{height:38px;margin-left:-6px}.m span{font-size:13.5px}.ti{padding:7px 26px}h1{font-size:22px}.th b{font-size:12px}main{padding-left:26px;padding-right:26px}'+
+ '.bk-fors{grid-template-columns:1.35fr 1fr 1fr}.bk-fors>div{padding-left:12px;padding-right:12px}.bk-fors span{font-size:9px;letter-spacing:.08em}.bk-fors b{font-size:15px}'+
+ '.kort>.bk-kv tr:not(.fy) td:first-child{width:36%}.tf.bk-log th,.tf.bk-log td{padding-left:6px;padding-right:6px}.tf.bk-log th:first-child,.tf.bk-log td:first-child{padding-left:12px}.tf.bk-log th:last-child,.tf.bk-log td:last-child{padding-right:12px}.bk-samb{flex-wrap:wrap;gap:4px 16px}.bk-samb>div{gap:16px}.bk-samb strong{font-size:13.5px}';
+// Arkaröðun bæklings: tvær síður hlið við hlið á örk, í röðinni sem bkRada setur (--bk-o). Í prentskjali gildir hún aðeins á prenti, svo skjárinn
+// (og mæling sniðsins) sér síðurnar í lesröð; snúningur bakhliðar er líka aðeins á prenti. Í forskoðun prentarka gildir röðunin á skjá.
+const bkOrk=(pappir,prent)=>{
+ const r='body{display:grid;grid-template-columns:repeat(2,max-content);align-content:start}.sida{order:var(--bk-o,0);margin:0!important}';
+ return '@page{size:'+pappir+';margin:0}'+(prent?'@media print{'+r+'.sida[data-bk-snu]{transform:rotate(180deg)}}':r);
+};
+// Sama áherslumynstur og í guideWrap hér að ofan (verður að fylgja því): **orð**, heiti hnappa og 112.
+const bkMynstur=()=>/\*\*([^*]+)\*\*|Stöðva bjöllur|Endursetja|\b(?:Enter|ESC|Reset|Silence)\b|(?<!\d)112(?!\d)|↑+/giu;
+// Hvar texti lengri en rúmið er brotinn: helst á setningaskilum, annars á kommu eða bili.
+function bkSkil(t,rum){
+ if(rum<=0)return -1;
+ for(const e of ['. ','! ','? ','; ',', ']){const k=t.lastIndexOf(e,rum-e.length);if(k>=rum*.4)return k+e.length}
+ const k=t.lastIndexOf(' ',rum-1);return k>0?k+1:-1;   // -1: ekkert brot innan rúmsins
+}
+function bkBrjota(t,max){const out=[];t=String(t??'');while(t.length>max){let k=bkSkil(t,max);if(k<0)k=max;out.push(t.slice(0,k));t=t.slice(k)}out.push(t);return out}
+// Ein textalína → HTML-bútar sem hver verður ein töflulína (mest max stafir). Kort skiptist á síður á línumörkum töflu, svo löng málsgrein má
+// ekki verða ein lína sem er hærri en síða. Áhersluorð eru aldrei klofin.
+function bkButar(line,max){
+ const hlutar=[];let at=0;
+ for(const m of line.matchAll(bkMynstur())){if(m.index>at)hlutar.push([line.slice(at,m.index),false]);hlutar.push([m[1]||m[0],true]);at=m.index+m[0].length}
+ if(at<line.length)hlutar.push([line.slice(at),false]);
+ const out=[];let html='',n=0;
+ const loka=()=>{out.push(html);html='';n=0};
+ for(let [t,feitt] of hlutar){
+   if(feitt){if(n&&n+t.length>max)loka();html+='<b>'+esc(t)+'</b>';n+=t.length;continue}
+   while(n+t.length>max){let k=bkSkil(t,max-n);if(k<0)k=n?0:max;html+=esc(t.slice(0,k));t=t.slice(k);loka()}
+   html+=esc(t);n+=t.length;
+ }
+ if(html||!out.length)out.push(html);return out;
+}
+// Frjáls texti (aukakaflar, leiðbeiningar) → línur. Sami lestur og í guideWrap: punktur eða númer fremst, auð lína verður bil; án fastrar línubreiddar.
+function bkLinur(raw){
+ const out=[];let bil=false;
+ for(const p of String(raw??'').split(/\r?\n/)){
+   let line=p.trim();
+   if(!line){bil=out.length>0;continue}
+   const m=/^(?:[•●▪–-]|\d+[.)])\s+/.exec(line),merki=m?m[0].trim():'';
+   if(m)line=line.slice(m[0].length);
+   bkButar(line,1400).forEach((html,i)=>out.push({html,merki:i?'':merki,li:!!merki,fr:i>0,bil:bil&&!i}));
+   bil=false;
+ }
+ return out;
+}
+const bkTr=l=>'<tr'+(l.fr?' class="bk-fr"':l.bil?' class="bk-bil"':'')+'><td'+(l.li?' class="bk-li"><i>'+esc(l.merki)+'</i>':'>')+l.html+'</td></tr>';
+const bkDiv=l=>'<div class="bk-l'+(l.li?' bk-li':'')+(l.bil?' bk-bil':'')+'">'+(l.li?'<i>'+esc(l.merki)+'</i>':'')+l.html+'</div>';
+// Kerfisupplýsingar: sömu hópar, línur og skilyrði og í makePages. Breytist annar staðurinn verður hinn að fylgja.
+function bkHopar(st){
+ return [
+   ['Upplýsingar og þjónusta',[['Fyrirtæki',st.company.nafn],['Kennitala',st.company.kennitala],['Heimilisfang',st.ku.stadur_kerfis||st.company.heimilisfang],['Þjónustuaðili',st.ku.thjonustuadili],['Sími',st.ku.simi1],['Neyðarsími',emergencyFor(st.teg)],...(nonempty(st.ku.simi2)&&phoneDigits(st.ku.simi2)!==phoneDigits(emergencyFor(st.teg))?[['Aukasími',st.ku.simi2]]:[]),['Fjargæsla',st.ku.fjargaesla]]],
+   ['Stjórnstöðvar / kerfi',arr(st.ku.stodvar).flatMap(x=>[['Stöð '+(x.nr||''),[x.stjornstod,x.model].filter(nonempty).join(' · ')],['Fjöldi slaufa',x.slaufur],['Staðsetning',x.stadsetning]])],
+   ['Annar búnaður',arr(st.ku.annar_bunadur).filter(x=>nonempty(x.tegund)||nonempty(x.fjoldi)||nonempty(x.ath)).map(x=>[x.tegund,[x.fjoldi,x.ath].filter(nonempty).join(' · ')])],
+   ['Athugasemdir',[['Aðrar upplýsingar',st.ku.adrar_upplysingar]]]
+ ];
+}
+// gildi með línuskilum (eða mjög langt) fer í framhaldslínur með auðum lykli, eins og áður
+const bkKvLinur=rows=>rows.flatMap(([k,v])=>String(v??'').split(/\r?\n/).flatMap(l=>bkBrjota(l,600)).map((l,i)=>[i?'':k,l,i>0]));
+const bkKv=(hopar,kl)=>'<table class="tf tt bk-kv'+(kl?' '+kl:'')+'"><tbody>'+hopar.map(([t,rows])=>'<tr class="fy"><td colspan="2">'+esc(t)+'</td></tr>'+bkKvLinur(rows).map(([k,v,fr])=>'<tr'+(fr?' class="bk-fr"':'')+'><td>'+esc(k)+'</td><td><b>'+esc(v)+'</b></td></tr>').join('')).join('')+'</tbody></table>';
+function bkInfo(st,small){
+ const [a,b,c,d]=bkHopar(st),haegri=[b,c].filter(g=>g[1].length);
+ const thungi=h=>h.reduce((n,g)=>n+1+bkKvLinur(g[1]).reduce((m,r)=>m+1+Math.floor(r[1].length/38),0),0);
+ // Stutt efni á A4: tveir dálkar eins og á prufusíðunni. Annars EIN tafla beint undir kortinu, því aðeins hún skiptist á síðumörkum.
+ if(!small&&haegri.length&&thungi([a])<=16&&thungi(haegri)<=16&&thungi([d])<=8)return '<div class="bk-2d">'+bkKv([a])+bkKv(haegri)+bkKv([d],'bk-br')+'</div>';
+ return bkKv([a,b,c,d].filter(g=>g[1].length));
+}
+function bkLeidbeining(g,small){
+ const kaflar=[['Virkja hnappa á stöð','',g.virkja_hnappa],['Viðbrögð við eldástandi','bk-e',g.vidbrogd_eld],['Viðbrögð við bilunarástandi','bk-b',g.vidbrogd_bilun],['Heimild','bk-h',g.heimild]].filter(x=>nonempty(x[2])).map(([t,kl,v])=>[t,kl,bkLinur(v)]);
+ if(!kaflar.length)return '';
+ const thungi=l=>l.reduce((n,x)=>n+1+Math.floor(x.html.length/50),0);
+ // Stuttir kaflar á A4: reitir hlið við hlið eins og á prufusíðunni. Langur texti fer í töflu svo hann skiptist á síður.
+ if(!small&&kaflar.length>1&&kaflar.every(k=>thungi(k[2])<=10))return '<div class="bk-lg">'+kaflar.map(([t,kl,l])=>'<div><div class="bk-lh'+(kl?' '+kl:'')+'">'+esc(t)+'</div>'+l.map(bkDiv).join('')+'</div>').join('')+'</div>';
+ return '<table class="tf bk-tx bk-lei"><tbody>'+kaflar.map(([t,kl,l])=>'<tr class="fy"><td'+(kl?' class="'+kl+'"':'')+'>'+esc(t)+'</td></tr>'+l.map(bkTr).join('')).join('')+'</tbody></table>';
+}
+// Atvikaskráin: sömu dálkar, sömu færslur og sami lágmarksfjöldi lína og í makePages. Ein lína á færslu; löng lýsing (t.d. samantekt úr skýrslu)
+// fer í framhaldslínur. Gamla upprúnnunin í heilar síður fylgir ekki: síðurnar rúma annan línufjölda en áður.
+function bkSkra(S,st,small){
+ const cols=visibleColumns(st),total=cols.reduce((n,c)=>n+c.width,0),radir=[];
+ const br=v=>({h:String(v??'').split(/\r?\n/).map(esc).join('<br>')});
+ for(const r of realRows(st.rows).filter(r=>nonempty(r.lysing)||nonempty(r.kvittun))){
+   const hopar=[];let nu=[],n=0;
+   for(const b of String(r.lysing??'').split(/\r?\n/).flatMap(l=>bkBrjota(l,400))){if(nu.length&&n+b.length>400){hopar.push(nu);nu=[];n=0}nu.push(b);n+=b.length}
+   hopar.push(nu);
+   hopar.forEach((h,i)=>radir.push({kl:i?'bk-fr':'',c:cols.map(c=>c.key==='dags'?(i?'':dmy(r.dags)):c.key==='lysing'?{h:h.map(esc).join('<br>')}:c.key==='kvittun'?(i?'':br(r.kvittun)):'')}));
+ }
+ const normal=cols.every(c=>c.label===COLS.find(x=>x[0]===c.key)[1])&&st.layout.titles.log.length<=30,per=normal?(small?12:16):(small?11:15);
+ const target=Math.max(st.fmt.blank,radir.length+1,per);
+ while(radir.length<target)radir.push(cols.map((_,i)=>i?'':'\u00a0'));
+ return S.tafla(cols.map(c=>c.label),radir,{kl:'tt bk-log',breiddir:cols.map(c=>(100*c.width/total).toFixed(3)+'%')});
+}
+// Röð síðna á örkum bæklings: sama regla og impose() hér að ofan (ytri síður fyrst; bakhliðin snýst þegar prentarinn snýr um langhlið, og
+// síðurnar tvær skipta þá um sæti). Keyrir INNI í skjalinu, fellt þangað með toString: sjálfbært fall. Skilar [sæti, á hvolfi] fyrir hverja síðu.
+function bkRod(n,snua){
+ var r=[],i,lo,hi;
+ for(i=0;i<n/4;i++){
+   lo=2*i;hi=n-1-2*i;r[hi]=[4*i,false];r[lo]=[4*i+1,false];
+   if(snua){r[hi-1]=[4*i+2,true];r[lo+1]=[4*i+3,true]}else{r[lo+1]=[4*i+2,false];r[hi-1]=[4*i+3,false]}
+ }
+ return r;
+}
+// Keyrir INNI í skjalinu á eftir röðun sniðsins (snida): fyllir bækling upp í fjórar síður á örk með fyllisíðum úr <template id="bk-fyll">,
+// númerar síðurnar og raðar þeim á arkir. Sjálfbært fall (fellt inn með toString) sem má keyra aftur og aftur: sniðið raðar upp á nýtt þegar
+// letrið er komið, og þá fylgir þetta á eftir. Ritillinn fær boð um hverja röðun (frameElement._bkLagt) svo forskoðunin sýni rétta síðu.
+function bkRada(cfg,rod){
+ var d=document,w=window;
+ function oll(sel){return [].slice.call(d.querySelectorAll(sel))}
+ function leggja(){
+   var fyll=d.getElementById('bk-fyll'),s=oll('.sida'),pads,vantar,ny,t,r;
+   if(!s.length)return;
+   if(cfg.fjogur&&fyll&&fyll.content&&fyll.content.firstElementChild){
+     pads=s.filter(function(x){return x.hasAttribute('data-bk-fyll')});
+     vantar=(4-(s.length-pads.length)%4)%4;
+     while(pads.length>vantar){t=pads.pop();t.parentNode.removeChild(t)}
+     while(pads.length<vantar){
+       ny=fyll.content.firstElementChild.cloneNode(true);t=ny.querySelector('.ti');if(t)t.parentNode.removeChild(t);
+       s=oll('.sida');t=s[s.length-1];t.parentNode.insertBefore(ny,t.nextSibling);pads.push(ny);
+     }
+     s=oll('.sida');
+   }
+   r=cfg.ork?rod(s.length,cfg.snua):null;
+   s.forEach(function(x,j){
+     var p=x.querySelector('header .pi'),d0=p&&p.getAttribute('data-d');
+     if(p&&d0!=null)p.textContent=s.length>1?(d0?d0+' · síða ':'Síða ')+(j+1)+' af '+s.length:d0;
+     if(r&&r[j]){x.style.setProperty('--bk-o',String(r[j][0]));if(r[j][1])x.setAttribute('data-bk-snu','1');else x.removeAttribute('data-bk-snu')}
+     else{x.style.removeProperty('--bk-o');x.removeAttribute('data-bk-snu')}
+   });
+ }
+ function keyra(){try{leggja()}catch(e){}try{var f=w.frameElement;if(f&&typeof f._bkLagt==='function')f._bkLagt()}catch(e){}}
+ function seinna(){w.setTimeout(keyra,0)}
+ function letur(){try{Promise.all(['400','500','600','700'].map(function(v){return d.fonts.load(v+' 12px Poppins','Þjónusta')})).then(seinna,seinna)}catch(e){}}
+ d.addEventListener('DOMContentLoaded',function(){keyra();letur()});
+ w.addEventListener('load',function(){seinna();letur();w.setTimeout(keyra,400)});
+ w.addEventListener('beforeprint',keyra);
+}
+// Bókin í nýja útlitinu. o.ork: 'prent' (arkir á prenti) · 'skjar' (arkir á skjá, forskoðun prentarka) · annars stakar síður. o.forskodun: ramminn í ritlinum.
+// Kastar ef smíðin bregst; kallarinn tekur þá gömlu leiðina.
+function nyBok(S,st,o={}){
+ st={...st,layout:layout(st.layout,st.teg)};
+ const K=KERFI[st.teg],T=st.layout.titles,small=st.fmt.size==='a5',baeklingur=st.fmt.size!=='a4flat',ork=baeklingur&&o.ork?o.ork:false;
+ // akkeri fyrir forskoðunina (hvaða síðu á að sýna); framhaldskort erfa það þegar sniðið skiptir korti
+ const merkt=(merki,kort)=>kort.replace('<div class="kort"','<div class="kort" data-bk="'+merki+'"');
+ S.nytt();
+ let efni='<div class="bk-fors" data-bk="cover"><div><span>Heimilisfang</span><b>'+esc(st.ku.stadur_kerfis||st.company.heimilisfang||'')+'</b></div><div><span>Sími Brunahólfs</span><b>'+phone+'</b></div><div class="bk-ney"><span>Neyðarnúmer</span><b>'+emergencyFor(st.teg)+'</b></div></div>';
+ if(st.fmt.info)efni+=merkt('info',S.kort(T.info,bkInfo(st,small)));
+ for(const [i,c] of st.layout.sections.entries()){
+   if(!nonempty(c.title)&&!nonempty(c.text))continue;
+   const l=bkLinur(c.text);
+   efni+=merkt('custom-'+i,S.kort(titleText(c.title,'Kerfislýsing'),l.length?'<table class="tf bk-tx"><tbody>'+l.map(bkTr).join('')+'</tbody></table>':''));
+ }
+ for(const g of st.selected)efni+=merkt('guide',S.kort(T.guide,bkLeidbeining(g,small),{haegri:esc(g.stodvargerd)+(nonempty(g.framleidandi)?' · '+esc(g.framleidandi):'')}));
+ efni+=merkt('log',S.kort(T.log,bkSkra(S,st,small)));
+ // skriflínurnar eru tafla beint undir kortinu svo þær skiptist á síðumörkum eins og annað
+ const linur='<table class="tf bk-lin"><tbody>'+'<tr><td></td></tr>'.repeat(small?12:18)+'</tbody></table>';
+ const samb='<div class="bk-samb"><b>Brunahólf – '+esc(K.stutt)+'sþjónusta</b><div><span>Sími <strong>'+phone+'</strong></span><span>Neyðarnúmer <strong>'+emergencyFor(st.teg)+'</strong></span></div></div>';
+ efni+=merkt('notes',S.kort(T.notes,linur+samb));
+ const haus={heiti:T.cover+' · '+T.service,pilla:'',eb:T.cover,titill:T.service,haegri:'<b>brunaholf.is</b>',buid:false};
+ // Fyllisíðan og skriftan standa AFTAST: sniðið rennir framhaldssíðum inn í síðuna á undan, svo ekkert annað má standa á milli síðna.
+ const sidur=[S.sida({...haus,efni})];
+ if(baeklingur)sidur.push('<template id="bk-fyll">'+S.sida({...haus,efni:S.kort(T.notes,linur+samb,{nr:false})}).replace('<div class="sida"','<div class="sida" data-bk-fyll="1"')+'</template>');
+ if(baeklingur||o.forskodun)sidur.push('<script>('+bkRada.toString()+')('+JSON.stringify({fjogur:baeklingur,ork:!!ork,snua:ork==='prent'&&st.fmt.flip==='long'})+','+bkRod.toString()+')<\/script>');
+ return S.skjal({titill:T.cover+' – '+T.service+' – '+st.company.nafn,css:BK_CSS+(small?BK_A5:'')+(ork?bkOrk(dims(st.fmt).paper,ork==='prent'):'')+(o.forskodun?'html{overflow:hidden}':''),sidur});
+}
+// Prentskjalið: nýja útlitið þegar sniðið er virkt, annars (eða bregðist smíðin) gamla prentskjalið óbreytt.
+function bokPrentHtml(st){
+ const S=st.snidBrast?null:snid();
+ if(S){try{return nyBok(S,st,{ork:st.fmt.size==='a4flat'?false:'prent'})}catch(e){brast(st,e)}}
+ const p=makePages(st);return printHtml(st,p,impose(p,st.fmt));
+}
 // Small, isolated workspace. Does not restyle the company or inspection pages.
 const CSS=`
  :host{all:initial;position:fixed;inset:0;z-index:99990;display:block;font-family:Inter,"IBM Plex Sans",system-ui,sans-serif;color:#182337}
@@ -410,6 +614,7 @@ const CSS=`
    }
  }
  function previewKind(st,kind,index=0){
+   st.akkeri=kind==='custom'?'custom-'+index:kind;   // nýja útlitið finnur síðuna sjálft (stillaForskodun)
    st.previewMode='book';const ps=makePages(st),matches=ps.map((p,i)=>[p,i]).filter(([p])=>p.kind===kind&&(kind!=='custom'||p.sectionIndex===index));
    st.previewIndex=matches[0]?.[1]??0;schedulePreview();
  }
@@ -434,7 +639,7 @@ const CSS=`
    (ctx.guideDraft?guideForm(ctx):'<div class="section"><div class="row"><h2 class="grow">Kerfisleiðbeiningasafn</h2>'+btn('+ Ný leiðbeining','new-guide','btn sm')+'</div>'+guideList(ctx,st)+'</div>');
  }
  function drawEditor(st){
-   state=st;hub=null;if(st.tab==='log')st.previewIndex=Math.max(0,makePages(st).findIndex(p=>p.kind==='log'));const tabs=[['book','Bókin'],['layout','Snið'],['system','Kerfi'],['guides','Leiðbeiningar'],['log','Atvikaskrá']];
+   state=st;hub=null;if(st.tab==='log'){st.akkeri='log';st.previewIndex=Math.max(0,makePages(st).findIndex(p=>p.kind==='log'))}const tabs=[['book','Bókin'],['layout','Snið'],['system','Kerfi'],['guides','Leiðbeiningar'],['log','Atvikaskrá']];
    const html='<div class="body"><div class="left"><nav class="tabs">'+tabs.map(([id,name])=>'<button class="tab '+(id===st.tab?'active':'')+'" data-tab="'+id+'">'+name+(id==='guides'?'<span class="cnt">'+st.selected.length+'</span>':id==='log'?'<span class="cnt">'+st.rows.length+'</span>':'')+'</button>').join('')+'</nav><div class="panel"></div></div><aside class="right"><div class="pre-head"><b>Forskoðun</b><div class="row"><button class="pill" data-preview="book">Bók</button><button class="pill" data-preview="print">Prentarkir</button></div></div><div class="preview-area"><iframe title="Forskoðun þjónustubókar" class="preview-frame" sandbox=""></iframe></div><div class="pre-foot"><button class="btn sm" data-action="prev" aria-label="Fyrri síða">‹ Fyrri</button><span id="preview-label"></span><button class="btn sm" data-action="next" aria-label="Næsta síða">Næsta ›</button></div></aside></div>';
    shell('Þjónustubók · '+KERFI[st.teg].heiti,st.company.nafn+' · '+(st.company.heimilisfang||'') ,html,'<div class="status">'+(st.bok.id?'Vistuð bók':'Ný bók · ekki vistuð')+'</div>'+btn('Til baka','back')+btn('Prenta / PDF','print','btn dark')+btn('Vista bók','save','btn primary'));
    bindEditor(st);renderPanel(st);refreshPreview();
@@ -450,6 +655,11 @@ const CSS=`
  function schedulePreview(){clearTimeout(previewTimer);previewTimer=setTimeout(refreshPreview,110)}
  function refreshPreview(){
    const st=state,box=$('.preview-area'),frame=$('.preview-frame');if(!st||!box||!frame)return;
+   // Nýja útlitið fyrst (30.12.2026). Vanti sniðið, sé neyðarrofinn á eða bregðist smíðin tekur gamla forskoðunin við, óbreytt hér fyrir neðan.
+   const S=st.snidBrast?null:snid();
+   if(S){try{nyForskodun(S,st,box,frame);return}catch(e){st.snidBrast=true;brast(st,e)}}
+   // ramminn aftur eins og gamla forskoðunin á hann: engar skriftur, engin smækkun að utan
+   frame._bkHtml=null;frame._bkLagt=null;frame.onload=null;frame.setAttribute('sandbox','');Object.assign(frame.style,{zoom:'',maxWidth:'',margin:'',clipPath:'',transform:''});
    const pages=makePages(st),print=st.previewMode==='print',sheets=print?impose(pages,st.fmt):pages.map((p,i)=>({items:[{page:p,n:i+1}],rot:false}));
    st.previewIndex=Math.min(Math.max(st.previewIndex,0),sheets.length-1);
    const d=dims(st.fmt),single=!print||st.fmt.size==='a4flat',w=d.w*(single?1:2)*96/25.4,h=d.h*96/25.4;
@@ -459,6 +669,37 @@ const CSS=`
    $('#preview-label').textContent=(print?'Prentflötur ':'Síða ')+(st.previewIndex+1)+' / '+sheets.length+' · '+pages.length+' bókarsíður';
    $('[data-action="prev"]').disabled=st.previewIndex===0;$('[data-action="next"]').disabled=st.previewIndex===sheets.length-1;
    for(const x of root.querySelectorAll('[data-preview]'))x.classList.toggle('on',x.dataset.preview===st.previewMode);
+ }
+ // Forskoðun í nýja útlitinu (30.12.2026). Skjalið raðar sér sjálft á síður inni í rammanum, svo síðufjöldinn er lesinn þaðan en ekki úr makePages.
+ // Ramminn ber skjalið í fullri stærð (minnst 794 px á breidd, annars smækkar sniðið það sjálft) og er smækkaður AÐ UTAN með zoom: engin smækkun
+ // fer á body skjalsins. A5-síða er mjórri en ramminn og er skorin til hliðanna. Skjalið er aðeins hlaðið aftur þegar HTML-ið breytist;
+ // fletting og stærðarbreyting færa aðeins til.
+ function nyForskodun(S,st,box,frame){
+   const print=st.previewMode==='print',arkir=print&&st.fmt.size!=='a4flat',a5=st.fmt.size==='a5',px=96/25.4;
+   const html=nyBok(S,st,{ork:arkir?'skjar':false,forskodun:true});
+   const bw=(a5?148.5:210)*px*(arkir?2:1),bh=Math.floor((a5?209.8:296.8)*px),rw=Math.max(794,Math.ceil(bw)),skera=(rw-bw)/2>1?((rw-bw)/2).toFixed(2):'';
+   const scale=Math.max(.1,Math.min(1,(box.clientWidth-24)/bw,(box.clientHeight-24)/bh));
+   Object.assign(frame.style,{width:rw+'px',height:bh+'px',zoom:String(scale),maxWidth:'none',margin:skera?'0 -'+skera+'px':'',clipPath:skera?'inset(0 '+skera+'px)':''});
+   frame._bkArkir=arkir;frame._bkLagt=()=>{frame._bkBidur=false;stillaForskodun()};   // skjalið kallar eftir hverja röðun (bkRada); onload er til vara
+   if(frame._bkHtml!==html){frame._bkHtml=html;frame._bkBidur=true;frame.setAttribute('sandbox','allow-same-origin allow-scripts');frame.onload=frame._bkLagt;frame.srcdoc=html}
+   else stillaForskodun();
+   for(const x of root.querySelectorAll('[data-preview]'))x.classList.toggle('on',x.dataset.preview===st.previewMode);
+ }
+ // Sýnir rétta síðu eða örk í rammanum og uppfærir teljarann. Keyrir eftir hverja röðun í skjalinu, flettingu og stærðarbreytingu.
+ function stillaForskodun(){
+   const st=state,frame=$('.preview-frame');if(!st||!frame||frame._bkHtml==null||frame._bkBidur)return;
+   let d=null,w=null;try{d=frame.contentDocument;w=frame.contentWindow}catch(_){}
+   const s=d?[...d.querySelectorAll('.sida')]:[];if(!s.length||!w)return;
+   // Kort sem kemst ekki á síðu þrátt fyrir smækkun klippist: þá er gamla bókin örugg, bæði í forskoðun og prentun. Skráð einu sinni.
+   if(d.querySelector('.sida[data-of]')){st.snidBrast=true;brast(st,new Error('efni kemst ekki á síðu'));refreshPreview();return}
+   const arkir=!!frame._bkArkir,n=arkir?Math.ceil(s.length/2):s.length,print=st.previewMode==='print';
+   if(st.akkeri){if(!arkir){const e=d.querySelector('[data-bk="'+st.akkeri+'"]');st.previewIndex=e?Math.max(0,s.indexOf(e.closest('.sida'))):0}st.akkeri=null}
+   st.previewIndex=Math.min(Math.max(st.previewIndex,0),n-1);
+   const fremst=arkir?s.find(x=>x.style.getPropertyValue('--bk-o').trim()===String(2*st.previewIndex)):s[st.previewIndex];
+   w.scrollTo(0,fremst?fremst.offsetTop:0);
+   frame.style.transform=arkir&&st.fmt.flip==='long'&&st.previewIndex%2?'rotate(180deg)':'';   // bakhlið arkar eins og hún kemur úr prentaranum
+   $('#preview-label').textContent=(print?'Prentflötur ':'Síða ')+(st.previewIndex+1)+' / '+n+' · '+s.length+' bókarsíður';
+   $('[data-action="prev"]').disabled=st.previewIndex===0;$('[data-action="next"]').disabled=st.previewIndex===n-1;
  }
  function mark(st){st.dirty=true;status('Óvistaðar breytingar');schedulePreview()}
  function filterGuides(ctx){const q=String(ctx.guideSearch||'').toLocaleLowerCase('is').trim();for(const el of root?.querySelectorAll('[data-guide-result]')||[])el.hidden=!!q&&!el.dataset.guideResult.includes(q)}
@@ -507,7 +748,7 @@ const CSS=`
   });
   el.addEventListener('click',async e=>{
     const b=e.target.closest('button');if(!b||b.disabled)return;
-    if(b.dataset.tab){st.tab=b.dataset.tab;renderPanel(st);if(st.tab==='log'&&st.previewMode==='book'){st.previewIndex=Math.max(0,makePages(st).findIndex(p=>p.kind==='log'));refreshPreview()}return}
+    if(b.dataset.tab){st.tab=b.dataset.tab;renderPanel(st);if(st.tab==='log'&&st.previewMode==='book'){st.akkeri='log';st.previewIndex=Math.max(0,makePages(st).findIndex(p=>p.kind==='log'));refreshPreview()}return}
     if(b.dataset.format){st.fmt.size=b.dataset.format;st.previewIndex=0;mark(st);renderPanel(st);return}
     if(b.dataset.flip){st.fmt.flip=b.dataset.flip;mark(st);renderPanel(st);return}
     if(b.dataset.preview){st.previewMode=b.dataset.preview;st.previewIndex=0;refreshPreview();return}
@@ -517,7 +758,7 @@ const CSS=`
     if(a==='print'){
       if(st.guideDirty){status('Vistaðu eða hættu við leiðbeiningu áður en þú prentar.','error');return}
       const h=vf();if(!h?.printDoc){status('Prentkerfi ekki hlaðið. Endurhladdu síðuna.','error');return}
-      const p=makePages(st);h.printDoc(printHtml(st,p,impose(p,st.fmt)));if(st.dirty)status('Prentun notar óvistaðar breytingar; vistaðu bókina ef þú vilt geyma þær.');return
+      h.printDoc(bokPrentHtml(st));if(st.dirty)status('Prentun notar óvistaðar breytingar; vistaðu bókina ef þú vilt geyma þær.');return
     }
     if(a==='apply-template'){
       const t=builtinTemplates(st.teg).concat(st.templates||[]).find(t=>t.id===st.templateChoice);

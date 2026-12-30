@@ -86,17 +86,78 @@
     loka();
     return '<div style="font-size:12.5px;line-height:1.6;color:#0f172a">' + ut.join('') + '</div>';
   }
-  function html(d) {
+  // Gamla skjalið (skelin í 201). Stendur óbreytt sem varaleið: án Skjalasniðsins, með neyðarrofanum og þegar nýja smíðin bregst.
+  function gamlaHtml(d) {
     const h = window.TilbodHub && TilbodHub.vf;
     const inner = '<div style="font-size:19px;font-weight:800;margin:2px 0 14px;color:#0f172a">' + esc(d.titill || d.nafn || 'Verkferill') + '</div>' + textiHtml(d.texti);
     if (h) return h.docShell('Verkferill', '', '', inner, h.skjalNafn([d.titill || d.nafn || 'Verkferill']), '');
     return '<!DOCTYPE html><html lang="is"><head><meta charset="utf-8"><title>' + esc(d.titill || 'Verkferill') + '</title></head><body style="font-family:Arial,sans-serif;max-width:760px;margin:24px auto;padding:0 16px">' + inner + '</body></html>';
   }
+
+  // ───────────────────────────── nýja útlitið (Skjalasnið 604) — 30.12.2026 ─────────────────────────────
+  // Agnar: sama útlit á öll skjöl. Efnið er það sama og í gamla skjalinu, lesið með SÖMU reglum og textiHtml (sem stendur óbreytt, því
+  // þjónustusamningurinn í 201 les úttak þess staf fyrir staf): „N. Heiti: lýsing" verður tölusett kort, annað er texti í korti án hauss.
+  const snid = () => { try { return (window.Skjalasnid && Skjalasnid.virkt && Skjalasnid.virkt()) ? window.Skjalasnid : null; } catch (_) { return null; } };
+  const brast = (d, e) => {
+    console.warn('[504] Skjalasnið brást, gamla útlitið notað', e);
+    try { if (window.logProblem) window.logProblem('skjalasnid_smidi_brast', 'verkferill ' + ((d && d.id) || '?') + ': ' + String((e && e.message) || e).slice(0, 160)); } catch (_) {}
+  };
+  // Texti stendur í töflulínum beint undir kortinu: sniðið skiptir korti aðeins á töflulínum, og langur verkferill klipptist annars við blaðbrún.
+  const VF_CSS = '.tf.vf-tx td{border-bottom:0;padding:6px 16px 0;overflow-wrap:anywhere}.tf.vf-tx .vf-fr td{padding-top:0}' +
+    '.tf.vf-tx tr:first-child td{padding-top:calc(7px + 3px*var(--k))}.tf.vf-tx tr:last-child td{padding-bottom:calc(7px + 3px*var(--k))}' +
+    '.tf.vf-tx.vf-vs tr:first-child td{padding-top:calc(8px + 5px*var(--k))}.tf.vf-tx.vf-vs tr:last-child td{padding-bottom:calc(10px + 5px*var(--k))}';
+  // Lína án línuskila lengri en um þriðjungur síðu er brotin á setningaskilum svo hún geti líka skipst (sömu stafir, í sömu röð).
+  const brjota = l => { if (l.length <= 1400) return [l]; const ut = []; let b = '';
+    (l.match(/[^.!?]*[.!?]+\s*|[^.!?]+$/g) || [l]).forEach(s => { if (b && (b + s).length > 1400) { ut.push(b); b = s; } else b += s; });
+    if (b) ut.push(b); return ut; };
+  // Sami lestur og í textiHtml: auð lína og málsgrein loka lista, svo númer liðar er sæti hans í listanum (það sem <ol> gamla skjalsins sýndi).
+  function lesaTexta(t) {
+    const ut = []; let n = 0;
+    String(t || '').split(/\r?\n/).forEach(l => {
+      const s = l.trim(); if (!s) { n = 0; return; }
+      const m = /^\d+[.)]\s+([\s\S]+)$/.exec(s), x = m ? m[1] : s, f = /^([^:]{2,34}):\s+([\s\S]+)$/.exec(x);
+      if (!m) n = 0;
+      ut.push({ nr: m ? ++n : 0, heiti: f ? f[1] : '', texti: f ? f[2] : x });
+    });
+    return ut;
+  }
+  function kortin(texti) {
+    const ut = []; let bid = [], teg = '';
+    const radir = (x, fremst) => brjota(x.texti).map((b, i) => '<tr' + (i ? ' class="vf-fr"' : '') + '><td>' + (i ? '' : fremst) + esc(b) + '</td></tr>');
+    const tafla = (r, kl) => '<table class="tf vf-tx' + (kl ? ' ' + kl : '') + '"><tbody>' + r.join('') + '</tbody></table>';
+    const loka = () => { if (bid.length) ut.push('<div class="kort">' + tafla(bid, teg === 'p' ? 'vf-vs' : '') + '</div>'); bid = []; };
+    lesaTexta(texti).forEach(x => {
+      // kortið er smíðað hér (ekki Skjalasnid.kort) því númerið á að vera númer liðarins í listanum, ekki hlaupandi tala skjalsins
+      if (x.nr && x.heiti) { loka(); ut.push('<div class="kort"><div class="kh"><i>' + x.nr + '</i> <h2>' + esc(x.heiti) + '</h2></div>' + tafla(radir(x, '')) + '</div>'); return; }
+      const t = x.nr ? 'li' : 'p'; if (t !== teg) loka(); teg = t;
+      bid = bid.concat(radir(x, x.nr ? '<b>' + x.nr + '.</b> ' : (x.heiti ? '<b>' + esc(x.heiti) + ':</b> ' : '')));
+    });
+    loka(); return ut.join('');
+  }
+  function nyttHtml(S, d) {
+    const h = window.TilbodHub && TilbodHub.vf, fullt = String(d.titill || d.nafn || 'Verkferill');
+    // „Verkferill" stendur í yfirskriftinni ofan við heitið og er því ekki endurtekið fremst í því
+    const titill = fullt.replace(/^Verkferill\s*[–-]\s*/i, '') || fullt;
+    // fyrirtækið: sömu reitir og gamla skelin prentar undir merkinu, hver þeirra aðeins þegar hann er fylltur í stillingum (branding)
+    const b = h && h.branding ? (h.branding() || {}) : null;
+    const fotur = b ? [b.company_name || 'Slökkvitæki ehf', b.kennitala ? 'kt. ' + b.kennitala : '', b.address1 ? b.address1 + (b.address2 ? ', ' + b.address2 : '') : '', b.phone ? 'Sími ' + b.phone : '', b.email || ''].filter(Boolean).join(' · ') : '';
+    // engin dagsetning, eins og í gamla skjalinu: pillan sýnir þá aðeins síðutal þegar síðurnar eru fleiri en ein
+    return S.skjal({ titill: h ? h.skjalNafn([fullt]) : (d.titill || 'Verkferill'), css: VF_CSS,
+      sidur: [S.sida({ heiti: 'Verkferill · ' + titill, pilla: '', eb: 'Verkferill', titill, k: 0.9, efni: kortin(d.texti) + (fotur ? S.athugasemd(fotur) : '') })] });
+  }
+  function html(d) {
+    const S = snid();
+    if (S) { try { return nyttHtml(S, d); } catch (e) { brast(d, e); } }
+    return gamlaHtml(d);
+  }
   function prentaSkjal(d) {
     const h = window.TilbodHub && TilbodHub.vf;
+    // forskoðun skeljarinnar leyfir skriftur, svo nýja skjalið raðar sér sjálft á síður þar og prentast þaðan
     if (h) { h.printDoc(html(d)); return; }
-    const w = window.open('', '_blank'); if (!w) { toast('Vafrinn lokaði á prentgluggann'); return; }
-    w.document.write(html(d)); w.document.close();
+    const gamla = () => { const w = window.open('', '_blank'); if (!w) { toast('Vafrinn lokaði á prentgluggann'); return; } w.document.write(gamlaHtml(d)); w.document.close(); };
+    const S = snid(); if (!S) { gamla(); return; }
+    let t; try { t = nyttHtml(S, d); } catch (e) { brast(d, e); gamla(); return; }
+    Promise.resolve().then(() => S.prenta(t)).catch(e => { brast(d, e); gamla(); });
   }
 
   // ───────────────────────────── gluggi ─────────────────────────────
