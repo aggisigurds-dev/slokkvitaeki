@@ -35,6 +35,13 @@
   if (window.__utgafuVaktInstalled) return;
   window.__utgafuVaktInstalled = true;
 
+  // 30.12.2026 (Agnar: „þurfa url in að vera alltaf með þessum númerum"): ?_v=<tími> þjónar aðeins sjálfri endurhleðslunni
+  // (ferskt index.html). Þegar síðan er komin er það tekið af slóðinni svo það fylgi ekki bókamerkjum og tenglum.
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.has('_v')) { u.searchParams.delete('_v'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
+  } catch (_) {}
+
   const MINE = (window.BUILD && window.BUILD.commit) || null;
   if (!MINE) return;                       // ekki stimplað (t.d. staðbundin keyrsla) → sleppa
   const HUNSA_KEY = 'utgafa_hunsa_v1';
