@@ -343,12 +343,13 @@ fært, orðrétt. Hver þeirra hleðst AÐEINS þegar hann er kallaður til.
 | **Teikning → tilboð**, búnaðargreining → sérfræðingur, fjölkerfatilboð, v_stadur_kerfi tækifæri | `randy-couture` 🤼 (Arnolds Expendables) |
 | **Texti sem fer úr kerfinu** — póstur, skýrslur, reikningslínur, „vegna", kröfulýsing, svör, SMS: hvaðan, hvaða texti, hvar skráður, reglur Agnars. Númerin SV-01…SV-27 standa í haus hvers sendingarglugga | síðan `#svarstod` (gögn í `js/patches/447a-svarstod-gogn.js`) + `sala-reikningar` |
 | **Svör Agnars á Þjónustuborðinu** — „klára svörin", „yfirfara svör", „ég er búinn að svara", „vinna úr Samþykkja", „hvað bíður Claude" 🕵️ | `samthykktir` |
+| **Kóðavillur og bilanir** í kerfunum þremur: finna, laga, prófa, birta og sanna (30.12.2026) — villuskrár, sópur á hverja síðu, mynstralisti | `kerfisrynir` 🌌 Hawking + skill `codefix` (`/codefix`) |
 | Sama villumynstur víðar (systkini-kt, röng join, falskt grænt) | skill `villuleit` + `variant-analysis` (+ `natalie` til að mæla, `netvordur` ef vörðuð leið) |
 | **Rekstrarfélög** (margir staðir á kt): skýrsla ↔ reikningur ↔ tækjaskrá eftir tölum per tegund, „para eftir magni", tvíræð, vegna-línan, hleðsluspá — Skýrslu-stöð ⚖ + `tools/renna-rekstrarfelag.cjs` | skill `rekstrarfelog-parun` (+ `skjol` í brunaholf) |
 
 Kveikjuorð (copy-paste): [`docs/TRIGGERS.md`](docs/TRIGGERS.md) — `hindra klúður`, `villuleit`, `variant`, `kennitala`, `skýrsla`, `reikningur`, `krafa`, `RLS`, `hraði`, `kort`, `prentun`, … Agentaskrá: [`docs/AGENTASKRA.md`](docs/AGENTASKRA.md).
 
-**Heilt teymi í einni skipun (04.12.2026):** `/landsspitalinn` (NLSH, `dr-house` stjórnar) · `/krofuyfirlit` (Kröfu yfirlit Brunahólfs, `rukkari` stjórnar) · `/ajour` (`gagnaleidslur` stjórnar). Skipunin kallar teymið saman og aðallotan stýrir verkinu til enda. Hún virkar úr hvaða möppu sem er: `agenta-bendlar.cjs` skrifar bendil í `~/.claude/skills` fyrir hvert skill sem ber línuna `<!-- skipun-alls-stadar -->`. Heimaskrár: `brunaholf/.claude/skills/<nafn>/SKILL.md`.
+**Heilt teymi í einni skipun (04.12.2026):** `/landsspitalinn` (NLSH, `dr-house` stjórnar) · `/krofuyfirlit` (Kröfu yfirlit Brunahólfs, `rukkari` stjórnar) · `/ajour` (`gagnaleidslur` stjórnar) · `/codefix` (kóðavillur í öllum þremur kerfum, `kerfisrynir` stjórnar). Skipunin kallar teymið saman og aðallotan stýrir verkinu til enda. Hún virkar úr hvaða möppu sem er: `agenta-bendlar.cjs` skrifar bendil í `~/.claude/skills` fyrir hvert skill sem ber línuna `<!-- skipun-alls-stadar -->`. Heimaskrár: `brunaholf/.claude/skills/<nafn>/SKILL.md`.
 
 **Notkun:** kallaðu á sérfræðinginn með Agent-tólinu (`subagent_type`), eða lestu skrána
 hans beint þegar þú þarft bara þekkinguna. **Ekki afrita innihald þeirra hingað** — ein
