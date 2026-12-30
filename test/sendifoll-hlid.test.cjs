@@ -4,9 +4,9 @@
 //   2. Innri tóki (x-sl-toki, 'sl-innri|'): opnar AÐEINS email-send (einu sendifallið sem þjónar kalla á án köku).
 //      Rangur, útrunninn, póst-tóki eða hub-tóki → 401.
 //   3. Kallarar keyrðir staðbundið með allt útflæði stíflað: gatt-vikupostur, payday-sync-cron og gatt-admin („send")
-//      kalla á email-send — beiðnin sem þau búa til er spiluð inn í email-send og kemst í gegn; afgreidsla.cjs kallar á
-//      payday-push í ferli með hausum vafrans (kakan fylgir) og kemst í gegn; vafraplástrarnir kalla á sama uppruna
-//      (afstæð slóð, kakan fylgir) og enginn sleppir kökunni.
+//      senda frá 30.12.2026 um _postur-ut.cjs → brunaholf /api/gmail-send með póst-tóka (verk 810f6484) og kalla hvorki á
+//      email-send né Resend; afgreidsla.cjs kallar á payday-push í ferli með hausum vafrans (kakan fylgir) og kemst í gegn;
+//      vafraplástrarnir kalla á sama uppruna (afstæð slóð, kakan fylgir) og enginn sleppir kökunni.
 // Keyrsla: node --test test/sendifoll-hlid.test.cjs
 'use strict';
 const { test } = require('node:test');
@@ -47,7 +47,8 @@ global.fetch = async (url, o = {}) => {
   if (u.includes('api.resend.com')) return svar({ id: 'gervi-resend' });
   if (u.includes('api.twilio.com')) return svar({ sid: 'SMgervi', status: 'queued', to: '+3546991234' });
   if (u.includes('payday.invalid')) return svar({ access_token: 'gervi', expires_in: 3600 });
-  if (u.includes('/api/email-send')) return svar({ id: 'gervi' });   // kallarar: svarið skiptir ekki máli, beiðnin er skráð
+  if (u.includes('/api/gmail-send')) return svar({ ok: true, id: 'gervi-gmail' });   // brunaholf gmail-send hermt: ekkert er sent
+  if (u.includes('/api/email-send')) return svar({ id: 'gervi' });   // enginn kallandi á að koma hingað lengur (sjá gmailKall)
   if (u.includes('/rest/v1/portal_users')) return svar([{ id: 'u1', email: 'kunni@gervi.is', display_name: 'Gervifélag', slug: 'gervi', base_id: 5 }]);
   return svar([]);
 };
@@ -190,29 +191,37 @@ test('sms-sjalfvirkt: forskoðun (nöfn og símanúmer kúnna) lokuð óinnskrá
   assert.equal(utan(/twilio/).length, 0, 'forskoðunin sendir aldrei');
 });
 
-// ── 4. Kallarar án köku (þjónn-í-þjón, áætluð föll) — keyrðir staðbundið, beiðnin spiluð inn í email-send ──────────
-async function spilaInnIEmailSend(kall) {
-  const ES = await esm('email-send.js');
-  const h = Object.assign({}, kall.headers);
-  delete h['content-length'];
-  ST.ut = ST.ut.filter((x) => x !== kall);
-  return ES(new Request('https://' + HOST + '/api/email-send', { method: 'POST', headers: h, body: kall.body }));
+// ── 4. Kallarar án köku (þjónn-í-þjón, áætluð föll) — keyrðir staðbundið. Pósturinn fer um _postur-ut.cjs → brunaholf
+//      /api/gmail-send (30.12.2026): eitt kall, gildur póst-tóki, pósthólfið sem sendandi, ekkert um email-send né Resend. ──
+const GMAIL = /^https:\/\/brunaholf\.netlify\.app\/api\/gmail-send$/;
+async function gmailKall(vaentTil) {
+  const k = utan(GMAIL);
+  assert.equal(k.length, 1, 'eitt kall á gmail-send');
+  assert.equal(k[0].method, 'POST');
+  assert.equal(await HUB.erPosturToki({ headers: k[0].headers }), true, 'gildur póst-tóki fylgir (sama staðfesting og gmail-send gerir)');
+  assert.equal(k[0].headers[HUB.INNRI_HAUS], undefined, 'innri tóki þessa vefs fer ekki á annan vef');
+  assert.equal(utan(/\/api\/email-send|api\.resend\.com/).length, 0, 'ekkert fer um email-send né Resend');
+  const b = JSON.parse(k[0].body);
+  assert.equal(b.account, 'eldklar@eldklar.is');
+  assert.equal(b.from, 'Slökkvitæki ehf <eldklar@eldklar.is>');
+  if (vaentTil) assert.deepEqual(b.to, vaentTil);
+  assert.ok(b.subject && b.html, 'efni og meginmál fylgja');
+  return b;
 }
 
-test('gatt-vikupostur (áætlað, mánudaga): sendir innri tóka og email-send hleypir því í gegn', async () => {
+test('gatt-vikupostur (áætlað, mánudaga): fer um gmail-send með póst-tóka; viðtakandi, efni og texti óbreytt', async () => {
   nytt();
   const GV = require('../netlify/functions/gatt-vikupostur.cjs');
   const svar0 = await GV.sendaFelagi({ id: 'u1', base_id: 5, active: true, syn: { vikupostur: true }, email: 'kunni@gervi.is', display_name: 'Gervifélag', slug: 'gervi' }, { thvinga: true, origin: 'https://' + HOST });
   assert.equal(svar0.ok, true, JSON.stringify(svar0));
-  const kall = utan(/\/api\/email-send/);
-  assert.equal(kall.length, 1, 'eitt kall á email-send');
-  assert.ok(kall[0].headers[HUB.INNRI_HAUS], 'innri tóki fylgir');
-  const r = await spilaInnIEmailSend(kall[0]);
-  assert.equal(r.status, 200);
-  assert.equal(utan(/resend/).length, 1);
+  assert.deepEqual(svar0.sent_to, ['kunni@gervi.is']);
+  const b = await gmailKall(['kunni@gervi.is']);
+  assert.match(b.subject, /^Vikuleg samantekt — Gervifélag/);
+  assert.match(b.html, /Vikuleg samantekt — Gervifélag/);
+  assert.match(b.html, /https:\/\/slokkvitaeki\.netlify\.app\/gatt\/\?c=gervi/, 'hlekkurinn í gáttina fylgir');
 });
 
-test('payday-sync-cron (áætlað 10/15): innri tóki á email-send, payday-sync-paid og payday-pull-slokk; email-send hleypir í gegn', async () => {
+test('payday-sync-cron (áætlað 10/15): innri tóki á payday-sync-paid og payday-pull-slokk; eftirlitspósturinn fer um gmail-send', async () => {
   nytt();
   const fyrri = global.fetch;
   global.fetch = async (url, o) => {
@@ -229,11 +238,9 @@ test('payday-sync-cron (áætlað 10/15): innri tóki á email-send, payday-sync
     assert.equal(k.length, 1, String(re));
     assert.ok(k[0].headers[HUB.INNRI_HAUS], String(re) + ' ber innri tóka');
   }
-  const pk = utan(/\/api\/email-send/);
-  assert.ok(pk.length >= 1, 'eftirlitspóstur fór á email-send');
-  assert.ok(pk[0].headers[HUB.INNRI_HAUS]);
-  const r = await spilaInnIEmailSend(pk[0]);
-  assert.equal(r.status, 200);
+  const b = await gmailKall();
+  assert.equal(b.to.length, 1, 'einn viðtakandi, sá sami og á Resend-leiðinni');
+  assert.match(b.subject, /^Rukkunar-eftirlit: grunnlína/);
   // Sömu beiðnir cron-fallsins spilaðar inn í payday-sync-paid og payday-pull-slokk: hliðið hleypir í gegn (Payday hermt).
   for (const [re, f] of [[/\/api\/payday-sync-paid/, 'payday-sync-paid.cjs'], [/\/api\/payday-pull-slokk/, 'payday-pull-slokk.cjs']]) {
     const k = utan(re)[0];
@@ -263,16 +270,16 @@ test('payday-sync-paid og payday-pull-slokk: probe/dry óinnskráð → 401 og e
   }
 });
 
-test('gatt-admin „send" (starfsmaður sendir aðgang): innri tóki á email-send; email-send hleypir í gegn', async () => {
+test('gatt-admin „send" (starfsmaður sendir aðgang): fer um gmail-send með póst-tóka; viðtakandi, efni og texti óbreytt', async () => {
   nytt();
   const GA = require('../netlify/functions/gatt-admin.cjs');
   const r0 = await GA.handler({ httpMethod: 'POST', headers: { host: HOST, cookie: kaka() }, queryStringParameters: {}, body: JSON.stringify({ action: 'send', id: 'u1' }) });
   assert.equal(r0.statusCode, 200, r0.body);
-  const kall = utan(/\/api\/email-send/);
-  assert.equal(kall.length, 1);
-  assert.ok(kall[0].headers[HUB.INNRI_HAUS]);
-  const r = await spilaInnIEmailSend(kall[0]);
-  assert.equal(r.status, 200);
+  assert.deepEqual(JSON.parse(r0.body), { ok: true, sent_to: 'kunni@gervi.is' });
+  const b = await gmailKall(['kunni@gervi.is']);
+  assert.equal(b.subject, 'Aðgangur að þjónustuvef Slökkvitækja ehf.');
+  assert.match(b.html, /Notandanafn:<\/b> kunni@gervi\.is/);
+  assert.match(b.html, /https:\/\/slokkvitaeki\.netlify\.app\/gatt\/\?c=gervi/);
   const anKoku = await GA.handler({ httpMethod: 'POST', headers: { host: HOST }, queryStringParameters: {}, body: JSON.stringify({ action: 'send', id: 'u1' }) });
   assert.equal(anKoku.statusCode, 401, 'gatt-admin sjálft er áfram lokað');
 });

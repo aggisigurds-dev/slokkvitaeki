@@ -59,7 +59,7 @@
   // Íslensk heiti í stað töfluheita, stöðuorða og innri merkja (H2). Óþekkt gildi stendur óbreytt — engu er sleppt.
   var TOFLUR = { solur: 'Sölur og reikningar', verkbeidnir: 'Verkstæði', thjonustubeidni: 'Þjónustuborðið', customer_documents: 'Skjöl og skýrslur',
     bilstjori_vakt: 'Bílstjóra-appið', villur: 'Villuskrá', app_settings: 'Ársskoðun og stillingar', fyrirtaeki: 'Fyrirtæki', vorur: 'Vörur',
-    vorur_hreyfingar: 'Lagerhreyfingar', 'email-send': 'Sjálfvirkur póstur', 'postur-senda': 'Póstur starfsmanna', hub_adgangar: 'Aðgangar',
+    vorur_hreyfingar: 'Lagerhreyfingar', 'email-send': 'Sjálfvirkur póstur', 'postur-ut': 'Sjálfvirkur póstur', 'postur-senda': 'Póstur starfsmanna', hub_adgangar: 'Aðgangar',
     tilbod: 'Tilboð', dagskra: 'Dagskrá', uttaeki: 'Tækjaskrá' };
   var NOFN = { 'Kerfi': 'Sjálfvirkt', 'postgres': 'Bein SQL-skrift' };
   var STODUR = { received: 'móttekið', ready: 'tilbúið', collected: 'afhent', inprogress: 'í vinnslu', in_progress: 'í vinnslu', i_vinnslu: 'í vinnslu',

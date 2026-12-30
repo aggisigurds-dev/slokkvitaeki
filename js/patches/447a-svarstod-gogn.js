@@ -308,11 +308,11 @@
       skrar: ['js/patches/275-sala-tilbod.js:24-25, 214-234, 254'], fara: 'sala', faraHeiti: 'Sölu' },
     { id: 'gatt', kodi: 'SV-12', gluggi: 'Gátt (stjórnun) — „Senda á viðskiptavin"', ras: 'postur', stada: 'fast', felag: 'Slökkvitæki',
       heiti: 'Aðgangur að þjónustuvef kúnna',
-      hvadan: 'Gátt (stjórnun) → „Senda á viðskiptavin"', hvert: 'Netfang kúnna', sendir: 'eldklar@eldklar.is (hub) / noreply@slokkvitaeki.is (app)',
+      hvadan: 'Gátt (stjórnun) → „Senda á viðskiptavin"', hvert: 'Netfang kúnna', sendir: 'Slökkvitæki ehf <eldklar@eldklar.is>',
       breytur: '{félag} {slóð} {netfang} {lykilorð}',
       textar: [{ heiti: 'Efni', t: 'Aðgangur að þjónustuvef Slökkvitækja ehf.' },
                { heiti: 'Meginmál', t: 'Góðan daginn,\n\nHér er aðgangur að þjónustuvef Slökkvitækja ehf. þar sem þú sérð stöðu brunavarna, úttektarskýrslur og reikninga fyrir {félag}.\n\nVefslóð: {slóð}\nNotandanafn: {netfang}\nLykilorð: {lykilorð}\n\nKveðja,\nSlökkvitæki ehf.' }],
-      skrar: ['brunaholf/netlify/functions/gatt-admin.js:146-166', 'netlify/functions/gatt-admin.cjs:148-171'] },
+      skrar: ['netlify/functions/gatt-admin.cjs — action „send“ (leita að „Aðgangur að þjónustuvef“)', 'netlify/functions/_postur-ut.cjs — sendingin sjálf (Gmail, 30.12.2026)'] },
     /* ── Brunahólf-hubbið ── */
     { id: 'bh-bokun', kodi: 'SV-13', gluggi: '„Senda í bókun"-glugginn í hubbinu', ras: 'postur', stada: 'handvirkt', felag: 'Brunahólf',
       heiti: 'Kröfu yfirlit (hub) — Senda í bókun',

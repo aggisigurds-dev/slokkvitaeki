@@ -13,6 +13,11 @@
  *   RESEND_API_KEY er lesinn EINGÖNGU úr Netlify env. Gamla varaleiðin — `apiKey` í body,
  *   lesinn úr localStorage vafrans — er HORFIN: leyndarmál búa á þjóninum, ekki í vafra
  *   (regla Agnars 15.10.2026). Berist `apiKey` samt í body er honum hent, aldrei notaður.
+ *
+ * Staða 30.12.2026 (verk 810f6484): ENGINN kallandi sendir lengur hingað. Síðustu þrír (gatt-admin, gatt-vikupostur,
+ *   payday-sync-cron) fóru yfir á Gmail (_postur-ut.cjs → brunaholf /api/gmail-send). Eftir stendur GET-stöðukallið úr
+ *   js/patches/29-email-invoice.js. Skráin stendur óbreytt þar til fyrsta Gmail-sendingin hefur sést í Dagbókinni
+ *   (tafla „postur-ut“); þá má eyða henni ásamt prófunum sem nefna hana. grunnvakt-cron.cjs notar Resend BEINT og er óháð þessari skrá.
  */
 import { createHash } from 'node:crypto';
 import './_bh-toki.cjs'; // lota 13: köll á föll Brunahólfs fá tíma-tóka (x-hub-toki)
