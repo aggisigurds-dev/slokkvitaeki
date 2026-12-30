@@ -91,13 +91,31 @@
       return JSON.stringify({
         linur: _sale.linur || [],
         aths: _sale.athugasemdir || '',
-        afsl: _afslKr
+        afsl: _afslKr,
+        mati: _sale.greitt_med || ''
       });
     } catch (_) { return ''; }
   }
+  // 30.12.2026 (Agnar: „að geta breytt reikningnum og síðan þá bakfæra gamla og gera nýja innan sama gluggans"): lokuð sala er
+  // breytanleg BEINT í glugganum. Ekkert er skrifað fyrr en ýtt er á „Bakfæra R-… og gera nýjan" og það staðfest: þá verða til drög
+  // með breytingunum, þau eru kláruð og gamla salan bakfærð í röð 580. _innan = þessi gluggi er í þeim ham.
+  // Greiddur REIKNINGUR (krafa sem kúnninn hefur greitt) er áfram læstur: endurgreiðsla þar er ákvörðun Agnars.
+  let _innan = false;
+  let _upphafKunni = null;  // customer_id við opnun (gluggaleitin „Leita" breytir _sale beint)
+  let _upphafSamtals = 0;   // samtala gömlu sölunnar eins og hún er í grunninum
+  let _klaraNum = '';       // lokuð leiðrétting þar sem gamli reikningurinn er ENN óbakfærður: númer hans („Klára bakfærslu")
+  let _innanAth = '';       // hvers vegna lokuð sala er samt læst (þegar bakfærð, eða náðist ekki að athuga það)
+  function maBreytaInnan(sale) {
+    if (!sale || sale.is_credit || !sale.num || sale.status !== 'final' || !isLocked(sale)) return false;
+    if (!(Math.round(+sale.samtals || 0) > 0)) return false;   // 0 kr sala: ekkert að bakfæra, og kreditið yrði fullt línuverð
+    if (sale.greitt_med === 'reikningur') return !sale.paid_at;
+    return (sale.greitt_med === 'kort' || sale.greitt_med === 'reidufe') && !!sale.paid_at && !erIPayday(sale);
+  }
+  const laest = () => isLocked(_sale) && !_innan;
   function erOvistad() {
     if (!_sale || !_dlg || !_snap) return false;
     if (_snap !== snapOf()) return true;
+    if (_innan && String(_sale.customer_id || '') !== String(_upphafKunni || '')) return true;   // annar staður sama félags („Leita")
     const q = s => _dlg.querySelector(s);
     const ni = q('#_se-note-new');
     if (ni && (ni.value || '').trim()) return true;      // óskráð athugasemd í reitnum
@@ -111,6 +129,7 @@
     return false;
   }
   function lokaOruggt() {
+    if (bakfaeraOgGeraNyjan._vistar) return;   // vistun í loftinu: glugginn lokast sjálfur þegar hún er búin
     if (erOvistad() && !confirm('Loka sölu-ritlinum án þess að vista? Breytingarnar (línur, afsláttur, athugasemdir) glatast.')) return;
     close();
   }
@@ -272,7 +291,7 @@
     if (!SB) { alert('Engin gagnabankatenging'); return; }
     const { data, error } = await SB.from('solur').select('*').eq('id', id).single();
     if (error || !data) { alert('Salan fannst ekki: ' + (error?.message || '—')); return; }
-    return openWith(data);
+    return openWith(data, await bakfaerdNum(SB, data));
   }
   async function openByNum(num) {
     const SB = getSB();
@@ -281,7 +300,7 @@
     if (!norm) return;
     const { data, error } = await SB.from('solur').select('*').eq('num', norm).maybeSingle();
     if (error || !data) { alert('Salan fannst ekki: ' + norm); return; }
-    return openWith(data);
+    return openWith(data, await bakfaerdNum(SB, data));
   }
   async function openFromJob(jobNum) {
     // Strip -Vn suffix to find parent sale num
@@ -289,8 +308,42 @@
     return openByNum(parent);
   }
 
-  function openWith(sale) {
+  // Er lokaða salan þegar bakfærð (að hluta eða öllu)? '' = nei · texti = já eða óvíst, og þá helst glugginn læstur.
+  async function bakfaerdNum(SB, sale) {
+    _klaraNum = '';
+    if (!maBreytaInnan(sale)) return '';
+    try {
+      const lm = LEIDR.exec(String(sale.krafa_note || ''));
+      if (lm) {
+        const f = await window.BreytaReikningi.forskoda(sale.id);
+        const kr = (f.skref || []).find(x => x.id === 'kredit');
+        // Röðin kemst ekki áfram (t.d. ógild eða hlutakreditfærð móðir): segja hvers vegna og halda „Kreditfæra" í stað takka sem svarar alltaf nei.
+        if ((!kr || !kr.gert) && (f.blockers || []).length) return lm[1] + ' er ekki bakfærður að fullu og röðin getur ekki klárað það: ' + f.blockers.join(' ');
+        if (!kr || !kr.gert) { _klaraNum = lm[1]; return lm[1] + ' er ENN óbakfærður þótt þessi hafi komið í staðinn. Ýttu á „Klára bakfærslu á ' + lm[1] + '".'; }
+      }
+      const [a, b] = await Promise.all([
+        SB.from('solur').select('num,status').eq('credit_of', sale.id).eq('is_credit', true),
+        SB.from('solur').select('num,status').eq('kredit_a', sale.num).eq('is_credit', true)
+      ]);
+      if (a.error || b.error) throw (a.error || b.error);
+      const k = (a.data || []).concat(b.data || []).find(x => x && x.status !== 'void');
+      return k ? 'Þegar bakfærð með ' + (k.num || 'kreditreikningi') + '.' : '';
+    } catch (_) { return 'Ekki náðist að athuga hvort hún er þegar bakfærð. Lokaðu og opnaðu aftur til að breyta.'; }
+  }
+  // Heildarafsláttur sem er hrein prósenta fer á línurnar þegar lokuð sala er opnuð til breytinga, svo hann sjáist á hverri línu og
+  // á nýja reikningnum og verði ekki lagður tvisvar á. Aðeins ef samtalan verður NÁKVÆMLEGA sú sama; annars stendur krónutalan.
+  function afslatturAlinur(linur, pct, samtals) {
+    if (!(pct > 0) || !(pct < 100) || !(linur || []).length || linur.some(l => (+l.discount_pct || 0) > 0)) return null;
+    const ny = linur.map(l => Object.assign({}, l, { discount_pct: pct }));
+    const t = ny.reduce((a, l) => a + (+l.qty || 0) * (+l.unit_price_ex_vat || 0) * (1 - pct / 100) * (1 + (+l.vsk_pct || 24) / 100), 0);
+    return Math.round(t) === Math.round(+samtals || 0) ? ny : null;
+  }
+
+  function openWith(sale, bakfaerd) {
     _utgafa = utgafa(sale);
+    _innanAth = bakfaerd || '';
+    _innan = maBreytaInnan(sale) && !_innanAth;
+    _upphafSamtals = Math.round(+sale.samtals || 0); _upphafKunni = sale.customer_id || null;
     _sale = JSON.parse(JSON.stringify(sale)); // deep clone
     _sale.linur = Array.isArray(_sale.linur) ? _sale.linur : [];
     // 2026-08-21: POS bakes per-line discounts into the net unit price + a
@@ -340,6 +393,10 @@
       _afslKr = Math.max(0, Math.min(Math.round(t0), gap));
       _afslGrunnur = Math.round(t0); _afslPct = pctUr(_afslKr, _afslGrunnur);
     }
+    if (_innan && _afslKr > 0) {
+      const aL = afslatturAlinur(_sale.linur, _afslPct, _sale.samtals);
+      if (aL) { _sale.linur = aL; _sale.afslattur = 0; _afslKr = 0; _afslPct = 0; _afslGrunnur = 0; }
+    }
     _origCustomer = {
       nafn: _sale.customer_nafn || '',
       kt: ''  // we'll fill from customer lookup if needed
@@ -347,6 +404,18 @@
     _snap = snapOf();   // 2026-09-09: viðmið fyrir „óvistað?"-spurninguna
     buildDialog();
   }
+
+  // Mjór skjár: sjö dálkar klipptust. Lýsingin fær eigin röð og magn, verð, afsláttur og vsk standa merkt undir henni.
+  const MJOTT = '@media (max-width:640px){' +
+    '#_se-dlg #_se-body div[style*="2fr 1fr 1fr"]{grid-template-columns:1fr!important}' +
+    '#_se-dlg #_se-lines thead{display:none}#_se-dlg #_se-lines table,#_se-dlg #_se-lines tbody{display:block}' +
+    '#_se-dlg #_se-lines tr[data-i]{display:grid;grid-template-columns:1fr 1.35fr 1fr 1fr 40px;gap:8px 6px;padding:10px 0 12px;border-bottom:1px solid rgba(20,24,34,.14)}' +
+    '#_se-dlg #_se-lines tr[data-i]>td{display:block;width:auto!important;padding:0!important;min-width:0}' +
+    '#_se-dlg #_se-lines tr[data-i]>td:nth-child(1){grid-column:1/5}#_se-dlg #_se-lines tr[data-i]>td:nth-child(7){grid-column:5;grid-row:1;align-self:center}' +
+    '#_se-dlg #_se-lines tr[data-i]>td:nth-child(6){grid-column:1/-1;font-size:14px!important}' +
+    '#_se-dlg #_se-lines tr[data-i] input{height:44px;box-sizing:border-box}#_se-dlg #_se-lines tr[data-i]>td:nth-child(7) button{min-width:40px;min-height:44px}' +
+    [['2', 'Magn'], ['3', 'Ein. verð'], ['4', 'Afsl %'], ['5', 'VSK %']].map(x => '#_se-dlg #_se-lines tr[data-i]>td:nth-child(' + x[0] + ')::before{content:"' + x[1] + '";display:block;font-size:11px;font-weight:700;color:#4a5363;margin-bottom:3px}').join('') +
+    '#_se-dlg #_se-lines tr[data-i] ._se-heild{right:0!important;bottom:-17px!important;line-height:15px!important}}';
 
   // ── DOM ───────────────────────────────────────────────────────────────────
   function buildDialog() {
@@ -361,7 +430,7 @@
           <div style="min-width:0">
             <div style="font-family:&quot;JetBrains Mono&quot;,ui-monospace,monospace;font-size:10.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#c9d0db">Sala · ${esc(_sale.num || 'nýtt')}${_sale.paid_at ? ' · greitt ' + esc(formatDate(_sale.paid_at)) : ''}</div>
             <h2 style="margin:2px 0 0;font-family:'Playfair Display',Georgia,serif;font-size:26px;font-weight:800;letter-spacing:-.01em;line-height:1.05;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.6);display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-              <span style="color:#fff">Breyta sölu</span>
+              <span style="color:#fff">${_innan ? 'Breyta reikningi' : 'Breyta sölu'}</span>
               ${stateBadge()}
             </h2>
             <div style="font-family:&quot;JetBrains Mono&quot;,ui-monospace,monospace;font-size:12px;color:#e3e8ef;margin-top:5px">Stofnað <span style="color:#fff">${esc(formatDate(_sale.created_at))}</span></div>
@@ -371,7 +440,7 @@
         <div id="_se-body" style="flex:1;overflow-y:auto;padding:14px 16px;background:#e2e6ec;background-image:repeating-linear-gradient(108deg,rgba(255,255,255,.34) 0 1px,transparent 1px 4px),linear-gradient(180deg,#e8ebf0 0%,#dce1e8 100%)"></div>
         <div id="_se-foot" style="padding:12px 16px;border-top:1px solid #000;background:linear-gradient(145deg,#08080a 0%,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709 100%);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"></div>
       </div>`;
-    _dlg.insertAdjacentHTML('afterbegin', '<style>#_se-dlg ._se-hnod{position:absolute;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f4f6f8 0%,#aab1bb 40%,#3b3f46 100%);box-shadow:0 1px 1px rgba(0,0,0,.7)}#_se-dlg button:hover{filter:brightness(.97)}#_se-dlg ._se-merki{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#2b313c;margin:0 0 8px}</style>');
+    _dlg.insertAdjacentHTML('afterbegin', '<style>#_se-dlg ._se-hnod{position:absolute;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f4f6f8 0%,#aab1bb 40%,#3b3f46 100%);box-shadow:0 1px 1px rgba(0,0,0,.7)}#_se-dlg button:hover{filter:brightness(.97)}#_se-dlg ._se-merki{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#2b313c;margin:0 0 8px}' + MJOTT + '</style>');
     document.body.appendChild(_dlg);
     // 17.12.2026: 333 vaktar opna glugga á 700 ms fresti og sér ekki að eitt _se-dlg kom í stað annars (leiðrétting lokar og opnar aftur á < 700 ms):
     // nýi glugginn fékk þá hvorki ramma milli króms né stærð. Sama kall og 410 gerir.
@@ -390,13 +459,14 @@
     _dlg = null;
     _sale = null;
     _snap = null;
+    _innan = false;
     try { if (window.AppPageZoom && AppPageZoom.endurmeta) AppPageZoom.endurmeta(); } catch (_) {}
   }
 
   function stateBadge() {
     const plata = (lit, texti) => '<span style="display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:3px;border:1px solid rgba(20,24,34,.12);background:linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(0,0,0,.12);font-family:&quot;JetBrains Mono&quot;,ui-monospace,monospace;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#1f2530;text-shadow:none;vertical-align:middle"><i style="width:6px;height:6px;border-radius:50%;display:inline-block;background:' + lit + '"></i>' + texti + '</span>';
     if (_sale.is_credit) return plata('#c0392b', 'Kreditfærsla');
-    if (breytingaHamur(_sale)) return plata('#b91c1c', 'Breyting');
+    if (_innan || breytingaHamur(_sale)) return plata('#b91c1c', 'Breyting');
     if (isDraft(_sale))  return plata('#c98a14', 'Drög');
     return plata('#1f9d57', 'Lokað');
   }
@@ -457,17 +527,20 @@
   // ── Customer block ────────────────────────────────────────────────────────
   function renderBody() {
     const body = _dlg.querySelector('#_se-body');
-    const locked = isLocked(_sale);
+    const locked = laest();
     const lockedAttr = locked ? 'disabled' : '';
     const inputStyle = 'width:100%;height:40px;padding:0 12px;border:1px solid rgba(20,24,34,.16);border-radius:8px;font:inherit;font-size:13.5px;box-shadow:inset 0 1px 2px rgba(20,24,34,.08);background:' + (locked ? '#eef0f3' : '#f6f7f9') + ';color:#11141c;box-sizing:border-box;outline:none';
 
-    const lockNote = locked
-      ? '<div style="margin-bottom:10px;padding:10px 13px;background:#fff;border:1px solid rgba(20,24,34,.14);border-left:4px solid #c98a14;border-radius:10px;font-size:12.5px;color:#2b313c">Þessi sala er lokuð (' + (_sale.is_credit ? 'kreditfærsla' : 'kláruð') + '). ' + (maLeidretta(_sale) ? 'Ýttu á <b>✎ Breyta reikningnum</b>: þá verða til ný drög með sömu línum sem þú breytir. Þegar þú staðfestir breytinguna er þessi reikningur kreditfærður sjálfkrafa.' : 'Notaðu kreditfærslu til að breyta.') + '</div>'
+    const lockNote = _innan
+      ? '<div style="margin-bottom:10px;padding:10px 13px;background:#fff;border:1px solid rgba(20,24,34,.14);border-left:4px solid #b91c1c;border-radius:10px;font-size:13px;color:#2b313c">Breyttu línum, magni, afslætti, greiðslumáta eða viðskiptavini hér. <b>Bakfæra ' + esc(_sale.num) + ' og gera nýjan</b> neðst klárar bæði í einu, eftir eina staðfestingu.</div>'
+      : locked
+      ? '<div style="margin-bottom:10px;padding:10px 13px;background:#fff;border:1px solid rgba(20,24,34,.14);border-left:4px solid #c98a14;border-radius:10px;font-size:12.5px;color:#2b313c">Þessi sala er lokuð (' + (_sale.is_credit ? 'kreditfærsla' : 'kláruð') + '). ' + (_innanAth ? esc(_innanAth) + ' ' : '') + (maLeidretta(_sale) ? 'Ýttu á <b>✎ Breyta reikningnum</b>: þá verða til ný drög með sömu línum sem þú breytir. Þegar þú staðfestir breytinguna er þessi reikningur kreditfærður sjálfkrafa.' : _klaraNum ? '' : 'Notaðu kreditfærslu til að breyta.') + '</div>'
       : (isUnsentFinal(_sale)
         ? '<div style="margin-bottom:10px;padding:10px 13px;background:#fff;border:1px solid rgba(20,24,34,.14);border-left:4px solid #1f9d57;border-radius:10px;font-size:12.5px;color:#2b313c">Þessi reikningur er <b>tilbúinn en óSENDUR</b> — óhætt að breyta beint (t.d. bæta við afslætti). Engin kreditfærsla þörf fyrr en hann hefur verið sendur.</div>'
         : '');
 
     // Drög sem eru leiðrétting á lokuðum reikningi: segja hvaða reikningi, og bjóða kreditfærslu hans héðan.
+    // (kláruð leiðrétting með óbakfærðan gamla reikning fær takkann „Klára bakfærslu" í fætinum, sjá _klaraNum)
     const _lm = isDraft(_sale) ? LEIDR.exec(String(_sale.krafa_note || '')) : null;
     const leidrNote = _lm
       ? '<div id="_se-leidr-note" style="margin-bottom:10px;padding:10px 13px;background:#fff;border:1px solid rgba(20,24,34,.14);border-left:4px solid #2c6e9e;border-radius:10px;font-size:12.5px;color:#2b313c;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px">' +
@@ -501,8 +574,10 @@
       </div>
 
       <div style="background:#fff;border:1px solid rgba(20,24,34,.14);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 16px -10px rgba(0,0,0,.25);padding:12px 14px 14px;margin-bottom:10px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-          <div class="_se-merki" style="margin:0">Línur</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 0;margin-bottom:10px">
+          <div class="_se-merki" style="margin:0 10px 0 0">Línur</div>
+          ${_innan ? '<label style="display:flex;align-items:center;gap:8px;margin-left:auto;margin-right:10px;font-size:13px;font-weight:600;color:#2b313c">Greiðslumáti <select id="_se-mati" ' + (_sale.greitt_med === 'reikningur' ? 'disabled title="Send krafa er endurgerð á reikning"' : '') + ' style="height:44px;padding:0 10px;border:1px solid rgba(20,24,34,.3);border-radius:8px;background:#fff;color:#11141c;font:inherit;font-size:13.5px">' +
+            [['kort', 'Kort'], ['reidufe', 'Reiðufé'], ['reikningur', 'Á reikning']].map(m => '<option value="' + m[0] + '"' + (_sale.greitt_med === m[0] ? ' selected' : '') + '>' + m[1] + '</option>').join('') + '</select></label>' : ''}
           ${!locked ? '<button id="_se-add-line" type="button" style="height:34px;padding:0 12px;border-radius:9px;border:1px solid rgba(20,24,34,.16);background:linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(0,0,0,.14);color:#1f2530;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap">+ Bæta við línu</button>' : ''}
         </div>
         <div id="_se-lines"></div>
@@ -534,13 +609,14 @@
   function uppfaeraHam() {
     const kort = _dlg && _dlg.querySelector(':scope > div');
     if (!kort || !_sale) return;
-    const ham = breytingaHamur(_sale);
+    const ham = _innan || breytingaHamur(_sale);
     kort.style.border = ham ? '4px solid #b91c1c' : '1px solid #000';
     kort.style.boxShadow = ham ? '0 0 0 3px rgba(185,28,28,.4),0 40px 80px -24px rgba(0,0,0,.75)' : '0 40px 80px -24px rgba(0,0,0,.75),0 2px 6px rgba(0,0,0,.3)';
     let b = _dlg.querySelector('#_se-ham');
     if (!ham) { if (b) b.remove(); return; }
     const lm = LEIDR.exec(String(_sale.krafa_note || ''));
-    const texti = lm
+    const texti = _innan ? '✎ Breytingahamur · ' + _sale.num + ' stendur óbreyttur þar til þú staðfestir'
+      : lm
       ? (isDraft(_sale) ? '✎ Breytingahamur · ný útgáfa af ' + lm[1] + ' · ' + lm[1] + ' gildir þar til þú staðfestir'
                         : '✎ Breytingahamur · ný útgáfa kláruð · eftir að afturkalla og kreditfæra ' + lm[1] + ' — ýttu á Staðfesta')
       : '✎ Breytingahamur · ' + (_sale.num || 'reikningurinn') + ' er ósendur — breytingar vistast beint á honum';
@@ -650,7 +726,7 @@
           // matches we keep customer_id=null and rely on customer_kt /
           // customer_nafn for linkage.
           if (!_sale.customer_id && hitSrc === 'fyrirtaeki') {
-            _sale.customer_id = hit.id;
+            _sale.customer_id = hit.id; _upphafKunni = hit.id;   // sjálfvirk tenging er ekki breyting notandans
           }
         }
       } catch (_) {}
@@ -660,7 +736,7 @@
   // ── Lines table ───────────────────────────────────────────────────────────
   function renderLines() {
     const el = _dlg.querySelector('#_se-lines');
-    const locked = isLocked(_sale);
+    const locked = laest();
     const rows = _sale.linur.map((l, i) => {
       const qty = +l.qty || 0;
       const unit = +l.unit_price_ex_vat || 0;
@@ -668,14 +744,14 @@
       const disc = +l.discount_pct || 0;
       const effUnit = unit * (1 - disc / 100);
       const lineEx = qty * effUnit;
-      const lineInc = lineEx * (1 + vat / 100);
+      const lineInc = lineEx * (1 + vat / 100) * heildarhlutfall();
       const lockedAttr = locked ? 'disabled' : '';
       return `
         <tr data-i="${i}">
           <td style="padding:6px 8px;font-size:12px"><input data-f="desc" type="text" value="${esc(l.desc || '')}" ${lockedAttr} style="width:100%;padding:5px 7px;border:1px solid #e2e8f0;border-radius:5px;font:inherit;font-size:12px;background:${locked?'#f8fafc':'#fff'}"></td>
           <td style="padding:6px 8px;font-size:12px;text-align:right;width:64px"><input data-f="qty" type="number" min="0" step="1" value="${qty}" ${lockedAttr} style="width:100%;padding:5px;border:1px solid #e2e8f0;border-radius:5px;font:inherit;font-size:12px;text-align:right;background:${locked?'#f8fafc':'#fff'}"></td>
           <td style="padding:6px 8px;font-size:12px;text-align:right;width:90px"><input data-f="unit_price_ex_vat" type="number" min="0" step="0.01" value="${unit}" ${lockedAttr} style="width:100%;padding:5px;border:1px solid #e2e8f0;border-radius:5px;font:inherit;font-size:12px;text-align:right;background:${locked?'#f8fafc':'#fff'}"></td>
-          <td style="padding:6px 8px;font-size:12px;text-align:right;width:64px"><input data-f="discount_pct" type="number" min="0" max="100" step="1" value="${disc}" ${lockedAttr} title="Afsláttur % á þessa línu" style="width:100%;padding:5px;border:1px solid #e2e8f0;border-radius:5px;font:inherit;font-size:12px;text-align:right;background:${locked?'#f8fafc':'#fff'}"></td>
+          <td style="position:relative;padding:6px 8px;font-size:12px;text-align:right;width:64px"><input data-f="discount_pct" type="number" min="0" max="100" step="1" value="${disc}" ${lockedAttr} title="Afsláttur % á þessa línu" style="width:100%;padding:5px;border:1px solid #e2e8f0;border-radius:5px;font:inherit;font-size:12px;text-align:right;background:${locked?'#f8fafc':'#fff'}"><div class="_se-heild" style="position:absolute;right:8px;bottom:-6px;font-size:11px;line-height:12px;color:#7c2d12;white-space:nowrap;pointer-events:none"></div></td>
           <td style="padding:6px 8px;font-size:12px;text-align:right;width:54px"><input data-f="vsk_pct" type="number" min="0" max="50" step="1" value="${vat}" ${lockedAttr} style="width:100%;padding:5px;border:1px solid #e2e8f0;border-radius:5px;font:inherit;font-size:12px;text-align:right;background:${locked?'#f8fafc':'#fff'}"></td>
           <td style="padding:6px 8px;font-size:12px;text-align:right;width:100px;font-weight:700;color:#0f172a;white-space:nowrap;font-variant-numeric:tabular-nums">${fmtKr(lineInc)}</td>
           <td style="padding:6px 4px;width:32px;text-align:center">${locked ? '' : '<button data-action="rm" type="button" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:14px;padding:2px 6px" title="Fjarlægja">✕</button>'}</td>
@@ -724,15 +800,41 @@
     const exR = Math.round(ex * (t0 > 0 ? total / t0 : 1));
     return { ex: exR, vsk: total - exR, total, afsl: a, gross: Math.round(t0) };
   }
+  // Hlutfallið sem stendur eftir af línunni þegar heildarafslátturinn er farinn af (1 = enginn heildarafsláttur).
+  function heildarhlutfall() { const t = recomputeTotals(); return t.gross > 0 ? t.total / t.gross : 1; }
+  // 30.12.2026 (Agnar: „og sýna þá afslættina þarna"): heildarafslátturinn stóð aðeins neðst og línurnar sögðu 0 %. Nú segir hver lína
+  // hvað hún ber af honum og línuupphæðin er sú sem er greidd, svo línurnar leggjast saman í samtöluna.
+  function synaAfslaetti() {
+    if (!_dlg || !_sale) return;
+    const t = recomputeTotals(), h = heildarhlutfall(), p = t.afsl > 0 ? pctTxt(pctUr(t.afsl, t.gross)) : '';
+    _dlg.querySelectorAll('#_se-lines tbody tr[data-i]').forEach(tr => {
+      const l = _sale.linur[+tr.dataset.i]; if (!l) return;
+      const m = tr.querySelector('._se-heild');
+      if (m) { m.textContent = p ? '−' + p + ' % heild' : ''; m.title = p ? 'Heildarafslátturinn neðst nær líka til þessarar línu' : ''; }
+      const c = tr.querySelector('td:nth-child(6)'); if (c) c.textContent = fmtKr(recomputeRow(+tr.dataset.i) * h);
+    });
+    synaMismun();
+  }
+  // Fóturinn í innan-ham: gamla upphæðin, sú nýja og mismunurinn, uppfært við hverja breytingu.
+  function synaMismun() {
+    const el = _dlg && _dlg.querySelector('#_se-munur'); if (!el || !_sale) return;
+    const ny = recomputeTotals().total, m = ny - _upphafSamtals, breytt = erOvistad();
+    el.innerHTML = !breytt ? 'Engu breytt enn. <b>' + esc(_sale.num) + '</b> er ' + fmtKr(_upphafSamtals)
+      : esc(_sale.num) + ' ' + fmtKr(_upphafSamtals) + ' → <b>nýr ' + fmtKr(ny) + '</b> · ' + (m === 0 ? 'sama upphæð' : m > 0 ? 'hækkar um ' + fmtKr(m) : 'lækkar um ' + fmtKr(-m));
+  }
   function renderTotals() {
     const t = recomputeTotals();
     const el = _dlg.querySelector('#_se-totals');
-    const locked = isLocked(_sale);
+    const locked = laest();
     const haldaKr = Math.round(t.gross * _afslPct / 100);
     const halda = !locked && _afslPct > 0 && t.gross !== _afslGrunnur && haldaKr !== t.afsl;
+    // Sami afsláttur á allar línur í einu. Hann KEMUR Í STAÐ þess sem fyrir er (línu- og heildarafsláttar), leggst ekki ofan á.
+    const allarHtml = locked ? '' : `<label style="display:flex;align-items:center;gap:8px;margin-right:auto">Allar línur:
+          <input id="_se-allar" type="number" min="0" max="100" step="1" placeholder="%" style="width:64px;height:44px;padding:4px 7px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:13px;text-align:right;background:#fff"> %
+          <button type="button" id="_se-allar-set" title="Setur þennan afslátt á hverja línu í stað þess sem fyrir er" style="height:44px;padding:0 14px;border-radius:9px;border:1px solid rgba(20,24,34,.16);background:linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(0,0,0,.14);color:#1f2530;font:inherit;font-size:13px;font-weight:600;cursor:pointer">Setja afslátt</button></label>`;
     el.innerHTML = `
-      <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;font-size:13px;color:#2b313c">
-        <span>Afsláttur (kr m. vsk):</span>
+      <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:#2b313c">
+        ${allarHtml}<span>${_innan ? 'Heildarafsláttur að auki (kr m. vsk):' : 'Afsláttur (kr m. vsk):'}</span>
         <input id="_se-afsl" type="number" min="0" step="1" value="${t.afsl > 0 ? t.afsl : ''}" placeholder="0" ${locked ? 'disabled' : ''}
           style="width:96px;padding:4px 7px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:13px;text-align:right;background:#fff">
         <span id="_se-afsl-pct" style="min-width:64px;font-weight:700;color:#11141c">${t.afsl > 0 ? '= ' + pctTxt(pctUr(t.afsl, t.gross)) + ' %' : ''}</span>
@@ -759,7 +861,18 @@
       el.querySelector('#_se-t-ex').textContent = fmtKr(t2.ex);
       el.querySelector('#_se-t-vsk').textContent = fmtKr(t2.vsk);
       el.querySelector('#_se-t-total').textContent = fmtKr(t2.total);
+      synaAfslaetti();
     });
+    const as = el.querySelector('#_se-allar-set'), ai = el.querySelector('#_se-allar');
+    const setjaAllar = () => {
+      if (String(ai.value).trim() === '') { ai.focus(); return; }
+      const p = Math.max(0, Math.min(100, +ai.value || 0));
+      _sale.linur.forEach(l => { l.discount_pct = p; });
+      _afslKr = 0; _afslPct = 0; _afslGrunnur = 0;
+      renderLines();
+    };
+    if (as) { as.addEventListener('click', setjaAllar); ai.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); setjaAllar(); } }); }
+    synaAfslaetti();
     const hb = el.querySelector('#_se-afsl-halda');
     if (hb) hb.addEventListener('click', () => { _afslKr = haldaKr; _afslGrunnur = t.gross; renderTotals(); });
   }
@@ -805,7 +918,7 @@
 
   // ── Wire events ───────────────────────────────────────────────────────────
   function wireLineInputs() {
-    if (isLocked(_sale)) return;
+    if (laest()) return;
     _dlg.querySelectorAll('#_se-lines tbody tr').forEach(tr => {
       const i = +tr.dataset.i;
       tr.querySelectorAll('input[data-f]').forEach(inp => {
@@ -813,11 +926,7 @@
           const f = inp.dataset.f;
           const v = inp.type === 'number' ? (+inp.value || 0) : inp.value;
           _sale.linur[i][f] = v;
-          renderTotals();
-          // re-render the row's line-total cell only
-          const row = recomputeRow(i);
-          const cell = tr.querySelector('td:nth-child(6)');
-          if (cell) cell.textContent = fmtKr(row);
+          renderTotals();   // uppfærir líka línuupphæðirnar (synaAfslaetti)
         });
       });
       const rm = tr.querySelector('button[data-action="rm"]');
@@ -846,6 +955,9 @@
   }
 
   function wireBody() {
+    const mati = _dlg.querySelector('#_se-mati');
+    if (mati) mati.addEventListener('change', () => { _sale.greitt_med = mati.value; synaMismun(); });
+    _dlg.querySelectorAll('#_se-nafn,#_se-kt').forEach(i => i.addEventListener('input', synaMismun));
     const addBtn = _dlg.querySelector('#_se-add-line');
     if (addBtn) addBtn.addEventListener('click', addLine);
 
@@ -924,7 +1036,7 @@
   function renderNotesLog() {
     const log = _dlg && _dlg.querySelector('#_se-notes-log');
     if (!log) return;
-    const locked = isLocked(_sale);
+    const locked = laest();
     const lines = noteLines();
     if (!lines.length) { log.style.display = 'none'; log.innerHTML = ''; return; }
     log.style.display = 'block';
@@ -1087,12 +1199,104 @@
     } finally { stadfestaBreytingu._busy = false; }
   }
 
+  // ── Bakfæra lokaða sölu og gera nýja úr SAMA glugga (30.12.2026) ─────────
+  // Röðin: ferskur lestur (útgáfuvörn, Payday, kredit) → EIN staðfesting með öllum skrefum og mismuninum → drög með breytingunum →
+  // commit klárar þau → 580 afturkallar (sé krafa), bakfærir gömlu söluna og les til baka. Bili eitthvað eftir að drögin urðu til er
+  // glugginn kominn á þau, í breytingaham, og „Staðfesta breytingu" heldur áfram þar sem frá var horfið.
+  // Kláruð leiðrétting en gamli reikningurinn óbakfærður (röðin stöðvaðist): haldið áfram úr gögnunum, ekkert nýtt verður til.
+  async function klaraBakfaerslu(id, num) {
+    const BR = window.BreytaReikningi;
+    const f = await BR.forskoda(id).catch(e => ({ blockers: [String((e && e.message) || e)] }));
+    if (f.blockers.length) { alert('Ekki hægt að halda áfram með ' + (num || '') + ':\n\n• ' + f.blockers.join('\n• ') + '\n\nEkkert var gert.'); return; }
+    const ok = (window.Confirm && typeof Confirm.show === 'function') ? await Confirm.show(f.texti, { okText: 'Halda áfram', cancelText: 'Hætta við' }) : window.confirm(f.texti);
+    if (!ok) return;
+    if (_sale && String(_sale.id) === String(id)) close();
+    await BR.keyraMedGlugga(id);
+  }
+  async function bakfaeraOgGeraNyjan() {
+    const BR = window.BreytaReikningi;
+    const SB = getSB();
+    if (!BR || !BR.forskodaNyjan || !SB || !_sale || !_innan) { alert('Breyta-einingin (580) hlóðst ekki — endurhladdu síðuna.'); return; }
+    if (bakfaeraOgGeraNyjan._busy) return;
+    bakfaeraOgGeraNyjan._busy = true;
+    let kort = null;
+    try {
+      const sala = _sale, gamliNum = sala.num, upphafId = String(_upphafKunni || ''), enn = () => _sale === sala && !!_dlg;
+      const til = await leidrettingSemErTil(SB, gamliNum);
+      if (til === undefined || !enn()) return;
+      if (til) {
+        const m = '⚠ Leiðrétting á ' + gamliNum + ' er ÞEGAR til: ' + (til.num || '') + ' (' + (til.status === 'final' ? 'kláruð' : 'drög') + '). Opna hana og halda áfram þar?\n\nBreytingarnar í þessum glugga fylgja ekki með.';
+        const ja = (window.Confirm && typeof Confirm.show === 'function') ? await Confirm.show(m, { okText: 'Opna ' + (til.num || 'hana'), cancelText: 'Vera hér áfram' }) : window.confirm(m);
+        if (!ja) return;
+        // Kláruð leiðrétting (bakfærslan brást síðast): röðin heldur áfram úr gögnunum. Drög opnast í ritlinum.
+        close();
+        if (til.status !== 'final') { await openById(til.id); return; }
+        await klaraBakfaerslu(til.id, til.num);
+        return;
+      }
+      if (!erOvistad()) { if (window.Toast && Toast.show) Toast.show('Engu hefur verið breytt á ' + gamliNum + ' enn.'); return; }
+      if (!sala.linur.length) { alert('Nýi reikningurinn hefur engar línur. Notaðu „Aðeins kreditfæra" ef enginn nýr á að koma í staðinn.'); return; }
+      const t = recomputeTotals();
+      const rod = Object.assign(leidrettingarRod(sala), {
+        customer_nafn: _dlg.querySelector('#_se-nafn').value.trim(),
+        customer_kt: _dlg.querySelector('#_se-kt').value.replace(/[^0-9]/g, '') || null,
+        upphaed_an_vsk: t.ex, vsk_upphaed: t.vsk, afslattur: t.afsl, samtals: t.total, greitt_med: sala.greitt_med
+      });
+      // Annar viðskiptavinur: gamla tengingin má ekki fylgja, annars hangir nýi reikningurinn á fyrra félaginu. commit finnur staðinn af kt.
+      const upphafl = String((_origCustomer && _origCustomer.kt) || '').replace(/[^0-9]/g, '');
+      const annarStadur = String(sala.customer_id || '') !== upphafId;
+      // Kennitölu BÆTT á félag sem átti enga er ekki nýr viðskiptavinur: tengingin helst.
+      if (annarStadur || (upphafl && String(rod.customer_kt || '') !== upphafl)) { rod.customer_base_id = null; if (!annarStadur) rod.customer_id = null; }
+      // Gömlu línurnar eiga þegar sín verk á Verkstæði; aðeins það sem bættist við í þessum glugga (_ny) fær nýtt.
+      sala.linur.forEach(l => { if (l && l._ny !== true) delete l.krefst_verkbeidni; });
+      rod.linur.forEach((l, i) => { if (!(sala.linur[i] && sala.linur[i]._ny === true)) delete l.krefst_verkbeidni; });
+      const stadgr = rod.greitt_med !== 'reikningur';
+      let fo;
+      try { fo = await BR.forskodaNyjan(Object.assign({}, rod, stadgr ? { paid_at: new Date().toISOString() } : {}), gamliNum); }
+      catch (e) { alert('Gat ekki lesið stöðuna — ekkert var gert:\n\n' + ((e && e.message) || e)); return; }
+      if (!enn()) return;
+      if (fo.blockers.length) { alert('Ekki hægt að breyta ' + gamliNum + ':\n\n• ' + fo.blockers.join('\n• ') + '\n\nEkkert var gert.'); return; }
+      const annars = breyttirReitir(_utgafa, utgafa(fo.gamall));
+      if (annars.length) { alert('⚠ ' + gamliNum + ' breyttist annars staðar meðan hann var opinn (' + annars.join(', ') + ').\n\nEkkert var gert. Lokaðu glugganum og opnaðu söluna aftur.'); return; }
+      const texti = fo.texti + (_verkTaeki.length ? '\n\n⚠ ' + _verkTaeki.length + ' tæki á Verkstæði vísa áfram á ' + gamliNum + '.' : '');
+      const mynd = snapOf();
+      const ok = (window.Confirm && typeof Confirm.show === 'function')
+        ? await Confirm.show(texti, { okText: 'Bakfæra og gera nýjan', cancelText: 'Hætta við' }) : window.confirm(texti);
+      if (!ok || !enn()) return;
+      if (mynd !== snapOf()) { alert('Reikningnum var breytt eftir að staðfestingin opnaðist. Ekkert var gert — ýttu aftur.'); return; }
+      // Læst frá staðfestingu þar til vistun lýkur: „Aðeins kreditfæra" myndi annars hitta nýju söluna og „Loka" slíta vistunina í miðju.
+      kort = _dlg.querySelector(':scope > div'); kort.inert = true; bakfaeraOgGeraNyjan._vistar = true;
+      // Staðfestingin gat staðið opin lengi: allt lesið aftur rétt áður en skrifað er (önnur vél gæti hafa bakfært á meðan).
+      let fo2; try { const til2 = await leidrettingSemErTil(SB, gamliNum); if (til2 === undefined) return;
+        fo2 = til2 ? { blockers: ['Leiðrétting á ' + gamliNum + ' varð til á meðan: ' + (til2.num || '')] } : await BR.forskodaNyjan(Object.assign({}, rod, stadgr ? { paid_at: new Date().toISOString() } : {}), gamliNum); }
+      catch (e) { fo2 = { blockers: [String((e && e.message) || e)] }; }
+      if (fo2.blockers.length || breyttirReitir(_utgafa, utgafa(fo2.gamall)).length) { alert('⚠ ' + gamliNum + ' breyttist meðan staðfestingin stóð opin' + (fo2.blockers.length ? ':\n\n• ' + fo2.blockers.join('\n• ') : '.') + '\n\nEkkert var gert. Lokaðu glugganum og opnaðu söluna aftur.'); return; }
+      let ins;
+      try { ins = await SB.from('solur').insert(rod).select('*').single(); } catch (e) { ins = { error: e }; }
+      if (!ins || ins.error || !ins.data) { alert('Nýi reikningurinn varð ekki til: ' + ((ins && ins.error && ins.error.message) || 'óþekkt villa') + '\n\n' + gamliNum + ' er óbreyttur.'); return; }
+      if (!enn()) { alert('Glugganum var lokað á meðan. Drögin ' + (ins.data.num || '') + ' urðu til en ' + gamliNum + ' er óbreyttur — opnaðu drögin til að halda áfram.'); return; }
+      // Glugginn er nú á nýju drögunum: línurnar með _ny-merkjum haldast svo commit stofni verkin þeirra.
+      const linur = sala.linur;
+      _sale = Object.assign(JSON.parse(JSON.stringify(ins.data)), { linur, athugasemdir: sala.athugasemdir || '' });
+      _utgafa = utgafa(ins.data); _innan = false;
+      const nyId = ins.data.id;
+      const r = await commit({ finalize: true, breyting: true });
+      bakfaeraOgGeraNyjan._vistar = false;
+      if (!r || !r.ok) { if (_dlg && _sale) { renderBody(); renderFooter(); } return; }
+      await BR.keyraMedGlugga(nyId);
+    } finally { bakfaeraOgGeraNyjan._busy = false; bakfaeraOgGeraNyjan._vistar = false; if (kort) kort.inert = false; }
+  }
+
   // ── Footer + actions ──────────────────────────────────────────────────────
   function renderFooter() {
     const f = _dlg.querySelector('#_se-foot');
-    const locked = isLocked(_sale);
+    const locked = laest();
     let html = '<button id="_se-close" type="button" style="height:40px;padding:0 16px;border-radius:9px;border:1px solid rgba(20,24,34,.16);background:linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(0,0,0,.14);color:#1f2530;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">Loka</button>';
-    if (breytingaHamur(_sale) && erLeidrettingNote(_sale)) {
+    if (_innan) {
+      html = '<div id="_se-munur" aria-live="polite" style="flex:1 1 260px;align-self:center;color:#fff;font-size:13.5px;font-variant-numeric:tabular-nums"></div>' + html.replace('height:40px', 'height:44px') +
+        '<button id="_se-credit" type="button" title="Bakfærir án þess að gera nýjan reikning" style="height:44px;padding:0 16px;border-radius:9px;border:1px solid rgba(20,24,34,.16);background:linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(0,0,0,.14);color:#8f1a14;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">Aðeins kreditfæra</button>' +
+        '<button id="_se-innan" type="button" style="height:44px;padding:0 18px;border-radius:9px;border:1px solid #021a0b;background:linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 10px rgba(6,51,26,.45);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap">Bakfæra ' + esc(_sale.num) + ' og gera nýjan</button>';
+    } else if (breytingaHamur(_sale) && erLeidrettingNote(_sale)) {
       // 580: leiðrétting á reikningi — EIN staðfesting klárar nýja, afturkallar gamla í Payday, kreditfærir og lætur skýrslu fylgja.
       if (isDraft(_sale)) html += '<button id="_se-save" type="button" title="Vista drögin án þess að staðfesta" style="height:40px;padding:0 16px;border-radius:9px;border:1px solid #000;background:linear-gradient(180deg,#3d4048 0%,#1c1e23 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer">Vista drög</button>';
       html += '<button id="_se-stadfesta" type="button" title="Klárar nýja reikninginn, afturkallar gamla í Payday (ef þarf), kreditfærir hann og athugar skýrsluna. Nýi reikningurinn bíður ÓSENDUR í Kröfuyfirliti." style="height:40px;padding:0 18px;border-radius:9px;border:1px solid #021a0b;background:linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 10px rgba(0,0,0,.35);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer">✔ Staðfesta breytingu</button>';
@@ -1102,6 +1306,8 @@
     } else if (isUnsentFinal(_sale)) {
       // Unsent reikningur → save the changes straight onto it (keeps status final).
       html += '<button id="_se-save" type="button" title="Vista breytingar á þessum óSENDA reikningi (t.d. afsláttur)" style="height:40px;padding:0 18px;border-radius:9px;border:1px solid #021a0b;background:linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 10px rgba(6,51,26,.45);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap">✔ Staðfesta breytingu</button>';
+    } else if (_klaraNum && !_sale.is_credit) {
+      html += '<button id="_se-klara" type="button" style="height:44px;padding:0 18px;border-radius:9px;border:1px solid #021a0b;background:linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 10px rgba(6,51,26,.45);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap">Klára bakfærslu á ' + esc(_klaraNum) + '</button>';
     } else if (!_sale.is_credit) {
       if (maLeidretta(_sale)) html += '<button id="_se-leidretta" type="button" title="Býr til ný DRÖG með sömu línum, verðum og kúnna. Þú breytir því sem þarf (t.d. kennitölu) og klárar. Gamli reikningurinn stendur þar til þú kreditfærir hann." style="height:40px;padding:0 16px;border-radius:9px;border:1px solid rgba(20,24,34,.16);background:linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(0,0,0,.14);color:#1f2530;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap">✎ Breyta reikningnum</button>';
       html += '<button id="_se-credit" type="button" style="height:40px;padding:0 16px;border-radius:9px;border:1px solid #2a0606;background:linear-gradient(145deg,#2a0606 0%,#7a1511 40%,#a81f18 55%,#5c0f0b 80%,#200404 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap">Kreditfæra</button>';
@@ -1112,6 +1318,9 @@
     const s = f.querySelector('#_se-save'); if (s) s.addEventListener('click', () => commit({ finalize: false, stadfesta: isUnsentFinal(_sale) && !erLeidrettingNote(_sale) }));
     const fin = f.querySelector('#_se-finalize'); if (fin) fin.addEventListener('click', () => commit({ finalize: true }));
     const lr = f.querySelector('#_se-leidretta'); if (lr) lr.addEventListener('click', leidretta);
+    const inn = f.querySelector('#_se-innan'); if (inn) inn.addEventListener('click', bakfaeraOgGeraNyjan);
+    const kl = f.querySelector('#_se-klara'); if (kl) kl.addEventListener('click', () => { if (_sale) klaraBakfaerslu(_sale.id, _sale.num); });
+    synaMismun();
     const stf = f.querySelector('#_se-stadfesta'); if (stf) stf.addEventListener('click', stadfestaBreytingu);
     const cr = f.querySelector('#_se-credit'); if (cr) cr.addEventListener('click', () => {
       // 01.10.2026: close() núllar _sale — númerið lesið FYRST (annars TypeError og kreditleiðin opnaðist aldrei).
@@ -1360,6 +1569,7 @@
     _verkLinurTilStofnunar: verkLinurTilStofnunar, _linurTilVistunar: linurTilVistunar,
     // 16.11.2026: leiðrétting á lokuðum reikningi — hrein föll birt fyrir test/sala-leidretting.test.cjs
     _maLeidretta: maLeidretta, _leidrettingarRod: leidrettingarRod, _isUnsentFinal: isUnsentFinal, _breytingaHamur: breytingaHamur,
+    _maBreytaInnan: maBreytaInnan, _afslatturAlinur: afslatturAlinur,
     _utgafa: utgafa, _breyttirReitir: breyttirReitir,   // 121 (Sótt ✓) notar sömu útgáfuvörn
     // 17.11.2026: vartala kennitölu — athugasemd við reitinn (oninput) og hreint fall fyrir test/nyskraning-klaufi.test.cjs
     _ktAthuga: ktAthuga, _ktVartalaOk: ktVartalaOk

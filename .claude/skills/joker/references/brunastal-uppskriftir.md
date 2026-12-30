@@ -103,7 +103,7 @@ mátt byggja" + „passaðu að allar tengingar séu tengdar og ekkert breytist 
    2,35 m (skilgreiningin: `sala-reikningar`). Taktu tölurnar á mockupi alvarlega, þær eru sýnilegastar þar.
 2. **Krókarnir haldast, útlitið fær nýtt forskeyti.** Allir hook-klasar (`_hr-*`), `data-id/k/s`, auðkenni sem
    aðrir pappar skrifa í (`#_drog-q` ← 371) og föllin á bak við eru óbreytt. Nafnlausum smellföllum er breytt í
-   nefnd föll (`breytaSolu`, `bakfaera`, `bakfaeraOgNytt`, `keyra`) svo takkinn OG ⋯-valmyndin kalli á sama kóðann.
+   nefnd föll (`breytaSolu`, `bakfaera`, `keyra`) svo takkinn OG ⋯-valmyndin kalli á sama kóðann.
    Nýja útlitið fær eigið forskeyti (`hl2-`, `dr2-`) — eldri reglur 313/315/337 elta gömlu klasanöfnin.
 3. **Byggingin:** síðuhaus = málmhaus með fjórum hnoðum (Playfair 30–32 px titill, mono hástafa-undirlína) ·
    lykiltölur = hvítar „línur" á burstaðri stálplötu, Nettó í dökkum málmi (aldrei blátt) · listaskel með eigin
