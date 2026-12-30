@@ -149,8 +149,11 @@
       // 10.09.2026 — .filter('magn','lt','lagmark') bar magn saman við STRENGINN 'lagmark'
       // (PostgREST ber ekki saman tvo dálka): 400 við hverja hleðslu, villan gleypt, og
       // spjaldið sagði „0 · Allt í lagi" meðan F-Vökvi stóð í 0 af lágmarki 5.
-      safe(DB.fetchAll((from, to) => SB.from('birgdir').select('id,nafn,magn,lagmark').order('id').range(from, to))
-        .then(rows => ({ data: rows.filter(r => r.lagmark != null && Number(r.magn || 0) < Number(r.lagmark)) }))),
+      // 30.12.2026 (verk 41cdc078): sama regla og erLagt á Birgðasíðunni (36) — við eða undir lágmarki; ótalið (magn tómt),
+      // ekkert lágmark og „Nýjar vörur" (hugmyndir, ekki lager) teljast ekki. Áður taldist ótalið sem 0 og jafnt ekki.
+      // test/birgdir-lagmark-sia.test.cjs heldur reglunum í 36, 48 og 61 saman.
+      safe(DB.fetchAll((from, to) => SB.from('birgdir').select('id,nafn,flokkur,magn,lagmark').order('id').range(from, to))
+        .then(rows => ({ data: rows.filter(r => r.flokkur !== 'Nýjar vörur' && r.lagmark != null && r.magn != null && Number(r.magn) <= Number(r.lagmark)) }))),
       safe(SB.from('thjonustusamningar').select('id,company_nafn,upphaed_an_vsk,next_due').lte('next_due', in30.toISOString().slice(0,10)).eq('status','virkur'))
     ]);
 
@@ -253,7 +256,7 @@
               <div class="cc-row">
                 <div><strong>${esc(s.nafn||'')}</strong></div>
                 <div style="font-size:12px;color:#ec4899">${s.magn||0} (lágmark ${s.lagmark||0})</div>
-              </div>`).join('') || '<div class="cc-empty">✓ Engar lág-birgðir</div>'}
+              </div>`).join('') || `<div class="cc-empty">${lowStock.error ? VILLA : '✓ Engar lág-birgðir'}</div>`}
             <button class="btn btn-outline btn-sm" style="margin-top:8px;width:100%" onclick="App.switchView('birgdir')">Birgðir →</button>
           </div>
         </div>

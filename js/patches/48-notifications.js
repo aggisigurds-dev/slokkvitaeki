@@ -2,7 +2,7 @@
 /* Bell icon in topbar showing aggregated alerts:
  *   • Ógreiddir reikningar (overdue invoices > 30 days)
  *   • Þjónustutæki sem þarf að skoða (next_insp <= 30 days)
- *   • Lág-birgðir (birgdir.magn < lagmark)
+ *   • Lág-birgðir (birgdir: magn við eða undir lágmarki — sama regla og Birgðasíðan, 36)
  *   • Nýleg verk (verkbeidnir last 7 days)
  *   • Tilboð sem renna út (tilbod valid_until <= 7 days)
  *
@@ -95,15 +95,19 @@
         if (profill && !(window.DB && DB._unitsComplete)) return Promise.resolve({ data: [], count: 0, error: null });
         return safe(SB.from('uttaeki').select('id,serial,client,next_insp', { count: 'exact' }).not('next_insp','is',null).lte('next_insp', in30.toISOString().slice(0,10)).order('next_insp',{ascending:true}).order('id').range(0, 4));
       })(),
-      safe(SB.from('birgdir').select('id,nafn,magn,lagmark,eining').limit(500)),
+      safe(SB.from('birgdir').select('id,nafn,flokkur,magn,lagmark,eining').limit(500)),
       safe(SB.from('verkbeidnir').select('id,num,customer,created_at,status').gte('created_at', last7.toISOString()).order('created_at',{ascending:false}).limit(10)),
       tilbodExists
         ? safe(SB.from('tilbod').select('id,num,company_nafn,valid_until,status').eq('status','sent').not('valid_until','is',null).lte('valid_until', new Date(Date.now()+7*86400000).toISOString().slice(0,10)))
         : Promise.resolve({ data: [], error: null })
     ];
     const [unpaid, dueInsp, lowStockRaw, recentJobs, expiringQuotes] = await Promise.all(queries);
-    // Client-side filter for low stock since column-to-column compare isn't possible.
-    const lowStock = { data: (lowStockRaw.data || []).filter(r => Number(r.magn) < Number(r.lagmark)), error: lowStockRaw.error };
+    // Síað í kóða: PostgREST ber ekki saman tvo dálka. 30.12.2026 (verk 41cdc078): sama regla og erLagt á Birgðasíðunni (36) —
+    // við eða undir lágmarki; ótalið (magn tómt), ekkert lágmark og „Nýjar vörur" (hugmyndir, ekki lager) teljast ekki.
+    // Áður (magn < lágmark með Number()) taldist ótalin vara sem 0 og jafnt lágmarki ekki; bjallan og síðan sögðu sitt hvað.
+    // test/birgdir-lagmark-sia.test.cjs heldur reglunum í 36, 48 og 61 saman.
+    const erLagt = r => r.flokkur !== 'Nýjar vörur' && r.lagmark != null && r.magn != null && Number(r.magn) <= Number(r.lagmark);
+    const lowStock = { data: (lowStockRaw.data || []).filter(erLagt), error: lowStockRaw.error };
 
     alerts = [
       { kind:'unpaid',  sev:'high', label:'Ógreiddir reikningar (>30 daga)', items: (unpaid.data||[]).map(r=>({
