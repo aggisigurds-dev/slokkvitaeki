@@ -30,7 +30,7 @@
       ['slt', 'Handslökkvitæki', 'Yfirferð og vottun, hleðsla þegar þarf'], ['slo', 'Brunaslöngur', 'Prófun á fullum þrýstingi og vottun'], ['rsk', 'Stakir reykskynjarar', 'Virkni prófuð'], ['tep', 'Eldvarnateppi', 'Ástand yfirfarið']] },
     { id: 'sti', heiti: 'Stigleiðsla', skra: 'Stigleiðslur', d: ['M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z', 'M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2', 'M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2', 'M10 6h4', 'M10 10h4', 'M10 14h4', 'M10 18h4'], lidir: [
       ['sti', 'Inntak, lögn og úttök', 'Ástand, merkingar og aðgengi yfirfarið']],
-      tilb: [['s_inn', 'Inntak', 'Merking, skilti, aðgengi, tengi og tæmingarloki'], ['s_log', 'Lögn', 'Ryð, leki, festingar og brunaþétting'], ['s_utt', 'Úttök', 'Tengi, lok og merkingar'], ['s_thu', 'Þurr lögn', 'Tóm og tæmd, frostvörn í lagi']] },
+      tilb: [['s_inn', 'Inntak', 'Merking, skilti, aðgengi, tengi og tæmingarloki'], ['s_log', 'Lögn', 'Ryð, leki, festingar og brunaþétting'], ['s_utt', 'Úttök', 'Hvert úttak yfirfarið og skráð'], ['s_thu', 'Þurr lögn', 'Tóm og tæmd, frostvörn í lagi']] },
     { id: 'uda', heiti: 'Úðakerfi (sprinkler)', skra: 'Úðakerfi', d: ['M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z', 'M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97'], lidir: [
       ['uda', 'Eftirlit og viðhald', 'Kerfið yfirfarið og prófað samkvæmt ÍST EN 12845 og byggingarreglugerð, eftir gerð þess og búnaði']],
       // Sundurliðun: sömu orð og í skoðunarforminu (553 UDA_ATRIDI), svo samningur og skýrsla tali sama mál.
@@ -51,6 +51,7 @@
   const alla = F => F.lidir.concat(F.tilb || []);   // hakanlegir liðir flokksins: þeir föstu og sundurliðunin
   // Hök venjulega samningsins (550) → liðir hér. Sérverð félagsins er lesið eftir þeim, og prófið gætir þess að ekkert hak vanti.
   const idar = (fl, an) => alla(FLOKKAR.find(F => F.id === fl)).map(l => l[0]).filter(x => x !== an);
+  // Reyklosun ein og sér: sérverðið kallar hana „Brunakerfi / reyklúgur"; samningaskráin (skraning) skrifar áfram „Brunaviðvörunarkerfi" því 550 les það orð.
   const VENJ = { slokkvitaeki: ['slt'], reykskynjarar: ['rsk'], brunaslongur: ['slo'], brunavidvorun: idar('brk', 'los'), slokkvikerfi: idar('skv'), stigleidsla: idar('sti'), udakerfi: idar('uda'),
     neydarlysing: ['ney'], reyklugur: ['los'], utljos: ['utl'], eldvarnaeftirlit: ['eft'] };
   const hokUr = lidir => { const h = {}; Object.keys(VENJ).forEach(k => { h[k] = VENJ[k].some(id => !!(lidir && lidir[id])); }); return h; };
@@ -89,7 +90,17 @@
   function ofyllt(o) {
     o = o || {};
     const t = [o.serakvaedi, o.inngangur].concat(o.abyrgd_vt || [], o.abyrgd_vk || [], Object.keys(o.ord || {}).map(k => o.ord[k]), (o.auka || []).reduce((a, x) => a.concat(x.heiti, x.lysing), [])).join('\n');
-    return (t.match(/\[[^\[\]\n]{1,60}\]/g) || []).filter((x, i, a) => a.indexOf(x) === i);
+    return (t.match(/\[[^\[\]\n]{0,60}\]/g) || []).filter((x, i, a) => a.indexOf(x) === i);
+  }
+  const OFYLLT_TXT = of => 'Fylltu fyrst út það sem stendur í hornklofum: ' + of.join(' ') + '\n\nSkrifaðu rétta gildið í staðinn; klofarnir sjálfir eiga líka að fara. Samningurinn fer ekki út með ófylltum reit. Vista virkar áfram.';
+  // Spurt áður en samningur fer út um aðra leið en formið: „Prenta PDF" á listanum í Tilboð & samningar (201 printForm).
+  function maUt(f) { const of = ofyllt(f); if (!of.length) return true; window.alert(OFYLLT_TXT(of)); return false; }
+  // „Sækja sérverð félagsins" skiptir aðeins út sínum eigin bálki (frá „Verð — skv. samþykktum kjörum" að „(Heimild: sérverð rekstrarfélags …)").
+  // Ákvæði og annar texti standa; sé enginn eldri bálkur fer sérverðið fremst. Engu er eytt.
+  function setjaServerd(nu, t) {
+    const L = String(nu || '').split('\n'), a = L.findIndex(l => /^Verð — skv\. samþykktum kjörum/.test(l)), b = L.findIndex(l => /\(Heimild: sérverð rekstrarfélags/.test(l));
+    if (a >= 0 && b >= a) return L.slice(0, a).concat(String(t).split('\n'), L.slice(b + 1)).join('\n').trim();
+    const fyrir = String(nu || '').trim(); return t + (fyrir ? '\n' + fyrir : '');
   }
 
   // ───────────────────────────── búnaður lesinn úr kerfinu ─────────────────────────────
@@ -165,7 +176,7 @@
     'h3{display:flex;align-items:center;gap:9px;margin-bottom:4px;padding:6px 12px;font-size:13.5px;font-weight:600;color:#fff;background:linear-gradient(180deg,#12396c,#0a244a)}h3 svg{flex:none;width:17px;height:17px;fill:none;stroke:#ff8a1f;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
     '.li{display:flex;gap:10px;padding:calc(2.4px + 4px*var(--k)) 12px;align-items:flex-start}.li>div{min-width:0;overflow-wrap:anywhere}.hak{flex:none;width:15px;height:15px;margin-top:1px}.li b{display:block;font-weight:600;font-size:12.5px;line-height:1.3}.li span{display:block;color:#4a5b7a;line-height:1.25}' +
     '.ab{display:grid;grid-template-columns:432px 1fr;padding:calc(8px + 5px*var(--k)) 0 calc(10px + 5px*var(--k))}.ab>div{padding:0 4px 0 16px;min-width:0}.ab>div+div{border-left:1px solid #e3ebf6}ul{padding-left:14px;color:#26385b;letter-spacing:-.02em}li{margin-bottom:calc(3px*max(var(--k),0))}li::marker{color:#ff6702}' +
-    '.gi{display:grid;padding:calc(8px + 5px*var(--k)) 0 calc(10px + 5px*var(--k))}.gi>div{padding:0 22px 0 16px}.gi4>div{padding:0 14px 0 14px}.gi>div+div{border-left:1px solid #e3ebf6}.gi span{color:#4a5b7a;display:block}.gi b{font-weight:600;font-size:13.5px}.gi .fs{white-space:nowrap}.gi em{font-style:normal;color:#4a5b7a;font-size:12px}' +
+    '.drog{padding:7px 12px;border:2px solid #c62828;border-radius:8px;background:#fdecea;color:#8a1c1c;font-weight:600;font-size:12px}.gi{display:grid;padding:calc(8px + 5px*var(--k)) 0 calc(10px + 5px*var(--k))}.gi>div{padding:0 22px 0 16px}.gi4>div{padding:0 14px 0 14px}.gi>div+div{border-left:1px solid #e3ebf6}.gi span{color:#4a5b7a;display:block}.gi b{font-weight:600;font-size:13.5px}.gi .fs{white-space:nowrap}.gi em{font-style:normal;color:#4a5b7a;font-size:12px}' +
     '.vs{padding:calc(8px + 5px*var(--k)) 16px calc(10px + 5px*var(--k));color:#26385b}.vs p{white-space:pre-line;overflow-wrap:anywhere}.vs p+*,.vs .va+*{margin-top:6px}.va{display:flex;gap:26px}.va span{color:#4a5b7a;display:block}.va b{font-weight:600;font-size:13.5px;color:#0b1c3d}' +
     '.vr{columns:2;column-gap:26px}.vr div{display:flex;gap:10px;justify-content:space-between;break-inside:avoid;border-bottom:1px solid #e3ebf6;padding:2.5px 0}.vr div>*{min-width:0;overflow-wrap:anywhere}.vr b{font-weight:600;color:#0b1c3d;text-align:right}.vr .vh{color:#b34105;font-weight:600;border-bottom-color:#ff6702}' +
     '.un{background:#fff;border:1px solid #cdd9ea;border-radius:8px;padding:calc(56px + 8px*var(--k)) 16px calc(9px + 5px*var(--k))}.un .l{display:flex;gap:36px}.un .l>div{flex:1;min-width:0;overflow-wrap:anywhere;border-top:1.5px solid #0b1c3d;padding-top:4px;color:#4a5b7a}.un .l b{display:block;color:#0b1c3d;font-weight:600;font-size:13px}' +
@@ -201,11 +212,12 @@
     // Grein með flokkum (1. gr.) má skiptast milli síðna á flokkamörkum. Annars færðist hún öll á næstu síðu og sú fyrri stóð nær auð,
     // og grein sem var hærri en heil síða klipptist. Skilar false ef ekki einu sinni fyrsti flokkurinn kemst fyrir.
     function skipta(s, k, nm) {
-      var tv = k && k.className.indexOf('kort') === 0 ? k.querySelector('.tv') : null; if (!tv || tv.children.length < 3) return false;
+      var tv = k && k.className.indexOf('kort') === 0 ? k.querySelector('.tv') : null; if (!tv) return false;
+      var lagm = tv.firstElementChild && tv.firstElementChild.tagName === 'P' ? 2 : 1; if (tv.children.length < lagm + 1) return false;   // framhaldsgrein ber enga inngangslínu
       var f = k.cloneNode(true), ft = f.querySelector('.tv'), h = f.querySelector('.kh h2'); while (ft.firstChild) ft.removeChild(ft.firstChild);
-      f.className = 'kort frh'; if (h) h.textContent += ', framhald';
+      f.className = 'kort frh'; if (h && !/, framhald$/.test(h.textContent)) h.textContent += ', framhald';
       nm.insertBefore(f, nm.firstChild);
-      while (laust(s) < 0 && tv.children.length > 2) ft.insertBefore(tv.lastElementChild, ft.firstChild);
+      while (laust(s) < 0 && tv.children.length > lagm) ft.insertBefore(tv.lastElementChild, ft.firstChild);
       if (laust(s) >= 0) return true;
       while (ft.firstElementChild) tv.appendChild(ft.firstElementChild); nm.removeChild(f); return false;
     }
@@ -266,7 +278,7 @@
   const heilt = (s, mest) => { s = String(s || ''); return s.length <= mest ? s.replace(/ /g, '\u00a0') : s; };   // stutt gildi brotna ekki milli lína
   function skjal(o) {
     o = o || {};
-    const c = o.customer || {}, v = o.verktaki || {}, ab = sjalfgefinAbyrgd(o), autt = '<span class="autt">&nbsp;</span>';
+    const c = o.customer || {}, v = o.verktaki || {}, ab = sjalfgefinAbyrgd(o), autt = '<span class="autt">&nbsp;</span>', eftir = ofyllt(o);
     const eda = s => String(s == null ? '' : s).trim() ? esc(String(s).trim()) : autt;
     const listi = a => '<ul>' + (a || []).map(x => String(x).trim()).filter(Boolean).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
     let nr = 0;
@@ -289,6 +301,7 @@
     return '<!DOCTYPE html><html lang="is"><head><meta charset="utf-8"><title>' + esc(titill) + '</title><link href="' + LETUR.replace(/&/g, '&amp;') + '" rel="stylesheet"><style>' + CSS + '</style></head><body><div class="sida">' +
       '<header><div class="m"><img src="' + LOGO + '" alt="Brunahólf"><span>Slökkvitæki ehf.</span></div><div class="pi" data-d="' + esc(dags(o.date)) + '">' + esc(dags(o.date)) + '</div></header>' +
       '<div class="ti"><div><div class="eb">Þjónustusamningur</div><h1>' + HEITI + '</h1></div></div><main>' +
+      (eftir.length ? '<div class="drog">Drög. Eftir að fylla út: ' + esc(eftir.join(' ')) + '</div>' : '') +   // hver leið sem kallar html() (afrit 579, listinn) fær skjal sem segir sjálft að það sé ófyllt
       '<div class="ad"><div><div class="eb">Verktaki</div><b>' + esc(v.nafn || VERKTAKI) + '</b><span>kt. ' + esc(v.kennitala || '600508-0400') + '<br>' + esc(v.heimilisfang || 'Helluhrauni 10, 220 Hafnarfirði') + '</span></div>' +
       '<div><div class="eb">Verkkaupi</div><b>' + eda(c.nafn) + '</b><span>kt. ' + eda(c.kennitala) + (c.heimilisfang ? '<br>' + esc(c.heimilisfang) : '') + (c.tengilidur ? '<br>Tengiliður: ' + esc(c.tengilidur) : '') + '</span></div></div>' +
       kort('Þjónusta sem samningurinn nær yfir', '<div class="tv"><p>' + esc(String(o.inngangur || '').trim() || sjalfgefinInngangur(o)) + '</p>' + listar + '</div>') +
@@ -333,7 +346,7 @@
       const haegri = s.getBoundingClientRect().right, nedst = s.querySelector('footer').getBoundingClientRect().top, g = d.createTreeWalker(s.querySelector('main'), 4); let t;
       while ((t = g.nextNode())) {
         if (!t.nodeValue.trim()) continue;
-        const k = t.parentElement.closest('.fl,.kort,.un,.ad>div').getBoundingClientRect().right, r = d.createRange(); r.selectNodeContents(t);
+        const k = (t.parentElement.closest('.fl,.kort,.un,.ad>div,.drog') || s).getBoundingClientRect().right, r = d.createRange(); r.selectNodeContents(t);
         if ([].some.call(r.getClientRects(), q => q.bottom > nedst + 1 || q.right > Math.min(k, haegri) + 1)) ut.push(t.nodeValue.trim().slice(0, 60));
       }
     });
@@ -638,12 +651,11 @@
       const a = A(), d = a.serverdFelags ? await a.serverdFelags(gildi('_th-kt'), o.fid) : null;
       const hok = hokUr(lidir);
       const t = d ? a.byggjaSerakvaedi(hok, gildi('_th-kt'), d.felag, d.r) : null; if (!t) { alert('Ekkert sérverð er skráð á félagið fyrir það sem er hakað.'); return; }
-      const ser = g('_bv-ser'); if (ser.value.trim() && ser.value.trim() !== t && !/sérverð rekstrarfélags/i.test(ser.value) && !confirm('Skipta út textanum sem er í Sérákvæðum?')) return;
-      ser.value = t; breyting(); toast('Verð sótt úr sérverði „' + d.felag + '"');
+      const ser = g('_bv-ser'); ser.value = setjaServerd(ser.value, t); breyting(); toast('Verð sótt úr sérverði „' + d.felag + '"');
     }
     async function akv(id) {
       const S = window.SprinklerSamningur || {}; let vis = null;
-      if (id === 'visitala' && S.visitala) { try { vis = await S.visitala(); } catch (_) {} }   // nýjasta birta gildi Hagstofu; náist það ekki stendur hornklofi
+      if (id === 'visitala' && S.visitala) { try { vis = await Promise.race([S.visitala(), new Promise(ok => setTimeout(() => ok(null), 5000))]); } catch (_) {} }   // nýjasta birta gildi Hagstofu; náist það ekki stendur hornklofi
       const t = akvaediTexti(id, { customer: { nafn: gildi('_th-nafn'), heimilisfang: gildi('_th-addr') }, lidir: lidir, date: gildi('_th-date') || iDag(), verd: x => (S.verd ? S.verd(x) : null), visitala: vis });
       const s = g('_bv-ser'), fyrir = s.value, nytt = baetaVid(fyrir, t);
       if (nytt === fyrir) { toast('Ákvæðið er þegar í Sérákvæðum'); return; }
@@ -654,7 +666,7 @@
     // Ófylltur hornklofi fer aldrei til viðskiptavinar. Vista er aldrei stöðvuð.
     function utHaeft(f) {
       const of = ofyllt(f); if (!of.length) return true;
-      alert('Fylltu fyrst út það sem stendur í hornklofum: ' + of.join(' ') + '\n\nSamningurinn fer ekki út með ófylltum reit. Vista virkar áfram.');
+      alert(OFYLLT_TXT(of));
       const s = g('_bv-ser'), i = s.value.indexOf(of[0]); if (i >= 0) { s.closest('details').open = true; s.focus(); s.setSelectionRange(i, i + of[0].length); }
       return false;
     }
@@ -807,10 +819,10 @@
   (function skraTegund() {
     const T = window.TilbodHub; if (!T || !T.skra || !T.vf) { if (tilr++ < 40) setTimeout(skraTegund, 300); return; }
     T.skra(TEG, {
-      label: HEITI, merki: 'Brunavarnasamningur', stutt: 'Samningar', plata: 'gull', flokkur: 'samningur', takki: HEITI, titill: HEITI + ' — öll þjónusta á einu blaði',
+      maUt: maUt, label: HEITI, merki: 'Brunavarnasamningur', stutt: 'Samningar', plata: 'gull', flokkur: 'samningur', takki: HEITI, titill: HEITI + ' — öll þjónusta á einu blaði',
       opna: f => (f && f.id ? opna(f.fid, f.id) : opna(0)), html: html, undir: f => stadaTexti(f) + ((f.customer && f.customer.heimilisfang) ? ' · ' + f.customer.heimilisfang : '')
     });
   })();
   window.BrunavarnaSamningur = { velja: velja, opna: opna, html: html, pdfUr: pdfUr, snida: snida, klippt: klippt, vista: vista, urSkyrslu: urSkyrslu, urTaekjum: urTaekjum, finnaBunad: finnaBunad, skraning: skraning, tegundir: tegundir, flokkar: FLOKKAR,
-    venj: VENJ, hokUr: hokUr, tidnir: TIDNIR, akvaedi: AKV.map(a => ({ id: a.id, heiti: a.heiti })), akvaediTexti: akvaediTexti, baetaVid: baetaVid, ofyllt: ofyllt };
+    venj: VENJ, hokUr: hokUr, tidnir: TIDNIR, akvaedi: AKV.map(a => ({ id: a.id, heiti: a.heiti })), akvaediTexti: akvaediTexti, baetaVid: baetaVid, ofyllt: ofyllt, maUt: maUt, setjaServerd: setjaServerd };
 })();

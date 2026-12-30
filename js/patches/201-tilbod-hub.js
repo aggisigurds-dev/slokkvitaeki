@@ -800,7 +800,8 @@
     </div>`;
   }
   function editForm(f) { if (AUKA[f.type]) AUKA[f.type].opna(f); else if (f.type === 'brunakerfi') { window.BrunakerfiTilbod && window.BrunakerfiTilbod.open(f); afterModal(); } else if (f.type === 'samningur') openSamn(f); else if (f.type === 'serverd') openServerd(f); else openSlokk(f); }
-  function printForm(f) { if (AUKA[f.type]) printDoc(AUKA[f.type].html(f)); else if (f.type === 'brunakerfi') window.BrunakerfiTilbod && window.BrunakerfiTilbod.printOffer(f); else if (f.type === 'samningur') printDoc(samnHtml(f)); else if (f.type === 'serverd') printDoc(serverdHtml(f)); else printDoc(slokkHtml(f)); }
+  // maUt (valfrjálst við skráningu): formið getur neitað prentun, t.d. samningur með ófylltum hornklofa (602).
+  function printForm(f) { if (AUKA[f.type]) { if (AUKA[f.type].maUt && !AUKA[f.type].maUt(f)) return; printDoc(AUKA[f.type].html(f)); } else if (f.type === 'brunakerfi') window.BrunakerfiTilbod && window.BrunakerfiTilbod.printOffer(f); else if (f.type === 'samningur') printDoc(samnHtml(f)); else if (f.type === 'serverd') printDoc(serverdHtml(f)); else printDoc(slokkHtml(f)); }
   async function delForm(f) {
     if (!confirm('Eyða þessu formi fyrir "' + (f.customer && f.customer.nafn || '') + '"?')) return;
     if (f.type === 'brunakerfi') { await saveBk(getBk().filter(x => x.id !== f.id)); window.BrunakerfiTilbod && window.BrunakerfiTilbod.refreshSaved(); }

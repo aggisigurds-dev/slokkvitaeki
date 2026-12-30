@@ -24,6 +24,7 @@ function hlada() {
   hlada.sidasti = window; return window.BrunavarnaSamningur;
 }
 const B = hlada();
+const GLUGGI_B = hlada.sidasti;   // gluggi þess eintaks sem B kemur úr (síðari próf hlaða nýjum)
 const form = (vidbot) => Object.assign({
   id: 'Kbvs-1-x', type: 'bvsamn', kind: 'bvs', fid: 1, date: '2027-02-03',
   customer: { nafn: 'Dæmi ehf.', kennitala: '000000-0000', heimilisfang: 'Prófgata 1, 000 Prófbær', tengilidur: 'Jón Prófsson' },
@@ -280,4 +281,56 @@ test('1. gr. skiptist milli síðna á flokkamörkum í stað þess að skilja f
   assert.match(f, /querySelectorAll\('\.kort\.frh'\)/, 'framhaldsgreinin er sameinuð aftur áður en skjalið er sniðið á ný');
   assert.match(f, /h\.textContent \+= ', framhald'/);
   assert.ok(!/[^.\w](?:FLOKKAR|esc|MAN|hefur)\(/.test(f), 'snida() keyrir líka inni í skjalinu sjálfu og má ekki nota neitt utan sín');
+});
+
+// ───────────── gallar úr óháðum yfirlestri 30.12.2026 ─────────────
+const s201 = les('js/patches/201-tilbod-hub.js');
+test('hornklofi kemst ekki út um listann í Tilboð & samningar: Prenta PDF spyr formið, og skjalið sjálft er merkt sem drög', () => {
+  // Yfirlestur: Vista með [upphæð] → Tilboð & samningar → „Prenta PDF" opnaði prentglugga án viðvörunar; afritið (579) bar sama skjal.
+  const vidv = []; GLUGGI_B.alert = t => vidv.push(t);
+  const src = s201.slice(s201.indexOf('function printForm(f)'), s201.indexOf('async function delForm('));
+  const prentad = [], ofylltF = form({ serakvaedi: 'Þóknun [upphæð] kr. án vsk.' }), fylltF = form({ serakvaedi: 'Þóknun 1.000 kr. án vsk.' });
+  const skra = { html: B.html, maUt: B.maUt };
+  vm.runInNewContext(src + '\nprintForm(a); printForm(b);', { AUKA: { bvsamn: skra }, printDoc: h => prentad.push(h), window: {}, a: ofylltF, b: fylltF });
+  assert.strictEqual(prentad.length, 1, 'aðeins útfyllti samningurinn prentast'); assert.ok(an(prentad[0]).includes('Þóknun 1.000 kr.'));
+  assert.strictEqual(vidv.length, 1); assert.ok(vidv[0].includes('[upphæð]'));
+  assert.match(s602, /T\.skra\(TEG, \{[\s\S]{0,400}maUt: maUt/, 'formið skráir vörnina hjá Tilboð & samningar');
+  // Hver önnur leið sem kallar html() (afrit 579, forskoðun) fær skjal sem segir sjálft að það sé ófyllt.
+  const t = an(B.html(ofylltF)); assert.ok(/Drög\. Eftir að fylla út: \[upphæð\]/.test(t), t.slice(0, 200));
+  assert.ok(!B.html(fylltF).includes('class="drog"') && !B.html(form()).includes('class="drog"'));
+});
+
+test('hornklofar: tómir klofar stöðva líka, og viðvörunin segir að klofarnir sjálfir eigi að fara', () => {
+  assert.deepStrictEqual(Array.from(B.ofyllt(form({ serakvaedi: 'Greiðslufrestur [] dagar.' }))), ['[]']);
+  const vidv = []; GLUGGI_B.alert = t => vidv.push(t);
+  assert.strictEqual(B.maUt(form({ serakvaedi: 'Greiðslufrestur [20] dagar.' })), false);
+  assert.ok(/klofarnir/.test(vidv[0]), vidv[0]);
+  assert.strictEqual(B.maUt(form()), true);
+});
+
+test('„Sækja sérverð félagsins" skiptir aðeins út sínum eigin bálki: ákvæði og annar texti standa', () => {
+  // Yfirlestur: sérverð → Lagfæringar + Reikningar → sérverð aftur eyddi báðum ákvæðunum þegjandi (9 línur → 7).
+  const balkur = n => 'Verð — skv. samþykktum kjörum Dæmi ehf., af gildandi verðskrá Brunahólfs Slökkvitækis ehf.:\nYfirferð: ' + n + '% afsláttur\nVerð án vsk nema annað sé tekið fram.\n(Heimild: sérverð rekstrarfélags, sótt sjálfkrafa 2027-02-03.)';
+  const akv = 'Reikningar skulu sendir á: Dæmi ehf.\nEf þörf er á lagfæringum skal verktaki senda verkkaupa skýrslu yfir það sem þarfnast viðgerðar.';
+  assert.strictEqual(B.setjaServerd('', balkur(10)), balkur(10));
+  assert.strictEqual(B.setjaServerd(balkur(10) + '\n' + akv, balkur(15)), balkur(15) + '\n' + akv, 'bálkinum skipt út, ákvæðin standa');
+  assert.strictEqual(B.setjaServerd('Eigin lína.\n' + balkur(10) + '\n' + akv, balkur(15)), 'Eigin lína.\n' + balkur(15) + '\n' + akv);
+  assert.strictEqual(B.setjaServerd(akv, balkur(15)), balkur(15) + '\n' + akv, 'enginn eldri bálkur: sérverðið fer fremst, engu er eytt');
+  assert.strictEqual(B.setjaServerd(balkur(10), balkur(10)), balkur(10));
+  const f = s602.slice(s602.indexOf('async function serverd()'), s602.indexOf('async function akv('));
+  assert.match(f, /ser\.value = setjaServerd\(ser\.value, t\)/); assert.ok(!/ser\.value = t;/.test(f));
+});
+
+test('framhaldsgrein: heitið fær viðskeytið einu sinni, grein án inngangslínu má líka skiptast, og Hagstofan fær mest 5 sekúndur', () => {
+  const f = s602.slice(s602.indexOf('function skipta(s, k, nm)'), s602.indexOf('var allar = [fyrsta];'));
+  assert.match(f, /if \(h && !\/, framhald\$\/\.test\(h\.textContent\)\) h\.textContent \+= ', framhald'/);
+  assert.match(f, /tagName === 'P' \? 2 : 1/);
+  const a = s602.slice(s602.indexOf('async function akv('), s602.indexOf('function utHaeft('));
+  assert.match(a, /Promise\.race\(\[S\.visitala\(\), new Promise\(ok => setTimeout\(\(\) => ok\(null\), 5000\)\)\]\)/, 'takkarnir læsast ekki þótt Hagstofan svari ekki');
+});
+
+test('mælingin á klipptum texta þolir „Drög"-borðann (hann stendur utan allra korta)', () => {
+  // Mælt í vafra 30.12.2026: klippt() féll með TypeError um leið og borðinn var í skjalinu, og forskoðunin hætti að segja til um síðufjölda.
+  const f = s602.slice(s602.indexOf('function klippt(d)'), s602.indexOf('const OF_LANGT'));
+  assert.match(f, /closest\('\.fl,\.kort,\.un,\.ad>div,\.drog'\) \|\| s\)/);
 });
