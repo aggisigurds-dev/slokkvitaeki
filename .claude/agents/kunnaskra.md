@@ -424,3 +424,4 @@ Fylltu tómt `customers_base.netfang` aðeins þegar bara einn staður er á kt.
 - **Áður en sagt er „tvítekin tæki“** (27.11.2026): berðu skrána saman við reikning og skýrslu-PDF. Þá var skráin rétt og aðeins `skyrsla_taeki_alls` á skjalinu röng.
 
 - **30.12.2026** — Kennitala sem er skráð við AFHENDINGU (121 „Sótt ✓“) stofnar engan viðskiptavin: sé engin staðarröð með kt situr salan án customer_id, og ný sala sem verður til þar fær alltaf customer_id null. Aðeins pos.js og POS-leitin (114) stofna (09.09). „Gloppan er lokuð“ á því aðeins við kassann; opið á Verkefnalistanum (04b0b382). [C#5648] (js/patches/121-pickup-checkout.js)
+- **30.12.2026** — Húsfélög stigaganga geta verið sjálfstæð með eigin kt: leitaðu eftir NAFNI (/api/kt-lookup?nafn=, RSK fyrirtækjaskrá), ekki aðeins eftir kt. Agnar 09.2026: „fyrirtækjaleit kanski synir betur“; þannig fannst húsfélag Berjarima 10. [C#558]
