@@ -1846,6 +1846,7 @@
         '</div>' +
         '<div class="rpm-row"><label class="rpm-lbl">Efni</label><input id="_rpm-subj" type="text" value="Re: ' + esc(m.subject || '') + '"></div>' +
         '<div class="rpm-row"><label class="rpm-lbl">Svar (yfirfarðu áður en þú sendir)</label><textarea id="_rpm-reply" class="reply" placeholder="Smelltu á ✨ Semja svar…"></textarea></div>' +
+        '<div class="rpm-row"><label class="rpm-lbl">Viðhengi</label><div id="_rpm-eigin"></div></div>' +
       '</div>' +
       '<div class="rpm-foot"><span class="rpm-msg" id="_rpm-msg"></span>' +
         '<button class="rpm-btn ai" type="button" id="_rpm-gen">✨ Semja svar</button>' +
@@ -1862,7 +1863,8 @@
       const ta = card.querySelector('#_rpm-reply');
       try { navigator.clipboard.writeText(ta.value); if (window.Toast && Toast.show) Toast.show('✓ Afritað'); } catch (_) { ta.select(); document.execCommand('copy'); }
     };
-    card.querySelector('#_rpm-reply-send').onclick = () => sendReply(m);
+    const eigin = window.EiginVidhengi ? EiginVidhengi.setja(card.querySelector('#_rpm-eigin')) : null;   // 30.12.2026: eigin viðhengi (601)
+    card.querySelector('#_rpm-reply-send').onclick = () => sendReply(m, eigin);
     // Forvinna af Þjónustuborði: fylla svarið og yfirlitið, hoppa yfir Claude.
     // Ekkert sent hér — notandinn ýtir á Senda svar.
     if (m.draftBody) {
@@ -1983,7 +1985,7 @@
     }
   }
 
-  async function sendReply(m) {
+  async function sendReply(m, eigin) {
     const card = modalEl();
     const msg = card.querySelector('#_rpm-msg');
     const btn = card.querySelector('#_rpm-reply-send');
@@ -2003,6 +2005,8 @@
       // hvert svar frá eldklar@, og þráðaleit gmail-send fann ekki póst sem kom inn á bokhald@.
       const postholf = String(m.account || '').trim();
       const payload = { from: /^(eldklar|bokhald)@eldklar\.is$/i.test(postholf) ? postholf : emailFrom(), to: [to], subject, html, inReplyTo: m.message_id || undefined };
+      const minar = eigin ? await eigin.tilbuin() : [];
+      if (minar.length) payload.attachments = minar;
       // 19.09.2026: hér stóð varaleið á /api/email-send. Sú leið er DAUÐ fyrir
       // eldklar.is (sjá 254:341) — hún hefði skilað svari sem lítur út eins og
       // sending og notandinn fengið „✓ Sent" um póst sem fór aldrei. Vanti

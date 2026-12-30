@@ -131,12 +131,13 @@ test('svarglugginn (309), skýrsluglugginn (176) og yfirferðin (240) bera sama 
     assert.match(s, /\.tilbuin\(\)/, f);
     assert.match(s, senda, f);
   }
+  assert.match(les('js/patches/240-reikninga-postur.js'), /payload\.attachments = minar/, 'svarglugginn SV-19');
   assert.match(les('index.html'), /patches\/601-eigin-vidhengi\.js\?v=/);
 });
 
-test('stika valinna krafna víkur á meðan söluritillinn er opinn: „Senda valdar í Payday" lá ofan á vistunartakkanum', () => {
-  assert.match(les('js/patches/142-sale-editor.js'), /body:has\(#_se-dlg\) #ky-bulkbar:has\(#_ky-bulk-send\)\{display:none!important\}/);
-  const s = les('js/patches/166-krofu-yfirlit.js');
-  assert.match(s, /id="_ky-bulk-send"/);
-  assert.match(s, /id="ky-bulkbar"/);
+test('stika valinna krafna liggur undir söluritlinum: „Senda valdar í Payday" lá ofan á vistunartakkanum', () => {
+  const K = les('js/patches/166-krofu-yfirlit.js'), i = K.indexOf('function updateBulkBar()');
+  const stika = +/bar\.style\.cssText = '[^']*z-index:(\d+)/.exec(K.slice(i))[1];
+  const ritill = +/_dlg\.style\.cssText = '[^']*z-index:(\d+)/.exec(les('js/patches/142-sale-editor.js'))[1];
+  assert.ok(stika < ritill, stika + ' < ' + ritill);
 });
