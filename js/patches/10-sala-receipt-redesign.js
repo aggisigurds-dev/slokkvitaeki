@@ -591,6 +591,8 @@
           .replace(/\bPayday\s*#?\s*\d+\s*(?:PAID|SENT|CREDIT|CANCELL?ED|DRAFT|greitt|ógreitt|kredit)?\.?/gi, '')
           .replace(/\((?:leiðrétt|leidrett)[^)]*\)\.?/gi, '')
           .replace(/\bSótt\s*✓/gi, '')
+          // 30.12.2026: innri nótur með tímastimpli (142) — sama klipping og í payday-push og 233.
+          .replace(/\s*\[20\d\d-\d\d-\d\d[\s\S]*$/, '')
           // Cut the pickup-audit trail (patch 121) from its first token to the end.
           .replace(/\s*(?:Ekki afhent|Viðbót|Afsláttur\s+(?:við afhendingu|úr sölu)|Athugasemd|Greiðsla)\s*:[\s\S]*$/i, '')
           .replace(/\bAfsl(?:áttur)?[:.]?\s*[\d,.]+%?\s*\(?[-−–\s]*[\d.,]*\s*kr?\)?/i, '')

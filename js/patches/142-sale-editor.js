@@ -85,6 +85,7 @@
   // ekkert af þessu er skrifað í grunninn fyrr en ýtt er á Vista. Hér er
   // tekin mynd við opnun og borin saman áður en lokað er.
   let _snap = null;
+  let _vegnaL = 0;        // hve marga stafi fremst í athugasemdir „Vegna"-reiturinn á (0 á læstri sölu)
   function snapOf() {
     if (!_sale) return '';
     try {
@@ -550,6 +551,7 @@
           '</div>'   // 580: hnappurinn „Kreditfæra R-…“ er farinn — „✔ Staðfesta breytingu“ kreditfærir gamla reikninginn í réttri röð (⋯ › Bakfæra er enn til)
       : '';
 
+    _vegnaL = locked ? 0 : vegnaLengd(_sale.athugasemdir);
     body.innerHTML = `
       ${lockNote}${leidrNote}
 
@@ -574,6 +576,11 @@
           </div>
         </div>
         ${!locked && !_sale.is_credit && window.KrafaNetfang ? '<div id="_se-netfang" style="max-width:520px' + (_sale.greitt_med === 'reikningur' ? '' : ';display:none') + '">' + KrafaNetfang.html('_se-netfang-inp', { input: inputStyle }) + '</div>' : ''}
+        ${!locked ? `<div style="max-width:520px;margin-top:10px">
+          <label for="_se-vegna" style="display:block;font-size:12.5px;font-weight:700;color:#2b313c;margin-bottom:4px">Vegna</label>
+          <textarea id="_se-vegna" rows="1" placeholder="t.d. verkbeiðni 123" style="${inputStyle};height:44px;min-height:44px;padding:11px 12px;resize:vertical;line-height:1.4">${esc(String(_sale.athugasemdir || '').slice(0, _vegnaL).trim())}</textarea>
+          <div style="font-size:12.5px;color:#4a5363;margin-top:3px">Prentast á reikninginn og fer með kröfunni.</div>
+        </div>` : ''}
       </div>
 
       <div style="background:#fff;border:1px solid rgba(20,24,34,.14);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 16px -10px rgba(0,0,0,.25);padding:12px 14px 14px;margin-bottom:10px">
@@ -995,6 +1002,8 @@
     const addBtn = _dlg.querySelector('#_se-add-line');
     if (addBtn) addBtn.addEventListener('click', addLine);
 
+    const vegna = _dlg.querySelector('#_se-vegna');
+    if (vegna) vegna.addEventListener('input', () => { const u = vegnaI(_sale.athugasemdir, _vegnaL, vegna.value); _sale.athugasemdir = u.aths; _vegnaL = u.lengd; renderNotesLog(); synaMismun(); });
     const noteBtn = _dlg.querySelector('#_se-note-add');
     if (noteBtn) noteBtn.addEventListener('click', addNote);
     const noteInp = _dlg.querySelector('#_se-note-new');
@@ -1042,6 +1051,29 @@
     renderLines();
   }
 
+  // 30.12.2026 (Agnar: „þurfti að setja eftirá Vegna einhvers"): „Vegna"-textinn er línurnar FREMST í athugasemdir, á undan fyrstu innri
+  // færslu. Athugasemd úr „+ Bæta við" fær tímastimpil og payday-push klippir allt frá honum (hreinsaNotu), svo hún kemst aldrei á kröfuna.
+  // Reiturinn á fremstu `_vegnaL` stafina og skiptir aðeins um þá: aldrei er giskað á skiptinguna á meðan slegið er inn.
+  /* vegna:byrjun */
+  const INNRI_FAERSLA = /^[ \t]*(?:Kt:|Greiðsla:|Viðbót:|Afsláttur[^:\n]{0,24}:|Ekki afhent:|Drög[ \t]*[—–-][ \t]*bíður|[⚠❗\uFE0F \t]*ÓGREITT[ \t]*[—–:-])|\[(?:Sótt|20\d\d-\d\d-\d\d)/im;
+  function vegnaLengd(a) {
+    const s = String(a == null ? '' : a), i = s.search(INNRI_FAERSLA);
+    return (i < 0 ? s : s.slice(0, i)).trimEnd().length;
+  }
+  function vegnaI(a, lengd, texti) {
+    const hali = String(a == null ? '' : a).slice(lengd);   // óbreyttur, líka línubilið fremst: án þess færi „Kt: …" á kröfuna
+    let v = String(texti || '').replace(/^\s*vegna(?::\s*|\s+)/i, '').split('\n').map(x => x.trim()).filter(Boolean).join('\n');   // „vegna" prentast á undan
+    if (v && hali && !/^\s/.test(hali)) v += '\n';
+    return { aths: v + hali, lengd: v.length };
+  }
+  function innriLinur(a, lengd) { return String(a == null ? '' : a).slice(lengd).split('\n').filter(l => l.trim() !== ''); }
+  function eydaInnri(a, lengd, idx) {
+    const v = String(a == null ? '' : a).slice(0, lengd).trimEnd(), cur = innriLinur(a, lengd);
+    cur.splice(idx, 1);
+    return { aths: v + (cur.length ? '\n' + cur.join('\n') : ''), lengd: v.length };
+  }
+  /* vegna:endir */
+
   function addNote() {
     const inp = _dlg.querySelector('#_se-note-new');
     if (!inp) return;
@@ -1064,7 +1096,7 @@
   // it back out lets us render + delete individual entries while keeping the
   // storage format unchanged.
   function noteLines() {
-    return String(_sale.athugasemdir || '').split('\n').filter(l => l.trim() !== '');
+    return innriLinur(_sale.athugasemdir, _vegnaL);   // „Vegna"-textinn stendur í sínum reit
   }
 
   function renderNotesLog() {
@@ -1094,9 +1126,8 @@
     const log = _dlg && _dlg.querySelector('#_se-notes-log');
     const row = log && log.querySelector('._se-note-row[data-i="' + idx + '"]');
     const commitRemoval = () => {
-      const cur = noteLines();
-      cur.splice(idx, 1);
-      _sale.athugasemdir = cur.join('\n');
+      const u = eydaInnri(_sale.athugasemdir, _vegnaL, idx);
+      _sale.athugasemdir = u.aths; _vegnaL = u.lengd;
       renderNotesLog();
       if (window.Toast && Toast.show) Toast.show('✓ Athugasemd fjarlægð');
     };

@@ -1386,6 +1386,8 @@
   }
   function openModal(html) { const el = modalEl(); el.querySelector('.rpm-card').innerHTML = html; el.style.display = 'flex'; return el.querySelector('.rpm-card'); }
   function closeModal() { const el = document.getElementById('_rp-modal'); if (el) el.style.display = 'none'; }
+  // Lokun felur aðeins gluggann, svo sending sem bíður eftir skrá (601) þarf að spyrja hvort hann sé enn opinn með sama takka.
+  function ennOpid(takki) { const el = document.getElementById('_rp-modal'); return !!(takki && takki.isConnected && el && el.style.display !== 'none'); }
 
   function blobToB64(blob) {
     return new Promise((res, rej) => {
@@ -1679,7 +1681,7 @@
             : '<div class="meta">⚠ annað hólf en fékk fyrirspurnina (' + esc(m && m.account || 'óþekkt') + ')</div>') +
         '</div></div>' +
         '<div class="rpm-row"><label class="rpm-lbl">Efni</label><div>' + esc(payload.subject) + '</div></div>' +
-        '<div class="rpm-row"><label class="rpm-lbl">Viðhengi (' + (payload.attachments || []).length + ')</label><ul style="margin:0;padding-left:18px">' + (vidh || '<li>engin</li>') + '</ul></div>' +
+        '<div class="rpm-row"><label class="rpm-lbl">Viðhengi (' + (payload.attachments || []).length + ')</label><ul style="margin:0;padding-left:18px">' + (vidh || '<li>engin</li>') + '</ul><div id="_rpm-eigin"></div></div>' +
         '<div class="rpm-row"><label class="rpm-lbl">Skilaboð</label><div style="white-space:pre-wrap">' + esc(note || '(engin)') + '</div></div>' +
       '</div>' +
       '<div class="rpm-foot"><span class="rpm-msg" id="_rpm-msg"></span>' +
@@ -1703,7 +1705,21 @@
     }));
     card.querySelector('.rpm-x').onclick = closeModal;
     card.querySelector('#_rpm-back').onclick = () => openSendModal(m);
-    card.querySelector('#_rpm-go').onclick = () => sendaNuna(m, payload);
+    // 30.12.2026: eigin viðhengi (601). Skrárnar bætast við á smellinum; `payload` sjálft helst óbreytt.
+    const eigin = window.EiginVidhengi ? EiginVidhengi.setja(card.querySelector('#_rpm-eigin')) : null;
+    card.querySelector('#_rpm-go').onclick = async () => {
+      const go = card.querySelector('#_rpm-go'), ms = card.querySelector('#_rpm-msg');
+      const stopp = (t) => { ms.textContent = t; ms.className = 'rpm-msg bad'; go.disabled = false; };
+      go.disabled = true;   // annar smellur á meðan skrá er lesin sendi tvisvar
+      let minar = [];
+      try { minar = eigin ? await eigin.tilbuin() : []; } catch (e) { stopp((e && e.message) || String(e)); return; }
+      if (!ennOpid(go)) return;
+      if (!minar.length) return sendaNuna(m, payload);
+      const allt = Object.assign({}, payload, { attachments: (payload.attachments || []).concat(minar) });
+      const ofStort = EiginVidhengi.ofStort(allt.attachments);
+      if (ofStort) { stopp(ofStort); return; }
+      return sendaNuna(m, allt);
+    };
   }
   /* Skrefið sem SENDIR. Aðskilið frá `undirbua` af ásettu ráði: sendingin sjálf
    * á að vera stutt og læsileg, því hún er það eina sem ekki verður tekið til
@@ -1836,6 +1852,7 @@
         '</div>' +
         '<div class="rpm-row"><label class="rpm-lbl">Efni</label><input id="_rpm-subj" type="text" value="Re: ' + esc(m.subject || '') + '"></div>' +
         '<div class="rpm-row"><label class="rpm-lbl">Svar (yfirfarðu áður en þú sendir)</label><textarea id="_rpm-reply" class="reply" placeholder="Smelltu á ✨ Semja svar…"></textarea></div>' +
+        '<div class="rpm-row"><label class="rpm-lbl">Viðhengi</label><div id="_rpm-eigin"></div></div>' +
       '</div>' +
       '<div class="rpm-foot"><span class="rpm-msg" id="_rpm-msg"></span>' +
         '<button class="rpm-btn ai" type="button" id="_rpm-gen">✨ Semja svar</button>' +
@@ -1852,7 +1869,8 @@
       const ta = card.querySelector('#_rpm-reply');
       try { navigator.clipboard.writeText(ta.value); if (window.Toast && Toast.show) Toast.show('✓ Afritað'); } catch (_) { ta.select(); document.execCommand('copy'); }
     };
-    card.querySelector('#_rpm-reply-send').onclick = () => sendReply(m);
+    const eigin = window.EiginVidhengi ? EiginVidhengi.setja(card.querySelector('#_rpm-eigin')) : null;   // 30.12.2026: eigin viðhengi (601)
+    card.querySelector('#_rpm-reply-send').onclick = () => sendReply(m, eigin);
     // Forvinna af Þjónustuborði: fylla svarið og yfirlitið, hoppa yfir Claude.
     // Ekkert sent hér — notandinn ýtir á Senda svar.
     if (m.draftBody) {
@@ -1973,7 +1991,7 @@
     }
   }
 
-  async function sendReply(m) {
+  async function sendReply(m, eigin) {
     const card = modalEl();
     const msg = card.querySelector('#_rpm-msg');
     const btn = card.querySelector('#_rpm-reply-send');
@@ -1993,6 +2011,9 @@
       // hvert svar frá eldklar@, og þráðaleit gmail-send fann ekki póst sem kom inn á bokhald@.
       const postholf = String(m.account || '').trim();
       const payload = { from: /^(eldklar|bokhald)@eldklar\.is$/i.test(postholf) ? postholf : emailFrom(), to: [to], subject, html, inReplyTo: m.message_id || undefined };
+      const minar = eigin ? await eigin.tilbuin() : [];
+      if (!ennOpid(btn)) return;
+      if (minar.length) payload.attachments = minar;
       // 19.09.2026: hér stóð varaleið á /api/email-send. Sú leið er DAUÐ fyrir
       // eldklar.is (sjá 254:341) — hún hefði skilað svari sem lítur út eins og
       // sending og notandinn fengið „✓ Sent" um póst sem fór aldrei. Vanti

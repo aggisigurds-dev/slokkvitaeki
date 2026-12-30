@@ -303,3 +303,5 @@ pósthólfanna, svo við sjáum þar að þessu hafi verið svarað, svona framv
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 8 nýjar, 6 leiðréttar.
 
 - **30.12.2026** — 30.12.2026: 448-tolvupostar og 449c-erindi-simi bíða nú eftir innskráningu og einingum áður en þau sækja póst, svo síðurnar hanga ekki á „Sæki…“ eftir endurhleðslu. /api/combo-yfirlit bað um dálkinn uttaeki.nafn sem er ekki til (400); hann heitir client.
+
+- **30.12.2026** — Eigin viðhengi í sendigluggum búa í 601-eigin-vidhengi.js (254 = SV-01/02/07–11, 240 = SV-03/19, 176 = SV-06, 309 = SV-20). tilbuin() KASTAR bregðist skrá í lestri og glugginn þarf að athuga hvort hann sé enn opinn áður en sent er; ný sendileið verður að gera hvort tveggja. Hámark 4 MB. Svarreitir í 448, 449c og 487 hafa reitinn ekki.

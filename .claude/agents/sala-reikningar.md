@@ -1459,3 +1459,5 @@ Agnar bað 28.12.2026 um að gengið væri í gegnum allt CO₂-ferlið með pr�
 - **30.12.2026** — Verk úr lotutiltekt getur lýst villu sem er löngu löguð. Keyrðu git log -S með kóðabrotinu og gömlu slóðina gegn lifandi PostgREST áður en nokkru er breytt.
 
 - **30.12.2026** — Gervi-PostgREST í prófi verður að skila aðeins dálkunum í select; annars sleppur regla sem les dálk sem var aldrei sóttur.
+
+- **30.12.2026** — „Vegna“ á ósendri sölu fer í eigin reit í söluritlinum (142, vegnaI): textinn er skrifaður FREMST í solur.athugasemdir. Athugasemd úr „+ Bæta við“ fær tímastimpil og hreinsaNotu í payday-push klippir allt frá honum, svo hún kemst aldrei á kröfuna; 233 og 10 klippa hana líka af PDF-inu síðan 30.12.2026. Reiturinn man hve marga stafi hann á (_vegnaL): skipting eftir mynstri við hvern innslátt margfaldaði textann. Próf: test/vegna-i-soluritli.test.cjs.
