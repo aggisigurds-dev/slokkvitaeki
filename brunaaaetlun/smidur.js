@@ -392,8 +392,24 @@
       '</div><div class="ba-forskodun" id="ba-forskodun"></div></div>';
   }
   function skjalHtml(s) { var u = st.efni.uppkast !== false; return s === 'ryming' ? S.skjalRyming(st, u) : s === 'eftirlit' ? S.skjalEftirlit(st, u) : S.skjalGestir(st, u); }
-  function forskoda(s) { var d = document.getElementById('ba-forskodun'); d.innerHTML = '<iframe title="Forskoðun"></iframe>'; d.firstChild.srcdoc = skjalHtml(s); d.scrollIntoView({ behavior: 'smooth' }); }
+  // Nýja útlitið (Skjalasnið 604, 30.12.2026) fyrst. Náist sniðið ekki eða bregðist smíðin (null / false) stendur gamla skjalið: sama efni, eldra útlit.
+  function forskoda(s) {
+    var d = document.getElementById('ba-forskodun'); d.innerHTML = '<iframe title="Forskoðun"></iframe>'; var f = d.firstChild, u = st.efni.uppkast !== false; d.scrollIntoView({ behavior: 'smooth' });
+    var syna = function (h) {
+      if (f.parentNode !== d) return;   // ramminn getur verið farinn ef smellt var aftur á meðan sniðið var sótt
+      // Komist efnið ekki á blað (ein efnisblokk stærri en heil síða) prentast gamla skjalið: forskoðunin sýnir þá það sama
+      if (h) f.onload = function () { setTimeout(function () { try { if (f.parentNode === d && f.contentDocument.querySelector('.sida[data-of]')) { f.onload = null; f.srcdoc = skjalHtml(s); } } catch (_) {} }, 900); };
+      f.srcdoc = h || skjalHtml(s);
+    };
+    S.nyttSkjal(st, s, u).then(syna, function () { syna(''); });
+  }
+  var _prentar = false;   // sniðið er sótt við fyrstu prentun: annar smellur á meðan má ekki opna tvo prentglugga
   function prenta(s) {
+    if (_prentar) return; _prentar = true;
+    var lok = function (ok) { _prentar = false; if (!ok) gamlaPrenta(s); };
+    S.prentaNytt(st, s, st.efni.uppkast !== false).then(lok, function () { lok(false); });
+  }
+  function gamlaPrenta(s) {
     var f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
     f.onload = function () { setTimeout(function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (_) {} setTimeout(function () { f.remove(); }, 60000); }, 400); };
     f.srcdoc = skjalHtml(s);

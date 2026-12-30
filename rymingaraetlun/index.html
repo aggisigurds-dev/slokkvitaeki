@@ -210,6 +210,8 @@ select.st{border:0;border-radius:999px;padding:4px 10px;font-size:13px;font-weig
 
 <script src="/js/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<!-- Skjalasnið (604): sótt þegar prentað er eða PDF búið til; án þess kemur skjalið í eldra útliti (30.12.2026) -->
+<script src="/js/skjalasnid-hlada.js?v=20261230a"></script>
 <script>
 const $=s=>document.querySelector(s);
 const BRUNA_LOGO='/rymingaraetlun/brunaholf-slokkvitaeki-logo.png';
@@ -450,7 +452,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   else if(a==='zoom'){$('#zoom img').src=b.src;$('#zoom').style.display='grid'}
   else if(a==='goto'){const el=document.querySelector(`#doc [data-p="${b.dataset.p}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>el.focus(),300)}}
   else if(a==='senda'){opnaSenda()}
-  else if(a==='print'){document.querySelectorAll('#doc textarea').forEach(grow);window.print()}
+  else if(a==='print'){prenta()}
 });
 $('#zoom').onclick=()=>{$('#zoom').style.display='none'};
 
@@ -580,7 +582,8 @@ async function teiknaTeikningar(pdf,stada){
     });
   });
 }
-async function pdfBase64(stada){
+// Eldri PDF-smíðin (html2pdf + teiknaTeikningar): varaleið þegar Skjalasniðið næst ekki eða nýja smíðin bregst (30.12.2026)
+async function gamlaPdfBase64(stada){
   await loadH2P();
   const holder=document.createElement('div');holder.style.cssText='position:fixed;left:-10000px;top:0;background:#fff';holder.innerHTML=pdfHtml();document.body.appendChild(holder);
   // html2canvas teiknar autt ef síðunni hefur verið skrunað (forsíða og kaflar urðu auðir, mælt 14.10.2026) — skruna efst á meðan.
@@ -595,6 +598,106 @@ async function pdfBase64(stada){
     await teiknaTeikningar(pdf,stada);
     return String(pdf.output('datauristring')).split(',')[1]||'';
   }finally{holder.remove();window.scrollTo(sx,sy)}
+}
+/* ---------- nýja útlitið: Skjalasnið (js/patches/604), 30.12.2026 ---------- */
+/* Prentun og PDF fá SAMA skjalið: forsíðan og kaflar 1–8 með sama efni og áður. Sniðið er sótt þegar prentað er (/js/skjalasnid-hlada.js).
+   Náist það ekki, eða bregðist smíðin, tekur gamla leiðin við (gamlaPrenta / gamlaPdfBase64) og skjalið kemur í eldra útliti. */
+const RY_CSS='.ti>.th{flex:none}.ti>div:first-child{min-width:0;padding-right:16px}.th b{white-space:nowrap}'+
+  '.ry-112{display:flex;align-items:center;gap:14px;padding:7px 16px;border-radius:8px;color:#dbe6f6;background:linear-gradient(180deg,#12396c,#081e41);border-bottom:3px solid #ff6702}'+
+  '.ry-112 b{color:#fff;font-size:26px;font-weight:700;line-height:1;letter-spacing:.02em}.ry-112 span{font-weight:500;font-size:13px}.ry-112 em{margin-left:auto;font-style:normal;color:#ffd9c0;font-size:11.5px;text-align:right}'+
+  '.tvo.ry-efst{grid-template-columns:1fr 1.3fr;align-items:stretch}.ry-hus{position:relative;min-height:118px;border-radius:8px;overflow:hidden;border:1px solid #cdd9ea;background:#fff}.ry-hus img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:block}'+
+  '.ry-ol{margin:0;padding:calc(6px + 3px*var(--k)) 16px calc(8px + 3px*var(--k)) 36px;color:#26385b}.ry-ol li{margin-bottom:calc(1px + 3px*var(--k));padding-left:2px}.ry-ol li::marker{color:#b34105;font-weight:600}.ry-2d{columns:2;column-gap:22px}.ry-2d li{break-inside:avoid}'+
+  '.ry-uh{padding:calc(6px + 2px*var(--k)) 16px 1px;font-weight:600;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#b34105}'+
+  '.ry-p{padding:calc(1px + 1px*var(--k)) 16px;color:#26385b;overflow-wrap:anywhere}.ry-p.ry-bil{padding-top:calc(7px + 2px*var(--k))}.ry-tx{padding:calc(5px + 3px*var(--k)) 0 calc(7px + 3px*var(--k))}'+
+  // Kort sem má skiptast milli síðna: ein tafla sem er beint barn kortsins og hver efnisblokk ein lína í henni (snida í 604 skiptir á línumörkum)
+  '.tf.ry-bl{table-layout:fixed}.tf.ry-bl>tbody>tr>td{padding:0;border:0}.tf.ry-bl>tbody>tr:first-child>td>.ry-p{padding-top:calc(6px + 3px*var(--k))}.tf.ry-bl>tbody>tr:last-child>td>.ry-p{padding-bottom:calc(8px + 3px*var(--k))}'+
+  '.gr.ry-gr>div.ry-l{display:block}.gr.ry-gr>div.ry-l b{display:block;text-align:left;font-weight:500;margin-top:2px}.gr.ry-gr b{overflow-wrap:anywhere}'+
+  '.ad .ry-logo{float:right;max-height:44px;max-width:150px;margin:0 0 4px 10px}.tf td{overflow-wrap:anywhere}'+
+  '.ry-tr{padding:10px 14px 2px}.ry-tr.ry-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tf.ry-bl>tbody>tr:last-child>td>.ry-tr{padding-bottom:12px}.ry-tk{min-width:0}'+
+  '.ry-tt{font-weight:600;font-size:12px;color:#0b1c3d;margin-bottom:4px;overflow-wrap:anywhere}'+
+  '.ry-mb{display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #e3ebf6;border-radius:6px;overflow:hidden}.ry-mb img{width:100%;height:100%;object-fit:contain;display:block}.ry-mb.ry-mv{border:1.5px solid #c8321e}';
+function gamlaPrenta(){document.querySelectorAll('#doc textarea').forEach(grow);window.print()}
+// Sniðið þegar það er til og virkt, annars null (síðan hleður það ekki sjálf: hleðsluskriftan sækir 602 og 604 við fyrstu notkun)
+async function nySnid(){try{if(typeof window.SkjalasnidHlada!=='function')return null;const S=await window.SkjalasnidHlada();return S&&typeof S.skjal==='function'&&(!S.virkt||S.virkt())?S:null}catch(_){return null}}
+function nyBrast(kodi,e){const t='Rýmingaráætlun: '+((e&&e.message)||e);try{if(typeof window.logProblem==='function')window.logProblem(kodi,t);else console.warn(kodi+': '+t)}catch(_){}}
+// Stærð myndar án þess að breyta henni: prentun notar slóðina sjálfa og hlutföllin ráða uppröðun teikninganna
+function myndStaerd(url){return new Promise((res,rej)=>{const im=new Image(),t=setTimeout(()=>rej(new Error('mynd svaraði ekki')),6000);
+  im.onload=()=>{clearTimeout(t);res({data:url,w:im.naturalWidth||4,h:im.naturalHeight||3})};im.onerror=()=>{clearTimeout(t);rej(new Error('mynd las ekki'))};im.src=url})}
+// Myndir skjalsins: teikningar með mynd, húsmyndin og eigið merki (sjálfgefna merkið stendur þegar í haus sniðsins).
+// PDF-teiknarinn tekur aðeins data:-slóðir (myndSem: sama smækkun og áður svo skjalið komist í póst); prentun notar slóðirnar óbreyttar.
+// Prentun mælir allar myndir í einu (þær eru þegar á skjánum og koma úr skyndiminni); PDF sækir eina í einu og segir frá, eins og áður.
+async function nyMyndir(stada,pdf){
+  const saekja=pdf?myndSem:myndStaerd,alg=u=>new URL(u,location.href).href,c=P.cover||{},ut={photo:null,logo:null,teikn:[]};
+  const lis=P.teikn.filter(t=>t.img);
+  const ein=async(t,i)=>{if(stada)stada('Sæki teikningu '+(i+1)+' af '+lis.length+'…');const u=alg(t.img);
+    try{const m=await saekja(u);return{title:t.title||'',data:m.data,w:m.w,h:m.h}}
+    catch(e){return pdf?{title:(t.title||'')+' (mynd náðist ekki)',villa:true}:{title:t.title||'',data:u,w:4,h:3}}};
+  if(pdf){for(let i=0;i<lis.length;i++)ut.teikn.push(await ein(lis[i],i))}else ut.teikn=await Promise.all(lis.map(ein));
+  if(c.photo){const u=alg(c.photo);try{const m=await saekja(u);ut.photo={data:m.data,w:m.w,h:m.h}}catch(e){if(!pdf)ut.photo={data:u,w:4,h:3}}}
+  if(c.logo&&c.logo!==BRUNA_LOGO){const u=alg(c.logo);try{const m=await saekja(u);ut.logo={data:m.data,w:m.w,h:m.h}}catch(e){if(!pdf)ut.logo={data:u,w:3,h:1}}}
+  return ut}
+// Skjalið í nýja útlitinu. Sn = window.Skjalasnid · m = myndir úr nyMyndir(). Efnið er það sama og á forsíðunni og í köflunum 1–8 í ritlinum.
+function nyttSkjal(Sn,m){
+  const p=P,mt=p.meta,c=p.cover||{},e=Sn.esc,yr=yearOf(mt.dags);m=m||{};
+  const hr=s=>e(String(s??'').trim()).replace(/\n/g,'<br>');
+  const v=s=>blank(s)?'—':hr(s);                      // upplýsingareitur: strik þegar ekkert er skráð, eins og á forsíðunni
+  const r=s=>({h:hr(s)});                             // töflureitur: auður þegar ekkert er skráð
+  const st=s=>({h:'<b>'+e(ST[s]||s||'')+'</b>'});
+  const por=(l,einn)=>'<div class="gr ry-gr'+(einn?' e':'')+'">'+l.map(([k,x])=>{const t=String(x??'').trim(),lang=/\n/.test(t)||t.length>70;return '<div'+(lang?' class="ry-l"':'')+'><span>'+e(k)+'</span><b>'+v(x)+'</b></div>'}).join('')+'</div>';
+  // Frjáls texti: hver lína er sér málsgrein (auð lína verður bil), svo langur texti skiptist milli síðna
+  const malsgr=t=>{const ut=[];let bil=false;String(t??'').split(/\n/).forEach(x=>{if(!x.trim()){bil=ut.length>0;return}ut.push('<p class="ry-p'+(bil?' ry-bil':'')+'">'+e(x.trim())+'</p>');bil=false});return ut};
+  const blokkir=l=>'<table class="tf ry-bl"><tbody>'+l.map(x=>'<tr><td>'+x+'</td></tr>').join('')+'</tbody></table>';
+  const KAFLAR=['Almennar upplýsingar','Teikningar og gögn','Viðbrögð við eldsvoða','Rýmingarregla hússins','Eldvarnir, viðhald og prófanir','Herbergjalisti og flóttaleiðir','Aðrar athugasemdir','Teikningar'];
+  // Efst: það sem stóð á forsíðunni. Kennitala og heimilisfang okkar fylgja aðeins okkar eigin nafni í „Unnið af“.
+  const okkar=/brunah[oó]lf|sl[oö]kkvit[aæ]ki/i.test(c.vinna||'');
+  const adilar='<div class="ad"><div>'+(m.logo?'<img class="ry-logo" src="'+e(m.logo.data)+'" alt="">':'')+'<div class="eb">Unnið af</div><b>'+v(c.vinna)+'</b><span>'+(okkar?Sn.VID_OKKUR.map(e).join('<br>'):'')+'</span></div>'+
+    '<div><div class="eb">Rekstraraðili</div><b>'+v(mt.rekstraradili)+'</b><span>'+[v(mt.heimilisfang),'Ábyrgðaraðili: '+v(mt.abyrgdaradili),'Sími ábyrgðaraðila: '+v(mt.simi)].join('<br>')+'</span></div></div>';
+  const neyd='<div class="ry-112"><b>112</b><span>Neyðarnúmer</span><em>Brunahólf · '+e(yr)+' &nbsp;—&nbsp; Brunaeftirlit og Rýming</em></div>';
+  Sn.nytt();
+  const efnisyfirlit=Sn.kort('Efni áætlunar','<ol class="ry-ol ry-2d">'+KAFLAR.map(t=>'<li>'+t+'</li>').join('')+'</ol>',{nr:false});
+  const efst=m.photo?'<div class="tvo ry-efst"><div class="ry-hus"><img src="'+e(m.photo.data)+'" alt=""></div>'+efnisyfirlit+'</div>':efnisyfirlit;
+  const k1=Sn.kort('Almennar upplýsingar',por(META.map(([k,l])=>[l,mt[k]])));
+  const k2=Sn.kort('Teikningar og gögn',Sn.tafla(['Atriði','Staða','Athugasemd'],p.gogn.map(x=>[r(x.t),st(x.s),r(x.n)]),{breiddir:['','96px','214px']}));
+  const k3=Sn.kort('Viðbrögð við eldsvoða',Sn.tafla(['Hlutverk','Ábyrgð'],p.vidbrogd.map(x=>[{h:'<b>'+hr(x.h)+'</b>'},r(x.a)]),{breiddir:['250px','']}));
+  const k4=Sn.kort('Rýmingarregla hússins',por([['Röð rýmingar',p.ryming.regla],['Hvernig er staðfest að allir séu komnir út',p.ryming.gestalisti],['Símanúmer vegna gestalista',p.ryming.simi]],true));
+  const k5=Sn.kort('Eldvarnir, viðhald og prófanir',Sn.tafla(['Atriði','Ábyrgð / athugasemd','Staða'],p.vidhald.map(x=>[r(x.t),r(x.a),st(x.s)]),{breiddir:['','220px','96px']}));
+  // 6: textinn og herbergin. Taflan er bein tafla kortsins (604 skiptir henni á síður og endurtekur hausinn); án herbergja skiptist textinn sjálfur.
+  const ht=malsgr(p.herbTexti),herb=p.herb.length?Sn.tafla(['Herbergi','Hæð','Aðalflóttaleið','Varaflóttaleið'],p.herb.map(x=>[r(x.nr),r(x.haed),r(x.adal),r(x.vara)]),{breiddir:['104px','84px','','']}):'';
+  const k6=Sn.kort('Herbergjalisti og flóttaleiðir',ht.length?'<div class="ry-uh">Almennt um flóttaleiðir</div>'+(herb?'<div class="ry-tx">'+ht.join('')+'</div>'+herb:blokkir(ht)):(herb||'<p class="inn">Engin herbergi skráð.</p>'));
+  const at=malsgr(p.ath),k7=Sn.kort('Aðrar athugasemdir',at.length?blokkir(at):'<p class="inn">—</p>');
+  // 8: teikningar með mynd, raðað eftir hlutföllum eins og áður: liggjandi fær fulla breidd, mjög há stendur ein og hærri, aðrar tvær saman
+  const tk=(m.teikn||[]),radir=[];let bid=null,k8='';
+  tk.forEach(x=>{const a=x.villa?1:x.w/x.h;x.teg=a>=1.15?'h':a<0.55?'f':'q';if(x.teg==='q'){if(bid){radir.push([bid,x]);bid=null}else bid=x}else{if(bid){radir.push([bid]);bid=null}radir.push([x])}});
+  if(bid)radir.push([bid]);
+  if(radir.length){
+    const B=686,haed=(x,b,hm)=>x.villa?180:Math.max(60,Math.round(Math.min(b/(x.w/x.h),hm)));
+    k8=Sn.kort('Teikningar',blokkir(radir.map(rod=>{const tvaer=rod.length>1,H=tvaer?Math.max(haed(rod[0],337,440),haed(rod[1],337,440)):haed(rod[0],B,rod[0].teg==='f'?900:rod[0].teg==='q'?620:440);
+      return '<div class="ry-tr'+(tvaer?' ry-2':'')+'">'+rod.map(x=>'<div class="ry-tk"><div class="ry-tt">'+e(x.title||'')+'</div><div class="ry-mb'+(x.villa?' ry-mv':'')+'" style="height:'+H+'px">'+(x.villa?'':'<img src="'+e(x.data)+'" alt="">')+'</div></div>').join('')+'</div>'})));
+  }
+  const nedst='<div class="at">Dags. '+e(mt.dags||'')+' · Útgáfa '+e(mt.utgafa||'')+' &nbsp;·&nbsp; Unnið af <b style="font-weight:600;color:#0b1c3d">'+e(c.vinna||'')+'</b></div>';
+  const sida=Sn.sida({heiti:'Rýmingaráætlun',pilla:mt.dags||'',eb:'Brunavarnir · Rýming',titill:p.titill||'',haegri:'<b>Útgáfa '+e(mt.utgafa||'')+'</b>Dags. '+e(mt.dags||''),k:0.6,
+    efni:adilar+neyd+efst+k1+k2+k3+k4+k5+k6+k7+k8+nedst});
+  return Sn.skjal({titill:'Rýmingaráætlun – '+((fyr&&fyr.nafn)||label(p)),sidur:[sida],css:RY_CSS});
+}
+// Prentun: nýja útlitið fyrst. false úr sniðinu (næst ekki), villa í smíð eða efni sem kemst ekki á blað → gamla prentunin.
+let _prentar=false;   // sniðið og myndirnar eru sótt fyrst: annar smellur á meðan má ekki opna tvo prentglugga
+async function prenta(){
+  if(_prentar)return;_prentar=true;let ok=false;
+  try{const Sn=await nySnid();
+    if(Sn){try{const m=await nyMyndir(null,false);await Sn.prenta(nyttSkjal(Sn,m));ok=true}catch(e){nyBrast('skjalasnid_smidi_brast',e)}}
+  }finally{_prentar=false}
+  if(!ok)gamlaPrenta();
+}
+// PDF (Sækja PDF og Senda): nýja útlitið fyrst, sama skilagildi og áður (base64). Bregðist það tekur eldri smíðin við.
+// Pósturinn tekur um 4 MB viðhengi (þakið 5.6e6 stafir í opnaSenda) og síðumyndir sniðsins eru þyngri en eldri smíðin (2,5× upplausn á móti 1,6×):
+// löng áætlun er því teiknuð aftur í lægri upplausn þar til hún kemst undir þakið. Mælt 30.12.2026: 15 síður = 7,4 MB í fullri upplausn.
+const RY_PDF_THREP=[null,{skali:1.9,gaedi:.82},{skali:1.5,gaedi:.78}],RY_PDF_THAK=5.4e6;
+async function pdfBase64(stada){
+  const Sn=await nySnid();
+  if(Sn){try{const m=await nyMyndir(stada,true);if(stada)stada('Bý til forsíðu og kafla…');const html=nyttSkjal(Sn,m);let b64='';
+      for(const o of RY_PDF_THREP){b64=await Sn.pdf(html,o||undefined);if(!b64)throw new Error('PDF-skjalið kom tómt');if(b64.length<=RY_PDF_THAK)break}
+      return b64}catch(e){nyBrast('skjalasnid_pdf_brast',e)}}
+  return gamlaPdfBase64(stada);
 }
 function sjalfgefidEfni(){return 'Brunaeftirlit og rýmingaráætlun'+(P.meta.heimilisfang?' — '+P.meta.heimilisfang:'')}
 function sjalfgefinSkilabod(){return 'Góðan dag,\n\nMeðfylgjandi er brunaeftirlits- og rýmingaráætlun'+(P.meta.heimilisfang?' fyrir '+P.meta.heimilisfang:'')+' sem PDF-skjal.\n\nEndilega hafið samband ef eitthvað þarf að laga eða bæta við.\n\nKær kveðja,\nBrunahólf Slökkvitæki ehf\nHelluhrauni 10, 220 Hafnarfjörður · Sími 565 4080'}
