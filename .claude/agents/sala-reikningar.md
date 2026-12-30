@@ -97,8 +97,8 @@ og hvað er SANNAÐ eða ÓSANNAÐ eru í „Handbók: fjögur daglegu reikninga
 1. Skref 0.
 2. `greitt_med='reikningur'`, ógreidd, sendimerkin þrjú tóm, ekki void. `customer_base_id` sett, annars 422 við sendingu.
 3. **L.** Krafan stendur ÓSEND. Agnar sendir. Veldu því leið sem sendir ekki: „Geyma sem drög“ (501), ritilinn (142) eða
-   „Klára heimsókn“ (165). „Setja í reikning“ í söluborðinu og við afhendingu (Sótt) sendir kröfuna STRAX í Payday síðan
-   07.12.2026 (leiðrétt 24.12.2026: hér vantaði þann mun) [C#3165, C#4667].
+   „Klára heimsókn“ (165). „Setja í reikning“ í söluborðinu og við afhendingu (Sótt) sendir heldur ekki síðan
+   30.12.2026 (Agnar: „hafðu kanski frekar að það fari bara frekar í kröfuyfirlit“): krafan bíður í Ósendar. Frá 07.12. til 30.12.2026 fór hún strax út.
 
 ### K. Afsláttarkjör — yfirferð á ÖLLUM drögum (Agnar 11.12.2026)
 
@@ -834,7 +834,7 @@ Agnar 16.11.2026: „Gekk hræðilega í dag.“ Handbókin er lesin úr kóðan
 `92`, `166-krofu-yfirlit.js`, `369-krofu-vinnugluggi.js` og `netlify/functions/payday-push.cjs` (PP). Hún styðst líka við
 reglur 30–33 í `odin_reglur`. Línutilvísanir í 142 og 166 miðast við master a624ffc2 (17.11.2026); í `payday-push` (PP) hafa línur hliðrast um allt að ~25 eftir 039ee4cc, svo leitaðu þar eftir fallsheiti (`clearSaleInvoiced`, `markSaleInvoiced`, `takaFra`).
 **Línutölur í þessari skrá hafa hliðrast (mælt 24.12.2026); leitaðu eftir heiti:** 142 `commitEinu` · 166 `load`, `isSendable`,
-`ensureKtForSale`, `sendaIReit`, `loadHvergi` og takkarnir `_ky-kredit`, `_ky-afturkalla`, `_hv-ikrofu` · 26 `openCreditDialog`,
+`ensureKtForSale`, `bidurIReit`, `loadHvergi` og takkarnir `_ky-kredit`, `_ky-afturkalla`, `_hv-ikrofu` · 26 `openCreditDialog`,
 `createCreditNote`, `kreditFullt`, `afturkallaKrofuIPayday` · 369 `VIDVORUN` og `case 'faera_kt'` · PP `cancelInvoice`, `buildPayload`.
 Merkin þýða:
 - **SANNAÐ**: próf í `test/` eða keyrt í lotu 6.
@@ -846,9 +846,8 @@ Lota 6 (álagspróf á Test fyrirtæki) hafði ekki keyrt söluflæðin þegar �
 **Gildir um öll fjögur verkin:**
 - Ekkert hér sendir neitt nema „Krafa send“, „🏦 Senda valdar í Payday“ eða „📤 Í Payday sem drög“ í Kröfuyfirliti. Á
   þá takka ýtir Agnar einn. Það er verklagsregla, ekki aðgangsstýring: takkinn er opinn öllum innskráðum (166:2104).
-  **Önnur sendileið (leiðrétt 24.12.2026: hér vantaði hana):** „Setja í reikning“ í söluborðinu og við afhendingu (Sótt, 121) sendir
-  kröfuna STRAX í Payday síðan 07.12.2026 (`sendaIReit` í 166, sömu hlið); 7 af 7 slíkum sölum í söluborðinu frá 08.12. eru sendar (mælt
-  24.12.2026). Söluborðið skráir líka starfsmanninn „Kassi“, sem M hafnar á úttektarreikningi [C#3165, C#4667].
+  **Engin önnur sendileið síðan 30.12.2026:** „Setja í reikning“ í söluborðinu og við afhendingu (Sótt, 121) skilur kröfuna eftir ósenda; reiturinn
+  „bíður ósend í Kröfu yfirliti“ (`bidurIReit` í 166) opnar hana valda þar. Frá 07.12. til 30.12.2026 sendist hún strax. Söluborðið skráir líka starfsmanninn „Kassi“, sem M hafnar á úttektarreikningi [C#3165, C#4667].
 - Sala er aldrei eydd. Hún er ógilt (`void`), kreditfærð eða „sleppt“ (369).
 - Eftir hvert skrif er lesið til baka úr ferskri `solur`-röð. „Vistað“ í viðmótinu er ekki sönnun.
 - supabase-js kastar ekki villu: lestu `error` úr uppflettingunni áður en ný sala eða kreditnóta verður til. Týnt svar er ekki

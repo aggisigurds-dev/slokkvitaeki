@@ -10,8 +10,8 @@ Agnar 16.12.2026: „Væri kannski fínt að gera Skill fyrir verkferlið að le
 (reikningur, skýrsla, lokaathugun) kunna hvort um sig. Ekki afrita reglur þeirra hingað — kallaðu á þau.
 
 **Ekkert fer út úr húsi.** Enginn póstur, SMS, krafa, Payday-sending eða kredit. Niðurstaðan er ÓSENDUR reikningur
-í Kröfu yfirliti sem Agnar sendir sjálfur. Kláraðu því söluna ekki í söluborði né við afhendingu: „Setja í reikning" þar sendir kröfuna í
-Payday um leið og glugginn er staðfestur (síðan 07.12.2026) [C#3165, C#4667]. Blaðið er heimildin (`sara`: „alltaf að fara eftir vinnublaði").
+í Kröfu yfirliti sem Agnar sendir sjálfur. Kláraðu því söluna ekki í söluborði né við afhendingu: sala þaðan skráist á „Kassi" en ekki
+sem úttektarreikningur (krafan sendist ekki lengur sjálf þaðan, síðan 30.12.2026). Blaðið er heimildin (`sara`: „alltaf að fara eftir vinnublaði").
 
 ## 0. Áður en nokkuð er klippt — hvaða blöð eru EKKI með
 

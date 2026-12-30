@@ -40,7 +40,6 @@ test('skráða netfangið er forfyllt og ekkert sérstakt vistast á söluna', a
   const el = rot(), R = K.tengja(el); await R.saekja({ id: 5, kt: '1111111119' });
   assert.equal(el.h['._kn-inp'].value, 'bokhald@profun.is');
   assert.equal(R.nytt(), null);
-  assert.equal(R.fer(), 'bokhald@profun.is');
 });
 test('grunnskráin gengur framar staðnum, eins og í payday-push', async () => {
   const { K } = hlada({ fyrirtaeki: [F({ netfang: 'stadur@profun.is', customer_base_id: 9 })], customers_base: [{ id: 9, netfang: 'grunnur@profun.is' }] });
@@ -121,12 +120,10 @@ test('skipt um kennitölu: reiturinn sýnir aldrei netfang fyrri viðskiptavinar
     const el = rot(), R = K.tengja(el); await R.saekja({ id, base: 9, kt: KT_B });
     assert.equal(el.h['._kn-inp'].value, nyr || '', 'id ' + id);
     assert.equal(R.nytt(), nyr, 'id ' + id);
-    assert.equal(R.fer(), nyr || '');
   }
 });
 test('náist ekki að lesa skráða netfangið er það sagt, ekki að ekkert sé skráð', async () => {
   const { K, rot } = hlada({ bilad: true }); const el = rot(), R = K.tengja(el); await R.saekja({ kt: KT_B });
-  assert.equal(R.fer(), false);
   assert.match(el.h['._kn-ath'].textContent, /Náði ekki að lesa/);
 });
 test('Sókn: sölulínur og viðbót í einum lista, nema salan sé þegar í kröfu', () => {

@@ -72,8 +72,6 @@
       villa() { const v = !!gildi() && !gilt(gildi()); syna(v); if (v) inp.focus(); return v; },
       // Netfangið sem á að vistast á söluna; null = skráða netfangið gildir.
       nytt() { const g = gildi(); return g && ((M.S && M.S.annar) || !eins()) ? g : null; },
-      // Hvert reikningurinn fer; '' = ekkert skráð · false = náðist ekki að lesa það.
-      fer: () => gildi() || skr() || (M.S && !M.S.villa ? '' : false),
       saekja(hver) {
         const nr = ++M.nr; M.S = null;
         M.lofa = skrad(hver).then(s => { if (nr === M.nr) { M.S = s || { villa: true }; M.syna(); } });

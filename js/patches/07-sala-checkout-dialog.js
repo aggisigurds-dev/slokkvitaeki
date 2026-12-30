@@ -223,10 +223,9 @@
   // --- Modal ---
   function close() { document.getElementById(MODAL_ID)?.remove(); }
 
-  // 24.12.2026: „Setja í reikning" stofnar reikning og kröfu í Payday um leið og salan vistast (pos.js → KrofuYfirlit.sendaIReit í 166, regla
-  // Agnars 07.12.2026: engin kláruð krafa bíður). Það stóð hvergi fyrir smellinn: R-001678 og R-001679 fóru út 23.12.2026 þegar ætlunin var drög.
-  // Hér er spurt með kúnna og upphæð ÁÐUR en R-númer er tekið eða sala vistuð. Sendileiðin er óbreytt. Kennitalan er lesin eins og checkout() í
-  // pos.js velur hana; án hennar stöðvar payday-push kröfuna, og þá segir textinn það.
+  // 30.12.2026 (Agnar: „hafðu kanski frekar að það fari bara frekar í kröfuyfirlit"): sala á reikning sendir EKKERT sjálf. Krafan bíður ósend í
+  // Kröfu yfirliti og fer þaðan þegar hann sendir hana (áður, frá 07.12.2026, fór hún í Payday um leið og salan vistaðist). Hér er kúnni og upphæð
+  // sýnd og netfang reikningsins slegið inn ÁÐUR en R-númer er tekið. Kennitalan er lesin eins og checkout() í pos.js velur hana.
   function krofuSpurning() {
     const cart = readCart();
     let st = {};
@@ -239,16 +238,15 @@
     const upphaed = 'Upphæð: ' + (cart.grandTotal || 'óþekkt') + ' m. vsk\n\n';
     if (!kt && !st.co_id) {
       return {
-        texti: 'Engin kennitala er á viðskiptavininum, svo krafan fer EKKI út.\n\n' + hver + upphaed +
+        texti: 'Engin kennitala er á viðskiptavininum. Ekki er hægt að senda kröfuna fyrr en hún er skráð.\n\n' + hver + upphaed +
           'Salan vistast og bíður ósend í Kröfu yfirliti. Hættu við ef þú vilt velja viðskiptavin fyrst.',
-        okText: 'Klára sölu án kröfu', anKrofu: true
+        okText: 'Klára sölu', anKrofu: true
       };
     }
     return {
-      texti: 'Reikningurinn og krafan fara STRAX út í Payday þegar þú staðfestir.\n\n' + hver +
-        'Kennitala: ' + (kt ? kt.slice(0, 6) + '-' + kt.slice(6) : 'fannst ekki, athugaðu viðskiptavininn') + '\n' + upphaed +
-        'Á reikningurinn að bíða? Hættu við og veldu „Geyma sem drög“.',
-      okText: 'Klára sölu og senda kröfu', hver: { id: st.co_id || null, kt }
+      texti: 'Reikningurinn fer í Kröfu yfirlit og bíður þar. Ekkert er sent fyrr en þú sendir hann þaðan.\n\n' + hver +
+        'Kennitala: ' + (kt ? kt.slice(0, 6) + '-' + kt.slice(6) : 'fannst ekki, athugaðu viðskiptavininn') + '\n' + upphaed.trimEnd(),
+      okText: 'Klára sölu', hver: { id: st.co_id || null, kt }
     };
   }
   async function stadfestaKrofu() {
@@ -324,7 +322,7 @@
                 <span class="scd-icon">📋</span>
                 <span>Setja í reikning</span>
                 <small style="display:block;font-size:11px;color:#64748b;margin-top:2px">Krafa í banka 10 dagar</small>
-                <small style="display:block;font-size:11px;color:#b45309">Fer strax út í Payday</small>
+                <small style="display:block;font-size:11px;color:#b45309">Bíður í Kröfu yfirliti</small>
               </button>
               <button class="scd-method" data-method="greitt_sidar" type="button">
                 <span class="scd-icon">⏳</span>

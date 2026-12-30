@@ -22,12 +22,12 @@ function hlada(res) {
   const ctx = {
     esc: (s) => String(s == null ? '' : s), ut,
     alert: (t) => ut.alert.push(t), Toast: { show: (t) => ut.toast.push(t) },
-    synaXmlHofnun: (s, j) => ut.xml.push(j), sendaStrax: async () => res, opnaOsenda: () => {},
+    synaXmlHofnun: (s, j) => ut.xml.push(j),
   };
   ctx.window = ctx;
   vm.createContext(ctx);
-  vm.runInContext(['ekkertAfhent', 'oafhentTexti', 'tilkynnaSendingu', 'deliveryNote', 'sendaIReit'].map(fall).join('\n') +
-    '\nthis.F = { deliveryNote, sendaIReit, tilkynnaSendingu: typeof tilkynnaSendingu === "function" ? tilkynnaSendingu : null, ekkert: typeof ekkertAfhent === "function" ? ekkertAfhent : null };', ctx);
+  vm.runInContext(['ekkertAfhent', 'oafhentTexti', 'tilkynnaSendingu', 'deliveryNote'].map(fall).join('\n') +
+    '\nthis.F = { deliveryNote, tilkynnaSendingu: typeof tilkynnaSendingu === "function" ? tilkynnaSendingu : null, ekkert: typeof ekkertAfhent === "function" ? ekkertAfhent : null };', ctx);
   return { F: ctx.F, ut };
 }
 
@@ -65,15 +65,4 @@ test('stök sending með bord_sleppt: gluggi segir frá þótt XML-glugginn komi
   assert.equal(ut.toast.length, 0);
   F.tilkynnaSendingu(SALA, POSTUR);
   assert.match(ut.toast[0], /sent í pósti á a@b\.is/);
-});
-
-test('sölusending (söluglugginn): reiturinn er ekki grænt „send" þegar ekkert barst', async () => {
-  const fake = () => ({ style: {}, innerHTML: '', querySelector: () => null });
-  const { F, ut } = hlada({ ok: true, num: 'R-009100', id: 7, afhent: ' — x', oafhent: true });
-  const reitur = fake();
-  await F.sendaIReit(reitur, 'R-009100', 7);
-  assert.match(reitur.innerHTML, /aðeins krafan var stofnuð[\s\S]*fór EKKI[\s\S]*netfang/);
-  assert.doesNotMatch(reitur.innerHTML, /✓/);
-  assert.equal(ut.toast.length, 0);
-  assert.match(SRC, /oafhent: ekkertAfhent\(j\)/);
 });
