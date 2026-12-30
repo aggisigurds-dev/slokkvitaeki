@@ -417,7 +417,9 @@
     '#_se-dlg #_se-lines tr[data-i]>td:nth-child(6){grid-column:1/-1;font-size:14px!important}' +
     '#_se-dlg #_se-lines tr[data-i] input{height:44px;box-sizing:border-box}#_se-dlg #_se-lines tr[data-i]>td:nth-child(7) button{min-width:40px;min-height:44px}' +
     [['2', 'Magn'], ['3', 'Ein. verð'], ['4', 'Afsl %'], ['5', 'VSK %']].map(x => '#_se-dlg #_se-lines tr[data-i]>td:nth-child(' + x[0] + ')::before{content:"' + x[1] + '";display:block;font-size:11px;font-weight:700;color:#4a5363;margin-bottom:3px}').join('') +
-    '#_se-dlg #_se-lines tr[data-i] ._se-heild{right:0!important;bottom:-17px!important;line-height:15px!important}}';
+    '#_se-dlg #_se-lines tr[data-i] ._se-heild{right:0!important;bottom:-17px!important;line-height:15px!important}}' +
+    // 30.12.2026: stika valinna krafna (166) lá ofan á „Vista“, með „Senda valdar í Payday“ á nákvæmlega sama stað. Hún víkur á meðan ritillinn er opinn.
+    'body:has(#_se-dlg) #ky-bulkbar:has(#_ky-bulk-send){display:none!important}';
 
   // ── DOM ───────────────────────────────────────────────────────────────────
   function buildDialog() {

@@ -194,10 +194,12 @@
                       '<input type="checkbox" class="_rs-att-choice" data-i="' + i + '"' + (c.checked && !c.disabled ? ' checked' : '') + (c.disabled ? ' disabled' : '') + ' style="width:15px;height:15px;cursor:inherit">' +
                       '<span>' + esc(c.label) + (c.disabled ? ' <i style="color:#94a3b8">(ekki til)</i>' : '') + '</span>' +
                     '</label>').join('') +
+                  '<div id="_rs-eigin"></div>' +
                 '</div>'
               : '<div style="font-size:11.5px;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
-                  '<span>📎 Viðhengi: <b>' + esc(o.attachmentName || 'ekkert') + '</b></span>' +
+                  '<span>📎 Viðhengi: <b id="_rs-fast">' + esc(o.attachmentName || 'ekkert') + '</b></span>' +
                   (typeof o.preview === 'function' ? '<button id="_rs-prev" type="button" style="padding:4px 11px;border:1px solid #cbd5e1;background:#fff;border-radius:7px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;color:#0f766e">👁 Skoða PDF</button>' : '') +
+                '<div id="_rs-eigin" style="flex-basis:100%"></div>' +
                 '</div>') +
             '<div id="_rs-err" style="display:none;font-size:12px;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:8px 10px"></div>' +
           '</div>' +
@@ -211,6 +213,10 @@
             to = dlg.querySelector('#_rs-to'), subj = dlg.querySelector('#_rs-subj'),
             bodyEl = dlg.querySelector('#_rs-body'), errEl = dlg.querySelector('#_rs-err'),
             go = dlg.querySelector('#_rs-go');
+      // 30.12.2026 (Agnar: „þar að geta sett inn attachment sjálfur"): eigin skrár bætast við skjölin sem glugginn valdi (601).
+      const eiginEl = dlg.querySelector('#_rs-eigin'), fastEl = dlg.querySelector('#_rs-fast');
+      const eigin = eiginEl && window.EiginVidhengi
+        ? EiginVidhengi.setja(eiginEl, { breyting: n => { if (fastEl && !o.attachmentName) fastEl.textContent = n ? '' : 'ekkert'; } }) : null;
       const done = v => { dlg.remove(); resolve(v); };
       const fail = m => { errEl.textContent = m; errEl.style.display = ''; go.disabled = false; go.textContent = '📧 Senda'; };
       dlg.addEventListener('click', e => { if (e.target === dlg) done(false); });
@@ -270,6 +276,13 @@
             atts = _okAtts;
           } else if (typeof o.buildAttachments === 'function') {
             atts = await o.buildAttachments();
+          }
+          // Eigin skrár koma EFTIR vörninni hér að ofan: þær mega aldrei fela að reikningurinn teiknaðist ekki.
+          const minar = eigin ? await eigin.tilbuin() : [];
+          if (minar.length) {
+            atts = [].concat(atts || [], minar);
+            const ofStort = EiginVidhengi.ofStort(atts);
+            if (ofStort) { fail(ofStort); return; }
           }
           const { resp, j } = await posturSenda({
               account: addrOf(from),      // hvaða tengt pósthólf sendir

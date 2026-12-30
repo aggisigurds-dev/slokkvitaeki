@@ -179,7 +179,7 @@
   }
 
   // ── Send via the Resend proxy (PDF attachment) ────────────────────────────
-  async function sendViaResend(to, co, html, reportCtx) {
+  async function sendViaResend(to, co, html, reportCtx, eigin) {
     // Reports always go out as the noreply sender (noreply@eldklar.is) — a
     // dedicated `report_email_from` override, NOT the invoice mailer's
     // `email_from`, so the report sender can't be changed by accident.
@@ -193,8 +193,10 @@
       to: [to],
       subject: 'Úttektarskýrsla' + (co && co.nafn ? ' — ' + co.nafn : ''),
       html: coverHtml(co),
-      attachments: [{ filename, content: base64 }]
+      attachments: [{ filename, content: base64 }, ...(eigin || [])]
     };
+    const ofStort = eigin && eigin.length ? EiginVidhengi.ofStort(payload.attachments) : '';
+    if (ofStort) throw new Error(ofStort);
     // 2026-07-20: Gmail (AppMail → /api/gmail-send) í stað Resend.
     if (!(window.AppMail && AppMail.send)) throw new Error('Póstleiðin (AppMail) hefur ekki hlaðist — endurhlaðið síðuna. Ekkert var sent.');
     const r = await AppMail.send(payload);
@@ -230,6 +232,7 @@
           '<input id="_cre-to" type="email" value="' + esc((ctx && ctx.defaultTo) || co.netfang || '') + '" placeholder="vidskiptavinur@daemi.is" ' +
             'style="width:100%;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:14px;box-sizing:border-box">' +
           (co.nafn ? '<div style="margin-top:8px;font-size:12px;color:#64748b">Fyrirtæki: <strong style="color:#334155">' + esc(co.nafn) + '</strong></div>' : '') +
+          '<div id="_cre-eigin" style="margin-top:10px"></div>' +
         '</div>' +
         '<div style="display:flex;gap:8px;justify-content:space-between;align-items:center;padding:12px 18px;border-top:1px solid #e2e8f0;background:#f8fafc">' +
           '<button id="_cre-dl" type="button" style="padding:9px 14px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;cursor:pointer;font:inherit;font-size:12px;color:#475569">⬇ Sækja PDF</button>' +
@@ -240,6 +243,7 @@
         '</div>' +
       '</div>';
     document.body.appendChild(dlg);
+    const eigin = window.EiginVidhengi ? EiginVidhengi.setja(dlg.querySelector('#_cre-eigin')) : null;   // 30.12.2026: eigin viðhengi (601)
 
     function close() { dlg.remove(); }
     dlg.querySelector('#_cre-x').onclick = close;
@@ -274,7 +278,7 @@
       const btn = dlg.querySelector('#_cre-send');
       btn.disabled = true; btn.textContent = 'Sendir…';
       try {
-        await sendViaResend(to, co, html, reportCtx);
+        await sendViaResend(to, co, html, reportCtx, eigin ? await eigin.tilbuin() : []);
         toast('✓ Úttektarskýrsla send á ' + to);
         close();
       } catch (e) {

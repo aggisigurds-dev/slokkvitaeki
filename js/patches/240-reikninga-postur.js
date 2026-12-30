@@ -1679,7 +1679,7 @@
             : '<div class="meta">⚠ annað hólf en fékk fyrirspurnina (' + esc(m && m.account || 'óþekkt') + ')</div>') +
         '</div></div>' +
         '<div class="rpm-row"><label class="rpm-lbl">Efni</label><div>' + esc(payload.subject) + '</div></div>' +
-        '<div class="rpm-row"><label class="rpm-lbl">Viðhengi (' + (payload.attachments || []).length + ')</label><ul style="margin:0;padding-left:18px">' + (vidh || '<li>engin</li>') + '</ul></div>' +
+        '<div class="rpm-row"><label class="rpm-lbl">Viðhengi (' + (payload.attachments || []).length + ')</label><ul style="margin:0;padding-left:18px">' + (vidh || '<li>engin</li>') + '</ul><div id="_rpm-eigin"></div></div>' +
         '<div class="rpm-row"><label class="rpm-lbl">Skilaboð</label><div style="white-space:pre-wrap">' + esc(note || '(engin)') + '</div></div>' +
       '</div>' +
       '<div class="rpm-foot"><span class="rpm-msg" id="_rpm-msg"></span>' +
@@ -1703,7 +1703,17 @@
     }));
     card.querySelector('.rpm-x').onclick = closeModal;
     card.querySelector('#_rpm-back').onclick = () => openSendModal(m);
-    card.querySelector('#_rpm-go').onclick = () => sendaNuna(m, payload);
+    // 30.12.2026: eigin viðhengi (601). Skrárnar bætast við á smellinum; `payload` sjálft helst óbreytt.
+    const eigin = window.EiginVidhengi ? EiginVidhengi.setja(card.querySelector('#_rpm-eigin')) : null;
+    card.querySelector('#_rpm-go').onclick = async () => {
+      const go = card.querySelector('#_rpm-go'); go.disabled = true;   // annar smellur á meðan skrá er lesin sendi tvisvar
+      const minar = eigin ? await eigin.tilbuin() : [];
+      if (!minar.length) return sendaNuna(m, payload);
+      const allt = Object.assign({}, payload, { attachments: (payload.attachments || []).concat(minar) });
+      const ofStort = EiginVidhengi.ofStort(allt.attachments);
+      if (ofStort) { const ms = card.querySelector('#_rpm-msg'); ms.textContent = ofStort; ms.className = 'rpm-msg bad'; go.disabled = false; return; }
+      return sendaNuna(m, allt);
+    };
   }
   /* Skrefið sem SENDIR. Aðskilið frá `undirbua` af ásettu ráði: sendingin sjálf
    * á að vera stutt og læsileg, því hún er það eina sem ekki verður tekið til
