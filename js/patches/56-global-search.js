@@ -356,7 +356,7 @@
   // leitarorðið er broddstafalaust (sjá varaleiðina í leitaGogn), svo hún er hér á einum stað.
   function soekja(SB, safe, like) {
     return Promise.all([
-      safe(SB.from('fyrirtaeki').select('id,nafn,kennitala,heimilisfang').or(`nafn.ilike.%${like}%,kennitala.ilike.%${like}%,heimilisfang.ilike.%${like}%`).limit(6)),
+      safe(SB.from('fyrirtaeki').select('id,nafn,kennitala,heimilisfang,stadur_nr').or(`nafn.ilike.%${like}%,kennitala.ilike.%${like}%,heimilisfang.ilike.%${like}%`).limit(6)),
       safe(SB.from('thjonustubeidni').select('id,title,customer_nafn,status,assigned_to').is('deleted_at', null).is('archived_at', null)
         .or(`title.ilike.%${like}%,summary.ilike.%${like}%,customer_nafn.ilike.%${like}%`).limit(6)),
       safe(SB.from('solur').select('id,num,customer_nafn,samtals').or(`num.ilike.%${like}%,customer_nafn.ilike.%${like}%`).limit(6)),
@@ -383,7 +383,17 @@
     // ilike fann hvergi. Orðin eru nú tengd með % svo þau megi standa í þessari röð með hverju sem er á milli.
     const like = q.trim().replace(/[%,()*"']/g, ' ').split(/\s+/).filter(Boolean).join('%');
     if (!like) { renderResults(''); return; }
+    // 30.12.2026: staðarkóði („410101-0010-3“ eða „410101-0010 nr. 3“, eins og stendur á kröfunni í Payday) finnur
+    // nákvæmlega þann stað (598 Stadarkodi). Textaleitin hér að neðan gerir það aldrei: kennitalan ein nær oft yfir
+    // marga staði og kóðinn í heild stendur í engum dálki. Sótt samhliða hinum töflunum, sama keyrsluvörn.
+    const kodi = (window.Stadarkodi && Stadarkodi.thatta) ? Stadarkodi.thatta(q) : null;
+    const kodaLeit = kodi
+      ? safe(SB.from('fyrirtaeki').select('id,nafn,kennitala,heimilisfang,stadur_nr')
+          .or('kennitala.eq.' + kodi.kt.slice(0, 6) + '-' + kodi.kt.slice(6) + ',kennitala.eq.' + kodi.kt)
+          .eq('stadur_nr', kodi.nr).is('deleted_at', null).limit(2))
+      : Promise.resolve({ data: [] });
     let [co, mal, inv, doc, job, dev, qt] = await soekja(SB, safe, like);
+    const stadur = await kodaLeit;
     if (minn !== keyrsla) return;
     // ilike í Postgres er BRODDSTAFANÆM: „steypustod" finnur ekki „Steypustöðin". Agnar skrifar
     // oftast án broddstafa úr símanum, svo sú leit skilaði engu (mælt í loftinu 20.11.2026).
@@ -404,7 +414,13 @@
     }
     const kr = n => (n == null ? '' : Math.round(n).toLocaleString('is-IS') + ' kr');
     const r = sidurFyrir(gildi);
-    (co.data || []).forEach(x => r.push({ type: 'co', icon: '🏢', title: x.nafn, meta: x.kennitala || x.heimilisfang || '', opna: () => opnaFyrirtaeki(x.id) }));
+    // Staðurinn sem kóðinn bendir á stendur fremstur af gögnunum, með kóðann og heimilisfangið í undirlínu.
+    const medKoda = (stadur && stadur.data) || [];
+    medKoda.forEach(x => r.push({ type: 'co', icon: '🏢', title: x.nafn, meta: [Stadarkodi.paydaySnid(x), x.heimilisfang].filter(Boolean).join(' · '), opna: () => opnaFyrirtaeki(x.id) }));
+    // Númerið fylgir kennitölunni þegar staðurinn er ekki sá fyrsti á henni (nr. 2 og upp úr): þá eru staðirnir fleiri en einn.
+    const ktMedNr = x => (x.kennitala || '') + (x.kennitala && +x.stadur_nr > 1 && String(x.kennitala).replace(/\D/g, '').length === 10 ? ' nr. ' + (+x.stadur_nr) : '');
+    (co.data || []).filter(x => !medKoda.some(y => y.id === x.id))
+      .forEach(x => r.push({ type: 'co', icon: '🏢', title: x.nafn, meta: ktMedNr(x) || x.heimilisfang || '', opna: () => opnaFyrirtaeki(x.id) }));
     (mal.data || []).forEach(x => r.push({ type: 'mal', icon: '📋', title: x.title || '#' + x.id, meta: [x.customer_nafn, x.assigned_to, x.status].filter(Boolean).join(' · '), opna: () => opnaMal(x.id) }));
     (inv.data || []).forEach(x => r.push({ type: 'inv', icon: '📄', title: (x.num || '#' + x.id) + ' — ' + (x.customer_nafn || ''), meta: kr(x.samtals), opna: () => opnaSolu(x) }));
     // 640 skjöl af 4.220 bera ekkert file_name — „Skjal #10103" segir ekkert, svo tegund og ár taka við.

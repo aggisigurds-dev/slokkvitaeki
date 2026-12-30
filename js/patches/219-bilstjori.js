@@ -1738,6 +1738,9 @@ html.app-krom-zoomed #view-bilstjori .bt .topbar__title ._bs-app{display:none}
 
     const sheet = document.createElement('div');
     sheet.className = '_bs-sheet bt screen screen--wide';
+    // 30.12.2026: staðurinn sem spjaldið sýnir (fyrirtaeki.id). 444 las kennitöluna úr hausnum og tók FYRSTA félagið
+    // sem bar hana; hjá kennitölu með marga staði lenti „Síðast farið“ og „Í vinnslu“ þá á systurstað.
+    sheet.dataset.bsStadur = String(c.id);
     const telHref = 'tel:' + esc(String(phone || '').replace(/\s/g, ''));
     sheet.innerHTML =
       '<header class="topbar">' +
