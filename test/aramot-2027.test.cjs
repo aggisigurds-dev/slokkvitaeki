@@ -111,7 +111,7 @@ test('386: ólokin slökkvikerfisskoðun 2026 heldur árinu í janúar, lokin ge
   const S = les('js/patches/386-slokkvikerfi-skyrsla.js');
   const f = async (rows) => {
     const q = { select: () => q, eq: () => q, in: () => q, order: () => q, limit: async () => ({ data: rows, error: null }) };
-    const c = vm.createContext({ Date: klukka(JAN), console, S: {}, SB: () => ({ from: () => q }) });
+    const c = vm.createContext({ Date: klukka(JAN), console, S: {}, _umf: {}, SB: () => ({ from: () => q }) });
     vm.runInContext(S.match(/  function arNu\(\).*\n/)[0] + brot(S, '  async function saekjaSkodun(k)', '\n  }\n') + '\n  }\n', c);
     c.S.rod = await c.saekjaSkodun({ id: 1 }); return c.arNu();
   };

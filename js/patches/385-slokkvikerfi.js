@@ -104,16 +104,18 @@
   //    Geymt á ÞJÓNINUM (fjórar vélar): flokkur sem á sína geymslu gefur FLOKKUR.merkjaVinnslu (388: brunakerfi_customers);
   //    annars AppSettings[`<flokkur>_vinnsla`] = { [kerfi_id]: ár | -1 }. -1 = handvirkt slökkt (sama regla og 153).
   const VINNSLA_LYKILL = FLOKKUR.key + '_vinnsla';
+  // 2. skoðun ársins (slökkvikerfi, 30.12.2026) á sitt eigið hak; annars stæði hakið frá þeirri fyrri áfram.
+  const vinnslaGildi = r => +r.ar_nu + (+r.umferd > 1 ? +r.umferd / 100 : 0);
   function merktVinnsla(r) {
     if (r.merkt_vinnsla != null) return !!r.merkt_vinnsla;
     const AS = window.AppSettings, m = (AS && AS.path && AS.path(VINNSLA_LYKILL)) || {};
-    return +m[String(r.kerfi_id)] === +r.ar_nu;
+    return +m[String(r.kerfi_id)] === vinnslaGildi(r);
   }
   async function setjaVinnslu(r, on) {
     if (FLOKKUR.merkjaVinnslu) return FLOKKUR.merkjaVinnslu(r, on);
     const AS = window.AppSettings;
     if (!AS || !AS.save || !AS.path) return { ok: false, villa: 'Stillingageymslan (AppSettings) er ekki hlaðin' };
-    const gildi = on ? +r.ar_nu : -1;
+    const gildi = on ? vinnslaGildi(r) : -1;
     const svar = await AS.save({ [VINNSLA_LYKILL]: { [String(r.kerfi_id)]: gildi } });
     if (svar === false) return { ok: false, villa: 'Vistun stillinga mistókst' };
     const nu = (AS.path(VINNSLA_LYKILL) || {})[String(r.kerfi_id)];
@@ -148,7 +150,7 @@
       return { k: 'orukkad', t: 'Órukkað' + vidb, c: 'late', o: 0 };
     }
     if (!r.i_thjonustu) return { k: 'ur', t: r.utan_lista ? 'Ekki á áskriftarlista' : 'Úr þjónustu', c: 'off', o: 9 };
-    if (skodad && r.reikningur_at) return { k: 'buid', t: 'Búið ' + r.ar_nu, c: 'done', o: 5 };
+    if (skodad && r.reikningur_at) return { k: 'buid', t: 'Búið ' + r.ar_nu + (+r.umferd > 1 ? ' · ' + r.umferd + '. skoðun' : ''), c: 'done', o: 5 };
     if (r.skodun_id || merktVinnsla(r)) return { k: 'vinnsla', t: 'Í vinnslu', c: 'work', o: 2 };
     const n = naest(r), nu = new Date(), m0 = new Date(nu.getFullYear(), nu.getMonth(), 1);
     if (!n) return { k: 'oskrad', t: 'Mánuð vantar', c: 'skip', o: 1 };
@@ -336,7 +338,7 @@
     const fyrriAr = r.fyrri_skodun ? +String(r.fyrri_skodun).slice(0, 4) : 0;
     return '<span class="_sk-yrs">' + arin().map(y => {
       let cls = '', tt = y > r.ar_nu ? y + ' — næsta ár, ekki komið að skoðun' : 'Ekki í þjónustu þetta ár';
-      if (med.indexOf(y) >= 0) { cls = (y === r.ar_nu && r.reikningur_at) ? ' lit both' : ' lit on'; tt = 'Skoðunarskýrsla ' + y + (cls.indexOf('both') > 0 ? ' · reikningur' : ''); }
+      if (med.indexOf(y) >= 0) { cls = (y === r.ar_nu && r.reikningur_at) ? ' lit both' : ' lit on'; tt = 'Skoðunarskýrsla ' + y + (cls.indexOf('both') > 0 ? ' · reikningur' : '') + (y === r.ar_nu && +r.umferd > 1 && r.skodun_status !== 'final' ? ' · ' + r.umferd + '. skoðun eftir' : ''); }
       else if (y === fyrriAr) { cls = ' on'; tt = 'Skoðað ' + dm(r.fyrri_skodun) + ' af ' + (r.fyrri_adili || 'öðrum þjónustuaðila'); }
       else if (y === skodunarAr(r) && r.i_thjonustu) {
         const kominn = kominnMan(r);
