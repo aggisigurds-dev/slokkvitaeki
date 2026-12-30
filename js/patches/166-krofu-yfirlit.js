@@ -770,7 +770,7 @@
     const vf = _state.viewFilter || 'krofur';
     const r = await DB.fetchAll((from, to) => {
       let q = SB.from('solur')
-        .select('id,num,customer_nafn,customer_id,customer_base_id,customer_kt,samtals,greitt_med,athugasemdir,krafa_note,created_at,updated_at,paid_at,invoiced_at,krafa_sent_at,dk_invoice_id,is_credit,credit_of,source')
+        .select('id,num,customer_nafn,customer_id,customer_base_id,customer_kt,krafa_netfang,samtals,greitt_med,athugasemdir,krafa_note,created_at,updated_at,paid_at,invoiced_at,krafa_sent_at,dk_invoice_id,is_credit,credit_of,source')
         .eq('greitt_med', 'reikningur');
       if (vf === 'krofur')        q = q.is('paid_at', null).neq('status', 'void'); // útistandandi — void telst ALDREI skuld (2026-08-14, R-000232)
       else if (vf === 'osendar')  q = q.is('paid_at', null).is('krafa_sent_at', null).is('invoiced_at', null).is('dk_invoice_id', null).neq('status', 'void'); // ósendar — ógild sala er aldrei krafa (13.09.2026: prufan R-000597 sat hér)
@@ -1473,7 +1473,7 @@
   function afhNetfang(s) {
     const f = s.customer_id ? (_state.fyrirtMap || {})[s.customer_id] : null;
     const b = s.customer_base_id ? (_state.baseMap || {})[s.customer_base_id] : null;
-    return String((f && f.netfang) || (b && b.netfang) || '').trim();
+    return String(s.krafa_netfang || (f && f.netfang) || (b && b.netfang) || '').trim();
   }
   function afhMerki(v, s) {
     if (!v) return null;
@@ -2945,7 +2945,7 @@
     // fix is the same either way) — email fallback shouldn't depend on kt
     // already being present.
     const recovered = (_state.nameKt || {})[keyName(grp.display)] || null;
-    const email = (fy && fy.netfang) || (baseRow && baseRow.netfang) || (recovered && recovered.netfang) || null;
+    const email = firstSale.krafa_netfang || (fy && fy.netfang) || (baseRow && baseRow.netfang) || (recovered && recovered.netfang) || null;
     const ktHtml = directKt
       ? '<span style="color:#475569;font-family:ui-monospace,Menlo,monospace;font-size:11px">' + esc(directKt) + '</span>'
       : recovered
@@ -4041,7 +4041,7 @@
       //   ógreitt (paid_at null) OG aldrei sent (krafa_sent_at / invoiced_at /
       //   dk_invoice_id öll null) OG status ≠ 'void' OG samtals > 0.
       const r = await DB.fetchAll((from, to) => SB.from('solur')
-        .select('id,num,customer_nafn,customer_id,customer_base_id,customer_kt,samtals,greitt_med,status,athugasemdir,krafa_note,created_at,updated_at,paid_at,invoiced_at,krafa_sent_at,dk_invoice_id,is_credit,credit_of,source')
+        .select('id,num,customer_nafn,customer_id,customer_base_id,customer_kt,krafa_netfang,samtals,greitt_med,status,athugasemdir,krafa_note,created_at,updated_at,paid_at,invoiced_at,krafa_sent_at,dk_invoice_id,is_credit,credit_of,source')
         .or('greitt_med.is.null,greitt_med.neq.reikningur')
         .is('paid_at', null).is('krafa_sent_at', null).is('invoiced_at', null).is('dk_invoice_id', null)
         .or('status.is.null,status.neq.void')

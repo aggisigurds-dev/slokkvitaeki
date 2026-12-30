@@ -119,6 +119,7 @@
     const q = s => _dlg.querySelector(s);
     const ni = q('#_se-note-new');
     if (ni && (ni.value || '').trim()) return true;      // óskráð athugasemd í reitnum
+    if (!_innan && _netfSnert != null && _netfSnert.trim() !== String(_sale.krafa_netfang || '')) return true;   // netfang reikningsins
     const nf = q('#_se-nafn');
     if (nf && (nf.value || '').trim() !== String((_origCustomer && _origCustomer.nafn) || '').trim()) return true;
     const kt = q('#_se-kt');
@@ -218,6 +219,7 @@
       customer_kt: sale.customer_kt || null,
       customer_id: sale.customer_id || null,
       customer_base_id: sale.customer_base_id || null,
+      krafa_netfang: sale.krafa_netfang || null,
       starfsmadur: sale.starfsmadur || 'Kassi',
       linur: linurTilVistunar(JSON.parse(JSON.stringify(Array.isArray(sale.linur) ? sale.linur : []))),
       upphaed_an_vsk: sale.upphaed_an_vsk,
@@ -341,7 +343,7 @@
 
   function openWith(sale, bakfaerd) {
     _utgafa = utgafa(sale);
-    _innanAth = bakfaerd || '';
+    _innanAth = bakfaerd || ''; _netfSnert = null; _netf = null;
     _innan = maBreytaInnan(sale) && !_innanAth;
     _upphafSamtals = Math.round(+sale.samtals || 0); _upphafKunni = sale.customer_id || null;
     _sale = JSON.parse(JSON.stringify(sale)); // deep clone
@@ -571,6 +573,7 @@
             <input id="_se-cust-info" type="text" readonly value="${_sale.customer_id ? 'ID ' + _sale.customer_id : '— ekki tengt —'}" style="${inputStyle};background:#f1f5f9;color:#64748b">
           </div>
         </div>
+        ${!locked && !_sale.is_credit && window.KrafaNetfang ? '<div id="_se-netfang" style="max-width:520px' + (_sale.greitt_med === 'reikningur' ? '' : ';display:none') + '">' + KrafaNetfang.html('_se-netfang-inp', { input: inputStyle }) + '</div>' : ''}
       </div>
 
       <div style="background:#fff;border:1px solid rgba(20,24,34,.14);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 16px -10px rgba(0,0,0,.25);padding:12px 14px 14px;margin-bottom:10px">
@@ -954,9 +957,40 @@
     return qty * effUnit * (1 + vat / 100);
   }
 
+  // Netfang reikningsins (600). Lifir endurteikningu ritilsins; aðeins það sem er slegið inn vistast (krafa_netfang).
+  let _netf = null, _netfSnert = null, _netfTimi = 0;
+  function tengjaNetfang() {
+    const rot = _dlg.querySelector('#_se-netfang'), fyrra = _netf; _netf = null;
+    if (!rot) return;
+    _netf = KrafaNetfang.tengja(rot, { snert: _netfSnert, upphaf: _sale.krafa_netfang || '', fyrra });
+    rot.querySelector('._kn-inp').addEventListener('input', e => { _netfSnert = e.target.value; });
+    if (!fyrra) saekjaNetfang();
+    _dlg.querySelector('#_se-kt').addEventListener('input', saekjaNetfang);
+  }
+  function saekjaNetfang() {
+    clearTimeout(_netfTimi);
+    _netfTimi = setTimeout(saekjaNetfangNu, 250);
+  }
+  function saekjaNetfangNu() {
+    _netfTimi = 0;
+    if (_netf && _dlg && _sale) _netf.saekja({ id: _sale.customer_id, base: _sale.customer_base_id, kt: _dlg.querySelector('#_se-kt').value });
+  }
+  // Á undan vistun: kennitölu sem var breytt rétt í þessu er flett upp fyrst.
+  function netfangKlart() {
+    if (!_netf || _sale.greitt_med !== 'reikningur') return null;
+    if (_netfTimi) { clearTimeout(_netfTimi); saekjaNetfangNu(); }
+    return _netf.tilbuid();
+  }
+  // Það sem vistast; undefined = reiturinn á ekki við eða var ekki snertur, dálkurinn stendur.
+  const netfangTilVistunar = () => _netf && (_netf.breytt() || _netf.annar()) && _sale.greitt_med === 'reikningur' ? _netf.nytt() : undefined;
+
   function wireBody() {
     const mati = _dlg.querySelector('#_se-mati');
-    if (mati) mati.addEventListener('change', () => { _sale.greitt_med = mati.value; synaMismun(); });
+    if (mati) mati.addEventListener('change', () => {
+      _sale.greitt_med = mati.value; synaMismun();
+      const n = _dlg.querySelector('#_se-netfang'); if (n) n.style.display = mati.value === 'reikningur' ? '' : 'none';
+    });
+    tengjaNetfang();
     _dlg.querySelectorAll('#_se-nafn,#_se-kt').forEach(i => i.addEventListener('input', synaMismun));
     const addBtn = _dlg.querySelector('#_se-add-line');
     if (addBtn) addBtn.addEventListener('click', addLine);
@@ -1156,6 +1190,7 @@
             _dlg.querySelector('#_se-kt').value = picked.kennitala || '';
             const idLabel = (picked._src === 'fyrirtaeki') ? ('Fyrirtæki ID ' + picked.id) : ('Einstaklingur ID ' + picked.id);
             _dlg.querySelector('#_se-cust-info').value = idLabel + (picked.afslattur_pct ? ' · ' + picked.afslattur_pct + '% afsl.' : '');
+            saekjaNetfang();
             closeOv();
             // Offer to apply discount automatically
             if (picked.afslattur_pct && _sale.linur.length) {
@@ -1235,6 +1270,8 @@
         return;
       }
       if (!erOvistad()) { if (window.Toast && Toast.show) Toast.show('Engu hefur verið breytt á ' + gamliNum + ' enn.'); return; }
+      await netfangKlart(); if (!enn()) return;
+      if (_netf && sala.greitt_med === 'reikningur' && _netf.villa()) return;
       if (!sala.linur.length) { alert('Nýi reikningurinn hefur engar línur. Notaðu „Aðeins kreditfæra" ef enginn nýr á að koma í staðinn.'); return; }
       const t = recomputeTotals();
       const rod = Object.assign(leidrettingarRod(sala), {
@@ -1246,7 +1283,8 @@
       const upphafl = String((_origCustomer && _origCustomer.kt) || '').replace(/[^0-9]/g, '');
       const annarStadur = String(sala.customer_id || '') !== upphafId;
       // Kennitölu BÆTT á félag sem átti enga er ekki nýr viðskiptavinur: tengingin helst.
-      if (annarStadur || (upphafl && String(rod.customer_kt || '') !== upphafl)) { rod.customer_base_id = null; if (!annarStadur) rod.customer_id = null; }
+      if (annarStadur || (upphafl && String(rod.customer_kt || '') !== upphafl)) { rod.customer_base_id = null; rod.krafa_netfang = null; if (!annarStadur) rod.customer_id = null; }
+      const nf = netfangTilVistunar(); if (nf !== undefined) rod.krafa_netfang = nf;
       // Gömlu línurnar eiga þegar sín verk á Verkstæði; aðeins það sem bættist við í þessum glugga (_ny) fær nýtt.
       sala.linur.forEach(l => { if (l && l._ny !== true) delete l.krefst_verkbeidni; });
       rod.linur.forEach((l, i) => { if (!(sala.linur[i] && sala.linur[i]._ny === true)) delete l.krefst_verkbeidni; });
@@ -1342,6 +1380,8 @@
   async function commitEinu({ finalize, breyting, stadfesta }) {
     const SB = getSB();
     if (!SB) { alert('Engin gagnabankatenging'); return; }
+    const opin = _sale; await netfangKlart(); if (!_dlg || _sale !== opin) return;
+    if (_netf && _sale.greitt_med === 'reikningur' && _netf.villa()) return;
     // Sync form fields back to _sale
     const nafn = _dlg.querySelector('#_se-nafn').value.trim();
     const kt = _dlg.querySelector('#_se-kt').value.trim();
@@ -1412,6 +1452,8 @@
       afslattur: t.afsl,
       athugasemdir: _sale.athugasemdir || ''
     };
+    const nyttNetfang = netfangTilVistunar();
+    if (nyttNetfang !== undefined) update.krafa_netfang = nyttNetfang;
     if (finalize) {
       update.status = 'final';
       // For greitt_sidar drafts, leave paid_at null (still owed); for cash/card finalize sets paid_at
@@ -1439,6 +1481,7 @@
       r = await SB.from('solur').update(update).eq('id', _sale.id);
     }
     if (r.error) { alert('Villa: ' + r.error.message); return; }
+    if (nyttNetfang) _netf.vista();
 
     // Cascade customer change to linked verkbeidnir (R-NNN-V*)
     // 17.09.2026: supabase .update() kastar ekki — catch-ið hér keyrði aldrei.

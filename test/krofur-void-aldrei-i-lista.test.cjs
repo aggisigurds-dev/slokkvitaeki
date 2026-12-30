@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 
 const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'patches', '166-krofu-yfirlit.js'), 'utf8');
-const m = /let q = SB\.from\('solur'\)\s*\.select\('id,num,customer_nafn,customer_id,customer_base_id,customer_kt,samtals,greitt_med,athugasemdir,krafa_note,created_at,updated_at,paid_at[\s\S]*?return q\.order\([^;]*;/.exec(src);
+const m = /let q = SB\.from\('solur'\)\s*\.select\('id,num,customer_nafn,customer_id,customer_base_id,customer_kt,krafa_netfang,samtals,greitt_med,athugasemdir,krafa_note,created_at,updated_at,paid_at[\s\S]*?return q\.order\([^;]*;/.exec(src);
 
 function keyra(vf) {
   const kall = [];

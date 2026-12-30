@@ -85,14 +85,17 @@ var Confirm = {
       var msgHtml = String(msg || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
       dlg.innerHTML =
         '<div style="background:#fff;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,0.3);width:min(420px,calc(100vw - 32px));overflow:hidden">' +
-          '<div style="padding:18px 22px;font-size:14px;line-height:1.5;color:#0f172a">' + msgHtml + '</div>' +
+          '<div style="padding:18px 22px;font-size:14px;line-height:1.5;color:#0f172a">' + msgHtml + (opts.auka ? '<div id="_cfm-auka" style="margin-top:14px"></div>' : '') + '</div>' +
           '<div style="padding:11px 18px;border-top:1px solid #e2e8f0;display:flex;gap:8px;justify-content:flex-end;background:#f8fafc">' +
             '<button id="_cfm-no" type="button" style="min-height:44px;padding:8px 16px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;cursor:pointer;font:inherit;font-size:13px;color:#475569">' + cancelText + '</button>' +
             '<button id="_cfm-ok" type="button" style="min-height:44px;padding:8px 18px;background:' + color + ';color:#fff;border:none;border-radius:7px;cursor:pointer;font:inherit;font-size:13px;font-weight:700">' + okText + '</button>' +
           '</div>' +
         '</div>';
       document.body.appendChild(dlg);
+      // opts.auka(el) teiknar reit undir textann; opts.athuga() → false stöðvar „já" og spurningin stendur (600, netfang á reikning).
+      if (opts.auka) opts.auka(dlg.querySelector('#_cfm-auka'));
       function done(answer) {
+        if (answer && opts.athuga && !opts.athuga()) return;
         dlg.remove();
         document.removeEventListener('keydown', onKey);
         resolve(!!answer);

@@ -36,7 +36,7 @@
     // ── Sókn (afhendingarglugginn) ──
     S + 'button,' + S + 'select{min-height:54px!important}',
     '#_pkc-dialog:not(#_s1):not(#_s2):not(#_s3):not(#_s4) button._pkc-thj{height:54px!important;min-height:54px!important;font-size:14px!important}',
-    S + 'input[type="text"],' + S + 'input[type="number"],' + S + 'input[type="tel"],' + S + 'input:not([type]){min-height:46px!important;font-size:16px!important}',
+    S + 'input[type="text"],' + S + 'input[type="number"],' + S + 'input[type="tel"],' + S + 'input[type="email"],' + S + 'input:not([type]){min-height:46px!important;font-size:16px!important}',
     S + 'input[type="checkbox"]{width:28px!important;height:28px!important}',
     // Nafn | kennitala voru hlið við hlið: kennitölureiturinn var 31 px á breidd í síma (mælt), ein tala sást.
     S + 'div[style*="grid-template-columns:1fr 1fr"]{grid-template-columns:1fr!important}'

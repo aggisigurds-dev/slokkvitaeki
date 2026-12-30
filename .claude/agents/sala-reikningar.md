@@ -895,6 +895,8 @@ Lota 6 (álagspróf á Test fyrirtæki) hafði ekki keyrt söluflæðin þegar �
 > gamla reikningsins. **Heil leið:** Kröfu-vinnugluggi (369) → „✎ Breyta úttektarreikningi“ (önnur úrræði eða „+ Mál“).
 > Vistað sem tegund `annad` með `gogn.undirtegund='breyta_uttekt'`. Kredit og sending eru alltaf Agnars.
 
+> **NETFANG Á REIKNINGINN 30.12.2026 (Agnar: „þegar ég set í reikning þá þyrfti ég helst að geta sett inn tölvupóstinn þar inn“).** Reitur (`600`, `KrafaNetfang`) í staðfestingu söluborðsins, í Sókn og í ritlinum þegar greitt er á reikning. Sérslegið netfang vistast á `solur.krafa_netfang`, aldrei yfir skráð netfang; hafi félagið ekkert er hak sem vistar það líka þar. Sókn sýnir sölulínur og viðbót í EINUM lista („Bætt við“), nema salan sé þegar í kröfu: þá fer viðbótin á nýja sölu og stendur sér.
+
 > **BREYTT Í SAMA GLUGGA 30.12.2026 (Agnar: „bakfæra gamla og gera nýja innan sama gluggans … og sýna þá afslættina þarna").**
 > „Breyta" á lokaðri sölu opnar ritilinn breytanlegan: greidd kort-/reiðufjársala án Payday, eða SEND ógreidd krafa. Línur, afsláttur, greiðslumáti og
 > kúnni breytast á staðnum og „Bakfæra R-… og gera nýjan" klárar bæði í einni staðfestingu (röð 580). Greidd KRAFA og 0 kr sala eru áfram læstar.

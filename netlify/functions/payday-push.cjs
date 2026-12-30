@@ -202,7 +202,11 @@ exports.handler = async (event) => {
     if (sale.customer_id) { try { site = await fetchFyrirtaeki(sale.customer_id); } catch (_) {} }
 
     const payload = buildPayload(sale, customer, { mode, site });
+    // 30.12.2026 (Agnar): netfang sem slegið var inn á ÞENNAN reikning (söluborð, Sókn, ritill) gengur framar skráðu netfangi.
+    const netfangSolu = pickBillingEmail(sale.krafa_netfang);
+    const serslegid = !!netfangSolu && !body.email_override && netfangSolu.toLowerCase() !== String(payload.customer.email || '').toLowerCase();
     if (body.email_override) payload.customer.email = String(body.email_override).trim();
+    else if (netfangSolu) payload.customer.email = netfangSolu;
 
     // ── Bókunarupplýsingar → Payday accountingCost (2026-08-14) ────────────
     // Kostnaðarstöð kúnnans — ferðast í rafræna XML-inu, ólíkt „Vegna:"
@@ -373,9 +377,10 @@ exports.handler = async (event) => {
     const delivery = body.delivery || custPref || 'both';
     const hasEmail = !!(payload.customer.email && /@/.test(payload.customer.email));
     payload.createElectronicInvoice = true;
-    payload.sendEmail = hasEmail && delivery !== 'electronic';
+    // Sérslegið netfang er beiðni um póst: „aðeins rafrænt" á kúnnanum stöðvar hann ekki, en val á sendiskjánum (body.delivery) gerir það.
+    payload.sendEmail = hasEmail && (delivery !== 'electronic' || (serslegid && !body.delivery));
 
-    const custEmail = payload.customer.email || (customer && customer.netfang) || '';
+    const custEmail = payload.customer.email || '';   // buildPayload hefur valið netfangið og borið kennitöluna saman
 
     // 17.11.2026 (lota 9, Óðins regla #10): MINNI á höfnun rafræns reiknings per kennitölu. Línan að ofan þvingar XML
     // á hverja sendingu, svo kúnni sem Payday hefur sagt „does not accept electronic invoices" um fékk nýja höfnun og
@@ -607,7 +612,11 @@ function buildPayload(sale, customer, opts) {
   // fyrsta netfangið. Vanti grunnfélagið netfang er netfang STAÐARINS notað —
   // en AÐEINS ef kennitala staðarins passar við söluna (_siteOk, sama vörn og
   // „Vegna:" hér að neðan — PK-skörun getur bent á ótengt fyrirtæki).
-  const email = pickBillingEmail((customer && customer.netfang) || '')
+  // 30.12.2026: grunnfélagið situr eftir á sölunni þegar skipt er um kennitölu. Netfang þess gildir aðeins beri það sömu kennitölu og salan,
+  // annars færi reikningurinn á fyrri viðskiptavin. Kennitala sem vantar öðrum megin breytir engu frá því sem var.
+  const _saleKt = _ktDigits(sale.customer_kt), _custKt = _ktDigits(customer && customer.kennitala);
+  const _custNetfangOk = !_saleKt || _saleKt === '9999999999' || !_custKt || _custKt === _saleKt;
+  const email = pickBillingEmail((_custNetfangOk && customer && customer.netfang) || '')
              || (_siteOk ? pickBillingEmail(_site.netfang || '') : '');
   const _nrBit = (_siteOk && _site.stadur_nr != null && String(_site.stadur_nr).trim() !== '')
     ? ('nr. ' + String(_site.stadur_nr).trim()) : '';

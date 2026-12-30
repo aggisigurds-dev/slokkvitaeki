@@ -644,7 +644,7 @@ html[data-bh="1"],html[data-bh="1"] body{overflow-x:hidden}
 <!-- Problem registry: loads right after db.js so window.logProblem + auto error
      capture are live before every patch below (records problems to app_problems). -->
 <script src="/js/patches/309-problem-registry.js?v=20261216ein"></script>
-<script src="/js/utils.js?v=20261230k"></script>
+<script src="/js/utils.js?v=20261230m"></script>
 <!-- Ar (líðandi ár og árin á undan) og isTala: á undan öllum patchum sem sýna ársdálka -->
 <script src="/js/is-snid.js?v=20261228ar"></script>
 <!-- 312: EIN uppspretta skoðunarmánaðar/tækjafjölda — hlaðið snemma svo allir flötir lesi sama stað -->
@@ -674,7 +674,7 @@ html[data-bh="1"],html[data-bh="1"] body{overflow-x:hidden}
 <script defer src="/js/patches/03-vidsk-revamp.js?v=20261224z"></script>
 <!-- DJÚPDVALI 13.10.2026 (docs/DJUPDVALI.md): <script defer src="/js/patches/04-verkdagbok.js?v=20260921a"></script> -->
 <script defer src="/js/patches/06-pos-fixes.js?v=20261229skn"></script>
-<script defer src="/js/patches/07-sala-checkout-dialog.js?v=20261229skn"></script>
+<script defer src="/js/patches/07-sala-checkout-dialog.js?v=20261230m"></script>
 <script defer src="/js/patches/08-qr-label-customer.js?v=20261230midi"></script>
 <!-- DJÚPDVALI 13.10.2026 (docs/DJUPDVALI.md): <script defer src="/js/patches/09-verkdagbok-attachments.js?v=20260926a"></script> -->
 <script defer src="/js/patches/10-sala-receipt-redesign.js?v=20261218linuafslprod"></script>
@@ -731,6 +731,7 @@ html[data-bh="1"],html[data-bh="1"] body{overflow-x:hidden}
 <script defer src="/js/patches/55-product-images.js?v=20261119snz"></script>
 <!-- 599: staðarkóði (kennitala + staðarnúmer). Hrein föll; hlaðin á undan notendum sínum (56 alheimsleit, 157 Allir viðskiptavinir). -->
 <script defer src="/js/patches/599-stadarkodi.js?v=20261230nr"></script>
+<script defer src="/js/patches/600-krafa-netfang.js?v=20261230m"></script>
 <script defer src="/js/patches/56-global-search.js?v=20261230nr"></script>
 <script defer src="/js/patches/57-qr-codes.js?v=20261216stafs"></script>
 <script defer src="/js/patches/58-device-history.js?v=20261012vakt"></script>
@@ -799,7 +800,7 @@ html[data-bh="1"],html[data-bh="1"] body{overflow-x:hidden}
 <script defer src="/js/patches/120-broken-units-workflow.js?v=20261224bok"></script>
 <!-- 17.11.2026: ThjSkipti — ein heimild um pörun tækis ↔ þjónustuvöru ↔ sölulínu (hleðsla ⇄ yfirferð); á undan 121 og 430 sem nota hana -->
 <script defer src="/js/patches/518-thj-skipti.js?v=20261218linuafslprod"></script>
-<script defer src="/js/patches/121-pickup-checkout.js?v=20261230a"></script>
+<script defer src="/js/patches/121-pickup-checkout.js?v=20261230m"></script>
 <script defer src="/js/patches/466-taeki-saga-sott.js?v=20261014b"></script>
 <script defer src="/js/patches/122-samningshafar-receive.js?v=20261224u"></script>
 <script defer src="/js/patches/123-uttektarskyrsla.js?v=20261119snz"></script>
@@ -1274,12 +1275,12 @@ var Lanstaeki = {
     <script src="/js/navfix.js?v=20261119snz"></script>
     <script src="/js/vbu.js?v=20261123m"></script>
     <script src="/js/vorur-lesa.js?v=20261123p"></script>
-    <script src="/js/pos.js?v=20261229skn"></script>
+    <script src="/js/pos.js?v=20261230m"></script>
 <script defer src="/js/patches/138-byrjunargjald-toggle.js?v=20261229gj"></script>
 <script defer src="/js/patches/139-print-brother-labels.js?v=20261230midi"></script>
 <script defer src="/js/patches/140-shelf-dropdown.js?v=20260730txt"></script>
 <script defer src="/js/patches/141-companies-enter-fix.js?v=20261119snz"></script>
-<script defer src="/js/patches/142-sale-editor.js?v=20261230b"></script>
+<script defer src="/js/patches/142-sale-editor.js?v=20261230m"></script>
 <script defer src="/js/patches/143-drog-list.js?v=20261224s"></script>
 <script defer src="/js/patches/501-geymd-drog.js?v=20261110b"></script>
 <script defer src="/js/patches/502-verdlistar.js?v=20261229a"></script>
@@ -1315,7 +1316,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/165-visit-workflow.js?v=20261230a"></script>
 <script defer src="/js/patches/372-payday-spegill.js?v=20260911a"></script>
 <script defer src="/js/patches/373-leidsogn-uttektarplan.js?v=20260925afk"></script>
-<script defer src="/js/patches/166-krofu-yfirlit.js?v=20261227ne"></script>
+<script defer src="/js/patches/166-krofu-yfirlit.js?v=20261230m"></script>
 <script defer src="/js/patches/167-hreyfingarlisti.js?v=20261230b"></script>
 <script defer src="/js/patches/168-company-inspection-report.js?v=20261230a"></script>
 <script defer src="/js/patches/176-company-report-email.js?v=20261216stafs"></script>
@@ -1666,7 +1667,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/593-brunakerfi-teikningar.js?v=20261228b"></script><!-- 27.12.2026: Brunakerfi — hæðirnar með reykskynjurunum (smáspennublöð) í léttum skoðara án 3D; takki í teikningarglugga, skýrslu og bílstjóra -->
 <script defer src="/js/patches/594-glosur.js?v=20261228k"></script><!-- 27.12.2026 (Agnar): flipinn Glósur á hverju fyrirtæki — skjöl (ritill) og töflur (formúlur) með myndum; taflan fyrirtaeki_glosur, lokuð fata glosur -->
 <script defer src="/js/patches/595-brunakerfi-sjalfvirkt.js?v=20261227a"></script><!-- 27.12.2026: Brunakerfi — hökin af teikningunni fara í „Í lagi“ í opnum drögum og samantekt skoðunar semst úr skýrslunni -->
-<script defer src="/js/patches/596-snertifletir.js?v=20261228a"></script><!-- 28.12.2026 (Agnar): snertifletir 44 px í körfu, Sókn og á verkstæðismiðum, aðeins á snertiskjá eða þröngum skjá. Aðeins CSS. -->
+<script defer src="/js/patches/596-snertifletir.js?v=20261230m"></script><!-- 28.12.2026 (Agnar): snertifletir 44 px í körfu, Sókn og á verkstæðismiðum, aðeins á snertiskjá eða þröngum skjá. Aðeins CSS. -->
 <script defer src="/js/patches/482-reikninga-pdf-vordur.js?v=20261224a"></script>
 <!-- 26.10.2026: Fyrirtækjasíða — „Þjónustugátt ↗“ í nafnaröð borðans: opin gátt félagsins (eða höfuðfélags rekstrarfélagsins) beint á þessa eign -->
 <script defer src="/js/patches/486-gatt-hlekkur.js?v=20261026a"></script>
@@ -1729,7 +1730,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/420-stjornstod-samstilling.js?v=20261210a"></script>
 <script defer src="/js/patches/421-profill-lifandi.js?v=20261216akkeri"></script>
 <script defer src="/js/patches/422-verkstaedi-tenging.js?v=20261012blatt"></script>
-<script defer src="/js/patches/424-brunastal-gluggar.js?v=20261217voruval"></script>
+<script defer src="/js/patches/424-brunastal-gluggar.js?v=20261230m"></script>
 <!-- 01.10.2026: Verkspjaldið — eitt verk, einn gluggi (sala → verkstæði → afhending). Afturkall: AppSettings verkspjald.af = true -->
 <script defer src="/js/patches/597-kutar-midar.js?v=20261229kut"></script>
 <script defer src="/js/patches/598-leturgolf-fiff.js?v=20261230a"></script><!-- 598: leturgólf 12 px, taflan í Fyrirtæki í Þjónustu rúmast, snertisvæði árreita, kontrast (aðeins CSS) -->

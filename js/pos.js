@@ -1470,7 +1470,7 @@
       if(checkout._lastSig===_dupSig && Date.now()-(checkout._lastTs||0)<120000){
         if(!(await Confirm.show('Sama kúnni og sama upphæð var vistuð fyrir innan við 2 mín.\nVista söluna aftur?')))return;
       }
-      var sr=await DB.sb.from('solur').insert({num:preNum||undefined,starfsmadur:'Kassi',customer_nafn:cust,customer_id:state.customer.co_id,customer_kt:custKt,linur:linur,upphaed_an_vsk:exR,vsk_upphaed:vskR,afslattur:discKr,samtals:samtalsR,greitt_med:pmLabel,athugasemdir:saleNotes,status:saleStatus,source:'pos',paid_at:isPaidNow?nowIso:null,paid_method:isPaidNow?pmLabel:null}).select().single();
+      var sr=await DB.sb.from('solur').insert({num:preNum||undefined,starfsmadur:'Kassi',customer_nafn:cust,customer_id:state.customer.co_id,customer_kt:custKt,linur:linur,upphaed_an_vsk:exR,vsk_upphaed:vskR,afslattur:discKr,samtals:samtalsR,greitt_med:pmLabel,athugasemdir:saleNotes,status:saleStatus,source:'pos',paid_at:isPaidNow?nowIso:null,paid_method:isPaidNow?pmLabel:null,krafa_netfang:(pmCode==='reikningur'&&window._pendingKrafaNetfang)||null}).select().single();
       if(sr.error)throw sr.error;
       checkout._lastSig=_dupSig; checkout._lastTs=Date.now();   // muna síðustu sölu fyrir tvítöku-vörnina
 
@@ -1527,6 +1527,7 @@
       }
       window._pendingReikningurNum = '';
       window._pendingPaymentMethod = '';
+      window._pendingKrafaNetfang = null;
       // Auto-tengja reikning við fyrirtækjaprófílinn (reikningsdálk árstöflunnar,
       // patch 199) um leið og reikningssala er vistuð. Keyrt í bakgrunni (ekki
       // beðið eftir) svo það tefji ekki afgreiðsluna; aðeins fyrir þjónustu-

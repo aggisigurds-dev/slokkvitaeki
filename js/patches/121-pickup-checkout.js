@@ -655,7 +655,7 @@
             const iE = urVerki ? saleLinur.indexOf(s.gLina) : -1, i = iE >= 0 ? iE : T.finnaLinu(saleLinur, gamla, d);
             if (i < 0) {
               if (!s.upph) s.upph = { teg: d.teg };
-              s.ath = 'fann ekki línuna á sölunni, verðið er óbreytt — lagaðu það undir „Verð á seldum tækjum“';
+              s.ath = 'fann ekki línuna á sölunni, verðið er óbreytt — lagaðu það undir „Línur á reikningi“';
             } else {
               const L = saleLinur[i];
               if (!s.upph) s.upph = { teg: d.teg, lina: { desc: L.desc, product_id: L.product_id, unit_price_ex_vat: L.unit_price_ex_vat, vsk_pct: L.vsk_pct } };
@@ -681,6 +681,16 @@
     }
 
     // Render body and totals
+    // Netfang reikningsins (600): það sem er slegið inn lifir endurteikningu gluggans.
+    let netf = null, netfSnert = null, netfTimi = 0, netfKt = null;
+    function saekjaNetfang() {
+      const e = dlg.querySelector('#_pkc-cust-kt'), sKt = String((sale && sale.customer_kt) || '').replace(/\D/g, '');
+      // Send sala: viðbótin fer á kennitölu SÖLUNNAR (vistaSendaSolu), svo netfangið er hennar þótt reiturinn sé annar.
+      const kt = erSend() && sKt.length === 10 && sKt !== '9999999999' ? sKt : ((e && e.value) || '').replace(/\D/g, '') || sKt;
+      if (!netf || !dlg.isConnected || kt === netfKt || (kt && kt.length !== 10)) return;
+      netfKt = kt; netf.saekja({ id: sale && sale.customer_id, base: sale && sale.customer_base_id, kt });
+    }
+
     function renderBody() {
       const body = dlg.querySelector('#_pkc-body');
       let html = '';
@@ -701,7 +711,7 @@
       const curSimi = fS != null ? fS : (job.phone || simiSystkina || '');
       html += '<div style="margin-bottom:14px;padding:11px 13px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px">' +
         '<div style="font-size:12px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px">Upplýsingar á reikning</div>' +
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(max(240px,40%),1fr));gap:8px">' +
           '<div>' +
             '<label style="display:block;font-size:10px;color:#64748b;font-weight:600;margin-bottom:3px">Nafn</label>' +
             '<input id="_pkc-cust-nafn" type="text" value="' + esc(curNafn) + '" style="width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:13px;box-sizing:border-box">' +
@@ -713,10 +723,16 @@
           '<div>' +
             '<label style="display:block;font-size:10px;color:#64748b;font-weight:600;margin-bottom:3px">Sími</label>' +
             '<input id="_pkc-cust-simi" type="tel" value="' + esc(curSimi) + '" style="width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:13px;box-sizing:border-box">' +
+          // 30.12.2026 (Agnar, teiknað á skjáskot): athugasemdin hingað upp og netfang reikningsins við hliðina, á undan tækjunum.
+            '<label style="display:flex;align-items:center;gap:8px;min-height:32px;margin-top:6px;cursor:pointer">' +
+              '<input type="checkbox" id="_pkc-printnote"' + (pickupPrintNote ? ' checked' : '') + ' style="width:18px;height:18px;cursor:pointer;flex-shrink:0">' +
+              '<span style="font-size:13px;font-weight:700;color:#11141c">Athugasemd prentast á reikninginn</span>' +
+            '</label>' +
+            '<textarea id="_pkc-salenote" rows="1" aria-label="Athugasemd á reikning" placeholder="t.d. Beiðnisnúmer nr 9847265" style="display:block;width:100%;min-height:44px;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:14px;box-sizing:border-box;resize:vertical">' + esc(pickupSaleNote) + '</textarea>' +
           '</div>' +
-          '<div style="display:flex;align-items:end">' +
-            '<div style="font-size:10px;color:#94a3b8;line-height:1.35">Þú getur breytt nafni og bætt við kennitölu áður en kvittunin er prentuð.</div>' +
-          '</div>' +
+          (window.KrafaNetfang ? '<div id="_pkc-netfang">' + KrafaNetfang.html('_pkc-cust-netfang', {
+            label: 'display:block;font-size:10px;color:#64748b;font-weight:600;margin-bottom:3px',
+            input: 'width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:13px;box-sizing:border-box' }) + '</div>' : '') +
         '</div>' +
       '</div>';
 
@@ -763,7 +779,7 @@
       }
       html += '</div>';
 
-      // ── Section 1b: Verð á seldum tækjum (2026-07-01) ───────────────────
+      // ── Section 1b: Línur á reikningi (2026-07-01) ───────────────────
       // The original sale lines are the actual charge. Expose each line's unit
       // price as an editable field so the operator can adjust a price at Sótt
       // (not just apply a blanket % afsláttur). saleLinur === sale.linur by
@@ -775,15 +791,14 @@
         if (origAfslKr) urSoluAVidbot.set(ex, { adur: 0, eftir: ex.discount_pct });
       } });   // vara sem bætist við fær sama afslátt og hinar
       html += '<div id="_pkc-afsl-bordi" role="status" style="margin-bottom:12px;padding:9px 12px;border:1px solid #c6d1dd;border-left:4px solid #475569;border-radius:8px;background:#f8fafc;font-size:13.5px;line-height:1.45;font-weight:600;color:#0f172a"></div>';
+      const send = erSend(); let solRadir = '', solNedan = '';
       if (saleLinur.length) {
-        html += '<div style="margin-bottom:14px"><div style="font-size:12px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px">Verð á seldum tækjum</div>' +
-          '<div style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">';
         saleLinur.forEach((l, li) => {
           const q = +l.qty || 0;
           const price = +l.unit_price_ex_vat || 0;
           const vsk = (l.vsk_pct == null ? 24 : +l.vsk_pct);
           const syn = linuSyn(l, false), disc = syn.pct;
-          html += '<div class="_pkc-priced-row" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #f1f5f9">' +
+          solRadir += '<div class="_pkc-priced-row" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #f1f5f9">' +
             '<div class="_pkc-priced-name" style="flex:1;min-width:0">' +
               '<div style="font-size:13px;font-weight:600;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(l.desc || l.name || 'Lína') + '</div>' +
               '<div style="font-size:11px;color:#64748b;margin-top:3px;display:flex;align-items:center;gap:5px">' +
@@ -802,48 +817,29 @@
             // 2026-08-19 (ósk Agnars): qty is now inline-editable so the operator
             // can bill the ACTUAL amount delivered — e.g. a 100gr CO₂ line entered
             // as ×26 but only 20 were really filled. Mirrors the extras-qty input.
-            '<div style="display:flex;align-items:center;gap:6px">' +
+            '<div style="display:flex;align-items:center;gap:6px;padding-bottom:16px">' +
               '<input class="_pkc-line-qty" data-li="' + li + '" type="number" min="1" step="1" value="' + q + '" style="width:56px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:13px;text-align:center;font-variant-numeric:tabular-nums">' +
               '<span style="color:#475569;font-size:12px;min-width:46px">×' + (window.Kutar && Kutar.grammVara(l.desc) ? ' 100 g' : '') + '</span>' +
             '</div>' +
-            '<div class="_pkc-line-tot' + (disc ? ' afsl' : '') + '" style="font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;min-width:80px;text-align:right">' + totHtml(syn) + '</div>' +
+            '<div class="_pkc-line-tot' + (disc ? ' afsl' : '') + '" style="font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;min-width:80px;padding-bottom:16px;text-align:right">' + totHtml(syn) + '</div>' +
+            (send ? '' : '<span aria-hidden="true" style="width:44px;flex:none"></span>') +   // undir × á viðbót, svo dálkarnir standist á
           '</div>';
         });
-        html += '</div>' +
-          (urVerki ? '<div id="_pkc-ur-verki" style="font-size:12px;color:#334155;margin-top:5px">' + (greiddLina ? 'Salan er greidd en bar engar línur. Upphæðin sem var greidd stendur.' : 'Salan bar engar línur. Verðið er tekið af verkinu og vistast svona.') + '</div>' : '') +
-          '<div style="font-size:10px;color:#94a3b8;margin-top:3px">Breyttu einingaverði m. vsk (fullt verð sem viðskiptavinur greiðir) eða afslætti á línu (%). Talan á línunni er allur afslátturinn sem hún ber.</div>' +
-        '</div>';
+        solNedan = (urVerki ? '<div id="_pkc-ur-verki" style="font-size:12px;color:#334155;margin-top:5px">' + (greiddLina ? 'Salan er greidd en bar engar línur. Upphæðin sem var greidd stendur.' : 'Salan bar engar línur. Verðið er tekið af verkinu og vistast svona.') + '</div>' : '') +
+          '<div style="font-size:12px;color:#3a4250;margin-top:5px">Verð er með vsk. Talan í % er allur afslátturinn sem línan ber.</div>';
       }
 
-      // 2026-06-23: sale note → prints on the reikningur (left, under customer).
-      // The athugasemd typed in KARFA; editable here, the checkbox decides if it
-      // prints (handed to SalaInvoice as vegnaRaw at print time).
-      html += '<div style="margin-bottom:14px">' +
-        '<label style="display:flex;align-items:center;gap:8px;margin-bottom:6px;cursor:pointer">' +
-          '<input type="checkbox" id="_pkc-printnote"' + (pickupPrintNote ? ' checked' : '') + ' style="width:17px;height:17px;cursor:pointer;flex-shrink:0">' +
-          '<span style="font-size:12px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.05em">Athugasemd á reikning</span>' +
-        '</label>' +
-        '<textarea id="_pkc-salenote" rows="2" placeholder="t.d. Beiðnisnúmer nr 9847265" style="width:100%;padding:8px 11px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:13px;box-sizing:border-box;resize:vertical">' + esc(pickupSaleNote) + '</textarea>' +
-        '<div style="font-size:10px;color:#94a3b8;margin-top:3px">Hakað → prentast vinstra megin á reikningnum, undir viðskiptavininn.</div>' +
-      '</div>';
-
-      // ── Section 2: Replacement / extra products to add ──────────────────
-      html += '<div style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
-        '<div style="font-size:12px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.05em">Ný tæki / aukalega</div>' +
-        '<button id="_pkc-add-extra" type="button" style="padding:5px 11px;background:#dbeafe;border:1px solid #bfdbfe;color:#1e40af;border-radius:6px;cursor:pointer;font:inherit;font-size:12px;font-weight:600">+ Bæta við</button>' +
-      '</div>';
-      if (pickupRukkad.length) html += '<div id="_pkc-rukkad" style="font-size:12px;color:#334155;margin-bottom:6px"><b>Þegar rukkað í fyrri afhendingu, ekki bætt við aftur:</b> ' + esc(pickupRukkad.join(', ')) + '</div>';
+      let vid = '';
+      if (pickupRukkad.length) vid += '<div id="_pkc-rukkad" style="font-size:12px;color:#334155;margin-bottom:6px"><b>Þegar rukkað í fyrri afhendingu, ekki bætt við aftur:</b> ' + esc(pickupRukkad.join(', ')) + '</div>';
+      let vidRadir = '';
       if (pickupExtras.length) {
-        html += '<div style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">';
         pickupExtras.forEach((ex, i) => {
           const syn = linuSyn(ex, true);
           // F1 fix: qty is now an inline editable input.
           // 17.11.2026: þjónusta tækis sem fer ekki út (Ónýtt / hak af) er ekki rukkuð — línan stendur dauf.
           const sleppt = !!(ex._thj && unitState.some(s => s.unit && s.unit.id === ex._unitId && !s.checked));
-          const wsTag = (ex._fromWorkshop
-            ? ' <span style="font-size:9px;background:#fee2e2;color:#991b1b;padding:1px 7px;border-radius:99px;font-weight:700;vertical-align:middle">🔧 frá verkstæði</span>'
-            : '') + (sleppt ? ' <span style="font-size:9px;background:#e2e8f0;color:#475569;padding:1px 7px;border-radius:99px;font-weight:700;vertical-align:middle">ekki rukkað — tækið fer ekki út</span>' : '');
-          html += '<div class="_pkc-priced-row _pkc-extra-row" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #f1f5f9' + (sleppt ? ';opacity:.55' : '') + '">' +
+          const wsTag = ' <span class="_pkc-nytt" style="display:inline-block;font-size:11px;line-height:18px;background:#fff7ed;color:#7c2d12;border:1px solid #d9a27c;padding:0 7px;border-radius:4px;font-weight:700;vertical-align:middle">' + (ex._fromWorkshop ? 'Bætt við á verkstæði' : 'Bætt við') + '</span>' + (sleppt ? ' <span style="font-size:9px;background:#e2e8f0;color:#475569;padding:1px 7px;border-radius:99px;font-weight:700;vertical-align:middle">ekki rukkað — tækið fer ekki út</span>' : '');
+          vidRadir += '<div class="_pkc-priced-row _pkc-extra-row" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #f1f5f9' + (sleppt ? ';opacity:.55' : '') + '">' +
             '<div class="_pkc-priced-name" style="flex:1;min-width:0">' +
               '<div style="font-size:13px;font-weight:600;color:#0f172a">' + esc(ex.name) + wsTag + '</div>' +
               // 2026-07-01: unit price is now inline-editable so the operator can
@@ -855,20 +851,29 @@
                 '<span>kr m. vsk (' + (ex.vsk_pct || 24) + '%)</span>' +
               '</div>' +
             '</div>' +
-            '<div><label style="display:flex;align-items:center;justify-content:center;gap:3px;font-size:12px"><input class="_pkc-extra-disc _pkc-line-disc' + (syn.pct ? ' virk' : '') + '" data-i="' + i + '" type="number" min="0" max="100" step="0.01" value="' + syn.pct + '" aria-label="Afsláttur á ' + esc(ex.name) + '" style="width:52px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;text-align:center">%</label><span class="_pkc-ur" style="' + merkiStill + '">' + esc(syn.merki) + '</span></div>' +
-            '<div style="display:flex;align-items:center;gap:6px">' +
+            '<div><label style="display:flex;align-items:center;justify-content:center;gap:4px;font-size:12px"><input class="_pkc-extra-disc _pkc-line-disc' + (syn.pct ? ' virk' : '') + '" data-i="' + i + '" type="number" min="0" max="100" step="0.01" value="' + syn.pct + '" aria-label="Afsláttur á ' + esc(ex.name) + '" style="width:52px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;text-align:center">%</label><span class="_pkc-ur" style="' + merkiStill + '">' + esc(syn.merki) + '</span></div>' +
+            '<div style="display:flex;align-items:center;gap:6px;padding-bottom:16px">' +
               '<input class="_pkc-extra-qty" data-i="' + i + '" type="number" min="1" step="1" value="' + (ex.qty || 1) + '" style="width:56px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:13px;text-align:center;font-variant-numeric:tabular-nums">' +
-              '<span style="color:#94a3b8;font-size:12px">×</span>' +
+              '<span style="color:#475569;font-size:12px;min-width:46px">×</span>' +
             '</div>' +
-            '<div class="_pkc-line-tot' + (syn.nett < syn.fullt - 0.5 ? ' afsl' : '') + '" style="font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;min-width:80px;text-align:right">' + totHtml(syn) + '</div>' +
-            '<button class="_pkc-rm-extra" data-i="' + i + '" type="button" title="Eyða línu" style="background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:18px;padding:2px 6px">×</button>' +
+            '<div class="_pkc-line-tot' + (syn.nett < syn.fullt - 0.5 ? ' afsl' : '') + '" style="font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;min-width:80px;padding-bottom:16px;text-align:right">' + totHtml(syn) + '</div>' +
+            '<button class="_pkc-rm-extra" data-i="' + i + '" type="button" title="Taka línuna út" aria-label="Taka ' + esc(ex.name) + ' út" style="background:none;border:none;color:#3a4250;cursor:pointer;font-size:20px;min-width:44px;min-height:44px;padding:0">×</button>' +
           '</div>';
         });
-        html += '</div>';
-      } else {
-        html += '<div style="padding:14px;text-align:center;color:#94a3b8;font-size:12px;border:1px dashed #cbd5e1;border-radius:8px;font-style:italic">Engin viðbót — smelltu „+ Bæta við" til að bjóða nýtt</div>';
       }
-      html += '</div>';
+      // 30.12.2026 (Agnar: „allt of óljóst þegar það er bætt einhverju við verkið, kemur þá í sitthvorum glugganum"): sölulínur og viðbót
+      // standa í EINUM lista. Undantekning: sala sem er þegar í kröfu — þar fer viðbótin á NÝJA sölu og má ekki líta út fyrir að vera á hinni.
+      const KH = 'font-size:12px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.05em';
+      const listi = r => '<div style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">' + r + '</div>';
+      const tomt = t => '<div style="padding:14px;text-align:center;color:#3a4250;font-size:13px">' + t + '</div>';
+      const haus = (t, takki) => '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;margin-bottom:6px"><div style="' + KH + '">' + t + '</div>' +
+        (takki ? '<button id="_pkc-add-extra" type="button" style="min-height:44px;padding:5px 16px;border:1px solid #cbd5e1;border-radius:6px;cursor:pointer;font:inherit;font-size:13px;font-weight:700">+ Bæta við línu</button>' : '') + '</div>';
+      if (send) {
+        if (solRadir) html += '<div style="margin-bottom:14px">' + haus('Línur á ' + esc((sale && sale.num) || 'sölunni') + ', þegar í kröfu') + listi(solRadir) + solNedan + '</div>';
+        html += '<div style="margin-bottom:14px">' + haus('Viðbót á nýja sölu', true) + vid + listi(vidRadir || tomt('Engin viðbót.')) + '</div>';
+      } else {
+        html += '<div style="margin-bottom:14px">' + haus('Línur á reikningi', true) + vid + listi((solRadir + vidRadir) || tomt('Engin lína er á sölunni enn.')) + solNedan + '</div>';
+      }
 
       // ── Section 3: Final adjustments — discount + free-text note ────────
       // 2026-05-24: Lets the operator apply a percent discount and jot a
@@ -1036,6 +1041,17 @@
         noteInp.addEventListener('input', () => { pickupNote = noteInp.value; });
       }
       // 2026-06-23: editable sale-note + "prentast á reikning" checkbox.
+      const nr = body.querySelector('#_pkc-netfang');
+      if (nr) {
+        // Endurteikning (hak, viðbót): sami hjálpari heldur svarinu sem er komið, svo ekkert blikkar og ekkert er sótt aftur.
+        const fyrraNetf = netf;
+        netf = KrafaNetfang.tengja(nr, { snert: netfSnert, upphaf: (sale && sale.krafa_netfang) || '', fyrra: fyrraNetf });
+        nr.querySelector('._kn-inp').addEventListener('input', e => { netfSnert = e.target.value; });
+        if (!fyrraNetf) saekjaNetfang();
+        const ktI = body.querySelector('#_pkc-cust-kt');
+        // „Fletta upp" skrifar gildið með kóða: change næst þá, og blur grípur rest.
+        ['input', 'change', 'blur'].forEach(t => ktI.addEventListener(t, () => { clearTimeout(netfTimi); netfTimi = setTimeout(saekjaNetfang, 250); }));
+      }
       const saleNoteInp = body.querySelector('#_pkc-salenote');
       if (saleNoteInp) saleNoteInp.addEventListener('input', () => { pickupSaleNote = saleNoteInp.value; });
       const printChk = body.querySelector('#_pkc-printnote');
@@ -1172,6 +1188,11 @@
 
     // Wire finalize
     dlg.querySelector('#_pkc-finalize').addEventListener('click', async () => {
+      if (netf) {   // skráða netfangið þarf að vera komið áður en spurt er hvert reikningurinn fer
+        const tk = dlg.querySelector('#_pkc-finalize'); tk.disabled = true;
+        try { clearTimeout(netfTimi); saekjaNetfang(); await netf.tilbuid(); } finally { tk.disabled = false; }
+        if (!dlg.isConnected) return;
+      }
       const t = calcTotals();
       // If sale was paid upfront, the payment selector isn't rendered —
       // reuse the existing greitt_med from the sale row instead.
@@ -1184,8 +1205,11 @@
       const customerInfo = {
         nafn: (dlg.querySelector('#_pkc-cust-nafn')?.value || '').trim(),
         kt: (dlg.querySelector('#_pkc-cust-kt')?.value || '').trim(),
-        simi: (dlg.querySelector('#_pkc-cust-simi')?.value || '').trim()
+        simi: (dlg.querySelector('#_pkc-cust-simi')?.value || '').trim(),
+        // krafa_netfang: undefined = reiturinn er ekki til · null = skráða netfangið gildir · fer = það sem reikningurinn fer á (sýnt í spurningunni)
+        krafa_netfang: netf ? netf.nytt() : undefined, fer: netf ? netf.fer() : null
       };
+      if (netf && netf.villa()) return;
       const finalBtn = dlg.querySelector('#_pkc-finalize');
       const btnTexti = finalBtn.textContent;
       finalBtn.disabled = true;
@@ -1218,6 +1242,7 @@
         // leggist ekki ofan á sjálfan sig; breyttir reitir koma í hans stað.
         const ut = (await finalizePickup(job, sale, unitState, pickupExtras, payMethod, t, customerInfo,
           pickupDiscReplace ? pickupDiscountPct : 0, pickupDiscReplace ? pickupDiscountKr : 0, pickupNote, pickupDiscReplace, saleLinur)) || {};
+        if (netf) netf.vista();
         // Send sala: kvittun og tilkynning sýna það sem var greitt NÚNA (viðbótin), ekki eldri söluna.
         const sendur = ut.sendSala ? { gamla: (sale && sale.num) || '', vidbot: ut.vidbot || null } : null;
         // Reset extras + final-adjustments state for next pickup
@@ -1281,6 +1306,9 @@
         vsk_pct: +p.vsk_prosenta || 24
       });
       if (typeof window._pkcRefresh === 'function') window._pkcRefresh();
+      // Nýja línan sést strax: áður lenti hún undir brún gluggans og ekkert virtist gerast.
+      const radir = document.querySelectorAll('#_pkc-body ._pkc-extra-row'), ny = radir[radir.length - 1];
+      if (ny && ny.scrollIntoView) ny.scrollIntoView({ block: 'center' });
     }));
   }
 
@@ -1411,7 +1439,8 @@
     return 'Reikningurinn og krafan fara STRAX út í Payday þegar þú staðfestir.\n\n' +
       'Viðskiptavinur: ' + ((info && info.nafn) || 'nafn vantar') + '\n' +
       'Kennitala: ' + (kt ? kt.slice(0, 6) + '-' + kt.slice(6) + (slegin ? '' : ' (skráð á söluna; reiturinn í glugganum er tómur eða rangur)') : 'engin í glugganum. Finnist engin á viðskiptavininum fer krafan ekki út') + '\n' +
-      'Upphæð: ' + fmtKr(upphaed) + ' m. vsk';
+      'Upphæð: ' + fmtKr(upphaed) + ' m. vsk' +
+      (info && info.fer != null ? '\nNetfang: ' + (info.fer || (info.fer === false ? 'náðist ekki að lesa. Sé netfang skráð á viðskiptavininn fer reikningurinn þangað' : 'ekkert skráð. Reikningurinn fer þá ekki í tölvupósti')) : '');
   }
   async function spyrjaUmKrofu(upphaed, info, sale) {
     const texti = krofuTexti(upphaed, info, sale);
@@ -1543,6 +1572,7 @@
     };
     if (sale.customer_kt || o.customerKt) nySala.customer_kt = sale.customer_kt || o.customerKt;
     if (sale.customer_base_id) nySala.customer_base_id = sale.customer_base_id;
+    const nf = o.krafaNetfang !== undefined ? o.krafaNetfang : sale.krafa_netfang; if (nf) nySala.krafa_netfang = nf;
     let ri = await SB.from('solur').insert(nySala).select().single();
     if (ri && ri.error && /status/i.test(ri.error.message || '')) {
       const { status, ...rest } = nySala;
@@ -1568,7 +1598,7 @@
       const ex = g.hluti >= 0 ? (extras || []).find(x => x && x._thj && x._unitId === s.unit.id) : null;
       return (s.gLina ? parseInt(s.gLina.qty, 10) || 0 : ex ? +ex.qty || 0 : g.n) === 1;
     });
-    if (ov.length) L.push((ov.length === 1 ? 'Einn kútur er óvigtaður og rukkast' : ov.length + ' kútar eru óvigtaðir og rukkast') + ' sem 100 g. Skráðu magnið undir „Verð á seldum tækjum“ (22 = 2,2 kg).');
+    if (ov.length) L.push((ov.length === 1 ? 'Einn kútur er óvigtaður og rukkast' : ov.length + ' kútar eru óvigtaðir og rukkast') + ' sem 100 g. Skráðu magnið undir „Línur á reikningi“ (22 = 2,2 kg).');
     // Vigtað annað en rukkað: sagt frá, ekkert rukkað sjálfkrafa. Magn sem var breytt í glugganum fer á kútinn og telst ekki með.
     if (window.Kutar) ut.forEach(s => {
       const g = s.gLina && s.nafn == null ? Kutar.gramm(s.unit) : null, q = g ? parseInt(s.gLina.qty, 10) || 0 : 0;
@@ -1759,7 +1789,7 @@
     let vidbot = null, notuVilla = null, greidslaOlik = null;
     if (sendSala) {
       // Send sala (17.11.2026): línur og upphæðir standa; viðbót á nýja sölu — sjá SEND SALA ofar.
-      ({ vidbot, notuVilla, greidslaOlik } = await vistaSendaSolu(SB, sale, { extras, payMethod, discountPct: discPct, discountKrManual, auditNote, ktAuditNote, ekkiAfhent: unchecked, customerKt: customerKtToSave }));
+      ({ vidbot, notuVilla, greidslaOlik } = await vistaSendaSolu(SB, sale, { extras, payMethod, discountPct: discPct, discountKrManual, auditNote, ktAuditNote, ekkiAfhent: unchecked, customerKt: customerKtToSave, krafaNetfang: customerInfo ? customerInfo.krafa_netfang : undefined }));
     } else if (sale && sale.id) {
       // Path A: update the existing draft sale → final.
       const updates = {
@@ -1776,6 +1806,7 @@
         customer_id: customerIdToSave,
         athugasemdir: (sale.athugasemdir || '') + ktAuditNote + auditNote
       };
+      if (customerInfo && customerInfo.krafa_netfang !== undefined) updates.krafa_netfang = customerInfo.krafa_netfang;
       if (customerKtToSave) updates.customer_kt = customerKtToSave;   // 2026-08-20: vista innslegna kt
       let r = await SB.from('solur').update(updates).eq('id', sale.id);
       if (r.error && /status/i.test(r.error.message || '')) {
@@ -1816,6 +1847,7 @@
         athugasemdir: 'Stofnað við Sótt ✓ úr verkstæðis-afhendingu' + auditNote,
         status: 'final'
       };
+      if (customerInfo && customerInfo.krafa_netfang) newSale.krafa_netfang = customerInfo.krafa_netfang;
       if (customerKtToSave) newSale.customer_kt = customerKtToSave;   // 2026-08-20: vista innslegna kt
       // 24.12.2026: salan gæti hafa orðið til eftir að glugginn opnaðist (önnur vél, eða fyrri tilraun hér sem týndi svarinu) —
       // aldrei önnur sala á sama R-númeri.

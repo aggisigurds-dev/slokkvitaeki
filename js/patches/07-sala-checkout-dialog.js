@@ -241,18 +241,25 @@
       return {
         texti: 'Engin kennitala er á viðskiptavininum, svo krafan fer EKKI út.\n\n' + hver + upphaed +
           'Salan vistast og bíður ósend í Kröfu yfirliti. Hættu við ef þú vilt velja viðskiptavin fyrst.',
-        okText: 'Klára sölu án kröfu'
+        okText: 'Klára sölu án kröfu', anKrofu: true
       };
     }
     return {
       texti: 'Reikningurinn og krafan fara STRAX út í Payday þegar þú staðfestir.\n\n' + hver +
         'Kennitala: ' + (kt ? kt.slice(0, 6) + '-' + kt.slice(6) : 'fannst ekki, athugaðu viðskiptavininn') + '\n' + upphaed +
         'Á reikningurinn að bíða? Hættu við og veldu „Geyma sem drög“.',
-      okText: 'Klára sölu og senda kröfu'
+      okText: 'Klára sölu og senda kröfu', hver: { id: st.co_id || null, kt }
     };
   }
   async function stadfestaKrofu() {
     const q = krofuSpurning();
+    window._pendingKrafaNetfang = null;
+    // 30.12.2026 (Agnar): netfang reikningsins er slegið inn hér, um leið og sett er í reikning (600).
+    if (!q.anKrofu && window.KrafaNetfang && window.Confirm && Confirm.show) {
+      const s = await KrafaNetfang.spyrja(q.texti, { okText: q.okText, cancelText: 'Hætta við', varlega: true }, q.hver);
+      if (s.ja) window._pendingKrafaNetfang = s.netfang;
+      return s.ja;
+    }
     return (window.Confirm && Confirm.show) ? !!(await Confirm.show(q.texti, { okText: q.okText, cancelText: 'Hætta við', varlega: true })) : window.confirm(q.texti);
   }
 
@@ -375,6 +382,7 @@
     modal.querySelectorAll('.scd-method').forEach(btn => {
       btn.addEventListener('click', async () => {
         const method = btn.dataset.method;
+        if (method !== 'reikningur') window._pendingKrafaNetfang = null;
         if (method === 'reikningur') {
           if (krafaSpurd) return;
           krafaSpurd = true;
