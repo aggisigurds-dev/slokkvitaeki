@@ -2664,9 +2664,9 @@
       if (bb && bb.kennitala) return false;
       return !((_state.nameKt || {})[keyName(s.customer_nafn)]);
     }).length;
-    // 30.12.2026: 100019 = undir öllum gluggum (þeir byrja á 100020). Á 100060 lá stikan ofan á söluritlinum (100040) með „Senda valdar í Payday"
+    // 30.12.2026: 99990 = undir gluggunum (sá lægsti hér er á 99999, kreditglugginn á 100010). Á 100060 lá stikan ofan á söluritlinum (100040) með „Senda valdar í Payday"
     // á sama stað og „Staðfesta breytingu".
-    bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:100019;background:#0f172a;color:#fff;box-shadow:0 -8px 24px rgba(0,0,0,.28);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap';
+    bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99990;background:#0f172a;color:#fff;box-shadow:0 -8px 24px rgba(0,0,0,.28);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap';
     bar.innerHTML =
       '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">'
       + '<span style="font-weight:800;font-size:15px">🏦 ' + sel.length + ' ' + (sel.length === 1 ? 'krafa valin' : 'kröfur valdar') + '</span>'

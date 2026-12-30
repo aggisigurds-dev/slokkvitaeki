@@ -179,7 +179,7 @@
   }
 
   // ── Send via the Resend proxy (PDF attachment) ────────────────────────────
-  async function sendViaResend(to, co, html, reportCtx, eigin) {
+  async function sendViaResend(to, co, html, reportCtx, eigin, ennOpinn) {
     // Reports always go out as the noreply sender (noreply@eldklar.is) — a
     // dedicated `report_email_from` override, NOT the invoice mailer's
     // `email_from`, so the report sender can't be changed by accident.
@@ -199,6 +199,7 @@
     if (ofStort) throw new Error(ofStort);
     // 2026-07-20: Gmail (AppMail → /api/gmail-send) í stað Resend.
     if (!(window.AppMail && AppMail.send)) throw new Error('Póstleiðin (AppMail) hefur ekki hlaðist — endurhlaðið síðuna. Ekkert var sent.');
+    if (ennOpinn && !ennOpinn()) return { haett: true };   // glugganum var lokað á meðan skýrslan var teiknuð
     const r = await AppMail.send(payload);
     if (!r.ok) {
       const err = await r.json().catch(() => ({ message: 'Sending mistókst' }));
@@ -278,7 +279,8 @@
       const btn = dlg.querySelector('#_cre-send');
       btn.disabled = true; btn.textContent = 'Sendir…';
       try {
-        await sendViaResend(to, co, html, reportCtx, eigin ? await eigin.tilbuin() : []);
+        const ut = await sendViaResend(to, co, html, reportCtx, eigin ? await eigin.tilbuin() : [], () => dlg.isConnected);
+        if (ut && ut.haett) return;
         toast('✓ Úttektarskýrsla send á ' + to);
         close();
       } catch (e) {

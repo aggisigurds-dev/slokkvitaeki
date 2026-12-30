@@ -57,7 +57,7 @@ test('nýr póstur án viðhengis: skráin sem er valin fer með, með nafni, te
   const { S, senda, lofad } = await opna({ kodi: 'SV-10', to: 'kunni@daemi.is' }, [skra('verkbeidni.pdf', 9)]);
   await senda();
   assert.equal(await lofad, true);
-  assert.deepEqual(flet(S.send[0].b.attachments), [{ filename: 'verkbeidni.pdf', content: Buffer.alloc(9, 65).toString('base64'), contentType: 'application/pdf' }]);
+  assert.deepEqual(flet(S.send[0].b.attachments), [{ filename: 'verkbeidni.pdf', content: Buffer.alloc(9, 65).toString('base64'), contentType: 'application/pdf', eigin: true }]);
 });
 
 test('gluggi með vali: hakaða skjalið OG eigin skrá fara bæði', async () => {
@@ -117,6 +117,56 @@ test('sent á meðan skrá er enn að lesast: beðið er eftir henni, hún dettu
   assert.deepEqual(flet(await b).map(a => a.filename), ['hae.pdf']);
 });
 
+// Skrá sem les þar til prófið sleppir henni, svo hægt sé að smella á meðan.
+function haeg(nafn, brestur) {
+  const f = skra(nafn, 5); let losa; const bud = f.arrayBuffer();
+  f.arrayBuffer = () => new Promise((ja, nei) => { losa = () => (brestur ? nei(new Error('NotReadableError')) : ja(bud)); });
+  return { f, losa: () => losa() };
+}
+const augnablik = (ms) => new Promise(r => setTimeout(r, ms || 10));
+
+test('skrá sem bregst í lestri eftir smell á Senda: pósturinn fer EKKI án hennar', async () => {
+  const { S, gl, senda } = await opna({ to: 'kunni@daemi.is' });
+  const h = haeg('ur-skyi.pdf', true); velja(gl, STAD, [h.f]);
+  const b = senda(); await augnablik(); h.losa(); await b;
+  assert.equal(S.send.length, 0);
+  assert.match(gl.querySelector('#_rs-err').textContent, /ur-skyi\.pdf[\s\S]*Ekkert var sent/);
+});
+
+test('„Hætta við" á meðan skrá er lesin: ekkert fer út', async () => {
+  const { S, gl, lofad, senda } = await opna({ to: 'kunni@daemi.is' });
+  const h = haeg('rong.pdf'); velja(gl, STAD, [h.f]);
+  const b = senda(); await augnablik(); await gl.querySelector('#_rs-cancel').skjota('click'); h.losa(); await b;
+  assert.equal(await lofad, false);
+  assert.equal(S.send.length, 0);
+});
+
+test('„Hætta við" á meðan reikningurinn er teiknaður: ekkert fer út', async () => {
+  let losa; const { S, gl, senda } = await opna({ attachmentName: 'R.pdf', buildAttachments: () => new Promise(r => { losa = () => r([{ filename: 'R.pdf', content: 'A'.repeat(400) }]); }) });
+  const b = senda(); await augnablik(); await gl.querySelector('#_rs-cancel').skjota('click'); losa(); await b;
+  assert.equal(S.send.length, 0);
+});
+
+test('hinir gluggarnir athuga líka hvort þeir séu enn opnir áður en sent er', () => {
+  assert.match(les('js/patches/309-thjonustuver-postar.js'), /if \(MODAL !== minn\) return;/);
+  assert.match(les('js/patches/176-company-report-email.js'), /if \(ennOpinn && !ennOpinn\(\)\) return \{ haett: true \};/);
+  assert.equal((les('js/patches/240-reikninga-postur.js').match(/if \(!ennOpid\((?:go|btn)\)\) return;/g) || []).length, 2);
+});
+
+test('póstskrá (.eml) fer sem venjuleg skrá, ekki sem innfelldur póstur á ógildu sniði', async () => {
+  const { win } = hlada(); const S = win.EiginVidhengi.safn();
+  await S.baeta([skra('gamall.eml', 5, 'message/rfc822')]);
+  assert.equal((await S.tilbuin())[0].contentType, 'application/octet-stream');
+});
+
+test('heiti eigin skrár merkir aldrei reikning sem sendan', () => {
+  const P = les('netlify/functions/postur-senda.cjs');
+  const fall = /const INNANHUSS = [^\n]+\n/.exec(P)[0] + /function sendirReikningar\(b\) \{[\s\S]*?\n\}\n/.exec(P)[0];
+  const f = vm.runInNewContext(fall + ';sendirReikningar'), nafn = 'Kvittun fyrir reikning R-001234.pdf';
+  assert.deepEqual(flet(f({ to: ['kunni@daemi.is'], attachments: [{ filename: nafn, eigin: true }] })), []);
+  assert.deepEqual(flet(f({ to: ['kunni@daemi.is'], attachments: [{ filename: nafn }] })), ['R-001234']);
+});
+
 test('skráarheiti er sýnt sem texti, aldrei sem HTML', async () => {
   const { win } = hlada(); const rot = hnutur(); const W = win.EiginVidhengi.setja(rot);
   await W.baeta([skra('<img src=x onerror=1>.pdf', 5)]);
@@ -135,9 +185,10 @@ test('svarglugginn (309), skýrsluglugginn (176) og yfirferðin (240) bera sama 
   assert.match(les('index.html'), /patches\/601-eigin-vidhengi\.js\?v=/);
 });
 
-test('stika valinna krafna liggur undir söluritlinum: „Senda valdar í Payday" lá ofan á vistunartakkanum', () => {
+test('stika valinna krafna liggur undir gluggunum: „Senda valdar í Payday" lá ofan á vistunar- og kredittökkum', () => {
   const K = les('js/patches/166-krofu-yfirlit.js'), i = K.indexOf('function updateBulkBar()');
   const stika = +/bar\.style\.cssText = '[^']*z-index:(\d+)/.exec(K.slice(i))[1];
   const ritill = +/_dlg\.style\.cssText = '[^']*z-index:(\d+)/.exec(les('js/patches/142-sale-editor.js'))[1];
   assert.ok(stika < ritill, stika + ' < ' + ritill);
+  assert.ok(stika < 99999, 'kreditglugginn (26) og skýringarglugginn (166) eru neðar en 100020');
 });

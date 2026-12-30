@@ -1386,6 +1386,8 @@
   }
   function openModal(html) { const el = modalEl(); el.querySelector('.rpm-card').innerHTML = html; el.style.display = 'flex'; return el.querySelector('.rpm-card'); }
   function closeModal() { const el = document.getElementById('_rp-modal'); if (el) el.style.display = 'none'; }
+  // Lokun felur aðeins gluggann, svo sending sem bíður eftir skrá (601) þarf að spyrja hvort hann sé enn opinn með sama takka.
+  function ennOpid(takki) { const el = document.getElementById('_rp-modal'); return !!(takki && takki.isConnected && el && el.style.display !== 'none'); }
 
   function blobToB64(blob) {
     return new Promise((res, rej) => {
@@ -1706,12 +1708,16 @@
     // 30.12.2026: eigin viðhengi (601). Skrárnar bætast við á smellinum; `payload` sjálft helst óbreytt.
     const eigin = window.EiginVidhengi ? EiginVidhengi.setja(card.querySelector('#_rpm-eigin')) : null;
     card.querySelector('#_rpm-go').onclick = async () => {
-      const go = card.querySelector('#_rpm-go'); go.disabled = true;   // annar smellur á meðan skrá er lesin sendi tvisvar
-      const minar = eigin ? await eigin.tilbuin() : [];
+      const go = card.querySelector('#_rpm-go'), ms = card.querySelector('#_rpm-msg');
+      const stopp = (t) => { ms.textContent = t; ms.className = 'rpm-msg bad'; go.disabled = false; };
+      go.disabled = true;   // annar smellur á meðan skrá er lesin sendi tvisvar
+      let minar = [];
+      try { minar = eigin ? await eigin.tilbuin() : []; } catch (e) { stopp((e && e.message) || String(e)); return; }
+      if (!ennOpid(go)) return;
       if (!minar.length) return sendaNuna(m, payload);
       const allt = Object.assign({}, payload, { attachments: (payload.attachments || []).concat(minar) });
       const ofStort = EiginVidhengi.ofStort(allt.attachments);
-      if (ofStort) { const ms = card.querySelector('#_rpm-msg'); ms.textContent = ofStort; ms.className = 'rpm-msg bad'; go.disabled = false; return; }
+      if (ofStort) { stopp(ofStort); return; }
       return sendaNuna(m, allt);
     };
   }
@@ -2006,6 +2012,7 @@
       const postholf = String(m.account || '').trim();
       const payload = { from: /^(eldklar|bokhald)@eldklar\.is$/i.test(postholf) ? postholf : emailFrom(), to: [to], subject, html, inReplyTo: m.message_id || undefined };
       const minar = eigin ? await eigin.tilbuin() : [];
+      if (!ennOpid(btn)) return;
       if (minar.length) payload.attachments = minar;
       // 19.09.2026: hér stóð varaleið á /api/email-send. Sú leið er DAUÐ fyrir
       // eldklar.is (sjá 254:341) — hún hefði skilað svari sem lítur út eins og

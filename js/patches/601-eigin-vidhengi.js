@@ -4,7 +4,8 @@
  * Hér er einn reitur, „+ Bæta við viðhengi", sem gluggarnir deila: 254 (SV-01/02/07–11), 309 (SV-20), 176 (SV-06) og 240 (SV-03).
  *
  *   const V = EiginVidhengi.setja(hnutur, { breyting(fjoldi) {} })
- *   await V.tilbuin()                → [{ filename, content (base64), contentType }]   (bíður eftir skrám sem eru enn að lesast)
+ *   await V.tilbuin()                → [{ filename, content (base64), contentType, eigin }]   Bíður eftir skrám sem eru enn að lesast og
+ *                                      KASTAR bregðist ein þeirra. Glugginn getur lokast á meðan: athugaðu það áður en þú sendir.
  *   EiginVidhengi.ofStort(vidhengi)  → '' eða texti þegar pósturinn yrði of stór
  *
  * Skrárnar fara eingöngu í póstinn sem er sendur: ekkert er vistað, hvorki í Drive né grunni.
@@ -60,7 +61,7 @@
       let efni;
       try { efni = base64(await g.arrayBuffer()); } catch (_) { efni = ''; }
       if (!efni) { villur.push('„' + f.name + '“ tókst ekki að lesa. Prófaðu að velja hana aftur.'); return; }
-      skrar.push({ lykill, nafn: g.name, upphafleg: f.size, staerd: g.size, tegund: g.type || '', efni });
+      skrar.push({ lykill, nafn: g.name, upphafleg: f.size, staerd: g.size, tegund: /^(message|multipart)\//i.test(g.type || '') ? 'application/octet-stream' : (g.type || ''), efni });   // base64 er bannað í message/* (RFC 2046)
     }
     function baeta(listi) {
       const nyjar = Array.prototype.slice.call(listi || []);
@@ -73,9 +74,11 @@
     return {
       baeta, eyda(i) { skrar.splice(i, 1); villur = []; lata(); },
       listi: () => skrar.map(s => ({ nafn: s.nafn, staerd: s.staerd })), villa: () => villur.join('\n'), les: () => les > 0,
+      // Bregðist skrá á meðan beðið er (smellt á Senda áður en hún var lesin) er KASTAÐ: pósturinn má aldrei fara án hennar þegjandi.
       async tilbuin() {
-        while (les) await lestur;
-        return skrar.map(s => Object.assign({ filename: s.nafn, content: s.efni }, s.tegund ? { contentType: s.tegund } : {}));
+        if (les) { while (les) await lestur; if (villur.length) throw new Error(villur.join(' ') + ' Ekkert var sent.'); }
+        // `eigin`: postur-senda les R-númer úr heitum skjala sem appið bjó til og merkir reikninginn sendan; heiti þessara skráa gerir það ekki.
+        return skrar.map(s => Object.assign({ filename: s.nafn, content: s.efni }, s.tegund ? { contentType: s.tegund } : {}, { eigin: true }));
       },
     };
   }

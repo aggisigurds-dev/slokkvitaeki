@@ -284,6 +284,8 @@
             const ofStort = EiginVidhengi.ofStort(atts);
             if (ofStort) { fail(ofStort); return; }
           }
+          // Lokað („Hætta við", Esc) á meðan skjal var teiknað eða skrá lesin: þá fer ekkert. Áður fór pósturinn samt.
+          if (!dlg.isConnected) return;
           const { resp, j } = await posturSenda({
               account: addrOf(from),      // hvaða tengt pósthólf sendir
               from: from,                 // „Nafn <netfang>" eins og það birtist
