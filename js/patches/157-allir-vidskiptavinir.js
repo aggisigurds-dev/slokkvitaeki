@@ -435,6 +435,30 @@
     });
   }
 
+  /* leitaTexta:byrjun */
+  // Frjáls textaleit í listanum. `search` er þegar klippt og í lágstöfum.
+  // 30.12.2026: staðarkóði („410101-0010-3“ eða „410101-0010 nr. 3“, eins og stendur á kröfunni í Payday) finnur
+  // nákvæmlega þann stað (598 Stadarkodi). Kennitalan ein gerði það aldrei: hún nær oft yfir marga staði, og kóðinn
+  // sjálfur fannst ekki því ellefu tölustafir passa við enga kennitölu. Finnist kóðinn ekki í röðunum sem sían
+  // sýnir tekur venjulega leitin við.
+  // NB: kennitöluleitin ber saman tölustafi beggja megin. Séu engir tölustafir í leitinni yrði strengurinn tómur
+  // og ''.includes('') er satt — þá passaði hvert félag. Þess vegna keyrir hún aðeins þegar tölustafur er í leitinni.
+  function leitaTexta(radir, search) {
+    const medKoda = (window.Stadarkodi && Stadarkodi.finna) ? Stadarkodi.finna(search, radir) : [];
+    if (medKoda.length) return medKoda;
+    const ktSearch = search.replace(/\D/g, '');
+    return radir.filter(c =>
+      (c.nafn || '').toLowerCase().includes(search) ||
+      (ktSearch && (c.kennitala || '').replace(/\D/g,'').includes(ktSearch)) ||
+      (c.heimilisfang || '').toLowerCase().includes(search) ||
+      (c.simi || '').includes(search) ||
+      (c.farsimi || '').includes(search) ||
+      (c.netfang || '').toLowerCase().includes(search) ||
+      (c.tengiliður || '').toLowerCase().includes(search)
+    );
+  }
+  /* leitaTexta:endir */
+
   function filterAll(arr) {
     const search = (state.search || '').trim().toLowerCase();
     let result = arr.slice();
@@ -483,23 +507,8 @@
       for (const yr of arISiu(teg, 0)) result = result.filter(c => c[svid] && c[svid].has(yr));
     }
 
-    // Free-text search. NB: the kennitala check digit-strips both sides,
-    // but if the user typed letters the stripped search becomes '' and
-    // ''.includes('') is true — which would match every company. Guard
-    // against that by only running the kt match when the search has at
-    // least one digit.
-    if (search) {
-      const ktSearch = search.replace(/\D/g, '');
-      result = result.filter(c =>
-        (c.nafn || '').toLowerCase().includes(search) ||
-        (ktSearch && (c.kennitala || '').replace(/\D/g,'').includes(ktSearch)) ||
-        (c.heimilisfang || '').toLowerCase().includes(search) ||
-        (c.simi || '').includes(search) ||
-        (c.farsimi || '').includes(search) ||
-        (c.netfang || '').toLowerCase().includes(search) ||
-        (c.tengiliður || '').toLowerCase().includes(search)
-      );
-    }
+    // Frjáls textaleit (og staðarkóði): leitaTexta hér að ofan.
+    if (search) result = leitaTexta(result, search);
 
     // Sort
     const collator = new Intl.Collator('is', { sensitivity: 'base' });
