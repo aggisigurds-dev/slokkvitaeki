@@ -24,6 +24,11 @@
  *
  * Gögn: tafla `brunakerfi_skyrslur` (data jsonb = handoff-líkanið; eldri v1-drög
  * eru færð sjálfkrafa yfir). Public: window.BrunakerfiSkyrsla = { openFlow, openForm }
+ *
+ * 30.12.2026: skýrslan fær útlit samninganna (604 Skjalasnið). nyttHtml() smíðar skjalið úr SAMA líkani (model()) og gamla blaðið;
+ * forskoðunin sýnir það í ramma og PDF-ið er teiknað úr því. Gamla leiðin (reportInner() og jsPDF-smiðurinn gamlaPdfBlob()) stendur
+ * óbreytt sem varaleið: vanti 604, sé neyðarrofinn á (app_settings.skjalasnid.gamalt) eða bregðist teikningin kemur hún í staðinn og
+ * atvikið fer í logProblem. Vistun, sending og prentun stoppa aldrei á útlitinu. Verð, drög og reikningar eru ósnert.
  */
 (() => {
   if (window.__bkSkyrslaInstalled) return;
@@ -510,6 +515,8 @@
       '#_bks-overlay ._bks-backbtn{padding:7px 13px;border-radius:8px;border:1px solid #141619;background:#141619;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer}' +
       '#_bks-overlay ._bks-sheetwrap{padding:18px 8px 60px;display:none}' +
       '#_bks-overlay ._bks-sheet{background:#fff;max-width:815px;margin:0 auto;box-shadow:0 10px 34px -12px rgba(15,23,42,.45);padding:34px 38px;color:#16181c}' +
+      // 30.12.2026: nýja skjalið (604) er heilt A4-skjal í ramma og ber sinn bakgrunn og spássíur sjálft. !important: 408 setur ramma á blaðið með sértækari reglu.
+      '#_bks-overlay ._bks-sheet._nytt{max-width:794px;padding:0!important;background:none!important;border:0!important;border-radius:0!important}#_bks-overlay ._bks-hylki{position:relative;overflow:hidden;width:100%}#_bks-overlay ._bks-ramm{display:block;position:absolute;left:0;top:0;width:794px;border:0;transform-origin:0 0}' +
       '@media (max-width:1000px){#_bks-overlay ._bks-cust{grid-template-columns:1fr 1fr}#_bks-overlay ._bks-grid{grid-template-columns:1fr}#_bks-overlay ._bks-athrow1,#_bks-overlay ._bks-athrow1._hljod{grid-template-columns:1fr 1fr}#_bks-overlay ._bks-sheet{padding:20px 12px}#_bks-overlay ._bks-vrow,#_bks-overlay ._bks-vhead{grid-template-columns:1fr 56px 92px 64px 98px 28px;gap:7px}}' +
       '@media print{body>*{display:none!important}body>#_bks-overlay{display:block!important;position:static;background:#fff;overflow:visible}' +
       '#_bks-overlay ._bks-top,#_bks-overlay ._bks-wrap,#_bks-overlay ._bks-note{display:none!important}' +
@@ -531,7 +538,7 @@
       if (act === 'close') return closeOverlay();
       if (act === 'work') return setMode('work');
       if (act === 'report') return setMode('report');
-      if (act === 'print') { setMode('report'); setTimeout(() => window.print(), 500); return; }
+      if (act === 'print') { setMode('report'); setTimeout(() => prenta(), 500); return; }
       if (act === 'save') { try { await saveDraft(); toast('Drög vistuð ✓'); } catch (err) { toast('Villa við vistun: ' + (err.message || err), true); } return; }
       if (act === 'final') {
         // 09.12.2026 (554): lokun skýrslunnar stofnar reikningsdrög (291) — afsláttarhópur félagsins er sannreyndur áður, í sama
@@ -572,7 +579,7 @@
     const bW = ov.querySelector('[data-act="work"]'), bR = ov.querySelector('[data-act="report"]');
     if (bW) bW.classList.toggle('_on', work);
     if (bR) bR.classList.toggle('_on', !work);
-    if (!work) ov.querySelector('._bks-sheet').innerHTML = reportInner();
+    if (!work) synaSkyrslu(ov.querySelector('._bks-sheet'));   // 30.12.2026: nýja skjalið í ramma; gamla blaðið til vara
     ov.scrollTop = 0;
   }
 
@@ -1681,6 +1688,229 @@
       '</td></tr></tbody></table></div>';
   }
 
+  // ── NÝJA ÚTLITIÐ (604 Skjalasnið) — 30.12.2026 ────────────────────────────────
+  // Sama efni og reportInner()/gamlaPdfBlob() prenta, úr sama líkani (model()), í útliti samninganna. reportInner() stendur óbreytt:
+  // 274 gerir það blað smellanlegt (renderSheet) og það er varaleið prentunar. Verð, drög og reikningar koma hér hvergi við sögu.
+  //
+  // TEXTALAGIÐ er lestexti (sida({ lesTexti: true })): tools/skyrsla-texti.cjs les ábendingarnar úr PDF-inu fyrir Þjónustugáttina og
+  // þekkir skýrsluna á HÁSTAFA-heitunum (SKOÐUNARSKÝRSLA · BRUNAVIÐVÖRUNARKERFIS · ATHUGASEMDIR OG ÁBENDINGAR) og línum sem byrja á „•".
+  // Sýnilegu fyrirsagnirnar eru lágstafir sem CSS stækkar, svo þær fara sem lestexti (.les); gildin bera data-les og standa þar sem þau sjást.
+  const SN = () => window.Skjalasnid || null;
+  function snidVirkt() { try { const n = SN(); return !!(n && n.virkt && n.virkt()); } catch (_) { return false; } }
+  // Textalagið er skrifað með Helvetica (WinAnsi): eitt tákn utan mengisins gerir alla línuna ólæsilega, svo þau eru felld úr lestextanum.
+  const UTAN_LES = '[^\\x20-\\x7E\\xA0-\\xFF\\u20AC\\u201A\\u0192\\u201E\\u2026\\u2020\\u2021\\u02C6\\u2030\\u0160\\u2039\\u0152\\u017D\\u2018\\u2019\\u201C\\u201D\\u2022\\u2013\\u2014\\u02DC\\u2122\\u0161\\u203A\\u0153\\u017E\\u0178]';
+  const lesHreint = t => String(t == null ? '' : t).replace(/₁/g, '1').replace(/₂/g, '2').replace(/−/g, '-').replace(/\s+/g, ' ').replace(new RegExp(UTAN_LES, 'g'), '').trim();
+  // Lestexti í línum sem komast á blaðið (pdftotext fellir stafi utan síðunnar). Framhaldslína byrjar aldrei á „•", „-" eða „–": lesarinn tæki hana sem nýja ábendingu.
+  function lesLinur(t, n) {
+    const ut = []; let l = '';
+    lesHreint(t).split(' ').forEach(o => { if (l && (l + ' ' + o).length > n && !/^[•\-–]/.test(o)) { ut.push(l); l = o; } else l = l ? l + ' ' + o : o; });
+    if (l) ut.push(l);
+    return ut;
+  }
+  // Sýnilegur texti sem fer líka í textalagið. Beri hann tákn sem Helvetica kann ekki fer hreinsað afrit í lestexta í staðinn.
+  function L(t, tag, kl, n) {
+    t = String(t == null ? '' : t); tag = tag || 'span';
+    const k = kl ? ' class="' + kl + '"' : '';
+    if (!t.trim()) return '';
+    if (!new RegExp(UTAN_LES).test(t.replace(/₂/g, '2').replace(/\s/g, ' '))) return '<' + tag + k + ' data-les="1">' + esc(t) + '</' + tag + '>';
+    // lestextinn stendur fremst INNI í stakinu, ofan í sýnilega textanum (sem fer þá ekki í textalagið), í línum sem ná ekki yfir í næsta reit
+    return '<' + tag + k + '>' + SN().les(lesLinur(t, n || 40)) + esc(t) + '</' + tag + '>';
+  }
+  const BK_CSS =
+    '.bk-d{display:flex;flex-direction:column;gap:calc(7px + 7px*var(--k));min-width:0}' +
+    // bls. 1 sem ein heild (sjá nyttHtml): fyllir síðuna, sama bil milli korta og á síðunni sjálfri, undirskriftin neðst
+    '.sida main>.bk-heil{flex:1 0 auto;display:flex;flex-direction:column;gap:calc(7px + 7px*var(--k));min-width:0}.bk-heil>.un{margin-top:auto}' +
+    '.bk-o{position:absolute;color:transparent;font-size:6px;line-height:1;pointer-events:none}' +
+    // Lestexti má aldrei liggja ofan í öðrum texta textalagsins: pdftotext fléttar þá stafina saman (mælt 30.12.2026). Lestexti korts stendur því
+    // í hausræmu kortsins (sýnilega heitið þar fer ekki í textalagið) og lína fyrirtækisins undir neðanmálstextanum.
+    '.kort{position:relative}.kort>.les{top:5px;left:16px}.at{position:relative}.at>.les{left:0;bottom:-8px}' +
+    '.kort.bk-r{overflow:hidden}.tf td{overflow-wrap:anywhere}' +
+    // Athugasemdir og ábendingar eru EIN tafla svo sniðið geti skipt henni á línumörkum. Hausinn fylgir fyrstu línu hverrar síðu:
+    // venjulegir dálkar, dálkar hljóðmælinga, eða enginn haus þegar síðan byrjar á ábendingum.
+    '.tf.bk-t{table-layout:fixed}.tf.bk-t thead .bk-hh{display:none}' +
+    '.tf.bk-t:has(>tbody>tr:first-child:is([data-g="h"],.bk-rh)) thead .bk-hn{display:none}' +
+    '.tf.bk-t:has(>tbody>tr:first-child:is([data-g="h"],.bk-rh)) thead .bk-hh{display:table-row}' +
+    '.tf.bk-t:has(>tbody>tr:first-child:is([data-g="a"],.bk-ab)) thead{display:none}' +
+    '.tf.bk-t tbody>tr.fy[data-g]:first-child+tr.fy[data-h]{display:none}' +
+    '.tf.bk-t tr.fy[data-h] td{font-weight:600;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:linear-gradient(180deg,#12396c,#0a244a);padding:calc(5px + 2px*var(--k)) 8px;border-bottom:0}' +
+    '.tf.bk-t tr.fy[data-h] td:first-child{padding-left:16px}.tf.bk-t tr.fy[data-h] td:last-child{padding-right:16px}' +
+    '.tf.bk-t .bk-ab td{position:relative;padding-left:34px}.bk-p{position:absolute;left:18px;color:#ff6702;font-weight:700}' +
+    '.un.bk-um{padding-top:calc(46px + 6px*var(--k))}.un.bk-um .us img{height:44px}' +
+    '.at i{font-style:italic;color:#26385b}';
+  function nyttHtml() {
+    const N = SN(), s = S.data, m = model();
+    const nafn = s.customer.nafn || '', nr = s.meta.nr || '—';
+    const c = (t, tag, kl) => ({ h: L(t, tag, kl) });
+    const strengur = v => String(v == null ? '' : v);
+    // „í lagi" er hak á blaðinu en x í textalaginu, eins og gamla skýrslan skrifaði það
+    const OK = { h: N.hak().h + '<span class="bk-o" data-les="1">x</span>' }, XR = { h: '<span class="ek" data-les="1">x</span>' };
+    const hausLes = ['ÚTTEKT NR. ' + nr, 'SKOÐUNARSKÝRSLA', 'BRUNAVIÐVÖRUNARKERFIS'].map(lesHreint);
+    const kunniLes = [['Viðskiptavinur', m.custLine], ['Umbeðið af', s.customer.umbedid], ['Tengiliður á verkstað', s.customer.tengi], ['Aðsetur', s.customer.heimili], ['Dags. skoðunar', m.dagsFmt]]
+      .filter(r => r[1]).reduce((a, r) => a.concat(lesLinur(r[0] + ': ' + r[1], 150)), []);
+    let um = ''; try { um = (window.UttektUndirritun && UttektUndirritun.fyrir && UttektUndirritun.fyrir(s.meta.madur)) || ''; } catch (_) { um = ''; }
+    // Textalag undirskriftarinnar er skrifað eins og gamla PDF-ið gerði: gildið á undan heitinu, og með undirskriftarmynd nafnið í sömu línu og
+    // heitið. brunakerfi-gather (Brunahólf) leitar að „dags. <dagsetning>" og fann enga í gömlu skýrslunni; heitið á undan gæfi annað svar.
+    const erMynd = /^data:image\//.test(um), FH = 'F.h. Brunahólf slökkvitæki ehf.';
+    const undir = () => N.undirskrift([
+      { texti: 'Staður', nafn: s.meta.stadur || '', les: [lesHreint(s.meta.stadur), 'Staður'] },
+      { texti: 'Dags.', nafn: m.dagsFmt, les: [lesHreint(m.dagsFmt), 'Dags.'] },
+      { texti: FH, nafn: s.meta.madur || '', mynd: um, les: erMynd ? [lesHreint((s.meta.madur || '') + ' · ' + FH)] : [lesHreint(s.meta.madur), FH] }
+    ]).replace('<div class="un">', '<div class="un ' + (erMynd ? 'v bk-um' : 'th2 v') + '">');
+    const nedst = (linur, les) => '<div class="at">' + (les ? N.les(les) : '') + linur.join('<br>') + '</div>';
+    const reitir = (por, einn) => '<div class="gr' + (einn ? ' e" style="padding-bottom:4px' : '') + '">' + por.map(p => '<div>' + L(p[0]) + L(p[1], 'b', p[2] ? 'ek' : '') + '</div>').join('') + '</div>';
+    const samantekt = strengur(s.samantekt).trim();
+    N.nytt();
+
+    const adilar = N.adilar(
+      { eb: 'Þjónustuaðili', nafn: 'Brunahólf slökkvitæki ehf.', linur: N.VID_OKKUR, les: hausLes.concat(kunniLes) },
+      { eb: 'Viðskiptavinur', nafn, linur: [s.customer.kt ? 'kt. ' + s.customer.kt : '', s.customer.heimili, s.customer.umbedid ? 'Umbeðið af: ' + s.customer.umbedid : '', s.customer.tengi ? 'Tengiliður á verkstað: ' + s.customer.tengi : ''] });
+    const bunadur = N.kort('Búnaður', N.les('BÚNAÐUR SAMTALS ÞAR AF NÝTT Í LAGI EKKI Í LAGI VANTAR') +
+      N.tafla(['Búnaður', ['Samtals', 'c'], ['Þar af nýtt', 'c'], ['Í lagi', 'c'], ['Ekki í lagi', 'c'], ['Vantar', 'c']],
+        m.bunRows.filter(r => !r.hidden).map(r => [c(r.label, 'b'), c(r.samtals, 'b'), c(r.nytt, r.nytt > 0 ? 'b' : 'span'), c(strengur(r.iLagi)),
+          c(strengur(r.ekki), 'span', r.ekki > 0 ? 'ek' : ''), c(strengur(r.vantar), 'span', r.vantar > 0 ? 'ek' : '')]),
+        { breiddir: ['', '92px', '104px', '84px', '104px', '84px'] }), { haegri: 'Dags. skoðunar ' + esc(m.dagsFmt || '—') });
+    const hljod = N.kort('Hljóðstyrksmælingar', N.les(['HLJÓÐSTYRKSMÆLINGAR', 'MÆLING HLJÓÐST. (dB) Í LAGI EKKI Í LAGI']) +
+      N.tafla(['Mæling', ['Hljóðst. (dB)', 'c'], ['Í lagi', 'c'], ['Ekki í lagi', 'c']],
+        s.hljod.map(h => [c(h.label), c(h.db === '' ? '—' : strengur(h.db)), h.st === 'ok' ? OK : '', h.st === 'fail' ? XR : '']),
+        { kl: 'tt', breiddir: ['', '64px', '50px', '74px'] }));
+    const stod = N.kort('Aðalstöð: ' + (s.stod.gerd || 'Rása').toLowerCase(), N.les(['AÐALSTÖÐ: ' + lesHreint(m.gerdUpper), 'Í LAGI EKKI Í LAGI']) +
+      reitir([['Fjöldi rása/slaufa', s.stod.fjoldi || '—']], true) +
+      N.tafla(['Atriði', ['Í lagi', 'c'], ['Ekki í lagi', 'c']], s.stod.checks.map(x => [c(x.label), x.st === 'ok' ? OK : '', x.st === 'fail' ? XR : '']), { kl: 'tt', breiddir: ['', '50px', '74px'] }));
+    // reyklúgur prentast aðeins þegar staðan er valin (eins og áður); hausinn á töflunni er heiti spjaldsins
+    const reyk = s.reyklosun ? '<div class="kort bk-r">' + N.les(lesHreint(REYK_HEITI.toUpperCase() + ' ' + REYK_OPTS.map(o => o[1].toUpperCase()).join(' '))) +
+      N.tafla([REYK_HEITI].concat(REYK_OPTS.map(o => [o[1], 'c'])), [[c('Staða')].concat(REYK_OPTS.map(o => s.reyklosun !== o[0] ? '' : o[0] === 'fail' ? XR : OK))], { kl: 'tt', breiddir: ['', '58px', '62px', '84px'] }) + '</div>' : '';
+    const rafhlodur = N.kort('Rafhlöðumælingar', N.les('RAFHLÖÐUMÆLINGAR') + reitir([
+      ['Stærð rafhlaðna', s.raf.staerd || '—'], ['Ástimpluð rýmd rafhlaðna', m.rafShow.rymd], ['Mæld rýmd rafhlaðna', m.rafShow.maeld], ['Árgerð rafhlaðna', m.rafShow.argerd],
+      ['Spenna eftir prófun', m.rafShow.spenna], ['Straumdráttur í rafmagnsleysi (i1)', m.rafShow.i1], ['Straumdráttur í útkalli (i2)', m.rafShow.i2], ['Lágmarks ending', m.rafShow.ending],
+      ['Áætluð ending', m.rafShow.aaetlud], ['Lágmarks rýmd rafhlaðna', m.rafShow.lag, m.rafOk === false]]));
+    const stodin = '<div class="kort"><div class="gi" style="grid-template-columns:repeat(3,1fr)">' +
+      [['Heiti fjargæsluaðila', s.stod.fjargaesla], ['Tegund búnaðar', s.stod.tegund], ['Yfirlitsmynd teiknuð af', s.stod.teiknud]].map(p => '<div>' + L(p[0]) + ' ' + L(p[1] || '—', 'b') + '</div>').join('') + '</div></div>';
+    const samKort = samantekt ? N.kort('Samantekt skoðunar', N.les((m.hasNextPage ? hausLes : []).concat('SAMANTEKT SKOÐUNAR')) + L(samantekt, 'div', 'tx', 110)) : '';
+    const efst = adilar + bunadur + '<div class="tvo" style="grid-template-columns:1.3fr 1fr"><div class="bk-d">' + hljod + reyk + '</div>' + stod + '</div>' + rafhlodur + stodin;
+    // Bls. 1 er EIN HEILD: mælingarnar og undirskriftin standa saman á fyrstu síðu eins og í gömlu skýrslunni. Sniðið (604) skiptir ekki heild sem
+    // er hærri en síðan heldur minnkar letrið þar til hún kemst fyrir. Sé efnið óvenju mikið (áætlað: letrið færi undir um 72 %) er heildin ekki
+    // sett og efnið flæðir á framhaldssíðu eins og í öðrum skjölum. Áætlunin er í px við fullt letur, mæld í vafra 30.12.2026 (kortahaus + 24 px
+    // á búnaðarlínu, 16 px á textalínu); hún velur aðeins leiðina, sniðið mælir sjálft hvað kemst fyrir.
+    const kunnaLinur = [s.customer.kt, s.customer.heimili, s.customer.umbedid, s.customer.tengi].filter(Boolean).length;
+    const aetlud = 106 + 16 * Math.max(0, kunnaLinur - 3) + 62 + 24.4 * m.bunRows.filter(r => !r.hidden).length + (reyk ? 292 : 281) + 169 + 57 +
+      (m.hasNextPage || !samantekt ? 0 : 64 + 16.3 * Math.ceil(samantekt.length / 100)) + (erMynd ? 97 : 73) + (m.hasNextPage ? 47 : 32) + 42;
+    const heild = efni => 960 / aetlud >= 0.72 ? '<div class="bk-heil">' + efni + '</div>' : efni;
+    const haus = { heiti: 'Skoðunarskýrsla brunaviðvörunarkerfis · ' + nafn, pilla: m.dagsFmt, eb: 'Skoðunarskýrsla', titill: 'Brunaviðvörunarkerfi', haegri: 'Úttekt nr. <b>' + esc(nr) + '</b>', k: 1, lesTexti: true };
+    const fot = [L(FOOT_1), L(FOOT_2)], titill = 'Skoðunarskýrsla brunaviðvörunarkerfis' + (nafn ? ' — ' + nafn : '');
+    // Engar athugasemdir né ábendingar: ein síða, samantektin á undan undirskriftinni.
+    if (!m.hasNextPage) return N.skjal({ titill, css: BK_CSS, sidur: [N.sida(Object.assign({}, haus, { efni: heild(efst + samKort + undir() + nedst(fot, lesHreint(FOOT_CO))) }))] });
+
+    // Annars bls. 2. Samantektin fer þangað, á undan athugasemdunum (sama röð og áður): mælingarnar fylla bls. 1 og samantekt þar ýtti
+    // undirskriftinni einni yfir á þriðju síðu.
+    const N_HAUS = 'NÚMER SVÆÐI ATHUGASEMD LÝSING', H_HAUS = 'TEGUND MÆLINGAR HLJÓÐST. (dB) LÝSING';
+    const hausN = t => '<' + t + ' class="c">Númer</' + t + '><' + t + ' class="c">Svæði</' + t + '><' + t + ' colspan="2">Athugasemd</' + t + '><' + t + '>Lýsing</' + t + '>';
+    const hausH = t => '<' + t + ' colspan="3">Tegund mælingar</' + t + '><' + t + ' class="c">Hljóðst. (dB)</' + t + '><' + t + '>Lýsing</' + t + '>';
+    const erN = m.athGroups.some(g => !g.isHljod), erH = m.athGroups.some(g => g.isHljod);
+    let radir = '';
+    m.athGroups.forEach((g, i) => {
+      const fyrri = i ? m.athGroups[i - 1] : null;
+      radir += '<tr class="fy" data-g="' + (g.isHljod ? 'h' : 'n') + '"><td colspan="5">' + N.les([lesHreint(g.fl), g.isHljod ? H_HAUS : N_HAUS]) + esc(g.fl) + '</td></tr>';
+      // dálkarnir breytast milli venjulegra flokka og hljóðmælinga: þá fær flokkurinn sinn haus (flokksheiti og haus eru bæði „fy" svo hvorugt standi eitt neðst á síðu)
+      if (fyrri && fyrri.isHljod !== g.isHljod) radir += '<tr class="fy" data-h="' + (g.isHljod ? 'h' : 'n') + '">' + (g.isHljod ? hausH('td') : hausN('td')) + '</tr>';
+      radir += g.rows.map(a => g.isHljod
+        ? '<tr class="bk-rh"><td colspan="3">' + L(a.teg) + '</td><td class="c">' + L(a.numer, 'b') + '</td><td>' + L(a.lysing, 'span', '', 110) + '</td></tr>'
+        : '<tr><td class="c">' + L(a.numer) + '</td><td class="c">' + L(a.svaedi) + '</td><td colspan="2">' + L(a.teg, 'b') + '</td><td>' + L(a.lysing, 'span', '', 110) + '</td></tr>').join('');
+    });
+    if (m.abendList.length) {
+      radir += '<tr class="fy" data-g="a"><td colspan="5">' + N.les('Ábendingar') + 'Ábendingar</td></tr>' +
+        // lesarinn tekur línur sem byrja á „•": fyrsta lína hverrar ábendingar, jafn löng og gamla PDF-ið braut hana (um 118 stafir)
+        m.abendList.map(t => '<tr class="bk-ab"><td colspan="5">' + N.les(lesLinur('• ' + t, 118)) + '<span class="bk-p">•</span>' + esc(t) + '</td></tr>').join('');
+    }
+    const athKort = N.kort('Athugasemdir og ábendingar', N.les(samKort ? 'ATHUGASEMDIR OG ÁBENDINGAR' : hausLes.concat('ATHUGASEMDIR OG ÁBENDINGAR')) +
+      '<table class="tf tt bk-t"><colgroup><col style="width:72px"><col style="width:66px"><col style="width:42px"><col style="width:140px"><col></colgroup>' +
+      (erN || erH ? '<thead>' + (erN ? '<tr class="bk-hn">' + hausN('th') + '</tr>' : '') + (erH ? '<tr class="bk-hh">' + hausH('th') + '</tr>' : '') + '</thead>' : '') +
+      '<tbody>' + radir + '</tbody></table>');
+    return N.skjal({ titill, css: BK_CSS, sidur: [
+      N.sida(Object.assign({}, haus, { efni: heild(efst + undir() + nedst(['<i data-les="1">Athugasemdir og ábendingar á næstu síðu</i>'].concat(fot), lesHreint(FOOT_CO))) })),
+      N.sida(Object.assign({}, haus, { efni: samKort + athKort + undir() + nedst(fot.concat(L(FOOT_CO))) }))
+    ] });
+  }
+  // Nýja skjalið sem HTML fyrir hvaða skýrslu sem er (forskoðun, próf). '' þegar sniðið er ekki virkt eða smíðin bregst: þá gildir gamla blaðið.
+  function skjalHtml(co, row) {
+    const st = stateFor(co, row); if (!st || !snidVirkt()) return '';
+    const prev = S; S = st;
+    try { return nyttHtml(); } catch (e) { console.warn('[bks] nýja útlitið', e); return ''; } finally { S = prev; }
+  }
+
+  // Forskoðunin í yfirlaginu: nýja skjalið í EIGIN ramma. Það ber sína stíla og skriftu og deilir engu með innsláttarforminu við hliðina.
+  // Sé sniðið óvirkt eða smíðin bregðist stendur gamla blaðið (reportInner) eins og áður.
+  // Skjalið er alltaf teiknað 794 px breitt (A4, nákvæmlega eins og PDF-ið) og RAMMINN smækkaður að breidd blaðsins. Minnki skjalið sig sjálft
+  // (zoom í þröngum glugga) námundast línur og rammar öðruvísi en í fullri stærð og neðsta línan lenti út fyrir síðuna (mælt 30.12.2026).
+  function losaRamma(sheet) {
+    if (sheet._bksRO) { try { sheet._bksRO.disconnect(); } catch (_) {} sheet._bksRO = null; }
+    sheet._bksNytt = false; sheet.classList.remove('_nytt');
+  }
+  function synaSkyrslu(sheet) {
+    let h = '';
+    if (snidVirkt()) { try { h = nyttHtml(); } catch (e) { console.warn('[bks] nýja útlitið', e); h = ''; } }
+    if (!h) { if (sheet._bksNytt) losaRamma(sheet); sheet.innerHTML = reportInner(); return; }
+    if (sheet._bksNytt) losaRamma(sheet);
+    sheet._bksNytt = true; sheet.classList.add('_nytt'); sheet.innerHTML = '';
+    const hylki = document.createElement('div'), fr = document.createElement('iframe');
+    hylki.className = '_bks-hylki';
+    fr.className = '_bks-ramm'; fr.title = 'Skoðunarskýrsla'; fr.setAttribute('scrolling', 'no'); fr.setAttribute('sandbox', 'allow-same-origin allow-modals allow-scripts');
+    // hæðin áætluð strax (síðufjöldi × A4) svo síðan hoppi ekki þegar skjalið hleðst; rétt hæð er mæld um leið og það er komið
+    const n = (h.match(/<div class="sida"/g) || []).length || 1;
+    fr.style.height = (n * 1123 + (n - 1) * 14) + 'px';
+    fr.addEventListener('load', () => fylgjaHaed(fr));   // líka þegar 408 flytur yfirlagið (ramminn hleðst þá aftur)
+    fr.srcdoc = h;
+    hylki.appendChild(fr); sheet.appendChild(hylki);
+    stillaRamma(fr);
+    // breidd blaðsins breytist (síma snúið, gluggi dreginn, blaðið birt eftir að hafa verið falið): ramminn er smækkaður aftur að henni
+    if (window.ResizeObserver) { let br = hylki.clientWidth; sheet._bksRO = new ResizeObserver(() => { const b = hylki.clientWidth; if (b !== br) { br = b; stillaRamma(fr); } }); sheet._bksRO.observe(hylki); }
+    prentVakt();
+  }
+  function stillaRamma(fr, haed) {
+    const hylki = fr.parentNode; if (!hylki) return;
+    const h = haed || parseFloat(fr.style.height) || 1123, br = hylki.clientWidth, f = br > 0 ? Math.min(1, br / 794) : 1;
+    fr.style.height = h + 'px'; fr.style.transform = f < 1 ? 'scale(' + f + ')' : '';
+    hylki.style.height = Math.ceil(h * f) + 'px';
+  }
+  function fylgjaHaed(fr) {
+    const maela = () => { try { const d = fr.contentDocument, h = d && d.documentElement ? Math.ceil(d.documentElement.getBoundingClientRect().height) : 0; if (h > 100) stillaRamma(fr, h); } catch (_) {} };
+    maela();
+    // letur sem hleðst eða síða sem bætist við breytir hæðinni
+    try { const RO = fr.contentWindow.ResizeObserver || window.ResizeObserver; if (RO) new RO(maela).observe(fr.contentDocument.documentElement); } catch (_) {}
+    setTimeout(maela, 400); setTimeout(maela, 1500);
+  }
+  // Ctrl+P prentar aðalgluggann, og þar skiptist rammi ekki á blaðsíður: gamla blaðið (sem prent-CSS-ið efst er skrifað fyrir) fer í hans stað
+  // á meðan og nýja forskoðunin kemur aftur að prentun lokinni. Prenttakkinn sjálfur prentar rammann (prenta()).
+  let _prentVakt = false;
+  function prentVakt() {
+    if (_prentVakt) return; _prentVakt = true;
+    const blad = () => { const ov = document.getElementById('_bks-overlay'); return ov && ov.style.display !== 'none' ? ov.querySelector('._bks-sheet') : null; };
+    window.addEventListener('beforeprint', () => { const sh = blad(); if (sh && sh._bksNytt && S) { sh._bksPrent = true; losaRamma(sh); sh.innerHTML = reportInner(); } });
+    window.addEventListener('afterprint', () => { const sh = blad(); if (sh && sh._bksPrent) { sh._bksPrent = false; if (S) synaSkyrslu(sh); } });
+  }
+  // „Prenta / Vista PDF": nýja skjalið prentast úr rammanum sínum (þar gilda síðuskil þess). Sé það ekki til, ekki hlaðið eða komist efnið
+  // ekki á blaðið tekur gamla leiðin við. Prentun stoppar aldrei á útlitinu.
+  function prenta(tilraun) {
+    const ov = document.getElementById('_bks-overlay'), sh = ov && ov.querySelector('._bks-sheet'), fr = sh && sh._bksNytt ? sh.querySelector('iframe') : null;
+    if (fr) {
+      let d = null, w = null; try { d = fr.contentDocument; w = fr.contentWindow; } catch (_) {}
+      const tilbuid = !!(d && w && d.readyState === 'complete' && d.querySelector('.sida'));
+      if (!tilbuid && (tilraun || 0) < 12) { setTimeout(() => prenta((tilraun || 0) + 1), 250); return; }
+      if (tilbuid) {
+        try {
+          SN().snida(d);
+          if (!d.querySelector('.sida[data-of]')) {
+            // heiti skjalsins verður heiti prentverksins (og skráarinnar í „Vista sem PDF"); síðan fær sitt aftur að prentun lokinni
+            const gamalt = document.title, aftur = () => { document.title = gamalt; };
+            if (d.title) { document.title = d.title; w.addEventListener('afterprint', aftur, { once: true }); setTimeout(aftur, 60000); }
+            w.focus(); w.print(); return;
+          }
+        } catch (e) { console.warn('[bks] nýja skjalið prentaðist ekki, gamla blaðið notað', e); }
+      }
+      losaRamma(sh); sh.innerHTML = reportInner();
+    }
+    window.print();
+  }
+
   // ── PDF (jsPDF vektor — EKKI html2canvas, sjá patch 168/233) ────────────────
   function ensureJsPdf() {
     if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve();
@@ -1702,7 +1932,19 @@
       })).catch(() => null);
   }
 
+  // 30.12.2026: PDF-ið er nýja skjalið (604) teiknað sem mynd með textalagi. Bregðist teikningin (eða vanti sniðið, eða neyðarrofinn
+  // app_settings.skjalasnid.gamalt sé á) kemur gamla jsPDF-skýrslan óbreytt. Vistun stoppar aldrei á útlitinu. Skilar Blob eins og áður.
   async function buildPdfBlob() {
+    if (snidVirkt()) {
+      try { return await SN().pdfBlob(nyttHtml()); }
+      catch (e) {
+        console.warn('[bks] nýja útlitið teiknaðist ekki, gamla skýrslan notuð', e);
+        try { if (window.logProblem) window.logProblem('skjalasnid_pdf_brast', 'brunakerfisskýrsla ' + ((S.data.meta && S.data.meta.nr) || '?') + ' (co ' + ((S.co && S.co.id) || '?') + '): ' + String((e && e.message) || e).slice(0, 160)); } catch (_) {}
+      }
+    }
+    return gamlaPdfBlob();
+  }
+  async function gamlaPdfBlob() {
     await ensureJsPdf();
     const logo = await logoData();
     const jsPDF = window.jspdf.jsPDF;
@@ -2388,7 +2630,7 @@
       return S.data.verd.linur.length;
     } finally { S = prev; }
   }
-  window.BrunakerfiSkyrsla = { adstod: adstodVidvaranir, linuMunur, linuStada, openFlow, openForm, stofnaDrog, endurreikna, openPriceEditor, renderSheet, rebuildPdf, pdfBlob, verdlistiMedTegund, nyttLinur, tegAgiskun, samraemaNytt, merkjaSleppt, radaLinum, priceItems, savePriceItems };
+  window.BrunakerfiSkyrsla = { adstod: adstodVidvaranir, linuMunur, linuStada, openFlow, openForm, stofnaDrog, endurreikna, openPriceEditor, renderSheet, skjalHtml, rebuildPdf, pdfBlob, verdlistiMedTegund, nyttLinur, tegAgiskun, samraemaNytt, merkjaSleppt, radaLinum, priceItems, savePriceItems };
   console.log('[patch-273] Brunakerfi skoðunarskýrsla v2 (PDF + verð) installed');
 })();
 /* === END BRUNAKERFI SKOÐUNARSKÝRSLA === */

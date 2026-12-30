@@ -7,7 +7,11 @@
  *
  * Ekkert er fullyrt um próf sem ekki voru gerð: tómur reitur prentast „ekki prófað“ og „Kerfi uppfyllir kröfur“ kemur aðeins þegar
  * skyrsla_vidbot.profun === 'full' (591 profun()). Verkfærin (jsPDF, merki, texti, undirskrift, slembi) koma úr 541 (UdaSkyrslaPdf.tol).
- * Public: window.NeydarSkyrslaPdf = { efni, teikna, bua, vista, eyda, slod, erOkkarSlod, BUCKET, FOLDER }.
+ * Public: window.NeydarSkyrslaPdf = { efni, teikna, html, bua, vista, eyda, slod, erOkkarSlod, BUCKET, FOLDER }.
+ *
+ * 30.12.2026: skýrslan fær útlit samninganna (604 Skjalasnið). html(e) smíðar skjalið úr SAMA efni()-hlut og teikna(), og bua() teiknar
+ * PDF úr því. teikna() stendur óbreytt sem varaleið: vanti 604, sé neyðarrofinn á (app_settings.skjalasnid.gamalt) eða bregðist
+ * teikningin kemur gamla jsPDF-skýrslan og atvikið fer í logProblem. Vistunin stoppar aldrei á útlitinu.
  * ================================================================================================================ */
 (() => {
   if (window.__ne592) return;
@@ -142,7 +146,75 @@
     return doc;
   }
 
-  async function bua(e) {
+  /* ── NÝJA ÚTLITIÐ (604 Skjalasnið) — 30.12.2026 ───────────────────────────────────────────────────────────
+   * Sömu orð, tölur og skilyrði og teikna() prentar. Sniðið skiptir sjálft í síður: töflur á línumörkum með hausinn endurtekinn,
+   * myndirnar tvær og tvær (þess vegna eru þær línur í töflu). Enginn lesari les texta úr þessu PDF (leitað í báðum repóum
+   * 30.12.2026), svo textalagið er það venjulega. */
+  const SN = () => window.Skjalasnid || null;
+  const snidVirkt = () => { try { const s = SN(); return !!(s && s.virkt && s.virkt()); } catch (_) { return false; } };
+  const NE_CSS = '.ne-g{color:#6b7a95}' +
+    '.tf.ne-m td{width:50%;padding:calc(6px + 3px*var(--k)) 8px;border-bottom:0}.tf.ne-m td:first-child{padding-left:16px}.tf.ne-m td:last-child{padding-right:16px}' +
+    '.ne-mk{height:228px;display:flex;align-items:center;justify-content:center;background:#f6faff;border:1px solid #d6e0ef;border-radius:7px;overflow:hidden}' +
+    '.ne-mk img{display:block;max-width:100%;max-height:100%}.ne-mt{padding-top:4px;font-size:11.5px;line-height:1.35;color:#4a5b7a;overflow-wrap:anywhere}';
+  // Reitirnir fjórir sem standa í aðilakortunum efst; allt annað í grunnupplýsingum fer í reitagrindina, líka reitur sem bætist við síðar
+  const I_ADILUM = ['Fyrirtæki / löggilding', 'Skoðunaraðili', 'Heiti byggingar', 'Heimilisfang'];
+  function html(e) {
+    const N = SN(), h = N.esc, g = {};
+    (e.grunnur || []).forEach((p) => { g[p[0]] = p[1]; });
+    const bygging = g['Heiti byggingar'] || '—', dags = g['Dagsetning skoðunar'] || '';
+    // undirtitillinn er tvær setningar: sú seinni (reglugerðin) fer í eigin línu eins og á prufusíðunni
+    const u = String(e.undir || ''), ui = u.indexOf('. ');
+    const litur = (s) => s === 'Frávik' ? ' class="ek"' : s === 'Ekki metið' ? ' class="ne-g"' : '';
+    const myndir = e.myndir || [], mrod = [];
+    for (let i = 0; i < myndir.length; i += 2) {
+      mrod.push('<tr class="ne-mr">' + [myndir[i], myndir[i + 1]].map((m, j) => !m ? '<td></td>' :
+        // aðeins data-slóðir: teiknarinn sækir ekkert af netinu og mynd sem vantar skilur eftir reitinn og textann, eins og í gömlu skýrslunni
+        '<td><div class="ne-mk">' + (/^data:image\//.test(String(m.url)) ? '<img src="' + h(m.url) + '" alt="">' : '') + '</div><div class="ne-mt">' + h('Mynd ' + (i + j + 1) + ': ' + m.texti) + '</div></td>').join('') + '</tr>');
+    }
+    let mynd = ''; try { const U = window.UttektUndirritun; mynd = (U && U.fyrir && e.madur && U.fyrir(e.madur)) || ''; } catch (_) { mynd = ''; }   // sama uppfletting og 541 hefurUndirskrift
+    N.nytt();
+    const efniHtml =
+      N.adilar({ eb: 'Fyrirtæki / löggilding', nafn: g['Fyrirtæki / löggilding'] || e.felag || '', linur: ['Skoðunaraðili: ' + (g['Skoðunaraðili'] || '—')] },
+        { eb: 'Heiti byggingar', nafn: bygging, linur: ['Heimilisfang: ' + (g['Heimilisfang'] || '—')] }) +
+      N.kort('Grunnupplýsingar', N.reitir((e.grunnur || []).filter((p) => I_ADILUM.indexOf(p[0]) < 0).map((p) => [p[0], p[1] || '–'])) +
+        '<div class="vi"><b>Viðmið um virkni og birtustig (byggingarreglugerð og ÍST EN 1838)</b>' + (e.vidmid || []).map(h).join('<br>') + '</div>') +
+      N.kort('Samantekt eftir hæðum og svæðum', (e.svaedi || []).length
+        ? N.tafla(['Hæð / svæði', ['Fjöldi ljósa', 'c'], ['Kveiking í lagi', 'c'], ['60 mín. í lagi', 'c'], ['Lægsta birta', 'c'], ['Staða', 'c']],
+          e.svaedi.map((r) => [{ h: '<b>' + h(r[0]) + '</b>' }, r[1], r[2], r[3], r[4], { h: '<b' + litur(r[5]) + '>' + h(r[5]) + '</b>' }])
+            .concat([{ kl: 'al', c: ['Ljós alls', { h: '<b>' + h(e.alls) + '</b>' }, '', '', '', ''] }]),
+          { kl: 'tt', breiddir: ['', '84px', '100px', '94px', '90px', '92px'] })
+        : N.texti('Engin svæði skráð.')) +
+      N.kort('Frávik og bilanir', (e.fravik || []).length
+        ? N.tafla(['Ljósnúmer', 'Nákvæm staðsetning', 'Lýsing', ['Úrbótum lokið', 'c']],
+          e.fravik.map((r) => [{ h: '<b>' + h(r[0]) + '</b>' }, r[1], r[2], { h: '<b' + (r[3] === 'Ólokið' ? ' class="ek"' : '') + '>' + h(r[3]) + '</b>' }]),
+          { kl: 'tt', breiddir: ['104px', '190px', '', '112px'] })
+        : N.texti('Engin frávik skráð.')) +
+      N.kort('Almennar athugasemdir', N.texti(e.nota || 'Engar athugasemdir skráðar.')) +
+      N.kort('Niðurstaða og undirritun', '<div class="ns"><span>Niðurstaða</span><b' + (e.nid === 'ok' ? '' : e.nid ? ' class="ek"' : ' class="ne-g"') + '>' + h(e.nidTexti) + '</b></div><div class="sm">' + h(e.fyrirvari) + '</div>') +
+      N.undirskrift([{ texti: 'Undirskrift skoðunaraðila', nafn: e.madur || '', mynd }, { texti: 'Móttekið af eiganda / umsjónaraðila' }]) +
+      (mrod.length ? N.kort('Myndir', '<table class="tf ne-m"><tbody>' + mrod.join('') + '</tbody></table>', { nr: false }) : '') +
+      (e.fotur ? N.athugasemd(e.fotur) : '');
+    return N.skjal({
+      titill: 'Skoðunarskýrsla neyðarlýsingar' + (bygging !== '—' ? ' — ' + bygging : ''),
+      // með myndum aftast stendur undirskriftin á sínum stað undir niðurstöðunni í stað þess að ýtast neðst á síðustu síðu
+      css: NE_CSS + (mrod.length ? '.buid main>.un{margin-top:0}' : ''),
+      sidur: [N.sida({ heiti: 'Skoðunarskýrsla neyðarlýsingar · ' + bygging, pilla: dags, eb: 'Skoðunarskýrsla', titill: 'Neyðarlýsing', k: 1,
+        haegri: ui > 0 ? h(u.slice(0, ui + 1)) + '<br>' + h(u.slice(ui + 2)) : h(u), efni: efniHtml })]
+    });
+  }
+
+  // o.fid: aðeins til að atvikaskráin segi hvaða staður átti í hlut
+  async function bua(e, o) {
+    if (snidVirkt()) {
+      try { return await SN().pdfBlob(html(e)); }
+      catch (v) {
+        console.warn('[592] nýja útlitið teiknaðist ekki, gamla skýrslan notuð', v);
+        try { if (window.logProblem) window.logProblem('skjalasnid_pdf_brast', 'neyðarlýsingarskýrsla co ' + ((o && o.fid) || '?') + ': ' + String((v && v.message) || v).slice(0, 160)); } catch (_) {}
+      }
+    }
+    return gamlaBua(e);
+  }
+  async function gamlaBua(e) {
     const t = TOL(); if (!t || !t.ensureJsPdf) throw new Error('PDF-verkfærin (541) eru ekki hlaðin');
     await t.ensureJsPdf();
     const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4', compress: true });
@@ -162,7 +234,7 @@
     const sb = SB(); if (!sb || !sb.storage) throw new Error('ekkert samband við geymsluna');
     const t = TOL(); if (!t || !t.slembi) throw new Error('PDF-verkfærin (541) eru ekki hlaðin');
     const k = String((ctx && ctx.k) || '').replace(/[^0-9A-Za-z-]/g, ''); if (!k) throw new Error('ár vantar');
-    const blob = await bua(efni(rod, Object.assign({}, ctx, { myndir: await saekjaMyndir(rod) })));
+    const blob = await bua(efni(rod, Object.assign({}, ctx, { myndir: await saekjaMyndir(rod) })), { fid: +fid });
     const path = FOLDER + '/' + (+fid) + '/' + k + '_' + t.slembi() + '.pdf';
     const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'application/pdf', upsert: false });
     if (up.error) throw up.error;
@@ -178,6 +250,6 @@
     return !base || i < 1 ? '' : base + '/storage/v1/object/public/' + s.slice(0, i) + '/' + s.slice(i + 1).split('/').map(encodeURIComponent).join('/');
   }
 
-  window.NeydarSkyrslaPdf = { efni, teikna, myndalisti, bua, vista, eyda, slod, erOkkarSlod, BUCKET, FOLDER, version: '592' };
+  window.NeydarSkyrslaPdf = { efni, teikna, html, myndalisti, bua, vista, eyda, slod, erOkkarSlod, BUCKET, FOLDER, version: '592' };
   console.log('[patch-592] neyðarlýsingarskýrsla sem PDF');
 })();
