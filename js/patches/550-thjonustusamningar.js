@@ -228,7 +228,24 @@
   const an_heimildar = txt => String(txt || '').split('\n').map(l => [l, l.replace(/\s*\(Heimild:(?:[^()]|\([^()]*\))*\)?/gi, '')]).filter(x => x[0] === x[1] || x[1].trim()).map(x => x[1]).join('\n').trim();
 
   // ───────────────────────────── prentskjal ─────────────────────────────
+  // 30.12.2026 (Agnar: „fyndu kanski öll skjöl, skjalagerð í kerfinu og samræmdu útlitið á þeim öllum"): samningurinn fer í Skjalasnið (604)
+  // þegar það er virkt. Kallararnir (prentun formsins, listinn í Tilboð & samningar, afritið í 579) fá HTML-streng eins og áður.
+  // Gamli smiðurinn stendur óbreyttur til vara: sniðið ekki hlaðið, neyðarrofinn (app_settings.skjalasnid.gamalt) eða nýja smíðin bregst.
   function html(o) {
+    const h = vf(); if (!h) return '';
+    const S = window.Skjalasnid;
+    if (S && S.virkt && S.virkt()) {
+      try { return nyttHtml(o, h, S); }
+      catch (e) {
+        try { console.warn('[550] nýja útlitið brást, gamla útlitið notað', e); } catch (_) {}
+        try { if (window.logProblem) window.logProblem('skjalasnid_smidi_brast', 'þjónustusamningur ' + ((o && (o.id || o.fid)) || '') + ': ' + String((e && e.message) || e).slice(0, 160)); } catch (_) {}
+      }
+    }
+    return gamlaHtml(o);
+  }
+
+  // Gamla útlitið (til 30.12.2026), óbreytt. Orðalag greinanna í nyttHtml er tekið héðan, orð fyrir orð.
+  function gamlaHtml(o) {
     const h = vf(); if (!h) return '';
     const K = KINDS[o.kind] || KINDS.slk, t = h.theme(), b = h.branding() || {};
     const c = o.customer || {}, v = o.verktaki || {};
@@ -328,6 +345,149 @@
         '<div style="margin-top:5px;text-align:center;font-size:11px;font-style:italic;color:#475569">Við leggjum áherslu á persónulega og vandaða þjónustu.</div></div>' +
       vidauki;
     return h.docShell('Þjónustusamningur', dags(o.date), '', inner, h.skjalNafn([K.heiti, c.nafn]), '', true);
+  }
+
+  // ───────────────────────────── prentskjal í Skjalasniði (604) ─────────────────────────────
+  // snida() í 604 færir HEIL kort milli síðna og skiptir töflu sem stendur beint í korti á línumörkum, en skiptir ekki texta inni í korti.
+  // Frjáls texti í Sérákvæði sem er lengri en um þriðjungur síðu fer því í fleiri kort hér (við línuskil, annars setningaskil); orðin og
+  // röð þeirra breytast ekki. Verðlínur eru töflur beint í kortum svo löng verðskrá skiptist sjálf á milli síðna.
+  const LINA = 90, KORTLINUR = 18;   // um 90 stafir komast í línu korts; mest um 18 línur í korti
+  // Jafnar einingum ({ k: áætlaðar línur }) í hópa sem eru mest `max` línur hver og sem jafnastir (enginn einnar línu afgangur).
+  function jafna(ein, max) {
+    const alls = ein.reduce((a, e) => a + e.k, 0), n = Math.max(1, Math.ceil(alls / max)), mark = alls / n;
+    const ut = []; let hopur = [], k = 0;
+    ein.forEach(e => {
+      if (hopur.length && (k + e.k > max || (k >= mark && ut.length < n - 1))) { ut.push(hopur); hopur = []; k = 0; }
+      hopur.push(e); k += e.k;
+    });
+    if (hopur.length) ut.push(hopur);
+    return ut;
+  }
+  function bitar(txt, hamark) {
+    const max = hamark || KORTLINUR, s = String(txt == null ? '' : txt), ein = [];   // eining: { t, nl: ný lína á undan (annars bil), k }
+    s.split('\n').forEach((lina, i) => {
+      if (lina.length <= max * LINA) { ein.push({ t: lina, nl: i > 0, k: Math.max(1, Math.ceil(lina.length / LINA)) }); return; }
+      let b = '', fyrst = true;
+      const ut = () => { if (b) { ein.push({ t: b, nl: i > 0 && fyrst, k: b.length / LINA }); fyrst = false; b = ''; } };
+      lina.split(/\s+/).filter(Boolean).forEach(w => { if (b && b.length + 1 + w.length > max * LINA) ut(); b = b ? b + ' ' + w : w; if (/[.!?]$/.test(w)) ut(); });
+      ut();
+    });
+    if (ein.reduce((a, e) => a + e.k, 0) <= max) return [s];
+    return jafna(ein, max).map(h => h.map((e, i) => (i ? (e.nl ? '\n' : ' ') : '') + e.t).join('').replace(/^(?:[ \t]*\n)+/, '').replace(/(?:\n[ \t]*)+$/, '')).filter(x => x.trim());
+  }
+
+  // Aukastílar skjalsins (forskeyti ts-). `un-ts`: snida (604) þekkir undirskrift á því að klasinn BYRJAR á „un" og lætur hana aldrei standa eina á síðu.
+  const CSS_NYTT = '.ts-tv b{color:#0b1c3d;font-weight:600}.ts-tv p{white-space:normal}.ts-tv p:last-child{margin-bottom:0}.ts-tv p.ts-pw{white-space:pre-wrap;overflow-wrap:anywhere}' +
+    '.ts-um{font-weight:600;color:#0b1c3d;margin:2px 0 4px}.ts-tv p.ts-an{margin:7px 0 0}' +
+    '.ts-hok{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(3px + 3px*var(--k)) 18px}.ts-hok>div{display:flex;align-items:center;gap:8px;color:#4a5b7a}.ts-hok>div.a{color:#0b1c3d;font-weight:600}' +
+    '.ts-hok i{flex:none;width:15px;height:15px;background:#fff;border:1.5px solid #9aa9c2;border-radius:4px}' +
+    '.ts-ch{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 7px}.ts-ch span{border:1px solid #0b2851;border-radius:12px;padding:2px 11px;font-weight:600;font-size:11.5px;color:#0b1c3d;background:#f6faff}' +
+    '.ts-fb{border:1px solid #d6e0ef;border-radius:7px;overflow:hidden;margin:0 0 7px}.ts-fb>div:first-child{display:flex;justify-content:space-between;align-items:baseline;padding:4px 12px;background:#f6faff;border-bottom:1px solid #e3ebf6;font-weight:600;color:#0b1c3d}' +
+    '.ts-fb>div:first-child span{font-weight:500;color:#4a5b7a}.ts-fl{display:flex;flex-wrap:wrap}.ts-fl>div{flex:1 1 30%;display:flex;justify-content:space-between;gap:8px;padding:5px 12px;color:#26385b}.ts-fl>div+div{border-left:1px solid #e3ebf6}.ts-fl b{white-space:nowrap}' +
+    '.ts-kk{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 7px}.ts-kk>div{flex:1 1 84px;min-width:0;text-align:center;background:linear-gradient(180deg,#12396c,#092248);border-bottom:3px solid #ff6702;border-radius:7px;padding:6px 8px 5px}.ts-kk>div.t{flex:2 1 250px}' +
+    '.ts-kk small{display:block;font-size:9.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#dbe6f6}.ts-kk b{display:block;font-size:19px;font-weight:700;line-height:1.25;color:#fff}' +
+    '.ts-kk b.s{font-size:12px;font-weight:600;line-height:1.35;padding:4px 0 3px}.ts-kk em{display:block;font-style:normal;font-size:10px;color:#dbe6f6}' +
+    '.ts-tf{border-top:1px solid #e3ebf6}.tf td.k{text-align:right;color:#4a5b7a}.ts-ef{border-top:1px solid #e3ebf6}' +
+    '.ts-li{display:flex;flex-wrap:wrap}.ts-li>div{flex:1 1 30%;display:flex;justify-content:space-between;gap:8px;padding:calc(5px + 3px*var(--k)) 16px;color:#26385b}.ts-li>div+div{border-left:1px solid #e3ebf6}.ts-li b{color:#0b1c3d;font-weight:600;white-space:nowrap}' +
+    '.ts-sk{font-weight:600;color:#0b1c3d}.ts-st{color:#26385b;font-weight:500;padding:0 2px 6px}' +
+    '.buid main>.un-ts{margin-top:auto}.buid main>.un-ts+.at{margin-top:0}' +
+    // Símaforskoðun: snida (604) raðar á síðuna og setur svo body.zoom á skjá undir 780 px. Þá námundast 1 px rammar upp í heilan skjápunkt og
+    // efnið hækkar eftir á. Mælt 30.12.2026 (358 px, 37 verðlínur á síðu): 25 px umfram, neðsta verðlínan hvarf undir fótinn. Á mjóum skjá eru
+    // línurnar því teiknaðar með skugga (sama hæð, sama lína) og neðanmálslínan fær 10 px borð (með 4 px stóð neðri brún hennar 1,6 skjápunkta
+    // undir fætinum á þéttustu síðunni). Prentun og PDF nota óbreyttar reglur sniðsins.
+    '@media screen and (max-width:779px){.tf td{border-bottom:0;padding-bottom:calc(4.6px + 3.4px*var(--k));box-shadow:inset 0 -1px 0 #e3ebf6}' +
+    '.tf tbody tr:last-child td{padding-bottom:calc(3.6px + 3.4px*var(--k));box-shadow:none}main>.at{padding-bottom:10px}}';
+  const STUTT = 20;   // verðtafla með fleiri línum fær alla breiddina (þá getur snida skipt henni); styttri standa tvær hlið við hlið
+
+  function nyttHtml(o, h, S) {
+    const K = KINDS[o.kind] || KINDS.slk, b = h.branding() || {};
+    const c = o.customer || {}, v = o.verktaki || {};
+    const autt = n => '<span class="autt" style="min-width:' + (n || 120) + 'px"></span>';
+    const eda = (s, n) => (s && String(s).trim()) ? esc(String(s).trim()) : autt(n);
+    const HAK = S.hak().h, p = s => '<p>' + s + '</p>';
+    const haus = (n, heiti, frh) => '<div class="kh"><i>' + n + '. gr.</i> <h2>' + heiti + (frh ? ', framhald' : '') + '</h2></div>';
+    const grein = (n, heiti, inn, frh) => '<div class="kort">' + haus(n, heiti, frh) + '<div class="tv ts-tv">' + inn + '</div></div>';
+    const adili = (hlutverk, nafn, kt, linur) => '<div><div class="eb">' + hlutverk + '</div><b>' + eda(nafn, 150) + '</b><span>kt. ' + eda(kt, 90) + linur.filter(Boolean).map(x => '<br>' + esc(x)).join('') + '</span></div>';
+    const verd = o.verd == null ? null : Number(o.verd);
+    // Undirskrift starfsmannsins: sama uppfletting og í gamla skjalinu. Aðeins data:-mynd fer á blaðið; PDF-teiknarinn sækir ekkert af netinu.
+    const sigFor = n => { try { return (window.UttektUndirritun && UttektUndirritun.fyrir && UttektUndirritun.fyrir(n)) || ''; } catch (_) { return ''; } };
+    const verdskra = lesaVerdskra(o.serakvaedi), kjor = verdskra ? null : lesaKjor(o.serakvaedi);
+    const pct = k => { const m2 = /(\d+)\s*%/.exec(k || ''); return m2 ? m2[1] : ''; };
+    const nSer = o.an_2gr ? 3 : 4;
+
+    const g1 = grein(1, 'Umfang',
+      p(esc(v.nafn || K.verktaki) + ' og ' + eda(c.nafn, 160) + ' gera með sér þjónustusamning þess efnis að verktaki ' + esc(o.umfang || K.umfang) + (o.stadur ? ' Þjónustustaður: <b>' + esc(o.stadur) + '</b>.' : '')) +
+      '<div class="ts-um">Umsjón með:</div><div class="ts-hok">' + HOK.map(k => { const a = !!(o.hok && o.hok[k[0]]); return '<div' + (a ? ' class="a"' : '') + '>' + (a ? HAK : '<i></i>') + k[1] + '</div>'; }).join('') + '</div>' +
+      (o.annad ? '<p class="ts-an">Annað: ' + esc(o.annad) + '</p>' : ''));
+
+    // 2. gr. má sleppa (hak í forminu): greinarnar á eftir færast þá upp um eitt númer.
+    const rod = (heiti, gildi) => '<div><span>' + heiti + '</span><b>' + gildi + '</b></div>';
+    const g2 = o.an_2gr ? '' : '<div class="kort">' + haus(2, 'Skoðun og verð') + '<div class="gr">' +
+      rod('Tíðni þjónustu', eda(o.tidni, 120)) +
+      rod('Skoðunarmánuður', o.manudur ? esc(MAN[o.manudur - 1]) : autt(100)) +
+      rod('Árlegt verð án vsk', verd == null ? 'kr. ' + autt(90) : h.fmtKr(verd)) +
+      (verd == null ? '' : rod('Árlegt verð með 24% vsk', h.fmtKr(Math.round(verd * (1 + h.VSK))))) + '</div></div>';
+
+    const g3 = grein(o.an_2gr ? 2 : 3, 'Gildistími samnings og uppsögn',
+      p('Gildistími samnings: frá ' + (manAr(o.gildir_fra) ? '<b>' + manAr(o.gildir_fra) + '</b>' : autt(80)) + (manAr(o.gildir_til) ? ' til og með <b>' + manAr(o.gildir_til) + '</b>' : '') + '. Samningi þessum skal segja upp með minnst ' + eda(o.uppsogn, 70) + ' fyrirvara á netfangið ' + NETFANG + (b.phone ? ' eða í síma ' + esc(b.phone) : '') + '.'));
+
+    // Sérákvæði í þremur sniðum, eins og í gamla skjalinu: verðskrá (samantekt hér, Viðauki 1 á sér síðu), kjarakassar, eða frjáls texti.
+    let g4 = '';
+    if (o.serakvaedi && verdskra) {
+      const flaga = txt => '<span>' + esc(txt) + '</span>';
+      g4 = grein(nSer, 'Verð og kjör', p(esc(verdskra.inngangur)) +
+        '<div class="ts-ch">' + verdskra.hopar.concat(verdskra.stakar).map(x => pct(x.kjor) ? flaga(x.heiti + ' −' + pct(x.kjor) + '%') : (/^fast/i.test(x.heiti) ? flaga(x.heiti + ' · ' + x.kjor) : '')).join('') + '</div>' +
+        p('Verð einstakra tækja og þjónustuliða er í <b>Viðauka 1</b> á síðu 2 og er hluti af samningnum.' + (verdskra.skilmalar.length ? ' ' + esc(verdskra.skilmalar.join(' ')) : '')));
+    } else if (o.serakvaedi && kjor) {
+      const fastir = !kjor.fastir ? '' : '<div class="ts-fb"><div>Fastir liðir<span>' + esc(kjor.fastir.kjor) + '</span></div><div class="ts-fl">' +
+        kjor.fastir.linur.map(l => '<div>' + esc(l[0]) + '<b>' + esc(l[1]) + ' kr.</b></div>').join('') + '</div></div>';
+      // %-kassi á flokk; tímavinna á föstum taxta (utan afsláttarhóps) fær breiðari kassa; kjör án prósentu standa sem texti, aldrei tómt „%"
+      const kassi = k => k.tegund === 'timi'
+        ? '<div class="t"><small>' + esc(k.heiti) + '</small><b class="s">Dagvinna ' + esc(k.dagvinna) + ' kr · Yfirvinna ' + esc(k.yfirvinna) + ' kr · Akstur ' + esc(k.akstur) + ' kr</b><em>tímavinna, ekki í afsláttarhópi</em></div>'
+        : '<div><small>' + esc(k.heiti) + '</small>' + (k.tegund === 'pct0' ? '<b class="s">' + esc(k.txt) + '</b>' : '<b>' + esc(k.pct) + '%</b><em>afsláttur' + (k.extra ? ' ' + esc(k.extra) : '') + '</em>') + '</div>';
+      const kassar = !kjor.kort.length ? '' : '<div class="ts-kk">' + kjor.kort.map(kassi).join('') + '</div>';
+      // verðlínurnar eru tafla BEINT í kortinu: snida skiptir henni á línumörkum ef hún nær ekki á síðuna
+      const rodir = !kjor.rodir.length ? '' : '<table class="tf ts-tf"><tbody>' + kjor.rodir.map(r => '<tr><td><b>' + esc(r.heiti) + '</b></td><td class="k">' + esc(r.kjor) + '</td><td class="r"><b>' + esc(r.verd) + ' kr.</b></td></tr>').join('') + '</tbody></table>';
+      const skil = kjor.skilmalar.length ? p(kjor.skilmalar.map(esc).join('<br>')) : '';
+      g4 = '<div class="kort">' + haus(nSer, 'Sérákvæði og verðskrá') + '<div class="tv ts-tv">' + p(esc(kjor.inngangur)) + fastir + kassar + (rodir ? '' : skil) + '</div>' +
+        rodir + (rodir && skil ? '<div class="tv ts-tv ts-ef">' + skil + '</div>' : '') + '</div>';
+    } else if (o.serakvaedi) {
+      g4 = bitar(an_heimildar(o.serakvaedi)).map((x, i) => grein(nSer, 'Sérákvæði', '<p class="ts-pw">' + esc(x) + '</p>', i > 0)).join('');
+    }
+
+    const sig = String(sigFor(v.undirritar) || ''), mynd = /^data:image\//.test(sig) ? sig : '';
+    const undir = (felag, nafn, m) => '<div' + (m ? ' class="us"' : '') + '>' + (m ? '<img src="' + esc(m) + '" alt="Undirskrift">' : '') + 'F.h. ' + eda(felag, 130) + (nafn ? ' <b>' + esc(nafn) + '</b>' : '') + '</div>';
+    const stadDags = esc([o.stadur_undir, dags(o.date)].filter(Boolean).join(', '));
+    const undirritun = '<div class="un-ts">' + (stadDags ? '<div class="ts-st">' + stadDags + '</div>' : '') +
+      '<div class="un"><div class="l">' + undir(v.nafn, v.undirritar, mynd) + undir(c.nafn, c.undirritar, '') + '</div>' +
+      '<div class="st">' + (o.undirritadur ? HAK : '<i></i>') + '<span><b>Staðfest undirritun með tölvupósti</b> (' + NETFANG + ')' + (o.undirritadur && o.undirritad_dags ? ' · ' + dags(o.undirritad_dags) : '') + '</span></div></div></div>' +
+      '<div class="at"><i>Við leggjum áherslu á persónulega og vandaða þjónustu.</i></div>';
+
+    const sidur = [S.sida({ heiti: K.heiti, eb: 'Þjónustusamningur', titill: K.heiti, pilla: dags(o.date), k: 1,
+      efni: '<div class="ad">' + adili('Verktaki', v.nafn, v.kennitala, [v.heimilisfang]) +
+        adili('Verkkaupi', c.nafn, c.kennitala, [c.heimilisfang, c.netfang, c.tengilidur ? 'Tengiliður: ' + c.tengilidur : '', c.fnr ? 'Fnr. ' + c.fnr : '']) + '</div>' +
+        g1 + g2 + g3 + g4 + undirritun })];
+
+    // Viðauki 1 · Verðskrá á sér síðu (aðeins þegar Sérákvæði eru á verðskrárformi).
+    if (o.serakvaedi && verdskra) {
+      const fastir = verdskra.hopar.filter(g => /^fast/i.test(g.heiti)), toflur = verdskra.hopar.filter(g => !/^fast/i.test(g.heiti));
+      const khT = g => '<div class="kh"><h2>' + esc(g.heiti) + '</h2><span class="kx">' + esc(g.kjor) + '</span></div>';
+      const tafla = g => '<div class="kort">' + khT(g) + '<table class="tf"><tbody>' + g.linur.map(l => '<tr><td>' + esc(l[0]) + '</td><td class="r"><b>' + (l[1] ? esc(l[1]) + ' kr.' : '') + '</b></td></tr>').join('') + '</tbody></table></div>';
+      let tHtml = '';
+      for (let i = 0; i < toflur.length; i++) {
+        const a = toflur[i], n = toflur[i + 1];
+        if (n && a.linur.length <= STUTT && n.linur.length <= STUTT) { tHtml += '<div class="tvo">' + tafla(a) + tafla(n) + '</div>'; i++; }
+        else tHtml += tafla(a);
+      }
+      sidur.push(S.sida({ heiti: 'Viðauki 1 · Verðskrá', eb: 'Þjónustusamningur', titill: 'Viðauki 1 · Verðskrá', haegri: c.nafn ? '<b>' + esc(c.nafn) + '</b>' : '', pilla: dags(o.date), k: 1,
+        efni: '<div class="kort"><p class="inn">' + esc(verdskra.inngangur) + '</p></div>' +
+          fastir.map(g => '<div class="kort">' + khT(g) + '<div class="ts-li">' + g.linur.map(l => '<div>' + esc(l[0]) + '<b>' + esc(l[1]) + ' kr.</b></div>').join('') + '</div></div>').join('') +
+          tHtml +
+          (verdskra.stakar.length ? '<div class="kort"><table class="tf"><tbody>' + verdskra.stakar.map(x => '<tr><td><b>' + esc(x.heiti) + '</b></td><td class="k">' + esc(x.kjor) + '</td><td class="r">' + (x.verd ? '<b>' + esc(x.verd) + ' kr.</b>' : '') + '</td></tr>').join('') + '</tbody></table></div>' : '') +
+          (verdskra.skilmalar.length ? '<div class="kort"><p class="inn ts-sk">' + verdskra.skilmalar.map(esc).join('<br>') + '</p></div>' : '') +
+          '<div class="at">Viðauki 1 með ' + esc(K.heiti.charAt(0).toLowerCase() + K.heiti.slice(1)) + ' milli ' + esc(v.nafn || K.verktaki) + ' og ' + esc(c.nafn || '') + ' · ' + esc(dags(o.date)) + '</div>' }));
+    }
+    return S.skjal({ titill: h.skjalNafn([K.heiti, c.nafn]), css: CSS_NYTT, sidur: sidur });
   }
 
   // ───────────────────────────── gögn ─────────────────────────────
@@ -489,6 +649,24 @@
     return h.saveHub(arr);
   }
 
+  // PDF samningsins í pósti (SV-07), base64. 30.12.2026: nýja útlitið er teiknað af Skjalasniði (604). Bregðist það eða taki of langan
+  // tíma fer samningurinn út í gamla útlitinu um html2pdf (176) eins og áður, og atvikið er skráð. Sending stöðvast aldrei á útlitinu.
+  const innanTima = (lofa, ms) => Promise.race([lofa, new Promise((_, n) => setTimeout(() => n(new Error('PDF-teikning tók of langan tíma')), ms))]);
+  async function pdfSamnings(f, skra) {
+    const h = vf(), S = window.Skjalasnid;
+    if (h && S && S.virkt && S.virkt() && S.pdf) {
+      try {
+        const nytt = await innanTima(S.pdf(nyttHtml(f, h, S)), 25000);
+        if (nytt) return nytt;
+        throw new Error('PDF-ið kom tómt.');
+      } catch (e) {
+        try { console.warn('[550] nýja PDF-útlitið brást, gamla útlitið notað', e); } catch (_) {}
+        try { if (window.logProblem) window.logProblem('skjalasnid_pdf_brast', 'þjónustusamningur ' + (f.id || f.fid || '') + ': ' + String((e && e.message) || e).slice(0, 160)); } catch (_) {}
+      }
+    }
+    return CompanyReportEmail.htmlToPdfBase64(gamlaHtml(f).replace(/<div class="no-print"[\s\S]*?<\/div>/, ''), skra);
+  }
+
   // Póstglugginn (254) — notandinn sér viðtakanda og texta og ýtir sjálfur á Senda.
   // `snid` (602): { heiti, skra, til, pdf(), eftir(b64) } — annars formið hér.
   async function senda(f, snid) {
@@ -502,8 +680,9 @@
       kodi: 'SV-07', title: 'Senda samning — ' + (c.nafn || ''), to: til, subject: K.heiti + ' — ' + (c.nafn || ''),
       bodyText: 'Góðan daginn,\n\nMeðfylgjandi er ' + K.heiti.charAt(0).toLowerCase() + K.heiti.slice(1) + '.\n\nVinsamlegast staðfestið undirritun með því að svara þessum tölvupósti.\n\nKær kveðja,\nBrunahólf Slökkvitæki ehf.\nkt. 600508-0400\nsími 565-4080',
       attachmentChoices: [{ label: skra, checked: true, build: async () => {
-        const teikna = K.pdf ? K.pdf() : CompanyReportEmail.htmlToPdfBase64(html(f).replace(/<div class="no-print"[\s\S]*?<\/div>/, ''), skra);
-        const b64 = await Promise.race([teikna, new Promise((_, n) => setTimeout(() => n(new Error('PDF-teikning tók of langan tíma')), 30000))]);
+        // 602 kemur með sitt eigið PDF (óbreytt, 30 s). Formið hér: nýja útlitið fær 25 s og gamla útlitið sínar 30 s á eftir ef til þarf.
+        const teikna = K.pdf ? K.pdf() : pdfSamnings(f, skra);
+        const b64 = await Promise.race([teikna, new Promise((_, n) => setTimeout(() => n(new Error('PDF-teikning tók of langan tíma')), K.pdf ? 30000 : 60000))]);
         sidast = b64 || '';
         return b64 ? { filename: skra, content: b64 } : null;
       } }]

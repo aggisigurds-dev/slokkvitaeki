@@ -546,12 +546,9 @@
     if (!id && !isLegacy && saved) _print(saved.id);
   }
 
-  function _print(id) {
-    const c = contracts.find(x=>x.id===id) || (document.getElementById('ct-modal') && contracts.find(x=>x.id===parseInt(document.getElementById('ct-modal').dataset.id)));
-    if (!c) { alert('Vistaðu fyrst'); return; }
-    const w = window.open('', '_blank');
-    if (!w) { alert('Leyfðu sprettiglugga til að prenta'); return; }
-    const html = `<!doctype html><html lang="is"><head><meta charset="utf-8"><title>Þjónustusamningur ${esc(c.company_nafn||'')}</title>
+  // Gamla blaðið (til 30.12.2026), óbreytt. Stendur til vara: Skjalasnið (604) ekki hlaðið, neyðarrofinn á, eða nýja smíðin bregst.
+  function gamlaPrentHtml(c) {
+    return `<!doctype html><html lang="is"><head><meta charset="utf-8"><title>Þjónustusamningur ${esc(c.company_nafn||'')}</title>
 <style>
   body { font-family: 'IBM Plex Sans', system-ui, sans-serif; padding:36px; max-width:680px; margin:0 auto; color:#0f172a; }
   .paper { border:2px solid #000; padding:32px; }
@@ -605,7 +602,70 @@
 </div>
 <script>setTimeout(()=>window.print(),500);<\/script>
 </body></html>`;
-    w.document.write(html);
+  }
+
+  // Blaðið í Skjalasniði (604): sama efni og gamla blaðið í útliti Heildarsamningsins (602). Aukastílar bera forskeytið sc-.
+  // Rauða línan „Samþykki staðfest með tölvupósti" (email_confirm) stendur á undirskriftarlínunni, þar sem undirskriftin væri annars.
+  const CSS_NYTT = '.sc-tv b{color:#0b1c3d;font-weight:600}.sc-tv p{white-space:normal}.sc-tv p:last-child{margin-bottom:0}' +
+    '.sc-ein{padding-top:calc(9px + 4px*var(--k));padding-bottom:calc(11px + 4px*var(--k))}' +
+    '.sc-hok{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(3px + 3px*var(--k)) 18px}.sc-hok>div{display:flex;align-items:center;gap:8px;color:#4a5b7a}.sc-hok>div.a{color:#0b1c3d;font-weight:600}' +
+    '.sc-hok>div.l{grid-column:1/-1;display:block}.sc-hok i{flex:none;width:15px;height:15px;background:#fff;border:1.5px solid #9aa9c2;border-radius:4px}.sc-hok .autt{flex:1}' +
+    '.sc-ek{position:absolute;left:0;bottom:calc(100% + 5px);color:#c62828;font-weight:600;font-size:12.5px}';
+  // Gamla blaðið prentaði sig sjálft hálfri sekúndu eftir opnun. Nýja blaðið bíður eftir letrinu (snida raðar aftur þegar það er komið)
+  // og prentar svo; náist letrið ekki er prentað samt eftir 6 sekúndur. Skriftan stendur Á UNDAN leturhlekknum, hvar sem sniðið hefur hann:
+  // skrifta á eftir stílblaði keyrir ekki fyrr en það hefur svarað, og svari leturþjónninn seint eða aldrei færi prentunin þá ekki af stað.
+  // Mælt 30.12.2026 í raunverulegum sprettiglugga: prentað 0,8–0,9 s eftir opnun þegar letrið svarar; með leturbeiðnina stöðvaða prentaðist
+  // ekkert með skriftuna á eftir hlekknum, en eftir 6 s með hana á undan. Þyngdirnar fjórar eru sóttar beint eins og snida gerir: leturstílblað
+  // sniðsins stöðvar ekki hleðslu, svo fonts.ready eitt og sér gæti verið uppfyllt áður en letrið er farið að sækjast.
+  const PRENTA = '<script>(function(){var b=0,p=function(){if(b)return;b=1;setTimeout(function(){window.print()},400)};addEventListener("load",function(){try{Promise.all(["400","500","600","700"].map(function(w){return document.fonts.load(w+" 12px Poppins","Þjónusta")})).then(function(){return document.fonts.ready}).then(p,p)}catch(e){p()}});setTimeout(p,6000)})()<\/script>';
+  function nyttPrentHtml(c, S) {
+    const autt = n => '<span class="autt"' + (n ? ' style="min-width:' + n + 'px"' : '') + '></span>';
+    const eda = (s, n) => (s && String(s).trim()) ? esc(String(s).trim()) : autt(n);
+    const HAK = S.hak().h;
+    const hak = (a, heiti) => '<div' + (a ? ' class="a"' : '') + '>' + (a ? HAK : '<i></i>') + heiti + '</div>';
+    const annad = String(c.umsjon_annad || '').trim();
+    const rautt = c.email_confirm ? '<span class="sc-ek">Samþykki staðfest með tölvupósti</span>' : '';
+    const undir = (texti, nafn) => '<div' + (rautt ? ' class="us"' : '') + '>' + rautt + texti + (nafn ? ' <b>' + esc(nafn) + '</b>' : '') + '</div>';
+    const efni =
+      '<div class="ad"><div><div class="eb">Þjónustuaðili</div><b>' + COMPANY.nafn + '</b><span>kt: ' + COMPANY.kt + '<br>' + COMPANY.heimilisfang + '<br>Sími: ' + COMPANY.sími + '</span></div>' +
+        '<div><div class="eb">Fyrirtæki / húsfélag</div><b>' + eda(c.company_nafn, 150) + '</b><span>kt: ' + eda(c.kennitala, 90) + '<br>Heimilisfang: ' + eda(c.heimilisfang, 150) + '</span></div></div>' +
+      '<div class="kort"><div class="tv sc-tv sc-ein"><p>Hér með gera ' + COMPANY.nafn + ' kt: ' + COMPANY.kt + ' og <b>' + eda(c.company_nafn, 190) + '</b> kt: ' + eda(c.kennitala, 90) + ', ' + eda(c.heimilisfang, 190) +
+        ', með sér þjónustusamning þess efnis að ' + COMPANY.nafn + ' muni sjá um árlega þjónustu slökkvitækja og tengdum búnaði.</p>' +
+        '<p>Samningi þessum skal segja upp með minnst tveggja mánaða fyrirvara í síma ' + COMPANY.sími + ' eða á e-mailinu ' + COMPANY.netfang + '</p></div></div>' +
+      S.kort('Umsjón með:', '<div class="tv sc-tv"><div class="sc-hok">' + hak(c.umsjon_slokkvitaeki, 'Slökkvitækjum') + hak(c.umsjon_reykskynjarar, 'Reykskynjurum') +
+        '<div' + (annad.length > 28 ? ' class="l"' : '') + '>Annað: ' + (annad ? esc(annad) : autt()) + '</div></div></div>', { nr: false }) +
+      '<div class="un"><div class="l">' + undir('Fyrir hönd ' + COMPANY.nafn + ':', c.starfsmadur) + undir('Fyrir hönd fyrirtækis/húsfélags:', '') + '</div></div>' +
+      '<div class="at"><i>' + COMPANY.fineprint + '</i><br>' + COMPANY.nafn + ', ' + COMPANY.heimilisfang + ', vsknr.: ' + COMPANY.vsknr + '<br>Netfang: ' + COMPANY.netfang + ' · Sími ' + COMPANY.sími + '</div>';
+    return S.skjal({
+      titill: 'Þjónustusamningur ' + (c.company_nafn || ''), css: CSS_NYTT,
+      sidur: [S.sida({ heiti: 'Þjónustusamningur', eb: COMPANY.slogan, titill: 'Þjónustusamningur', pilla: 'Dags: ' + fmtDate(c.signed_at || c.created_at || new Date()).replace(/\//g, '.'), k: 1, efni: efni })]   // punktar: sniðið skrifar dagsetningar svo á öllum skjölum
+    });
+  }
+  // Prentskriftan bætist við skjalið sem fer í sprettigluggann, ekki við skjalið sjálft: nyttPrentHtml skilar hreinu skjali (PDF-teiknari sniðsins
+  // klippir allt frá fyrstu skriftu til þeirrar síðustu og fengi þá tóma síðu).
+  function medPrentun(skjal) {
+    if (skjal.indexOf('<link ') > 0) return skjal.replace('<link ', () => PRENTA + '<link ');
+    return skjal.indexOf('</body></html>') > 0 ? skjal.replace('</body></html>', () => PRENTA + '</body></html>') : skjal + PRENTA;   // sniðið breytt: skriftan fylgir samt
+  }
+
+  // 30.12.2026 (Agnar: „fyndu kanski öll skjöl, skjalagerð í kerfinu og samræmdu útlitið á þeim öllum"): blaðið opnast í Skjalasniði (604)
+  // þegar það er virkt. Sprettiglugginn, viðvaranirnar og sjálfvirka prentunin eru eins og áður; prentun stöðvast aldrei á útlitinu.
+  function _print(id) {
+    const c = contracts.find(x=>x.id===id) || (document.getElementById('ct-modal') && contracts.find(x=>x.id===parseInt(document.getElementById('ct-modal').dataset.id)));
+    if (!c) { alert('Vistaðu fyrst'); return; }
+    const w = window.open('', '_blank');
+    if (!w) { alert('Leyfðu sprettiglugga til að prenta'); return; }
+    let html = '';
+    const S = window.Skjalasnid;
+    if (S && S.virkt && S.virkt()) {
+      try { html = medPrentun(nyttPrentHtml(c, S)); }
+      catch (e) {
+        html = '';
+        try { console.warn('[50] nýja útlitið brást, gamla blaðið notað', e); } catch (_) {}
+        try { if (window.logProblem) window.logProblem('skjalasnid_smidi_brast', 'eldri þjónustusamningur ' + c.id + ': ' + String((e && e.message) || e).slice(0, 160)); } catch (_) {}
+      }
+    }
+    w.document.write(html || gamlaPrentHtml(c));
     w.document.close();
   }
 

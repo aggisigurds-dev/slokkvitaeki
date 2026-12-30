@@ -94,7 +94,24 @@
   }
 
   // ───────────────────────────── prentskjal ─────────────────────────────
+  // 30.12.2026 (Agnar: „fyndu kanski öll skjöl, skjalagerð í kerfinu og samræmdu útlitið á þeim öllum"): samningurinn fer í Skjalasnið (604)
+  // þegar það er virkt. Kallararnir (prentun formsins, listinn í Tilboð & samningar, afritið í 579) fá HTML-streng eins og áður.
+  // Gamli smiðurinn stendur óbreyttur til vara: sniðið ekki hlaðið, neyðarrofinn (app_settings.skjalasnid.gamalt) eða nýja smíðin bregst.
   function html(o) {
+    const h = vf(); if (!h) return '';
+    const S = window.Skjalasnid;
+    if (S && S.virkt && S.virkt()) {
+      try { return nyttHtml(o, h, S); }
+      catch (e) {
+        try { console.warn('[503] nýja útlitið brást, gamla útlitið notað', e); } catch (_) {}
+        try { if (window.logProblem) window.logProblem('skjalasnid_smidi_brast', 'sprinkler-samningur ' + ((o && o.id) || '') + ': ' + String((e && e.message) || e).slice(0, 160)); } catch (_) {}
+      }
+    }
+    return gamlaHtml(o);
+  }
+
+  // Gamla útlitið (til 30.12.2026), óbreytt. Orðalag greinanna í nyttHtml er tekið héðan, orð fyrir orð.
+  function gamlaHtml(o) {
     const h = vf(); if (!h) return '';
     const t = h.theme(), tdk = t.dark;
     const c = o.customer || {}, v = o.verktaki || {}, u = o.undir || {};
@@ -149,6 +166,108 @@
           undirrit('F.h. verkkaupa', u.kaupi, c.nafn) + undirrit('F.h. verktaka', u.taki, v.nafn) +
         '</div></div>';
     return h.docShell('Þjónustusamningur', dags(o.date), '', inner, h.skjalNafn(['Þjónustusamningur', c.nafn, 'Vatnsúðakerfi']), '');
+  }
+
+  // ───────────────────────────── prentskjal í Skjalasniði (604) ─────────────────────────────
+  // snida() í 604 færir HEIL kort milli síðna en skiptir ekki texta inni í korti. Grein sem er lengri en um þriðjungur síðu fer því í
+  // fleiri kort hér: skipt við línuskil, og ein lína lengri en kort við setningaskil. Orðin og röð þeirra breytast ekki.
+  const LINA = 90, KORTLINUR = 18;   // um 90 stafir komast í línu korts; mest um 18 línur í korti
+  // Jafnar einingum ({ k: áætlaðar línur }) í hópa sem eru mest `max` línur hver og sem jafnastir (enginn einnar línu afgangur).
+  function jafna(ein, max) {
+    const alls = ein.reduce((a, e) => a + e.k, 0), n = Math.max(1, Math.ceil(alls / max)), mark = alls / n;
+    const ut = []; let hopur = [], k = 0;
+    ein.forEach(e => {
+      if (hopur.length && (k + e.k > max || (k >= mark && ut.length < n - 1))) { ut.push(hopur); hopur = []; k = 0; }
+      hopur.push(e); k += e.k;
+    });
+    if (hopur.length) ut.push(hopur);
+    return ut;
+  }
+  function bitar(txt, hamark) {
+    const max = hamark || KORTLINUR, s = String(txt == null ? '' : txt), ein = [];   // eining: { t, nl: ný lína á undan (annars bil), k }
+    s.split('\n').forEach((lina, i) => {
+      if (lina.length <= max * LINA) { ein.push({ t: lina, nl: i > 0, k: Math.max(1, Math.ceil(lina.length / LINA)) }); return; }
+      let b = '', fyrst = true;
+      const ut = () => { if (b) { ein.push({ t: b, nl: i > 0 && fyrst, k: b.length / LINA }); fyrst = false; b = ''; } };
+      lina.split(/\s+/).filter(Boolean).forEach(w => { if (b && b.length + 1 + w.length > max * LINA) ut(); b = b ? b + ' ' + w : w; if (/[.!?]$/.test(w)) ut(); });
+      ut();
+    });
+    if (ein.reduce((a, e) => a + e.k, 0) <= max) return [s];
+    return jafna(ein, max).map(h => h.map((e, i) => (i ? (e.nl ? '\n' : ' ') : '') + e.t).join('').replace(/^(?:[ \t]*\n)+/, '').replace(/(?:\n[ \t]*)+$/, '')).filter(x => x.trim());
+  }
+
+  // Aukastílar skjalsins (forskeyti ss-). `un-ss`: snida (604) þekkir undirskrift á því að klasinn BYRJAR á „un" og lætur hana aldrei standa eina á síðu.
+  const CSS_NYTT = '.inn b,.ss-gr b{color:#0b1c3d;font-weight:600}' +
+    '.ss-gr{display:flex;gap:14px;align-items:flex-start;padding:calc(8px + 4px*var(--k)) 16px calc(9px + 4px*var(--k))}' +
+    '.ss-gr>i{flex:none;margin-top:1px;font-style:normal;font-weight:600;font-size:12px;color:#fff;background:linear-gradient(180deg,#12396c,#092248);border-bottom:2px solid #ff6702;border-radius:5px;padding:2px 9px 1px;white-space:nowrap}' +
+    '.ss-gr>div{flex:1;min-width:0;color:#26385b;overflow-wrap:anywhere}.ss-gr p,.ss-gr ul{margin-bottom:6px}.ss-gr>div>:last-child{margin-bottom:0}.ss-gr ul{padding-left:18px;letter-spacing:0}' +
+    '.ss-pw{white-space:pre-wrap}.ss-st{color:#26385b;font-weight:500;padding:0 2px 6px}.ss-fe{display:block}' +
+    '.buid main>.un-ss{margin-top:auto}.buid main>.un-ss+.at{margin-top:0}';
+
+  function nyttHtml(o, h, S) {
+    const c = o.customer || {}, v = o.verktaki || {}, u = o.undir || {}, b = h.branding() || {};
+    const autt = n => '<span class="autt" style="min-width:' + (n || 120) + 'px"></span>';
+    const eda = (s, n) => (s && String(s).trim()) ? esc(String(s).trim()) : autt(n);
+    const kr = n => 'kr. ' + (n == null ? autt(70) : h.grp(n));
+    const p = s => '<p>' + s + '</p>', pw = s => '<p class="ss-pw">' + esc(s) + '</p>';
+    const grein = (n, inn, frh) => '<div class="kort"><div class="ss-gr"><i>' + n + '. gr.' + (frh ? ' frh.' : '') + '</i><div>' + inn + '</div></div></div>';
+    const greinar = (n, hlutar) => hlutar.map((x, i) => grein(n, x, i > 0)).join('');
+
+    const lidir = (o.skodanir || []).filter(r => String(r.heiti || '').trim()).map(r => {
+      const n = Number(r.fjoldi) || 0;
+      let s = '<b>' + esc(String(r.heiti).trim()) + '</b>' + (n ? ', ' + sinnum(n) + ' á ári' : '') + '.';
+      if (r.af === 'eigandi') s += ' Framkvæmd af húseiganda.';
+      else s += ' Þóknun ' + kr(r.verd) + ' án vsk.' + (n > 1 ? ' hver skoðun' + (r.verd != null ? ', samtals ' + kr(n * r.verd) + ' án vsk. á ári.' : '.') : '');
+      return s;
+    });
+    if (o.akstur_a) lidir.push('<b>Akstur</b> við skoðun og prófun, í hvert skipti ' + kr(o.akstur) + ' án vsk.');
+
+    const stadur = (o.stadur && o.stadur.trim()) || c.heimilisfang || '';
+    const reikn = (o.reikn && o.reikn.trim()) || [c.nafn, c.heimilisfang].filter(Boolean).join(', ');
+
+    // Aðilakortin. Gamla skjalið bar bréfhaus úr vörumerkinu (heimilisfang, sími, netfang, kt.); hér stendur hann í korti verktaka með sömu
+    // skilyrðum. Kennitala bréfhaussins fær sér línu aðeins ef hún er önnur en sú sem er skráð á verktaka í forminu.
+    const adili = (eb, nafn, linur) => '<div><div class="eb">' + eb + '</div><b>' + nafn + '</b><span>' + linur.filter(Boolean).join('<br>') + '</span></div>';
+    const tolur = x => String(x || '').replace(/\D/g, ''), vkt = String(v.kennitala || '').trim();
+    const adilar = '<div class="ad">' +
+      adili('Verktaki', eda(v.nafn, 150), ['kt. ' + (vkt ? esc(vkt) : (b.kennitala ? esc(b.kennitala) : autt(90))),
+        b.address1 ? esc(b.address1) + (b.address2 ? ', ' + esc(b.address2) : '') : '',
+        (b.phone ? 'Sími ' + esc(b.phone) : '') + (b.phone && b.email ? ' · ' : '') + (b.email ? esc(b.email) : ''),
+        (vkt && b.kennitala && tolur(vkt) !== tolur(b.kennitala)) ? 'kt. ' + esc(b.kennitala) : '']) +
+      adili('Verkkaupi', eda(c.nafn, 150), ['kt. ' + eda(c.kennitala, 90), c.heimilisfang ? esc(c.heimilisfang) : '']) + '</div>';
+
+    // 1. gr.: reglutextinn getur verið langur (frjáls texti)
+    const g1 = bitar(o.reglur || '').map((x, i) => p((i ? '' : 'Verktaki tekur að sér þjónustueftirlit með ' + esc(o.kerfi || 'vatnsúðakerfum') + ' á eftirfarandi stað: <b>' + eda(stadur, 220) + '</b>. ') + esc(x)));
+    // 2. gr.: liðirnir í hópum; vísitalan og reikningsviðtakandinn fylgja síðasta hópnum
+    const eftir = (o.visitala_a ? p('Þóknun er uppfærð miðað við byggingarvísitölu dags. ' + (o.visitala_dags ? esc(dags(o.visitala_dags)) : autt(80)) +
+        '. Byggingarvísitala við undirskrift er ' + eda(o.visitala_gildi, 60) +
+        ((o.visitala_gildi && o.visitala_man) ? ' stig (' + esc(o.visitala_man) + ', grunnur 2021 = 100)' : '') + '.') : '') +
+      p('Reikningar sem eru í samræmi við ofangreint skulu sendir á: ' + eda(reikn, 240) + '.');
+    const hopar = jafna(lidir.map(s => ({ t: s, k: Math.max(1, Math.ceil(s.replace(/<[^>]+>/g, '').length / 80)) })), 14);
+    const g2 = (hopar.length ? hopar : [[]]).map((l, i, a) => (i ? '' : p('Þjónustan innifelur eftirfarandi:')) +
+      (l.length ? '<ul>' + l.map(e => '<li>' + e.t + '</li>').join('') + '</ul>' : '') + (i === a.length - 1 ? eftir : ''));
+
+    const undirrit = (merki, nafn, felag) => '<div>' + esc(merki) + (nafn ? ' <b>' + esc(nafn) + '</b>' : '') + (felag ? '<span class="ss-fe">' + esc(felag) + '</span>' : '') + '</div>';
+    const stadDags = [u.stadur, dags(o.date)].filter(Boolean).map(esc).join(' ');
+
+    const efni = adilar +
+      '<div class="kort"><p class="inn">Undirritaðir aðilar, <b>' + eda(c.nafn, 190) + '</b>, kt. ' + eda(c.kennitala, 90) + (c.heimilisfang ? ', ' + esc(c.heimilisfang) : '') +
+        ', í samningi þessum nefndur verkkaupi, og <b>' + eda(v.nafn, 190) + '</b>, kt. ' + eda(v.kennitala, 90) +
+        ', í samningi þessum nefndur verktaki, gera með sér eftirfarandi þjónustusamning.</p></div>' +
+      greinar(1, g1) +
+      greinar(2, g2) +
+      greinar(3, bitar(o.gr3 || '').map(pw)) +
+      grein(4, p('Samningur þessi er gerður í tvíriti, sitt fyrir hvorn aðila. Samningur gildir frá og með ' + (o.gildir_fra ? esc(dags(o.gildir_fra)) : autt(80)) +
+        ' og er með gagnkvæmum ' + eda(o.uppsogn, 100) + ' uppsagnarfresti.')) +
+      ((o.serakvaedi && o.serakvaedi.trim()) ? greinar(5, bitar(o.serakvaedi.trim()).map(pw)) : '') +
+      '<div class="un-ss">' + (stadDags ? '<div class="ss-st">' + stadDags + '</div>' : '') +
+        '<div class="un"><div class="l">' + undirrit('F.h. verkkaupa', u.kaupi, c.nafn) + undirrit('F.h. verktaka', u.taki, v.nafn) + '</div></div></div>';
+
+    return S.skjal({
+      titill: h.skjalNafn(['Þjónustusamningur', c.nafn, 'Vatnsúðakerfi']), css: CSS_NYTT,
+      sidur: [S.sida({ heiti: 'Þjónustusamningur', eb: 'Þjónustusamningur', titill: 'Þjónustueftirlit með ' + (o.kerfi || 'vatnsúðakerfum'),
+        haegri: v.leyfi ? 'Starfsleyfi HMS nr. <b>' + esc(v.leyfi) + '</b>' : '', pilla: dags(o.date), k: 1, efni: efni })]
+    });
   }
 
   // ───────────────────────────── stíll formsins ─────────────────────────────
