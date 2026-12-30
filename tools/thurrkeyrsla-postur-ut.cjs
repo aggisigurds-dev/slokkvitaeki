@@ -113,13 +113,15 @@ async function profa(heiti, keyra, vaent) {
     const anToka = await GS.handler({ httpMethod: 'POST', headers: { host: 'brunaholf.netlify.app', 'content-type': 'application/json' }, body: k.body });
     assert.equal(anToka.statusCode, 401, heiti + ': gmail-send hafnar sömu beiðni ÁN tókans (var ' + anToka.statusCode + ')');
     assert.equal(UT.gmailApi.length, 0);
-    const r = await GS.handler({ httpMethod: 'POST', headers: Object.assign({ host: 'brunaholf.netlify.app' }, k.headers), body: k.body });
+    // Aðeins póst-tókinn fer með: gatt-admin og payday-sync-cron bæta líka við x-hub-toki (_bh-toki.cjs) en gatt-vikupostur ekki,
+    // svo hliðið verður að opnast á póst-tókanum EINUM.
+    const r = await GS.handler({ httpMethod: 'POST', headers: { host: 'brunaholf.netlify.app', 'content-type': 'application/json', 'x-postur-toki': k.headers['x-postur-toki'] }, body: k.body });
     assert.equal(r.statusCode, 200, heiti + ': gmail-send svaraði ' + r.statusCode + ' ' + r.body);
     assert.equal(UT.gmailApi.length, 1, heiti + ': eitt skeyti til Gmail');
     const sk = lesaMime(UT.gmailApi[0].body.raw);
     assert.equal(sk.from, b.from); assert.equal(sk.to, b.to.join(', ')); assert.equal(sk.subject, b.subject); assert.equal(sk.html, b.html);
     assert.equal(sk.replyTo, null);
-    console.log('  gmail-send  hliðið hleypti tókanum inn (401 án hans) · skeytið til Gmail: From „' + sk.from + '“ · To ' + (vaent.fela ? '<óbreytt>' : sk.to) + ' · Subject eins · meginmál eins (' + sk.html.length + ' stafir) · ekkert Reply-To');
+    console.log('  gmail-send  hliðið opnaðist á póst-tókanum einum (401 án hans) · skeytið til Gmail: From „' + sk.from + '“ · To ' + (vaent.fela ? '<óbreytt>' : sk.to) + ' · Subject eins · meginmál eins (' + sk.html.length + ' stafir) · ekkert Reply-To');
   }
 }
 
