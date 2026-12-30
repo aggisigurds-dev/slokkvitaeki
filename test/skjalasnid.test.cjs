@@ -97,6 +97,7 @@ test('heilt skjal: letur, stílar samningsins, og skrifta sem stillir þéttleik
   assert.ok(d.includes('.sida{--k:0;--z:1;width:210mm;height:296.8mm'), 'stílar 602 fylgja'); assert.ok(d.includes('.tf{width:100%'), 'viðbótarstílar sniðsins fylgja');
   assert.match(d, /<script>\(function\(\)\{var s=function snida\(d\)/); assert.ok(d.endsWith('</script></body></html>'));
   assert.strictEqual((d.match(/<script>/g) || []).length, 1, 'ein skrifta: PDF-teiknarinn fjarlægir hana með anSkriftu');
+  assert.ok(S.skjal({ titill: 'x', sidur: [], css: '.xx-a{color:red}' }).includes('text-transform:none!important}.xx-a{color:red}</style>'), 'aukastílar skjalsins koma á eftir stílum sniðsins');
   assert.ok(!/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(S.skjal({ titill: 'x', sidur: [S.sida({ eb: 'a', titill: 'b', efni: 'lína\u0001\u000Bmeð stýritáknum' })] })), 'stýritákn felldu PDF-teikninguna');
 });
 

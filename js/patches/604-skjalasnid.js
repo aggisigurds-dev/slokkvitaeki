@@ -5,7 +5,8 @@
    EITT ÚTLIT á öll skjöl sem kerfið býr til: útlit Heildarsamningsins (602). Merkið, stílarnir og letrið búa ÞAR og eru sótt þaðan
    (BrunavarnaSamningur.utlit); hér eru byggingareiningarnar sem hin skjölin nota og það sem þau eiga sameiginlegt.
 
-   SMÍÐI:    Skjalasnid.sida({...}) → ein síða · Skjalasnid.skjal({ titill, sidur }) → heilt HTML-skjal sem stillir sig sjálft.
+   SMÍÐI:    Skjalasnid.sida({...}) → ein síða · Skjalasnid.skjal({ titill, sidur, css }) → heilt HTML-skjal sem stillir sig sjálft.
+             `css` = stílar sem aðeins þetta skjal þarf (forskeyti á klösum, t.d. `.bk-`), svo sniðið sjálft haldist lítið.
    EININGAR: kort · adilar · tafla · reitir · samtolur · texti · listi · hakalisti · undirskrift · myndreitur · athugasemd · les.
    SNIÐA:    snida(d) keyrir INNI í skjalinu (forskoðun, prentgluggi, PDF-rammi): þéttir, og komist efnið ekki á blaðið færast heil kort
              á næstu síðu og löng tafla skiptist á línumörkum með hausinn endurtekinn. Má keyra aftur.
@@ -187,10 +188,10 @@
     return allar.length;
   }
 
-  // Heilt skjal: { titill, sidur: [sida(...), …] }. Stýritákn (t.d. línuskil úr Word) og hálf tákn eru ólögleg í SVG og felldu PDF-teikninguna.
+  // Heilt skjal: { titill, sidur: [sida(...), …], css: 'aukastílar þessa skjals' }. Stýritákn (t.d. línuskil úr Word) og hálf tákn eru ólögleg í SVG og felldu PDF-teikninguna.
   function skjal(o) {
     const u = U() || { LETUR: '' };
-    const t = '<!DOCTYPE html><html lang="is"><head><meta charset="utf-8"><title>' + esc(o.titill || '') + '</title><link href="' + String(u.LETUR).replace(/&/g, '&amp;') + '" rel="stylesheet"><style>' + css() + '</style></head><body>' +
+    const t = '<!DOCTYPE html><html lang="is"><head><meta charset="utf-8"><title>' + esc(o.titill || '') + '</title><link href="' + String(u.LETUR).replace(/&/g, '&amp;') + '" rel="stylesheet"><style>' + css() + (o.css || '') + '</style></head><body>' +
       (o.sidur || []).join('') +
       '<script>(function(){var s=' + snida.toString() + ',f=function(){s(document)};f();try{Promise.all(["400","500","600","700"].map(function(w){return document.fonts.load(w+" 12px Poppins","Þjónusta")})).then(f,f)}catch(e){}addEventListener("load",f)})()<\/script></body></html>';
     return t.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, ' ').replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '');
