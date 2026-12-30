@@ -353,7 +353,14 @@
 
     function showErr(msg) { errEl.textContent = msg; errEl.style.display = ''; }
 
+    // 30.12.2026: Vista er læst á meðan kennitölunni er flett upp og vistað — tvísmellur keyrði allt tvisvar.
+    let _vistar = false;
     dlg.querySelector('#_ups-new-save').addEventListener('click', async () => {
+      if (_vistar) return;
+      _vistar = true;
+      try { await vistaNyjan(); } finally { _vistar = false; }
+    });
+    async function vistaNyjan() {
       const nafn = nafnInp.value.trim();
       const ktClean = ktInp.value.replace(/[^0-9]/g, '');
       const simi = simiInp.value.trim();
@@ -403,12 +410,13 @@
           const existing = _fyRow || _viRow;
           const _existingIsCompany = !!_fyRow;
           if (existing) {
-            const useExisting = await Confirm.show(
+            // 30.12.2026: „já" er nú að STOFNA. Áður var það nei-ið, svo Esc eða smellur utan gluggans stofnaði tvítekinn kúnna.
+            const useExisting = !(await Confirm.show(
               'Þessi kennitala (' + ktClean.slice(0,6) + '-' + ktClean.slice(6) + ') er þegar skráð á:\n\n' +
               '   ' + (existing.nafn || '(óþekkt nafn)') + '\n\n' +
               'Viltu velja þennan viðskiptavin í staðinn fyrir að stofna nýjan?',
-              { okText: 'Velja eldri', cancelText: 'Stofna nýjan samt' }
-            );
+              { okText: 'Stofna nýjan samt', cancelText: 'Velja eldri', varlega: true }
+            ));
             if (useExisting) {
               // Pick the existing customer
               if (window.POS && typeof POS.getState === 'function') {
@@ -527,7 +535,7 @@
       } catch (e) {
         showErr(e.message || String(e));
       }
-    });
+    }
 
     // Enter on any field saves
     [nafnInp, ktInp, simiInp, emailInp, addrInp].forEach(inp => {

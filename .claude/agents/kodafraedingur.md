@@ -148,3 +148,5 @@ Próf sem þarf: audit-all · vidmotsprof · <sérpróf>
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 7 nýjar, 9 leiðréttar
 
 - **28.12.2026** — Plástur sem LES af skjánum (500-profill-i) má ekki treysta á klasa sem annar plástur býr aðeins til í tölvu: 403/404/405 keyra ekki í síma né í appmode. Mælt 28.12.2026: 500 las næstu skoðun úr .b404-naest og mánuðinn úr 403-pillunni, svo síminn sagði „Í lagi“ um stað með 7 útrunnin tæki. Lestu hráa sniðið líka (224/199) og prófaðu sama félag í síma OG tölvu; spjöldin eiga að segja það sama. Sama yfirferð: fall sem er kallað utan render() má ekki búa inni í render() (ReferenceError í filteredSorted, 153), og seint svar er hunsað hafi notandinn valið annað félag á meðan (386/494/548).
+
+- **30.12.2026** — Síða sem les gögn við ræsingu bíður eftir tengingunni með DB.tilbuin() (js/db.js) og segir ekki „engin tenging" strax; prófað með tools/maelingar/virknisopur.cjs KALT=1 TEF=3000. Spurning í Confirm sem víkur fyrir nýrri svarar engu, svo áhættusama leiðin á alltaf að vera já-ið (114 var öfug: Esc stofnaði tvítekinn kúnna). Skrifi pappi slóð í varaferð má hann ekki tapa slóðinni sem notandinn bað um (348).

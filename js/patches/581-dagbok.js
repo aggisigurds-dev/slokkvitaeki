@@ -227,12 +227,14 @@
     var b = bil(S.sia), nr = ++_saekjaNr;
     S.fra = b[0]; S.til = b[1]; S.saekir = true; S.villa = '';
     teikna();
-    if (rot.DB && !rot.DB.sb && rot.DB.tilbuin && !saekja._beid) {   // kaldræsing: bíða eftir tengingunni, „Sæki" stendur á meðan
+    var ekkiTilbuinn = function () { S.saekir = false; S.villa = 'Gagnagrunnur ekki tilbúinn. Endurhlaðið síðuna.'; teikna(); };
+    if (rot.DB && !rot.DB.sb && rot.DB.tilbuin) {   // kaldræsing: „Sæki" stendur þar til tengingin opnast; ein bið þótt sían breytist á meðan
+      if (saekja._beid) return;
       saekja._beid = true;
-      rot.DB.tilbuin().then(function () { if (nr === _saekjaNr) saekja(); saekja._beid = false; });
+      rot.DB.tilbuin().then(function (sb) { saekja._beid = false; if (sb) saekja(); else ekkiTilbuinn(); });
       return;
     }
-    if (!rot.DB || !rot.DB.sb) { S.saekir = false; S.villa = 'Gagnagrunnur ekki tilbúinn. Endurhlaðið síðuna.'; teikna(); return; }
+    if (!rot.DB || !rot.DB.sb) return ekkiTilbuinn();
     rot.DB.fetchAll(function (fra, til) {
       return rot.DB.sb.from('dagbok')
         .select('id,ts,dagur,notandi_id,notandi_nafn,er_lota,flokkur,adgerd,tafla,rod_id,fyrirtaeki_id,felag_nafn,lysing,upphaed,heimild,villa')

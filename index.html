@@ -644,7 +644,7 @@ html[data-bh="1"],html[data-bh="1"] body{overflow-x:hidden}
 <!-- Problem registry: loads right after db.js so window.logProblem + auto error
      capture are live before every patch below (records problems to app_problems). -->
 <script src="/js/patches/309-problem-registry.js?v=20261216ein"></script>
-<script src="/js/utils.js?v=20261230a"></script>
+<script src="/js/utils.js?v=20261230k"></script>
 <!-- Ar (líðandi ár og árin á undan) og isTala: á undan öllum patchum sem sýna ársdálka -->
 <script src="/js/is-snid.js?v=20261228ar"></script>
 <!-- 312: EIN uppspretta skoðunarmánaðar/tækjafjölda — hlaðið snemma svo allir flötir lesi sama stað -->
@@ -787,7 +787,7 @@ html[data-bh="1"],html[data-bh="1"] body{overflow-x:hidden}
 <script defer src="/js/patches/112-form-builder.js?v=20261014c"></script>
 <script defer src="/js/patches/117-vorur-picker.js?v=20261218leturfimm"></script>
 <script defer src="/js/patches/113-company-pricing.js?v=20261216stafs"></script>
-<script defer src="/js/patches/114-unified-pos-search.js?v=20261229spj"></script>
+<script defer src="/js/patches/114-unified-pos-search.js?v=20261230k"></script>
 <!-- 115-cart-qty-input.js removed 2026-08-10: superseded — Fjöldi is now a
      native input rendered directly by pos.js (buildLinesHTML), no longer an
      async span-to-input swap. See pos.js for the full history. -->
@@ -1702,7 +1702,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/520-idag.js?v=20261118letur"></script>
 <script defer src="/js/patches/521-gatt.js?v=20261118a"></script>
 <script defer src="/js/patches/516-skyrsla-solu.js?v=20261217br"></script><!-- Skýrsla fylgir sölu: ein leið eftir hverja breytingu (ritill, endurgerð, viðbót, sendiskjár) — spyr payday-push skyrsla_athugun -->
-<script defer src="/js/patches/581-dagbok.js?v=20261230j"></script><!-- 18.12.2026: Dagbók — hvað er gert í kerfinu (taflan dagbok, kveikjur í grunni), fjölvals-síur, aðeins Admin; síða #dagbok -->
+<script defer src="/js/patches/581-dagbok.js?v=20261230k"></script><!-- 18.12.2026: Dagbók — hvað er gert í kerfinu (taflan dagbok, kveikjur í grunni), fjölvals-síur, aðeins Admin; síða #dagbok -->
 <script defer src="/js/patches/582-stolpi-hratt-yfirlit.js?v=20261224s"></script><!-- 20.12.2026 (beiðni #192/#195): Hrátt Stólpa-yfirlit í Hreyfingarlista — hnappur opnar modal, les /api/stolpi-hratt -->
 <script defer src="/js/patches/580-breyta-reikningi.js?v=20261224v"></script><!-- 17.12.2026: Breyta reikningi — ein röð: klára nýjan · afturkalla í Payday · kreditfæra · skýrsla · lesið til baka -->
 <script defer src="/js/patches/517-reikningur-solu.js?v=20261224val3"></script><!-- Reiknings-PDF fylgir sölu: ein regla (velja/bera/kredit) fyrir 199, 233, 254, 166, 311, afgreidsla, gatt -->

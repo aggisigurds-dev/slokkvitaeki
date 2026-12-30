@@ -43,7 +43,7 @@ test('báðar kröfuspurningarnar nota varlega', () => {
 });
 
 // 30.12.2026: opnaðist ný spurning ofan í eldri svaraði eitt Enter „já" við BÁÐUM og eldra loforðið hékk.
-test('ný spurning lokar þeirri eldri sem nei; Enter svarar aðeins þeirri sem sést', async () => {
+test('ný spurning víkur þeirri eldri án svars; Enter svarar aðeins þeirri sem sést', async () => {
   const hlust = new Set(); let opinn = null;
   const document = { getElementById: () => opinn, body: { appendChild(d) { opinn = d; d.isConnected = true; } },
     addEventListener(t, f) { hlust.add(f); }, removeEventListener(t, f) { hlust.delete(f); },
@@ -54,5 +54,5 @@ test('ný spurning lokar þeirri eldri sem nei; Enter svarar aðeins þeirri sem
   ctx.C.show('Eyða?').then((v) => { a = v; }); ctx.C.show('Vista?').then((v) => { b = v; });
   [...hlust].forEach((f) => f({ key: 'Enter', preventDefault() {} }));
   await new Promise((r) => setImmediate(r));
-  assert.deepEqual([a, b, hlust.size], [false, true, 0]);
+  assert.deepEqual([a, b, hlust.size], ['ósvarað', true, 0]);
 });
