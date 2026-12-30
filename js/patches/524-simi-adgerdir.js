@@ -90,7 +90,7 @@
     var nodes = document.querySelectorAll('#view-counter [data-pe-kanban], #view-counter > div[style*="grid-template-columns"], #view-counter .cw-col, #view-counter .cw-col-scroll');
     if (window.innerWidth > 700) {
       KANBAN.forEach(function (el) {
-        ['grid-template-columns', 'min-width', 'width', 'max-width', 'overflow-x', 'height', 'padding-bottom', 'box-sizing', 'flex', 'overflow-y', 'max-height'].forEach(function (p) {
+        ['grid-template-columns', 'min-width', 'width', 'max-width', 'overflow-x', 'height', 'padding-bottom', 'box-sizing', 'flex', 'overflow-y', 'max-height', 'grid-auto-rows'].forEach(function (p) {
           el.style.removeProperty(p);
         });
       });
@@ -143,6 +143,9 @@
       el.style.setProperty('grid-template-columns', '1fr', 'important');
       el.style.setProperty('overflow-x', 'hidden', 'important');
       el.style.setProperty('height', 'auto', 'important');
+      // 30.12.2026: view-ið er flex-dálkur og kreisti borðið í skjáhæð (561 px, innihald 3.351), svo dálkarnir lögðust hvor ofan á annan.
+      el.style.setProperty('flex', 'none', 'important');
+      el.style.setProperty('grid-auto-rows', 'max-content', 'important');
     });
   }
 

@@ -128,7 +128,7 @@ test('náist ekki að lesa skráða netfangið er það sagt, ekki að ekkert s�
 });
 test('Sókn: sölulínur og viðbót í einum lista, nema salan sé þegar í kröfu', () => {
   const S = les('js/patches/121-pickup-checkout.js');
-  assert.match(S, /haus\('Línur á reikningi', true\) \+ vid \+ listi\(\(solRadir \+ vidRadir\)/);
+  assert.match(S, /haus\('Línur á reikningi', true\) \+ vid \+ \(solRadir \+ vidRadir \? listi\(solRadir \+ vidRadir\)/);
   assert.match(S, /haus\('Viðbót á nýja sölu', true\)/);
   assert.doesNotMatch(S, /Ný tæki \/ aukalega/);
   assert.ok(S.indexOf('id="_pkc-salenote"') < S.indexOf('Tæki frá viðgerð</div>'));

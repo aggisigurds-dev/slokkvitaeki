@@ -68,7 +68,9 @@
   // keep merging by name exactly as before.
   function digitsOnly(s) { return String(s || '').replace(/\D/g, ''); }
   function baseNum(n) { return String(n || '').trim().replace(/-V\d+$/i, ''); }
+  const urThjonustu = () => { try { return (window.VkLoaned && VkLoaned.hopar) ? VkLoaned.hopar() : []; } catch (_) { return []; } };
   function custKey(j) {
+    if (j && j._thj) return j.id;   // sér miði, þótt fyrirtækið eigi líka verk
     const name = String(j && j.customer || '').trim().toLowerCase();
     const ph = digitsOnly(j && j.phone);
     // 2026-10-29 (ósk Agnars): „Staðgreitt" er sjálfgefið heiti á lausasölum án
@@ -136,7 +138,7 @@
   function counterRender() {
     const container = document.getElementById('view-counter');
     if (!container) return;
-    const allActive = window.DB && DB.getActiveJobs ? DB.getActiveJobs() : [];
+    const allActive = (window.DB && DB.getActiveJobs ? DB.getActiveJobs() : []).concat(urThjonustu());   // + tæki sem eru aðeins merkt á verkstæði (269)
     // 2026-06-20: search bar — find the customer that's picking up a tæki.
     const q = String(Counter.search || '').trim().toLowerCase();
     const all = q
@@ -167,7 +169,7 @@
     const byDateDesc = (a, b) =>
       String((b.dropoff || b.created_at) || '').localeCompare(String((a.dropoff || a.created_at) || '')) || byName(a, b);
     byStatus.ready.sort(byDateDesc);
-    Counter._readyJobs = byStatus.ready;   // fyrir 🖨 Prenta-listann (sama röð)
+    Counter._readyJobs = byStatus.ready.filter(j => !j._thj);   // fyrir 🖨 Prenta-listann (sama röð)
 
     // 24.12.2026 (autt pláss): tómur dálkur tók þriðjung skjásins — tómu dálkarnir verða að einni mjórri línu
     // (389 TilbuinMidar.lina) ofan við borðið og hinir skipta breiddinni á milli sín. Miðað er við ÖLL virk verk,
@@ -262,6 +264,7 @@
           searching: !!q
         });
       } catch (e) { console.warn('[78] miðar (389) brugðust — gömlu kortin teiknuð', kind, e); }
+    list = list.filter(j => !j._thj);   // gömlu kortin eiga aðeins við verkbeiðnir
     }
     const o = COL_OLD[kind];
     return colHtml(o[0], list.length + ' verk', o[1], o[2],
@@ -584,7 +587,7 @@
         '<div class="bw-sh-col">' +
           '<div class="bw-shd">' +
             '<div class="bw-shd-t" style="text-transform:uppercase">Samningshafar</div>' +
-            `<span class="bw-shd-n">${nHaegri} verk</span>` +
+            `<span class="bw-shd-n">${nHaegri + urThjonustu().length} verk</span>` +
           '</div>' +
           `<div class="bw-sh-body">${nHaegri ? wRenderJobs('contract', contractJobs) : ''}</div>` +
         '</div>' +

@@ -103,8 +103,7 @@
     return pricing()?.linuTot(l) ?? l.qty * (+l.unit_price_ex_vat || 0) * (1 + (l.vsk_pct ?? 24) / 100);
   };
   const afslHtml = (key, attrs, d, name) =>
-    '<label class="linuafsl"><input type="number" min="0" max="100" step="0.01" data-k="' + key + '" ' + attrs +
-    ' aria-label="Afsláttur á ' + esc(name) + '" value="' + d + '"' + (d ? ' class="virkur"' : '') + '> %</label>';
+    VoruLina.pct(d, 'type="number" min="0" max="100" step="0.01" data-k="' + key + '" ' + attrs + ' aria-label="Afsláttur á ' + esc(name) + '"');
   const thjLysa = u => { const T = TH(); return T ? T.lysaTaeki(u) : { fl: '', st: '', teg: '' }; };
   const thjAf = u => thjLysa(u).teg;   // 'hleðsla' | 'yfirferð' | ''
   const mVsk = p => (+p.verd_an_vsk || 0) * (1 + (p.vsk_prosenta == null ? 24 : +p.vsk_prosenta) / 100);
@@ -250,11 +249,6 @@ input,textarea{font-family:inherit}
 .skyr{font-size:12px;color:#2b313c;line-height:1.45;text-align:center}
 .tvo{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .haetta{height:36px;border:0;background:transparent;color:#2b313c;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
-.tafla{width:100%;border-collapse:separate;border-spacing:0;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(20,24,34,.12)}
-.tafla th{background:${METAL};color:#c9d0db;font:700 10.5px ${MONO};letter-spacing:.1em;text-transform:uppercase;text-align:left;padding:9px 10px}
-.tafla td{padding:8px 10px;border-top:1px solid rgba(20,24,34,.08);vertical-align:middle;font-size:13px}
-.tafla .h{text-align:right;font-family:${MONO};white-space:nowrap}
-.tafla .vu{font-size:11px;color:#4a5363;margin-top:1px}
 .summa{display:flex;justify-content:space-between;font-family:${MONO};font-size:12px;color:#2b313c;padding:2px 0}
 .summa.afsl{color:#b42318}
 .summa span:last-child{white-space:nowrap;padding-left:10px}
@@ -305,10 +299,6 @@ input,textarea{font-family:inherit}
 .ov[data-phone] .vsp-skipta .sinni{padding-bottom:max(12px,env(safe-area-inset-bottom))}
 /* 17.12.2026 (Agnar: einfalda Verkspjald í síma): einn dálkur — haus með verknúmeri og stöðu, tækin strax á eftir, samantekt neðst,
    „Senda í afgreiðslu" í fastri rönd neðst. Gerð með röð (order), ekki með annarri teikningu, svo tölvan er óbreytt. */
-.linuafsl{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-size:12px}
-.linuafsl input{width:52px;min-height:32px;border:1px solid #8995a3;border-radius:6px;padding:3px;text-align:center;background:#fff;color:#182233;font:inherit}
-.linuafsl input.virkur{border-color:#a66913;background:#fff2d5}
-.ov[data-phone] .linuafsl input{min-height:44px}
 .ph,.vsp-bar{display:none}
 .ov[data-phone] .vsp{display:flex;flex-direction:column}
 .ov[data-phone] .stal{flex:1 1 auto;display:flex;flex-direction:column;align-items:stretch;gap:10px;grid-template-columns:none}
@@ -416,7 +406,7 @@ input,textarea{font-family:inherit}
     }
     document.body.appendChild(host);
     rot = host.attachShadow({ mode: 'open' });
-    rot.innerHTML = '<style>' + CSS + '</style><div class="ov"><div class="vsp" role="dialog" aria-modal="true" aria-label="Verkspjald"></div></div>';
+    rot.innerHTML = '<style>' + CSS + VoruLina.css + '</style><div class="ov"><div class="vsp" role="dialog" aria-modal="true" aria-label="Verkspjald"></div></div>';
     rot.addEventListener('click', onClick);
     rot.addEventListener('change', onChange);
     rot.addEventListener('input', onInput);
@@ -547,13 +537,13 @@ input,textarea{font-family:inherit}
           (sk === 1 && S.meira === u.id && thjAf(u) ? thjHtml(j, u) : '') +
           (S.rnr === u.id ? '<div class="rnr"><input class="reitur mono" data-k="rnr" data-u="' + u.id + '" value="' + esc(u.serial || '') + '" aria-label="Raðnúmer"><button type="button" class="vbtn ok" data-a="rnr-vista" data-j="' + j.id + '" data-u="' + u.id + '">Vista</button><button type="button" class="vbtn" data-a="rnr">Hætta við</button></div>' : '') +
           (u.service && u.service !== heitiTaekis(u) ? '<div class="tomt">' + esc(u.service) + '</div>' : '') +
-          (parts.length ? '<table class="vk-l">' + parts.map((p, i) => {
-            const d = pricing()?.afslPct(p.discount_pct) || 0;
-            const afsl = sk === 1 && pricing() ? afslHtml('hlut-afsl', 'data-j="' + j.id + '" data-u="' + u.id + '" data-i="' + i + '"', d, p.nafn || 'varahlut') : (d ? d + ' %' : '');
-            return '<tr><td>' + esc(p.nafn || 'Varahlutur') + (+p.qty > 1 ? '<span class="q">×' + (+p.qty) + '</span>' : '') +
-              '</td><td>' + afsl + '</td><td class="k">' + kr(partTotal(p)) +
-              (sk === 1 ? '<button type="button" class="fjarl" data-a="hluti-x" data-j="' + j.id + '" data-u="' + u.id + '" data-i="' + i + '" aria-label="Taka ' + esc(p.nafn || 'varahlut') + ' af" title="Taka af">' + I.xs + '</button>' : '') + '</td></tr>';
-          }).join('') + '</table>' : (sk === 1 ? '' : '<div class="tomt">Engir varahlutir.</div>')) +
+          (parts.length ? '<div class="vk-l">' + parts.map((p, i) => {
+            const d = pricing()?.afslPct(p.discount_pct) || 0, nafn = p.nafn || 'Varahlutur';
+            const afsl = sk === 1 && pricing() ? afslHtml('hlut-afsl', 'data-j="' + j.id + '" data-u="' + u.id + '" data-i="' + i + '"', d, nafn) : (d ? '<span>' + d + ' %</span>' : '');
+            return VoruLina.lina({ klasi: sk === 1 ? 'hluti' : 'les', desc: nafn, magn: +p.qty || 1, tot: kr(partTotal(p)),
+              undir: '<span>' + kr((+p.verd_an_vsk || 0) * (1 + (p.vsk_prosenta ?? 24) / 100)) + '/stk' + (afsl ? ' ·' : '') + '</span>' + afsl,
+              eyda: sk === 1 ? { attrs: 'data-a="hluti-x" data-j="' + j.id + '" data-u="' + u.id + '" data-i="' + i + '"', nafn } : null });
+          }).join('') + '</div>' : (sk === 1 ? '' : '<div class="tomt">Engir varahlutir.</div>')) +
           // 05.11.2026 (Agnar: „þjappa útlitinu"): Varahlutur-takkinn og athugasemdin á EINNI línu; merkimiðinn lifir í placeholder + aria-label.
           // Athugasemd Á TÆKINU (verklidur.notes) — gamli tækjaglugginn hafði hana; hún má ekki hverfa sjónum.
           '<div class="vk-nota' + (sk === 1 ? '' : ' ein') + '">' +
@@ -701,32 +691,32 @@ input,textarea{font-family:inherit}
       '<div class="sbar">' + t.map(x => '<span class="' + (x.u.status === 'done' ? 'ok' : x.u.status === 'broken' ? 'nyt' : '') + '"></span>').join('') + '</div>' +
       '<div>' + t.map(({ u }) => '<div class="stada-l"><b>' + esc(heitiTaekis(u) + magnAf(u)) + '</b><span class="id">' + esc(u.serial || '') + '</span><span class="grow"></span>' +
         (u.status === 'done' ? '<span class="plata ok"><i></i>Tilbúið</span>' : u.status === 'broken' ? '<span class="plata rautt"><i></i>Ónýtt</span>' : '<span class="plata"><i></i>Móttekið</span>') + '</div>').join('') + '</div>' +
-      (s ? linuTafla(s, true) : '') + vidbotLina(vb, s) +
+      (s ? linuTafla(s, true) + afslLina(s) : '') + vidbotLina(vb, s) +
       '<div class="samtals"><span class="l">Á reikningnum</span><span class="t">' + krTala(samtalaSolu(jobs, s) + vb) + '<small>kr</small></span></div>' +
+      (linuBreytanleg(s) ? '<button type="button" class="vbtn" data-a="linur">Breyta línum</button>' : '') +
       '<button type="button" class="klara" data-a="senda"' + (allt ? '' : ' disabled') + '>Senda í afgreiðslu ' + I.afram + '</button>' +
       '<div class="skyr">' + (allt ? 'Verkið fer í Afgreiðslu og bíður þess að vera sótt.' : (t.length ? eftirTexti(t.length - tilb) + '. Merktu ' + (t.length - tilb === 1 ? 'það Tilbúið eða Ónýtt' : 'þau Tilbúin eða Ónýt') + '.' : 'Bættu við tæki til að halda áfram.')) + '</div>' +
       '</div></div>';
   }
 
+  const linuBreytanleg = s => !!(s && pricing() && !salaLaest(s) && window.SaleEditor?.erIPayday?.(s) === false);
+  // Afsláttur á alla söluna. Án hans gerðu línurnar 1.612 kr en „Á reikningnum" 1.370 kr og ekkert sagði hvers vegna (30.12.2026).
+  const afslLina = s => { const a = Math.round(+(s && s.afslattur) || 0), pr = afslPrs(s);
+    return a > 0 ? '<div class="summa afsl"><span>Afsláttur á allt' + (pr ? ' (' + pr + ' %)' : '') + '</span><span>−' + kr(a) + '</span></div>' : ''; };
   function linuTafla(s, breyta = false) {
     const l = linurSolu();
     if (!s) return '<div class="tomt">' + (S.salaVilla ? '<span class="villa">Náði ekki í söluna: ' + esc(S.salaVilla) + '</span>' : 'Engin sala tengd verkinu.') + '</div>';
     if (!l.length) return '<div class="tomt">Engar línur á sölunni.</div>';
-    return '<table class="tafla"><thead><tr><th>Vara</th><th class="h">Magn</th><th class="h">Afsl.</th><th class="h">Samtals</th></tr></thead><tbody>' +
-      l.map((x, i) => {
-        const virkur = breyta && pricing() && !salaLaest(s) && window.SaleEditor?.erIPayday?.(s) === false;
-        const afsl = virkur ? afslHtml('sala-afsl', 'data-i="' + i + '"', x.d, x.desc) : x.d + ' %';
-        return '<tr><td><div style="font-weight:700">' + esc(x.desc) + '</div><div class="vu">' + kr(x.mVsk) +
-          ' stk.</div></td><td class="h">' + x.q + '</td><td class="h">' + afsl + '</td><td class="h">' + kr(x.samt) + '</td></tr>';
-      }).join('') +
-      '</tbody></table>';
+    // 30.12.2026 (Agnar: söluborðið er fyrirmyndin): sama lína og í körfunni (603). Magni og verði er breytt í „Breyta línum", afslættinum hér.
+    const virkur = breyta && linuBreytanleg(s);
+    return '<div>' + VoruLina.haus('les') + l.map((x, i) => VoruLina.lina({ klasi: 'les', desc: x.desc, magn: x.q, tot: kr(x.samt),
+      undir: '<span>' + kr(x.mVsk) + '/stk ·</span>' + (virkur ? afslHtml('sala-afsl', 'data-i="' + i + '"', x.d, x.desc) : '<span>' + x.d + ' %</span>') })).join('') + '</div>';
   }
   function summaHtml(s) {
     if (!s) return '';
-    const afsl = +s.afslattur || 0;
     return (s.upphaed_an_vsk != null ? '<div class="summa"><span>Án vsk</span><span>' + kr(s.upphaed_an_vsk) + '</span></div>' : '') +
       (s.vsk_upphaed != null ? '<div class="summa"><span>Vsk</span><span>' + kr(s.vsk_upphaed) + '</span></div>' : '') +
-      (afsl > 0 ? '<div class="summa afsl"><span>Afsláttur</span><span>−' + kr(afsl) + '</span></div>' : '');
+      afslLina(s);
   }
 
   function afhendingHtml(jobs, t, s) {

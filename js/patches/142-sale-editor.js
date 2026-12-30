@@ -411,14 +411,7 @@
   // Mjór skjár: sjö dálkar klipptust. Lýsingin fær eigin röð og magn, verð, afsláttur og vsk standa merkt undir henni.
   const MJOTT = '@media (max-width:640px){' +
     '#_se-dlg #_se-body div[style*="2fr 1fr 1fr"]{grid-template-columns:1fr!important}' +
-    '#_se-dlg #_se-lines thead{display:none}#_se-dlg #_se-lines table,#_se-dlg #_se-lines tbody{display:block}' +
-    '#_se-dlg #_se-lines tr[data-i]{display:grid;grid-template-columns:1fr 1.35fr 1fr 1fr 40px;gap:8px 6px;padding:10px 0 12px;border-bottom:1px solid rgba(20,24,34,.14)}' +
-    '#_se-dlg #_se-lines tr[data-i]>td{display:block;width:auto!important;padding:0!important;min-width:0}' +
-    '#_se-dlg #_se-lines tr[data-i]>td:nth-child(1){grid-column:1/5}#_se-dlg #_se-lines tr[data-i]>td:nth-child(7){grid-column:5;grid-row:1;align-self:center}' +
-    '#_se-dlg #_se-lines tr[data-i]>td:nth-child(6){grid-column:1/-1;font-size:14px!important}' +
-    '#_se-dlg #_se-lines tr[data-i] input{height:44px;box-sizing:border-box}#_se-dlg #_se-lines tr[data-i]>td:nth-child(7) button{min-width:40px;min-height:44px}' +
-    [['2', 'Magn'], ['3', 'Ein. verð'], ['4', 'Afsl %'], ['5', 'VSK %']].map(x => '#_se-dlg #_se-lines tr[data-i]>td:nth-child(' + x[0] + ')::before{content:"' + x[1] + '";display:block;font-size:11px;font-weight:700;color:#4a5363;margin-bottom:3px}').join('') +
-    '#_se-dlg #_se-lines tr[data-i] ._se-heild{right:0!important;bottom:-17px!important;line-height:15px!important}}';
+    '';
 
   // ── DOM ───────────────────────────────────────────────────────────────────
   function buildDialog() {
@@ -743,6 +736,9 @@
     }
   }
 
+  // Einingarverð með vsk eins og það er sýnt (mest 2 aukastafir).
+  const verdMVsk = l => +((+l.unit_price_ex_vat || 0) * (1 + (+l.vsk_pct || 24) / 100)).toFixed(2);
+
   // ── Lines table ───────────────────────────────────────────────────────────
   function renderLines() {
     const el = _dlg.querySelector('#_se-lines');
@@ -755,34 +751,19 @@
       const effUnit = unit * (1 - disc / 100);
       const lineEx = qty * effUnit;
       const lineInc = lineEx * (1 + vat / 100) * heildarhlutfall();
-      const lockedAttr = locked ? 'disabled' : '';
-      return `
-        <tr data-i="${i}">
-          <td style="padding:6px 8px;font-size:12px"><input data-f="desc" type="text" value="${esc(l.desc || '')}" ${lockedAttr} style="width:100%;padding:5px 7px;border:1px solid #e2e8f0;border-radius:5px;font:inherit;font-size:12px;background:${locked?'#f8fafc':'#fff'}"></td>
-          <td style="padding:6px 8px;font-size:12px;text-align:right;width:64px"><input data-f="qty" type="number" min="0" step="1" value="${qty}" ${lockedAttr} style="width:100%;padding:5px;border:1px solid #e2e8f0;border-radius:5px;font:inherit;font-size:12px;text-align:right;background:${locked?'#f8fafc':'#fff'}"></td>
-          <td style="padding:6px 8px;font-size:12px;text-align:right;width:90px"><input data-f="unit_price_ex_vat" type="number" min="0" step="0.01" value="${unit}" ${lockedAttr} style="width:100%;padding:5px;border:1px solid #e2e8f0;border-radius:5px;font:inherit;font-size:12px;text-align:right;background:${locked?'#f8fafc':'#fff'}"></td>
-          <td style="position:relative;padding:6px 8px;font-size:12px;text-align:right;width:64px"><input data-f="discount_pct" type="number" min="0" max="100" step="1" value="${disc}" ${lockedAttr} title="Afsláttur % á þessa línu" style="width:100%;padding:5px;border:1px solid #e2e8f0;border-radius:5px;font:inherit;font-size:12px;text-align:right;background:${locked?'#f8fafc':'#fff'}"><div class="_se-heild" style="position:absolute;right:8px;bottom:-6px;font-size:11px;line-height:12px;color:#7c2d12;white-space:nowrap;pointer-events:none"></div></td>
-          <td style="padding:6px 8px;font-size:12px;text-align:right;width:54px"><input data-f="vsk_pct" type="number" min="0" max="50" step="1" value="${vat}" ${lockedAttr} style="width:100%;padding:5px;border:1px solid #e2e8f0;border-radius:5px;font:inherit;font-size:12px;text-align:right;background:${locked?'#f8fafc':'#fff'}"></td>
-          <td style="padding:6px 8px;font-size:12px;text-align:right;width:100px;font-weight:700;color:#0f172a;white-space:nowrap;font-variant-numeric:tabular-nums">${fmtKr(lineInc)}</td>
-          <td style="padding:6px 4px;width:32px;text-align:center">${locked ? '' : '<button data-action="rm" type="button" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:14px;padding:2px 6px" title="Fjarlægja">✕</button>'}</td>
-        </tr>`;
+      const la = locked ? ' disabled' : '';
+      // 30.12.2026 (Agnar: söluborðið er fyrirmyndin): sama lína og í körfunni (603). Verðið er sýnt og slegið inn MEÐ vsk eins og þar; geymt er áfram án vsk.
+      return VoruLina.lina({ attrs: `data-i="${i}"`, desc: l.desc, magn: qty,
+        heitiHtml: VoruLina.reitur('heiti', l.desc || '', 'data-f="desc" type="text" aria-label="Lýsing" placeholder="Lýsing"' + la),
+        undir: VoruLina.reitur('verd', verdMVsk(l), 'data-f="verd_m_vsk" type="number" min="0" step="any" title="Einingarverð m. vsk" aria-label="Einingarverð m. vsk"' + la) + '<span>kr/stk ·</span>' +
+          VoruLina.pct(disc, 'data-f="discount_pct" type="number" min="0" max="100" step="any" title="Afsláttur % á þessa línu" aria-label="Afsláttur %"' + la) +
+          '<span class="_se-heild" style="font-size:11px;color:#7c2d12;white-space:nowrap"></span><span class="vl-par"><span>vsk</span>' +
+          VoruLina.pct(vat, 'data-f="vsk_pct" type="number" min="0" max="50" step="1" title="Vsk %" aria-label="Vsk %"' + la).replace(' virk"', '"') + '</span>',
+        stillir: VoruLina.stillir(qty, 'data-f="qty" type="number" min="0" step="any" aria-label="Magn"' + la, '', locked),
+        tot: fmtKr(lineInc), eyda: locked ? null : { attrs: 'data-action="rm"', nafn: l.desc } });
     }).join('');
 
-    el.innerHTML = `
-      <table style="width:100%;border-collapse:collapse">
-        <thead>
-          <tr style="font-family:&quot;JetBrains Mono&quot;,ui-monospace,monospace;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#4a5363;border-bottom:1px solid rgba(20,24,34,.14)">
-            <th style="padding:6px 8px;text-align:left">Lýsing</th>
-            <th style="padding:6px 8px;text-align:right">Magn</th>
-            <th style="padding:6px 8px;text-align:right">Ein. verð</th>
-            <th style="padding:6px 8px;text-align:right">Afsl %</th>
-            <th style="padding:6px 8px;text-align:right">VSK %</th>
-            <th style="padding:6px 8px;text-align:right">Samtals m/VSK</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>${rows || '<tr><td colspan="7" style="padding:18px;text-align:center;color:#94a3b8;font-style:italic;font-size:12.5px">Engar línur — bættu við vörum með hnappinum hér að ofan</td></tr>'}</tbody>
-      </table>`;
+    el.innerHTML = rows ? VoruLina.haus() + rows : '<div style="padding:18px;text-align:center;color:#475569;font-size:13px">Engar línur. Bættu við vörum með hnappinum hér að ofan.</div>';
 
     renderTotals();
     wireLineInputs();
@@ -817,11 +798,11 @@
   function synaAfslaetti() {
     if (!_dlg || !_sale) return;
     const t = recomputeTotals(), h = heildarhlutfall(), p = t.afsl > 0 ? pctTxt(pctUr(t.afsl, t.gross)) : '';
-    _dlg.querySelectorAll('#_se-lines tbody tr[data-i]').forEach(tr => {
+    _dlg.querySelectorAll('#_se-lines .vl[data-i]').forEach(tr => {
       const l = _sale.linur[+tr.dataset.i]; if (!l) return;
       const m = tr.querySelector('._se-heild');
       if (m) { m.textContent = p ? '−' + p + ' % heild' : ''; m.title = p ? 'Heildarafslátturinn neðst nær líka til þessarar línu' : ''; }
-      const c = tr.querySelector('td:nth-child(6)'); if (c) c.textContent = fmtKr(recomputeRow(+tr.dataset.i) * h);
+      const c = tr.querySelector('.vl-tot'); if (c) c.textContent = fmtKr(recomputeRow(+tr.dataset.i) * h);
     });
     synaMismun();
   }
@@ -929,13 +910,16 @@
   // ── Wire events ───────────────────────────────────────────────────────────
   function wireLineInputs() {
     if (laest()) return;
-    _dlg.querySelectorAll('#_se-lines tbody tr').forEach(tr => {
+    _dlg.querySelectorAll('#_se-lines .vl[data-i]').forEach(tr => {
       const i = +tr.dataset.i;
       tr.querySelectorAll('input[data-f]').forEach(inp => {
         inp.addEventListener('input', () => {
           const f = inp.dataset.f;
           const v = inp.type === 'number' ? (+inp.value || 0) : inp.value;
-          _sale.linur[i][f] = v;
+          if (f === 'verd_m_vsk') _sale.linur[i].unit_price_ex_vat = v / (1 + (+_sale.linur[i].vsk_pct || 24) / 100);
+          else _sale.linur[i][f] = v;
+          if (f === 'vsk_pct') { const vr = tr.querySelector('input[data-f="verd_m_vsk"]'); if (vr) vr.value = verdMVsk(_sale.linur[i]); }
+          if (f === 'discount_pct') inp.classList.toggle('virk', v > 0);
           // Leiga: „2 tæki × 3 dagar“ í heitinu á aðeins við magnið sem það var skrifað fyrir (30.12.2026).
           const lg = f === 'qty' && / · (\d+) tæki × (\d+) dag(?:ur|ar)(?= · −|$)/.exec(_sale.linur[i].desc || '');
           if (lg && lg[1] * lg[2] !== v) {

@@ -828,6 +828,16 @@
     if (l.qty > 1) t.push(Kutar.kgTexti(l.qty * ein) + (k.length > 1 ? '' : ' í einn kút'));
     return t.length ? '<div style="margin-top:4px;font-size:max(12px,calc(17px - .35vw));color:#334155">' + t.join(' · ') + '</div>' : '';
   }
+  // Litur og heiti vörulínu. 603-vorulina.js notar sömu föll í Sókn, Breyta og Verkspjaldi.
+  function linuLitur(desc){
+    var dn = (desc||'').toLowerCase();
+    return /co₂|co2|kolsýr|kolsyr/.test(dn) ? '#dc2626'
+         : /duft|abc|pfc/.test(dn) ? '#1d4ed8'
+         : /léttv|lettv|froð|frod|abf/.test(dn) ? '#0ea5e9'
+         : /reyk|skynjari/.test(dn) ? '#ea580c'
+         : (colorFromNafn(desc) || '#475569');
+  }
+  function linuHeiti(desc, qty){ return erKutaafylling(desc) ? 'Áfylling á kút – '+desc+' × '+(+qty||1) : String(desc||''); }
   function buildLinesHTML(){
     if(!state.lines.length)return'<div style="color:#94a3b8;text-align:center;padding:30px 16px;font-size:13px;border:2px dashed #e2e8f0;border-radius:12px">Karfan er tóm<br><span style="font-size:11px">Smelltu á flísar til að bæta við</span></div>';
     // 2026-06-22: KARFA endurhönnun — hver lína er „pill" með lit-rönd vinstra
@@ -849,17 +859,12 @@
       var lineInc = lineTotalInc(l);            // m. VSK, eftir línu-afslátt
       var unitInc = Math.round(lineUnitInc(l)); // fullt einingarverð m. VSK (grunnur)
       var dPct = lineDiscPct(l);
-      var dn = (l.desc||'').toLowerCase();
-      var col = /co₂|co2|kolsýr|kolsyr/.test(dn) ? '#dc2626'
-              : /duft|abc|pfc/.test(dn) ? '#1d4ed8'
-              : /léttv|lettv|froð|frod|abf/.test(dn) ? '#0ea5e9'
-              : /reyk|skynjari/.test(dn) ? '#ea580c'
-              : (colorFromNafn(l.desc) || '#475569');
+      var col = linuLitur(l.desc);
       // 2026-07-01: cleaner „karfa" line per Agnar's mock — roomier light card,
       // title + verð/afsláttar-undirtexti, pillulaga magn-stepper og stór línutala.
       return '<div style="position:relative;display:flex;align-items:center;gap:7px;background:#f8fafc;border:1px solid #e9eef3;border-left:4px solid '+col+';border-radius:10px;padding:7px 9px;margin-bottom:6px;box-shadow:0 1px 2px rgba(16,24,40,.05)">' +
         '<div style="flex:1;min-width:0">' +
-          '<div style="font-weight:700;color:#0f172a;font-size:12.5px;line-height:1.2;overflow-wrap:break-word;word-break:break-word;padding-right:12px">'+(erKutaafylling(l.desc)?'Áfylling á kút – '+esc(l.desc)+' × '+(+l.qty||1):esc(l.desc))+(l.ref?'<span style="font-weight:400;font-size:10px;color:#94a3b8"> · '+esc(l.ref)+'</span>':'')+'</div>' +
+          '<div style="font-weight:700;color:#0f172a;font-size:12.5px;line-height:1.2;overflow-wrap:break-word;word-break:break-word;padding-right:12px">'+esc(linuHeiti(l.desc, l.qty))+(l.ref?'<span style="font-weight:400;font-size:10px;color:#94a3b8"> · '+esc(l.ref)+'</span>':'')+'</div>' +
           // Verð (m. VSK) · afsláttur % — EIN lína (nowrap). Merkin standa í
           // hausnum að ofan svo hér eru aðeins tölurnar (2026-07-31, ósk Agnars).
           '<div style="display:flex;align-items:center;gap:3px;margin-top:2px;font-size:11px;color:#64748b;font-family:\'Space Mono\',monospace;white-space:nowrap;overflow:hidden">' +
@@ -2201,7 +2206,7 @@
     var m=document.getElementById('pos-customer-memo');if(m)m.style.display='none';
     var v=document.getElementById('view-sala');if(v){v.removeAttribute('data-pos-v3');render();}
   }
-  window.POS = { getState: function(){ return state; }, totals: totals, rerenderDynamic: rerenderDynamic, addProductLine: addProductLine, invalidateVorur: invalidateVorur, resetCart: resetCart };
+  window.POS = { getState: function(){ return state; }, totals: totals, rerenderDynamic: rerenderDynamic, addProductLine: addProductLine, invalidateVorur: invalidateVorur, resetCart: resetCart, linuLitur: linuLitur, linuHeiti: linuHeiti };
   // App-wide view-mode toggle (patch 166) → POS reacts PURELY via CSS keyed off
   // html[data-viewmode] (see _ensurePosVmCss). We deliberately DO NOT re-render
   // here: a rebuild would wipe the cart + selected customer. We only make sure

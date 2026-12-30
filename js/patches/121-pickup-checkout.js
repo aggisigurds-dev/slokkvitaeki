@@ -289,13 +289,7 @@
       K + '._pkc-thj.on{background:linear-gradient(180deg,#3d4048 0%,#1c1e23 100%)!important;border-color:#000!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 1px 2px rgba(0,0,0,.3)!important}' +
       K + '._pkc-thj._pkc-onytt.on{background:#fff0ed!important;border-color:#fca5a5!important;color:#c0341d!important;box-shadow:none!important}' +
       K + '._pkc-thj:disabled{opacity:.38!important;pointer-events:none}' +
-      K + '._pkc-line-disc.virk{border-color:#f59e0b!important;background:#fffbeb!important;color:#92400e!important}' +
-      K + '._pkc-line-tot.afsl{color:#b45309!important}' +
       '@media(max-width:620px){' +
-      K + '._pkc-priced-row{display:grid!important;grid-template-columns:auto auto minmax(0,1fr);gap:6px 10px!important}' +
-      K + '._pkc-priced-row._pkc-extra-row{grid-template-columns:auto auto minmax(0,1fr) auto}' +
-      K + '._pkc-priced-name{grid-column:1/-1}' +
-      K + '._pkc-priced-row input{min-height:36px;box-sizing:border-box}' +
       K + '#_pkc-body{padding:12px!important}' +
       K + '#_pkc-foot{grid-template-columns:minmax(0,1fr)!important}' +
       K + '#_pkc-loka{border-right:0!important;padding:8px 12px!important}' +
@@ -500,7 +494,7 @@
         merki: d && h ? '+ ' + pctTexti(h) + ' ' + ur : d ? (urSolu.has(o) ? 'úr sölunni' : eins.has(o) ? 'sami og hinar' : 'á þessari línu') : h ? ur : krAHeild(vidbot) ? 'kr af heildinni' : einhver ? 'án afsláttar' : '' };
     }
     const totHtml = v => (v.fullt - v.nett >= 0.5 ? '<s style="display:block;font-weight:500;font-size:12px;color:#475569">' + esc(fmtKr(v.fullt)) + '</s>' : '') + esc(fmtKr(v.nett));
-    const merkiStill = 'display:block;min-height:14px;margin-top:2px;font-size:11px;line-height:14px;text-align:center;color:#7c2d12;white-space:nowrap';
+    const merkiStill = 'font-size:11px;color:#7c2d12;white-space:nowrap';
     // Allar línur fylgja afslættinum án þess að teikna reitina aftur (bendillinn helst).
     function uppfaeraLinur() {
       dlg.querySelectorAll('#_pkc-body ._pkc-priced-row').forEach(row => {
@@ -510,6 +504,7 @@
         if (document.activeElement !== inp) inp.value = v.pct;
         inp.classList.toggle('virk', v.pct > 0);
         if (m) m.textContent = v.merki;
+        const nafn = row.querySelector('.vl-nafn'); if (nafn) nafn.textContent = VoruLina.heiti(o.desc || o.name || 'Lína', o.qty);
         if (t) { t.innerHTML = totHtml(v); t.classList.toggle('afsl', v.nett < v.fullt - 0.5); }
       });
       const p = dlg.querySelector('#_pkc-disc'), k = dlg.querySelector('#_pkc-disc-kr');
@@ -828,32 +823,15 @@
           const price = +l.unit_price_ex_vat || 0;
           const vsk = (l.vsk_pct == null ? 24 : +l.vsk_pct);
           const syn = linuSyn(l, false), disc = syn.pct;
-          solRadir += '<div class="_pkc-priced-row" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #f1f5f9">' +
-            '<div class="_pkc-priced-name" style="flex:1;min-width:0">' +
-              '<div style="font-size:13px;font-weight:600;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(l.desc || l.name || 'Lína') + '</div>' +
-              '<div style="font-size:11px;color:#64748b;margin-top:3px;display:flex;align-items:center;gap:5px">' +
-                '<input class="_pkc-line-price" data-li="' + li + '" type="number" min="0" step="1" value="' + Math.round(price * (1 + vsk / 100)) + '" style="width:84px;padding:3px 7px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:12px;text-align:right;font-variant-numeric:tabular-nums">' +
-                '<span>kr m. vsk (' + vsk + '%)</span>' +
-              '</div>' +
-            '</div>' +
-            // 17.11.2026 (Agnar: „það vantar líka Línu afslátt, að geta gefið á einstaka hluti"): afsláttur á EINA línu.
-            // Hann býr í line.discount_pct — reiturinn sem Sölu-ritillinn (142) notar — svo calcTotals og finalizePickup
-            // lásu hann þegar (finalize bakar hann í verðið og bætir „· −N% afsl." aftan við heitið, 165-venjan).
-            // 29.12.2026: afsláttur á allt sést hér líka; % sem er skrifuð hér kemur í stað hans á þessari línu.
-            '<div><div style="display:flex;align-items:center;justify-content:center;gap:4px">' +
-              '<input data-li="' + li + '"' + (erSend() ? ' disabled' : '') + ' type="number" min="0" max="100" step="0.01" value="' + disc + '" title="Afsláttur á þessa línu" aria-label="Afsláttur á ' + esc(l.desc || 'línu') + '" class="_pkc-line-disc' + (disc ? ' virk' : '') + '" style="width:52px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:13px;text-align:center;font-variant-numeric:tabular-nums">' +
-              '<span style="color:#475569;font-size:12px">%</span>' +
-            '</div><span class="_pkc-ur" style="' + merkiStill + '">' + esc(syn.merki) + '</span></div>' +
-            // 2026-08-19 (ósk Agnars): qty is now inline-editable so the operator
-            // can bill the ACTUAL amount delivered — e.g. a 100gr CO₂ line entered
-            // as ×26 but only 20 were really filled. Mirrors the extras-qty input.
-            '<div style="display:flex;align-items:center;gap:6px;padding-bottom:16px">' +
-              '<input class="_pkc-line-qty" data-li="' + li + '" type="number" min="1" step="1" value="' + q + '" style="width:56px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:13px;text-align:center;font-variant-numeric:tabular-nums">' +
-              '<span style="color:#475569;font-size:12px;min-width:46px">×' + (window.Kutar && Kutar.grammVara(l.desc) ? ' 100 g' : '') + '</span>' +
-            '</div>' +
-            '<div class="_pkc-line-tot' + (disc ? ' afsl' : '') + '" style="font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;min-width:80px;padding-bottom:16px;text-align:right">' + totHtml(syn) + '</div>' +
-            (send ? '' : '<span aria-hidden="true" style="width:44px;flex:none"></span>') +   // undir × á viðbót, svo dálkarnir standist á
-          '</div>';
+          // 30.12.2026 (Agnar: söluborðið er fyrirmyndin): línan sjálf er teiknuð í 603. Klasar og data-lyklar óbreyttir, hlustararnir að neðan lesa þá.
+          // Afsláttur á EINA línu býr í line.discount_pct (sami reitur og 142); afsláttur á allt sést í sama reit og % sem er skrifuð hér kemur í stað hans.
+          const nafn = l.desc || l.name || 'Lína';
+          solRadir += VoruLina.lina({ klasi: '_pkc-priced-row', desc: nafn, magn: q,
+            undir: VoruLina.reitur('verd', Math.round(price * (1 + vsk / 100)), 'data-li="' + li + '" type="number" min="0" step="1" title="Einingarverð m. vsk (' + vsk + '%)" aria-label="Verð á stk, ' + esc(nafn) + '"', '_pkc-line-price') + '<span>kr/stk ·</span>' +
+              VoruLina.pct(disc, 'data-li="' + li + '"' + (send ? ' disabled' : '') + ' type="number" min="0" max="100" step="0.01" title="Afsláttur á þessa línu" aria-label="Afsláttur á ' + esc(nafn) + '"', '_pkc-line-disc') +
+              '<span class="_pkc-ur" style="' + merkiStill + '">' + esc(syn.merki) + '</span>',
+            stillir: VoruLina.stillir(q, 'data-li="' + li + '" type="number" min="1" step="1" aria-label="Fjöldi, ' + esc(nafn) + '"', '_pkc-line-qty'),
+            tot: totHtml(syn), totKlasi: '_pkc-line-tot' + (disc ? ' afsl' : '') });
         });
         solNedan = (urVerki ? '<div id="_pkc-ur-verki" style="font-size:12px;color:#334155;margin-top:5px">' + (greiddLina ? 'Salan er greidd en bar engar línur. Upphæðin sem var greidd stendur.' : 'Salan bar engar línur. Verðið er tekið af verkinu og vistast svona.') + '</div>' : '') +
           '<div style="font-size:12px;color:#3a4250;margin-top:5px">Verð er með vsk. Talan í % er allur afslátturinn sem línan ber.</div>';
@@ -869,40 +847,29 @@
           // 17.11.2026: þjónusta tækis sem fer ekki út (Ónýtt / hak af) er ekki rukkuð — línan stendur dauf.
           const sleppt = !!(ex._thj && unitState.some(s => s.unit && s.unit.id === ex._unitId && !s.checked));
           const wsTag = ' <span class="_pkc-nytt" style="display:inline-block;font-size:11px;line-height:18px;background:#fff7ed;color:#7c2d12;border:1px solid #d9a27c;padding:0 7px;border-radius:4px;font-weight:700;vertical-align:middle">' + (ex._fromWorkshop ? 'Bætt við á verkstæði' : 'Bætt við') + '</span>' + (sleppt ? ' <span style="font-size:9px;background:#e2e8f0;color:#475569;padding:1px 7px;border-radius:99px;font-weight:700;vertical-align:middle">ekki rukkað — tækið fer ekki út</span>' : '');
-          vidRadir += '<div class="_pkc-priced-row _pkc-extra-row" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #f1f5f9' + (sleppt ? ';opacity:.55' : '') + '">' +
-            '<div class="_pkc-priced-name" style="flex:1;min-width:0">' +
-              '<div style="font-size:13px;font-weight:600;color:#0f172a">' + esc(ex.name) + wsTag + '</div>' +
-              // 2026-07-01: unit price is now inline-editable so the operator can
-              // adjust what a replacement/extra costs at Sótt (before this only qty
-              // could change; price was locked to the vörulisti). Blank/invalid is
-              // ignored on input — the last valid value stays.
-              '<div style="font-size:11px;color:#64748b;margin-top:3px;display:flex;align-items:center;gap:5px">' +
-                '<input class="_pkc-extra-price" data-i="' + i + '" type="number" min="0" step="1" value="' + Math.round((ex.unit_price_ex_vat || 0) * (1 + (ex.vsk_pct || 24) / 100)) + '" style="width:84px;padding:3px 7px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:12px;text-align:right;font-variant-numeric:tabular-nums">' +
-                '<span>kr m. vsk (' + (ex.vsk_pct || 24) + '%)</span>' +
-              '</div>' +
-            '</div>' +
-            '<div><label style="display:flex;align-items:center;justify-content:center;gap:4px;font-size:12px"><input class="_pkc-extra-disc _pkc-line-disc' + (syn.pct ? ' virk' : '') + '" data-i="' + i + '" type="number" min="0" max="100" step="0.01" value="' + syn.pct + '" aria-label="Afsláttur á ' + esc(ex.name) + '" style="width:52px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;text-align:center">%</label><span class="_pkc-ur" style="' + merkiStill + '">' + esc(syn.merki) + '</span></div>' +
-            '<div style="display:flex;align-items:center;gap:6px;padding-bottom:16px">' +
-              '<input class="_pkc-extra-qty" data-i="' + i + '" type="number" min="1" step="1" value="' + (ex.qty || 1) + '" style="width:56px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:13px;text-align:center;font-variant-numeric:tabular-nums">' +
-              '<span style="color:#475569;font-size:12px;min-width:46px">×</span>' +
-            '</div>' +
-            '<div class="_pkc-line-tot' + (syn.nett < syn.fullt - 0.5 ? ' afsl' : '') + '" style="font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;min-width:80px;padding-bottom:16px;text-align:right">' + totHtml(syn) + '</div>' +
-            '<button class="_pkc-rm-extra" data-i="' + i + '" type="button" title="Taka línuna út" aria-label="Taka ' + esc(ex.name) + ' út" style="background:none;border:none;color:#3a4250;cursor:pointer;font-size:20px;min-width:44px;min-height:44px;padding:0">×</button>' +
-          '</div>';
+          const exVsk = ex.vsk_pct || 24;
+          vidRadir += VoruLina.lina({ klasi: '_pkc-priced-row _pkc-extra-row' + (sleppt ? ' dauf' : ''), desc: ex.name, magn: ex.qty || 1,
+            heitiHtml: '<span class="vl-nafn">' + esc(VoruLina.heiti(ex.name, ex.qty)) + '</span>' + wsTag,
+            undir: VoruLina.reitur('verd', Math.round((ex.unit_price_ex_vat || 0) * (1 + exVsk / 100)), 'data-i="' + i + '" type="number" min="0" step="1" title="Einingarverð m. vsk (' + exVsk + '%)" aria-label="Verð á stk, ' + esc(ex.name) + '"', '_pkc-extra-price') + '<span>kr/stk ·</span>' +
+              VoruLina.pct(syn.pct, 'data-i="' + i + '" type="number" min="0" max="100" step="0.01" aria-label="Afsláttur á ' + esc(ex.name) + '"', '_pkc-extra-disc _pkc-line-disc') +
+              '<span class="_pkc-ur" style="' + merkiStill + '">' + esc(syn.merki) + '</span>',
+            stillir: VoruLina.stillir(ex.qty || 1, 'data-i="' + i + '" type="number" min="1" step="1" aria-label="Fjöldi, ' + esc(ex.name) + '"', '_pkc-extra-qty'),
+            tot: totHtml(syn), totKlasi: '_pkc-line-tot' + (syn.nett < syn.fullt - 0.5 ? ' afsl' : ''),
+            eyda: { klasi: '_pkc-rm-extra', attrs: 'data-i="' + i + '"', nafn: ex.name } });
         });
       }
       // 30.12.2026 (Agnar: „allt of óljóst þegar það er bætt einhverju við verkið, kemur þá í sitthvorum glugganum"): sölulínur og viðbót
       // standa í EINUM lista. Undantekning: sala sem er þegar í kröfu — þar fer viðbótin á NÝJA sölu og má ekki líta út fyrir að vera á hinni.
       const KH = 'font-size:12px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.05em';
-      const listi = r => '<div style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">' + r + '</div>';
-      const tomt = t => '<div style="padding:14px;text-align:center;color:#3a4250;font-size:13px">' + t + '</div>';
+      const listi = r => VoruLina.haus() + r;
+      const tomt = t => '<div style="border:1px solid #e2e8f0;border-radius:8px;padding:14px;text-align:center;color:#3a4250;font-size:13px">' + t + '</div>';
       const haus = (t, takki) => '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;margin-bottom:6px"><div style="' + KH + '">' + t + '</div>' +
         (takki ? '<button id="_pkc-add-extra" type="button" style="min-height:44px;padding:5px 16px;border:1px solid #cbd5e1;border-radius:6px;cursor:pointer;font:inherit;font-size:13px;font-weight:700">+ Bæta við línu</button>' : '') + '</div>';
       if (send) {
         if (solRadir) html += '<div style="margin-bottom:14px">' + haus('Línur á ' + esc((sale && sale.num) || 'sölunni') + ', þegar í kröfu') + listi(solRadir) + solNedan + '</div>';
-        html += '<div style="margin-bottom:14px">' + haus('Viðbót á nýja sölu', true) + vid + listi(vidRadir || tomt('Engin viðbót.')) + '</div>';
+        html += '<div style="margin-bottom:14px">' + haus('Viðbót á nýja sölu', true) + vid + (vidRadir ? listi(vidRadir) : tomt('Engin viðbót.')) + '</div>';
       } else {
-        html += '<div style="margin-bottom:14px">' + haus('Línur á reikningi', true) + vid + listi((solRadir + vidRadir) || tomt('Engin lína er á sölunni enn.')) + solNedan + '</div>';
+        html += '<div style="margin-bottom:14px">' + haus('Línur á reikningi', true) + vid + (solRadir + vidRadir ? listi(solRadir + vidRadir) : tomt('Engin lína er á sölunni enn.')) + solNedan + '</div>';
       }
 
       // ── Section 3: Final adjustments — discount + free-text note ────────
@@ -958,7 +925,7 @@
       body.querySelectorAll('._pkc-extra-qty').forEach(inp => {
         inp.addEventListener('input', () => {
           const i = +inp.dataset.i;
-          const v = parseInt(inp.value, 10);
+          const v = parseFloat(inp.value);
           if (!Number.isFinite(v) || v < 1) return;
           if (pickupExtras[i]) {
             pickupExtras[i].qty = v;
@@ -1022,7 +989,7 @@
       body.querySelectorAll('._pkc-line-qty').forEach(inp => {
         inp.addEventListener('input', () => {
           const li = +inp.dataset.li;
-          const v = parseInt(inp.value, 10);
+          const v = parseFloat(inp.value);
           if (!Number.isFinite(v) || v < 1) return;
           if (saleLinur[li]) {
             saleLinur[li].qty = v;
