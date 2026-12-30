@@ -53,6 +53,8 @@ says what to change — take it over the original description if they conflict.*
 ## Request images
 - `request_image_urls` (jsonb array) is the primary field; `request_image_url` is
   always the first image (older readers).
+- ⚠️ `add` **ignores `assigned_agent`** (only `update` reads it), so tagging an owner takes
+  two calls: `add`, then `update`. (Measured 30.12.2026 in `netlify/functions/verkefnalisti.js`.)
 - `add` takes `request_images_b64` (array); `update` takes `add_request_images_b64`
   (append) and `request_image_urls` (removal).
 
