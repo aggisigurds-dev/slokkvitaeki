@@ -1465,3 +1465,7 @@ Agnar bað 28.12.2026 um að gengið væri í gegnum allt CO₂-ferlið með pr�
 - **30.12.2026** — „Vegna“ á ósendri sölu fer í eigin reit í söluritlinum (142, vegnaI): textinn er skrifaður FREMST í solur.athugasemdir. Athugasemd úr „+ Bæta við“ fær tímastimpil og hreinsaNotu í payday-push klippir allt frá honum, svo hún kemst aldrei á kröfuna; 233 og 10 klippa hana líka af PDF-inu síðan 30.12.2026. Reiturinn man hve marga stafi hann á (_vegnaL): skipting eftir mynstri við hvern innslátt margfaldaði textann. Próf: test/vegna-i-soluritli.test.cjs.
 
 - **30.12.2026** — 30.12.2026: Þjónustusamningur á prófílnum (⋯) opnar valglugga (602): nýi „Samningur um brunavarnaþjónustu“ (allt á einu blaði, búnaður lesinn úr brunakerfisskýrslu, tækjaskrá og þjónustum) eða sá venjulegi (550: slökkvitæki/brunakerfi). Vistað form opnast á sínu auðkenni. Nýja formið er tegund 'bvsamn' í tilbod_hub og röð með thjonusta 'Brunavarnir' í samningaskránni; hvorugt formið snertir raðir hins. PDF kemur úr BrunavarnaSamningur.pdfUr og fer á prófílinn um leið og pósturinn er sendur (SV-07).
+
+- **30.12.2026** — Úttektar- og POS-sala tekur kt reiknings af STAÐNUM (fyrirtaeki.kennitala), ekki af customers_base: greiði annað félag (dæmi Charlize #2887) stendur kt þess á staðarspjaldinu, sérreitur er ekki til. [C#5618]
+
+- **30.12.2026** — Vistað reikningsskjal getur borið aðra upphæð en salan (11 af 377 frá 01.09, mælt 30.12; Payday stemmdi við söluna í öllum 7 sem fundust). Treystu solur og Payday, og vistaðu PDF-ið aftur eftir breytingu á sölu. [C#5620]
