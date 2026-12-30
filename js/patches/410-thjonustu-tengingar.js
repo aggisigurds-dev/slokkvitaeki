@@ -79,7 +79,7 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function kr(n) { return Math.round(Number(n) || 0).toLocaleString('is-IS') + ' kr'; }
+  function kr(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' kr'; }   // reiknað hér: toLocaleString('is-IS') skrifar „1,240“ í Chrome og Edge
   // verðreitir brunakerfis-listans: „16.670" ↔ 16670 (þúsundapunktur), „1,5" ↔ 1.5 — sama lesning og 273 num()
   function verdTala(v) { var s = String(v == null ? '' : v).replace(/\s/g, '').replace(/\.(?=\d{3}(?:[.,]|$))/g, '').replace(',', '.'); var n = parseFloat(s); return isFinite(n) ? n : null; }
   function verdInn(v) { var n = verdTala(v); if (n == null) return ''; return Number.isInteger(n) ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : String(n).replace('.', ','); }

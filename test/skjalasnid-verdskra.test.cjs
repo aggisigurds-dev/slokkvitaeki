@@ -171,6 +171,16 @@ function hlada410(o) {
 const K = n => Math.round(n).toLocaleString('is-IS') + ' kr';   // sama snið og kr() í 410
 const BK = () => [{ name: 'Skoðun á prófskynjara', price: 1000, teg: 'thjonusta' }, { name: 'Akstur & ferð', price: 3000 }, { name: 'Prófskynjari (vara)', price: 5000, teg: 'vara' }];
 
+// Chrome og Edge bera engin íslensk staðfærslugögn (mælt 30.12.2026 í 27): toLocaleString('is-IS') skrifar þar „1,240". Hér er sá vafri
+// hermdur og skjalið á samt að bera punkta. Fellur ef kr() í 410 treystir aftur á staðfærslu vafrans.
+test('410: krónur bera punkta þótt vafrann vanti íslensk staðfærslugögn', () => {
+  const g = hlada410({ listi: [{ name: 'Skoðun á prófskynjara', price: 1000, teg: 'thjonusta' }, { name: 'Stór liður', price: 1250000 }] });
+  vm.runInContext('Number', g.window).prototype.toLocaleString = function () { return String(this).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+  const t = an(g.prent());
+  for (const x of ['1.000 kr', '1.240 kr', '1.250.000 kr', '1.550.000 kr']) assert.ok(t.includes(x), 'vantar: ' + x + ' í ' + t.slice(0, 400));
+  assert.ok(!/\d,\d{3}/.test(t), 'komma sem þúsundaskil: ' + (t.match(/\S*\d,\d{3}\S*/) || [''])[0]);
+});
+
 test('410 Verðskrá brunakerfisþjónustu í nýja útlitinu: sama efni og áður, án dálksins Eining', () => {
   const h = hlada410({ listi: BK() }).prent(), t = an(h);
   assert.ok(h.startsWith('<!DOCTYPE html><html lang="is"><head><meta charset="utf-8"><title>Verðskrá brunakerfisþjónustu — Slökkvitæki ehf</title>'), h.slice(0, 160));
