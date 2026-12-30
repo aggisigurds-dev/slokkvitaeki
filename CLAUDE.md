@@ -381,8 +381,9 @@ maps.
 - **Hosting**: Netlify. TVÆR deploy-leiðir keyra á hverja ýtingu og birta nú SAMA dist
   (2026-07-30, #524): GitHub Actions (build-dist → netlify-cli) OG Netlify Git-tengingin
   ([build] í netlify.toml keyrir sama build-dist). Deploy-preview á PR-um eru því eins
-  og framleiðslan. NB build-dist bundlar ~280 patch-skrár í 6 minified bundle —
-  esbuild skrifar broddstafi sem \uXXXX svo grep á bundle þarf python/unicode-escape.
+  og framleiðslan. NB build-dist bundlar `js/patches/` í minified `_bundle-N.<hash>.js` — esbuild skrifar flesta
+  íslenska stafi sem hástafa-`\xNN` svo grep á bunt þarf umbreyttan leitarstreng og `-i` (skill `deploy`)
+  (leiðrétt 30.12.2026: hér stóð „~280 patch-skrár í 6 minified bundle“ og „\uXXXX“).
 - **Backend**: Supabase (PostgreSQL + Storage + Realtime)
 - **Frontend**: Plain HTML/CSS/vanilla JS — no framework, no bundler
 - **Map**: Leaflet

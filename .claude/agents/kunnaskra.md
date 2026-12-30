@@ -417,3 +417,4 @@ Fylltu tómt `customers_base.netfang` aðeins þegar bara einn staður er á kt.
 
 - **Áður en sagt er „tvítekin tæki“** (27.11.2026): berðu skrána saman við reikning og skýrslu-PDF. Þá var skráin rétt og aðeins `skyrsla_taeki_alls` á skjalinu röng.
 
+- **30.12.2026** — Húsfélög stigaganga geta verið sjálfstæð með eigin kt: leitaðu eftir NAFNI (/api/kt-lookup?nafn=, RSK fyrirtækjaskrá), ekki aðeins eftir kt. Agnar 09.2026: „fyrirtækjaleit kanski synir betur“; þannig fannst húsfélag Berjarima 10. [C#558]
