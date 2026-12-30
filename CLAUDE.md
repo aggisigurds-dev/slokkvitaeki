@@ -631,6 +631,7 @@ curl -X POST \
   ≥ 760 px, 2 dálka frá 430 px (líka í síma) og láttu stuttar línur pakkast saman (`display:flex;flex-wrap:wrap` + `flex:1 1 auto`) í
   stað þess að gefa hverri línu heila röð. Mælt á GÁMNUM (`@container`), ekki glugganum. Texti má aldrei brotna í miðju orði eða flæða
   út fyrir. Fyrirmynd: `TVEIR` og `THRIR` í `js/patches/500-profill-i.js`. Gildir um báða vefina og Kjarna.
+  **Undantekning (Agnar 30.12.2026):** verklistar (Afgreiðsla 389, Verkröð 390) eru EIN LÍNA á hvert verk, aldrei kort hlið við hlið.
 - **STÖÐUGT VIÐMÓT — regla frá 23.09.2026** (Agnar: „hindra hopp þegar maður er að ýta á eitthvað eða stimpla inn"):
   teiknir þú lista með `rot.innerHTML = …` þá HVERFUR allt sem hékk í gamla trénu — skrunstaðan (líka lárétta skrunið
   á síma), fókusinn í reitnum sem verið er að skrifa í og textavalið. Notaðu hjálparann `js/patches/388-stodugt-vidmot.js`:

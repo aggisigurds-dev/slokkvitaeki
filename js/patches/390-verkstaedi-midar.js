@@ -161,7 +161,6 @@
             // við hliðina á nafninu (eins og 78 .bw-row gerir) → info-röðin 86→60px, kortið 255→216px (mælt 375px).
             '<div class="bw-cname-row">' +
               '<div class="bw-cname">' + esc(co.name || '—') + '</div>' +
-              (nVerk > 1 ? '<span class="vkm-chip">' + nVerk + ' verk</span>' : '') +
               '<span class="vkm-tools">' +
                 '<button type="button" class="bw-edit-verk vkm-ic" title="Breyta verki (nafn / sími)" aria-label="Breyta verki" onclick="event.stopPropagation();Workshop.editVerk(\'' + jobIds + '\')">' + ICON.pencil + '</button>' +
                 '<button type="button" class="bw-edit-verk vkm-ic" title="Bæta við tæki" aria-label="Bæta við tæki" onclick="event.stopPropagation();Workshop.addUnit(' + (first.id || 0) + ')">' + ICON.plus + '</button>' +
@@ -170,6 +169,7 @@
               '</span>' +
             '</div>' +
             '<div class="bw-cmeta"><span class="vkm-done">' + co.doneUnits + '/' + co.totalUnits + ' lokið</span>' +
+              (nVerk > 1 ? '<span class="vkm-chip">' + nVerk + ' verk</span>' : '') +
               (phone ? '<span class="vkm-phone" title="Sími">' + ICON.phone + esc(phone) + '</span>' : '') +
             '</div>' +
           '</div>' +
@@ -257,7 +257,7 @@
       V + '.vkm-main{min-width:0;padding:7px 12px 7px 14px;display:grid;grid-template-columns:minmax(210px,1.25fr) minmax(0,2fr) auto;grid-template-areas:"info tiles acts" "note note note";align-items:center;column-gap:16px;row-gap:6px}',
       V + '.bw-card,' + V + '.bw-sh-col{container-type:inline-size;container-name:vkm}',
       V + '.vkm-main>.bw-cinfo{grid-area:info;width:auto;min-width:0}' + V + '.vkm-main>.bw-tiles{grid-area:tiles;min-width:0}' + V + '.vkm-main>.bw-cnote{grid-area:note}',
-      V + '.bw-cname{font-size:14.5px!important;font-weight:600!important;color:#11141c!important}',
+      V + '.bw-cname{white-space:normal!important;overflow-wrap:anywhere;font-size:14.5px!important;font-weight:600!important;color:#11141c!important}',
       V + '.vkm-chip{flex:none;padding:2px 7px;border-radius:6px;background:#1d1f24;font-family:' + MONO + ';font-size:10.5px;font-weight:700;color:#fff}',
       V + '.vkm-row .bw-cmeta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:3px;font-size:12px;color:#5b6472}',
       V + '.vkm-done{font-weight:500;color:#2b313c}',

@@ -138,10 +138,9 @@
   const plate = sh => sh ? '<span class="tbm-plate" title="Hilla í geymslu"><span>HILLA</span>' + esc(sh) + '</span>' : '';
 
   function iconsHtml(infos) {
-    const MAX = 6;
+    const MAX = 3;   // fjöldinn stendur í textanum við hliðina
     return '<span class="tbm-icons">' +
       infos.slice(0, MAX).map(i => (i.c ? ICON.ext(i.c) : ICON.item)).join('') +
-      (infos.length > MAX ? '<em>+' + (infos.length - MAX) + '</em>' : '') +
     '</span>';
   }
   function itemHtml(infos) {
@@ -149,16 +148,19 @@
       const i = infos[0];
       return '<span class="tbm-item">' + esc(i.label) + '</span>' + (i.qty > 1 ? '<span class="tbm-qty">×' + i.qty + '</span>' : '');
     }
-    return '<span class="tbm-item">' + (infos.length ? infos.length + ' tæki' : 'Engin tæki') + '</span>';
+    if (!infos.length) return '<span class="tbm-item">Engin tæki</span>';
+    const fj = new Map();
+    infos.forEach(i => { const h = i.label + (i.qty > 1 ? ' ×' + i.qty : ''); fj.set(h, (fj.get(h) || 0) + 1); });
+    const allt = [...fj].map(([h, n]) => (n > 1 ? n + ' stk ' : '') + h).join(', ');
+    return '<span class="tbm-item" title="' + esc(allt) + '">' + esc(fj.size > 2 ? infos.length + ' tæki' : allt) + '</span>';
   }
-  // Síminn situr hægra megin í nafnalínunni (þar er pláss og þaðan er hringt);
-  // varan og móttökudagurinn í línunni fyrir neðan.
+  // 30.12.2026 (Agnar: „eina línu per verk svipað eins og var og er á verkröð"): nafnið með síma og móttökudegi undir, tækin við hliðina.
   const phoneHtml = phone => phone ? '<span class="tbm-phone" title="Sími">' + ICON.phone + esc(phone) + '</span>' : '';
-  function metaHtml(infos, dateStr) {
-    return '<div class="tbm-meta">' + iconsHtml(infos) + itemHtml(infos) +
-      (dateStr ? '<span class="tbm-sep" aria-hidden="true">·</span><span class="tbm-date" title="Móttekið">' + dateStr + '</span>' : '') +
-    '</div>';
+  function whoHtml(nafnrod, phone, dateStr) {
+    const undir = phoneHtml(phone) + (dateStr ? '<span class="tbm-date" title="Móttekið">' + dateStr + '</span>' : '');
+    return '<div class="tbm-who"><div class="tbm-name-row">' + nafnrod + '</div>' + (undir ? '<div class="tbm-undir">' + undir + '</div>' : '') + '</div>';
   }
+  const metaHtml = infos => '<div class="tbm-meta">' + iconsHtml(infos) + itemHtml(infos) + '</div>';
   function stubHtml(np, days, b, click) {
     return '<div class="tbm-stub"' + click + '>' +
       '<div class="tbm-num">' + (np.n0 ? '<span class="tbm-num0">' + esc(np.n0) + '</span>' : '') + esc(np.n1) + '</div>' +
@@ -195,7 +197,7 @@
     return '<div class="tbm-wrap tbm-wrap--thj"><div class="tbm-ticket tbm-ticket--nosott"' + typeStripe(infos) + '>' +
       '<div class="tbm-stub"' + open + '><div class="tbm-thj-m">Úr þjónustu</div></div>' +
       '<div class="tbm-body" role="button" tabindex="0" title="Opna á Verkstæði" onkeydown="_cwKbAct(event)"' + open + '>' +
-        '<div class="tbm-name-row"><span class="tbm-name">' + esc(j.customer || '—') + '</span></div>' + metaHtml(infos, '') + '</div>' +
+        whoHtml('<span class="tbm-name">' + esc(j.customer || '—') + '</span>', '', '') + metaHtml(infos) + '</div>' +
       '<div class="tbm-acts"><button type="button" class="tbm-icon-btn" aria-label="Opna á Verkstæði" title="Opna á Verkstæði"' + open + '>' + ICON.open + '</button></div>' +
     '</div></div>';
   }
@@ -210,8 +212,8 @@
       '<div class="tbm-ticket' + (ctx.K.sott ? '' : ' tbm-ticket--nosott') + '"' + typeStripe(infos) + '>' +
         stubHtml(numParts(j.num), card.days, b, open) +
         '<div class="tbm-body" role="button" tabindex="0" title="Opna verkið" onkeydown="_cwKbAct(event)"' + open + '>' +
-          '<div class="tbm-name-row"><span class="tbm-name">' + esc(j.customer || '—') + '</span>' + plate(shelfOf(ctx.shelves, id)) + phoneHtml(fmtPhone(ctx.digitsOnly(j.phone))) + '</div>' +
-          metaHtml(infos, fmtDay(card.dkey)) +
+          whoHtml('<span class="tbm-name">' + esc(j.customer || '—') + '</span>' + plate(shelfOf(ctx.shelves, id)), fmtPhone(ctx.digitsOnly(j.phone)), fmtDay(card.dkey)) +
+          metaHtml(infos) +
         '</div>' +
         '<div class="tbm-acts">' + (ctx.K.sott ? sottBtn(id) : '') + moreBtn(id) + '</div>' +
       '</div>' +
@@ -266,8 +268,8 @@
       '<div class="tbm-ticket' + (ctx.K.sott ? '' : ' tbm-ticket--nosott') + '"' + typeStripe(allInfos) + '>' +
         stubHtml(np, card.days, b, tog) +
         '<div class="tbm-body" role="button" tabindex="0" aria-expanded="' + expanded + '" title="' + (expanded ? 'Fela verkin' : 'Sýna verkin') + '" onkeydown="_cwKbAct(event)"' + tog + '>' +
-          '<div class="tbm-name-row"><span class="tbm-name">' + esc(first.customer || '—') + '</span><span class="tbm-chip">' + jobs.length + ' verk</span>' + plate(shelf) + phoneHtml(phone) + '</div>' +
-          metaHtml(allInfos, fmtDay(card.dkey)) +
+          whoHtml('<span class="tbm-name">' + esc(first.customer || '—') + '</span><span class="tbm-chip">' + jobs.length + ' verk</span>' + plate(shelf), phone, fmtDay(card.dkey)) +
+          metaHtml(allInfos) +
         '</div>' +
         '<div class="tbm-acts">' +
           (ctx.K.sott ? sottBtn(+first.id, false, sottTitle) : '') +
@@ -591,17 +593,12 @@
       V + '.tbm-sec-n{padding:1px 7px;border-radius:99px;background:rgba(20,24,34,.09);font-family:' + MONO + ';font-size:10.5px;font-weight:700;color:#2b313c}',
       V + '.tbm-sec-rule{flex:1 1 auto;height:1px;background:rgba(20,24,34,.16)}',
       // miðinn
-      V + '.tbm-wrap{position:relative;margin-bottom:8px;filter:drop-shadow(0 1px 1px rgba(15,20,30,.22)) drop-shadow(0 6px 12px rgba(15,20,30,.12))}',
-      V + '.tbm-wrap--group{padding-bottom:10px}',
-      V + '.tbm-wrap--group::before,' + V + '.tbm-wrap--group::after{content:"";position:absolute;z-index:0;height:40px;border-radius:0 0 12px 12px}',
-      V + '.tbm-wrap--group::before{left:16px;right:16px;bottom:0;background:#dfe3ea}',
-      V + '.tbm-wrap--group::after{left:8px;right:8px;bottom:5px;background:#eff1f5}',
-      V + '.tbm-wrap--group.is-open{padding-bottom:0}' + V + '.tbm-wrap--group.is-open::before,' + V + '.tbm-wrap--group.is-open::after{display:none}',
-      V + '.tbm-ticket{--tbm-stub:92px;position:relative;z-index:1;display:grid;grid-template-columns:var(--tbm-stub) minmax(0,1fr) auto;grid-template-rows:minmax(72px,auto);grid-template-areas:"stub body acts";border-radius:12px;overflow:hidden;background:#fff;box-shadow:inset 0 0 0 1px rgba(20,24,34,.07);' +
+      V + '.tbm-wrap{position:relative;margin-bottom:6px;filter:drop-shadow(0 1px 1px rgba(15,20,30,.22)) drop-shadow(0 6px 12px rgba(15,20,30,.12))}',
+      V + '.tbm-ticket{--tbm-stub:98px;position:relative;z-index:1;display:grid;grid-template-columns:var(--tbm-stub) minmax(0,1fr) auto;grid-template-rows:minmax(58px,auto);grid-template-areas:"stub body acts";border-radius:12px;overflow:hidden;background:#fff;box-shadow:inset 0 0 0 1px rgba(20,24,34,.07);' +
         '-webkit-mask:radial-gradient(circle at var(--tbm-stub) 0,transparent 7px,#000 7.5px) top/100% 51% no-repeat,radial-gradient(circle at var(--tbm-stub) 100%,transparent 7px,#000 7.5px) bottom/100% 51% no-repeat;' +
         'mask:radial-gradient(circle at var(--tbm-stub) 0,transparent 7px,#000 7.5px) top/100% 51% no-repeat,radial-gradient(circle at var(--tbm-stub) 100%,transparent 7px,#000 7.5px) bottom/100% 51% no-repeat}',
       V + '.tbm-wrap:hover .tbm-ticket{box-shadow:inset 0 0 0 1px rgba(201,42,42,.45)}',
-      V + '.tbm-stub{position:relative;grid-area:stub;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:12px 0 12px 12px;background:#f4f6f9;border-right:1.5px dashed #c3cad5;cursor:pointer}',
+      V + '.tbm-stub{position:relative;grid-area:stub;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:8px 0 8px 12px;background:#f4f6f9;border-right:1.5px dashed #c3cad5;cursor:pointer}',
       // tegundar-röndin (typeStripe) — sama lína og gömlu kortin báru
       V + '.tbm-stub::before,' + V + '.tbm-row-stub::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--tbm-type,none)}',
       V + '.tbm-num{font-family:' + MONO + ';font-size:14px;font-weight:700;letter-spacing:-.02em;line-height:1.2;color:#11141c;white-space:nowrap;overflow:hidden}',
@@ -612,22 +609,21 @@
       V + '.tbm-age--vika{color:#4a5363}' + V + '.tbm-age--vika i{background:#8a93a3}',
       V + '.tbm-age--tvaer{color:#845400}' + V + '.tbm-age--tvaer i{background:#e0a93e}',
       V + '.tbm-age--lengi{color:#b42318}' + V + '.tbm-age--lengi i{background:#c92a2a}',
-      V + '.tbm-body{grid-area:body;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:12px 8px 12px 16px;cursor:pointer;outline:none}',
+      V + '.tbm-body{grid-area:body;min-width:0;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:center;gap:4px 14px;padding:7px 10px 7px 16px;cursor:pointer;outline:none}',
       V + '.tbm-body:focus-visible,' + V + '.tbm-row-body:focus-visible{box-shadow:inset 0 0 0 2px #c92a2a;border-radius:8px}',
+      V + '.tbm-who{min-width:0}' + V + '.tbm-undir{display:flex;flex-wrap:wrap;gap:0 12px;margin-top:2px;line-height:1.35}',
       V + '.tbm-name-row{display:flex;align-items:center;gap:8px;min-width:0}',
-      V + '.tbm-name{min-width:0;font-size:15px;font-weight:600;line-height:1.25;color:#11141c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      V + '.tbm-name{min-width:0;font-size:15px;font-weight:600;line-height:1.25;color:#11141c;overflow-wrap:anywhere}',
       V + '.tbm-chip{flex:none;padding:2px 7px;border-radius:6px;background:#1d1f24;font-family:' + MONO + ';font-size:10.5px;font-weight:700;color:#fff}',
       V + '.tbm-plate{flex:none;display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;background:' + METAL + ';font-family:' + MONO + ';font-size:11px;font-weight:700;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}',
       V + '.tbm-plate span{font-weight:500;letter-spacing:.08em;color:#aeb6c4}',
       V + '.tbm-meta{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;line-height:1.3;color:#5b6472;white-space:nowrap;overflow:hidden}',
       V + '.tbm-icons{flex:none;display:inline-flex;align-items:flex-end;gap:2px}',
-      V + '.tbm-icons em{font-style:normal;font-family:' + MONO + ';font-size:10.5px;font-weight:700;color:#5b6472;margin-left:2px}',
       V + '.tbm-ext{display:block;flex:none}',
-      V + '.tbm-item{font-weight:500;color:#2b313c;min-width:0;overflow:hidden;text-overflow:ellipsis}',
+      V + '.tbm-item{font-weight:500;color:#2b313c;min-width:0;white-space:normal;line-height:1.3}',
       V + '.tbm-qty{flex:none;padding:0 5px;border-radius:5px;background:#eceff4;font-family:' + MONO + ';font-size:11px;font-weight:700;color:#1f2530}',
-      V + '.tbm-sep{flex:none;color:#5b6472}',
-      V + '.tbm-phone{flex:none;margin-left:auto;padding-left:4px;display:inline-flex;align-items:center;gap:4px;font-family:' + MONO + ';font-size:11.5px;color:#3a4250}',
-      V + '.tbm-date{flex:none;font-family:' + MONO + ';font-size:11.5px}',
+      V + '.tbm-phone{flex:none;display:inline-flex;align-items:center;gap:4px;font-family:' + MONO + ';font-size:11.5px;color:#3a4250}',
+      V + '.tbm-date{flex:none;font-family:' + MONO + ';font-size:11.5px;color:#5b6472}',
       V + '.tbm-acts{grid-area:acts;display:flex;align-items:center;gap:6px;padding:0 12px 0 4px}',
       V + '.tbm-sott{flex:none;height:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 14px 0 16px;border-radius:10px;border:1px solid rgba(52,168,98,.55);background:linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%);color:#fff;font-size:14px;font-weight:700;letter-spacing:.01em;text-shadow:0 1px 1px rgba(0,0,0,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 14px -5px rgba(22,140,72,.65),0 2px 5px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap}',
       V + '.tbm-sott:hover{filter:brightness(1.22)}' + V + '.tbm-sott:active{filter:brightness(.95);box-shadow:inset 0 2px 5px rgba(0,0,0,.4)}',
@@ -644,28 +640,17 @@
       V + '.tbm-row-body{min-width:0;display:flex;align-items:center;gap:8px;padding:0 8px 0 16px;font-size:13px;color:#5b6472;white-space:nowrap;overflow:hidden;cursor:pointer;outline:none}',
       V + '.tbm-row-body b{font-weight:600;color:#1f2530;min-width:0;overflow:hidden;text-overflow:ellipsis}',
       V + '.tbm-row-acts{display:flex;align-items:center;gap:6px;padding:0 12px 0 4px}',
-      // 24.12.2026 — breiður dálkur: 2 miðar í röð frá 430 px, 3 frá 760 px (reglan um autt pláss). Miðinn er
-      // sjálfur tbm-gámur, svo 470-reglan hér að neðan les breidd MIÐANS, ekki dálksins.
-      V + '.tbm-scroll>.tbm-wrap{container-type:inline-size;container-name:tbm}',
-      '@container tbm (min-width: 430px){' +
-        V + '.tbm-scroll{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px;align-content:start}' +
-        V + '.tbm-scroll>.tbm-sec,' + V + '.tbm-scroll>.tbm-empty{grid-column:1/-1}' +
-        V + '.tbm-scroll>.tbm-wrap:not(.tbm-wrap--group)>.tbm-ticket{height:100%;box-sizing:border-box}' +
-        // opinn hópur er hár: hinir í röðinni teygjast þá ekki með honum
-        V + '.tbm-scroll:has(>.tbm-wrap.is-open){align-items:start}' +
-      '}',
-      '@container tbm (min-width: 760px){' + V + '.tbm-scroll{grid-template-columns:repeat(3,minmax(0,1fr))}}',
       // mjór dálkur (≈1280 px gluggi, Sími/app, 337-pönnun): takkarnir í eigin röð
-      '@container tbm (max-width: 470px){' +
+      '@container tbm (max-width: 540px){' +
+        V + '.tbm-body{grid-template-columns:minmax(0,1fr)}' +
+      '}',
+      '@container tbm (max-width: 430px){' +
         V + '.tbm-ticket{--tbm-stub:78px;grid-template-columns:var(--tbm-stub) minmax(0,1fr);grid-template-rows:auto auto;grid-template-areas:"stub body" "stub acts"}' +
         V + '.tbm-stub{padding-left:10px}' +
         V + '.tbm-num{font-size:12.5px}' +
         V + '.tbm-body{padding:10px 10px 4px 14px}' +
         V + '.tbm-meta{flex-wrap:wrap;row-gap:2px}' +
-        V + '.tbm-meta .tbm-sep{display:none}' +
         V + '.tbm-name-row{flex-wrap:wrap;row-gap:2px}' +
-        V + '.tbm-name{white-space:normal}' +
-        V + '.tbm-phone{margin-left:0;padding-left:0}' +
         V + '.tbm-acts{padding:4px 10px 10px 14px}' +
         V + '.tbm-acts .tbm-sott{flex:1 1 auto;height:40px}' +
         V + '.tbm-acts .tbm-icon-btn{width:40px;height:40px}' +

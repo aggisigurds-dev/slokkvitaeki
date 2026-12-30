@@ -45,10 +45,11 @@ test('78: skiptingin les öll virk verk, ekki leitarsíuna, svo borðið hoppi e
   assert.match(lesa('js/patches/78-counter-workshop-redesign.js'), /dalkaskipting\(allActive,/);
 });
 
-test('389: miðarnir raðast í 2 dálka frá 430 px og 3 frá 760 px eftir breidd hólfsins', () => {
+// 30.12.2026 (Agnar um 2–3 dálka kortin: „mér finnst afgreiðslan ljót svona … eina línu per verk").
+test('389: ein lína á hvert verk í Afgreiðslu, aldrei kort hlið við hlið', () => {
   const s = lesa('js/patches/389-tilbuin-midar.js');
-  assert.match(s, /@container tbm \(min-width: 430px\)\{' \+\n[^\n]*repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(s, /@container tbm \(min-width: 760px\)\{' \+[^\n]*repeat\(3,minmax\(0,1fr\)\)/);
+  assert.doesNotMatch(s, /\.tbm-scroll\{display:grid/);
+  assert.match(s, /\.tbm-body\{grid-area:body;min-width:0;display:grid;grid-template-columns:minmax\(0,1\.35fr\) minmax\(0,1fr\)/);
   assert.match(s, /column, lina,/);
 });
 
