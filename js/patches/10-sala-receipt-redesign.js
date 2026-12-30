@@ -828,7 +828,8 @@
     };
   }
 
-  // Sjálfsprófun nýja skjalsins gegn því gamla. Skilar '' þegar allt stemmir, annars því fyrsta sem ber á milli.
+  // Sjálfsprófun nýja skjalsins gegn því gamla. Skilar '' þegar allt stemmir, annars TEGUND fyrsta fráviksins, stað þess og lengd.
+  // Aldrei efnið sjálft: lýsingin fer í villuskrána (app_problems) og þar má hvorki standa nafn, lýsing, kennitala né upphæð af reikningi.
   // (a) hver textabútur gamla blaðsins stendur í sýnilegum texta þess nýja, (b) hver tala kemur fyrir a.m.k. jafn oft, (c) engin ný tala.
   function stemmir(gamalt, nytt) {
     let g = gamalt.slice(Math.max(0, gamalt.indexOf('<div class="sheet">')));
@@ -837,11 +838,11 @@
     if (a >= 0 && z > a) g = g.slice(0, a) + g.slice(z);
     const butar = g.split(/<[^>]+>/).map(x => afkoda(x).replace(/\s+/g, ' ').trim()).filter(Boolean);
     const nt = hreinnTexti(nytt.slice(Math.max(0, nytt.indexOf('<body>'))).replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<script[\s\S]*?<\/script>/g, ' '));
-    for (const b of butar) if (!nt.includes(b)) return 'texta vantar: ' + b.slice(0, 60);
+    for (let i = 0; i < butar.length; i++) if (!nt.includes(butar[i])) return 'textabút vantar: bútur ' + (i + 1) + ' af ' + butar.length + ', ' + butar[i].length + ' stafir';
     const telja = t => { const o = Object.create(null); (t.match(/[−-]?\d+(?:[.,]\d+)*/g) || []).forEach(x => { o[x] = (o[x] || 0) + 1; }); return o; };
     const tg = telja(butar.join(' ')), tn = telja(nt);
-    for (const k in tg) if ((tn[k] || 0) < tg[k]) return 'tölu vantar: ' + k;
-    for (const k in tn) if (!tg[k]) return 'ný tala: ' + k;
+    for (const k in tg) if ((tn[k] || 0) < tg[k]) return 'tölu vantar: ' + k.length + ' stafa tala, ' + (tn[k] || 0) + ' af ' + tg[k];
+    for (const k in tn) if (!tg[k]) return 'ný tala: ' + k.length + ' stafa';
     return '';
   }
 

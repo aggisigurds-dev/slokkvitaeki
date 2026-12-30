@@ -364,7 +364,9 @@
       // Reikningurinn fer sem base64-viðhengi í beiðni til Netlify-falls (þak á stærð beiðni) og síðumyndir nýja sniðsins eru um 0,45 MB á
       // síðu (mælt 30.12.2026: 150 línur = 6 síður = 2,8 MB; gamla skjalið 0,9 MB). Mjög langur reikningur fer því í gamla útlitinu
       // frekar en að sendingin strandi á stærðinni.
-      if (nyttPdf && nyttPdf.size > RK_HAMARK) throw new Error('Nýja PDF-ið er ' + (nyttPdf.size / 1048576).toFixed(1).replace('.', ',') + ' MB, yfir 3 MB þakinu fyrir viðhengi í pósti.');
+      // Tómt eða ekkert skjal fer aldrei út: saveForSale, reikningapósturinn (240) og svarið (560) athuga ekki stærðina sjálf.
+      if (!nyttPdf || !(nyttPdf.size >= 1024)) throw new Error('Nýja PDF-ið er tómt (' + (!nyttPdf ? 'ekkert' : typeof nyttPdf.size === 'number' ? nyttPdf.size + ' bæti' : 'óþekkt stærð') + ').');
+      if (nyttPdf.size > RK_HAMARK) throw new Error('Nýja PDF-ið er ' + (nyttPdf.size / 1048576).toFixed(1).replace('.', ',') + ' MB, yfir 3 MB þakinu fyrir viðhengi í pósti.');
       return nyttPdf;
     } catch (e) {
       try { console.warn('[patch-233] nýja skjalasniðið brást, gamla PDF-ið fer út:', e); } catch (_) {}

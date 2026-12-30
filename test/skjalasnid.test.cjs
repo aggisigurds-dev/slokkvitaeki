@@ -328,6 +328,28 @@ test('prentun: efni sem kemst ekki á blað, eða vafri sem neitar, kastar svo k
   assert.strictEqual(await c.S.pdf(c.html), 'UTKOMA'); assert.strictEqual(sed, 1); assert.deepStrictEqual(c.atvik, ['rammi-burt']);
 });
 
+test('letursókn sem svarar aldrei heldur ekki skjalinu: eftir 8 sek. er kerfisletur notað, næstu skjöl bíða ekki aftur, og reynt er á ný eftir hlé', async () => {
+  const timar = []; let sokn = 0, svar = () => new Promise(() => {}), nu = 1e12;
+  class Klukka extends Date { static now() { return nu; } }
+  const hnutur = () => ({ style: {}, appendChild() {}, setAttribute() {}, remove() {} });
+  const document = { getElementById: () => null, createElement: hnutur, addEventListener() {}, head: hnutur(), documentElement: { dataset: {}, appendChild() {} }, body: { classList: { contains: () => false }, appendChild() {} } };
+  const window = { addEventListener() {}, location: { origin: 'https://example.is' }, AppSettings: { path: () => undefined } };
+  const ctx = { window, document, console: { log() {}, warn() {}, error() {} }, setTimeout: (f, ms) => { timar.push({ f, ms }); return timar.length; }, clearTimeout() {}, Promise, Date: Klukka, URL, Blob, atob, btoa,
+    fetch: () => { sokn++; return svar(); } };
+  vm.createContext(ctx); vm.runInContext(s602, ctx);
+  const B = window.BrunavarnaSamningur, fyrir = timar.length, p = B.leturInnfellt();
+  assert.strictEqual(B.leturInnfellt(), p, 'ein sókn í einu');
+  await new Promise(r => setImmediate(r));
+  const t = timar.slice(fyrir); assert.deepStrictEqual(t.map(x => x.ms), [8000], 'tímamörk letursóknarinnar');
+  t[0].f(); assert.strictEqual(await p, '', 'kerfisletur þegar letrið svarar ekki');
+  // sóknin hékk: næstu tvær mínútur bíður ekkert skjal aftur (reikningar sendir í runu biðu annars 8 sek. hver)
+  nu += 119000; assert.strictEqual(await B.leturInnfellt(), ''); assert.strictEqual(sokn, 1, 'engin ný sókn í hléinu'); assert.strictEqual(timar.length, fyrir + 1);
+  nu += 2000; const p2 = B.leturInnfellt(); assert.strictEqual(sokn, 2, 'reynt aftur eftir hléið'); timar[timar.length - 1].f(); assert.strictEqual(await p2, '');
+  // sókn sem bregst strax kostar enga bið: kerfisletur eins og áður, og næsta skjal reynir strax aftur
+  nu += 121000; svar = () => Promise.reject(new Error('ekkert net')); assert.strictEqual(await B.leturInnfellt(), ''); assert.strictEqual(sokn, 3);
+  assert.strictEqual(await B.leturInnfellt(), ''); assert.strictEqual(sokn, 4, 'ekkert hlé eftir sókn sem brást strax');
+});
+
 test('skriftan er hlaðin á eftir samningsforminu og útgáfumerkið fylgir', () => {
   const idx = les('index.html'), a = idx.indexOf('/js/patches/602-brunavarnasamningur.js'), b = idx.indexOf('/js/patches/604-skjalasnid.js');
   assert.ok(a > 0 && b > a, '604 les útlitið úr 602 þegar skjal er smíðað'); assert.match(idx, /604-skjalasnid\.js\?v=\d{8}[a-z]?"/);

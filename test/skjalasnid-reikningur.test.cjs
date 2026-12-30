@@ -28,6 +28,8 @@ const { lesaReikningsTexta, fastirReitir } = require('../tools/reikningur-lokaat
 // ───────────────────────────── umhverfi ─────────────────────────────
 // Einn hlutur er bæði `window` og hnattrænt svið, eins og í vafra (233 les `AppSettings` og `SalaInvoice` án `window.`).
 // o.an604 / o.an602: sniðið ekki hlaðið · o.stillingar: app_settings · o.logo: merkið hleðst (annars bregst það, eins og án nets).
+// Það sem gervi-pdfBlob skilar: Blob-líkur hlutur með raunhæfa stærð (233 hafnar tómu skjali).
+const NYTT_PDF = { size: 250 * 1024, type: 'application/pdf' };
 function gluggi(o) {
   o = o || {};
   const hnutur = () => ({ style: {}, appendChild() {}, setAttribute() {}, remove() {}, getContext: () => ({ drawImage() {} }), toDataURL: () => 'data:image/png;base64,AAAA' });
@@ -65,7 +67,7 @@ function gluggi(o) {
   if (!o.an604) vm.runInContext(s604, w);
   vm.runInContext(s10, w);
   vm.runInContext(s233, w);
-  if (w.Skjalasnid && !o.alvoruPdf) w.Skjalasnid.pdfBlob = async (html, op) => { fangad.html = html; fangad.o = op; fangad.kall = (fangad.kall || 0) + 1; if (o.pdfVilla) throw new Error(o.pdfVilla); return 'NYTT-PDF'; };
+  if (w.Skjalasnid && !o.alvoruPdf) w.Skjalasnid.pdfBlob = async (html, op) => { fangad.html = html; fangad.o = op; fangad.kall = (fangad.kall || 0) + 1; if (o.pdfVilla) throw new Error(o.pdfVilla); return NYTT_PDF; };
   return { w, vandamal, skra, fangad };
 }
 const GAMALT = { stillingar: { skjalasnid: { gamalt: true } } };
@@ -311,6 +313,26 @@ function gamlirButar233(rit) {
   if (vegna.length) ut.push(vegna.join(' '));
   return ut;
 }
+// Sýnilega 233-skjalið borið við gamla skjalið EFTIR STAÐ, ekki sem poki af tölum: hver reitur töflunnar á móti sama dálki (x-hniti) gamla
+// skjalsins, samtölur og reitir í sömu röð. Pokinn (beraSaman) sér ekki víxlun: einingaverð og upphæð í skiptum dálkum bera sömu tölurnar.
+const DX233 = [18, 34, 116, 146, 178, 192];
+function gamalt233(rit) {
+  const r = rit, eins = i => DX233.every((x, j) => r[i + j] && r[i + j].x === x);
+  const h0 = r.findIndex((_, i) => eins(i) && DX233.every((_, j) => !Array.isArray(r[i + j].t)));
+  assert.ok(h0 > 0, 'dálkhausar gamla skjalsins fundust ekki');
+  const ut = { hausar: DX233.map((_, j) => hreinn(r[h0 + j].t)), radir: [], samtolur: [], reitir: [] };
+  let i = h0 + 6;
+  for (; eins(i); i += 6) ut.radir.push(DX233.map((_, j) => hreinn([].concat(r[i + j].t).join(' '))));
+  for (; r[i] && r[i].x === 150 && r[i + 1] && r[i + 1].x === 192; i += 2) ut.samtolur.push([hreinn(r[i].t), hreinn(r[i + 1].t)]);
+  for (let j = h0 - 2; j > 0 && r[j].x === 120 && !r[j].h && r[j + 1].x === 192 && r[j + 1].h; j -= 2) ut.reitir.unshift([hreinn(r[j].t), hreinn(r[j + 1].t)]);
+  return ut;
+}
+function fravik233(rit, html) {
+  const g = gamalt233(rit), n = nytt604(html), f = [];
+  const eins = (a, b, hvad) => { try { assert.deepStrictEqual(a, b); } catch (_) { f.push(hvad + ' stemma ekki: ' + JSON.stringify(a).slice(0, 200) + ' ≠ ' + JSON.stringify(b).slice(0, 200)); } };
+  eins(n.hausar, g.hausar, 'dálkhausar'); eins(n.radir, g.radir, 'línur'); eins(n.samtolur, g.samtolur, 'samtölur'); eins(n.reitir, g.reitir, 'reitir');
+  return f;
+}
 const limt = L => L.map(l => l.join('')).join('\n');        // pdf-parse: stök á sama y límd saman án bils
 const medBili = L => L.map(l => l.join(' ')).join('\n');   // pdftotext -raw: bil á milli stakra
 async function pdf233(o, tilvik) {
@@ -334,7 +356,7 @@ test('233: án sniðsins og með neyðarrofanum fer gamla PDF-ið út og ekkert 
 
 test('233: nýja PDF-ið kemur úr Skjalasniðinu; gamli teiknarinn keyrir samt til enda og er til vara', async () => {
   const r = await pdf233({}, SOLUR['einfaldur reikningur']);
-  assert.strictEqual(r.villa, null); assert.strictEqual(r.ut, 'NYTT-PDF', 'skilagildið er það sem Skjalasnid.pdfBlob skilar (Blob)');
+  assert.strictEqual(r.villa, null); assert.strictEqual(r.ut, NYTT_PDF, 'skilagildið er það sem Skjalasnid.pdfBlob skilar (Blob)');
   assert.strictEqual(r.fangad.kall, 1); assert.deepStrictEqual(r.vandamal, []);
   assert.strictEqual(r.fangad.o.hvad, 'Reikningurinn');
   const h = r.fangad.html;
@@ -354,12 +376,14 @@ test('233: nýja PDF-ið kemur úr Skjalasniðinu; gamli teiknarinn keyrir samt 
 for (const [heiti, tilvik] of Object.entries(PDF_SOLUR)) {
   test('233: ' + heiti + ' — textalagið ber línur gamla skjalsins og sýnilega skjalið ber hvern texta og hverja tölu', async () => {
     const gamalt = await pdf233({ an604: true }, tilvik), nytt = await pdf233({}, tilvik);
-    assert.strictEqual(nytt.villa, null); assert.strictEqual(nytt.ut, 'NYTT-PDF'); assert.deepStrictEqual(nytt.vandamal, []);
+    assert.strictEqual(nytt.villa, null); assert.strictEqual(nytt.ut, NYTT_PDF); assert.deepStrictEqual(nytt.vandamal, []);
     const G = gamlarLinur(gamalt.skra.rit), N = nyjarLinur(nytt.fangad.html);
     assert.deepStrictEqual(nytt.skra.rit, gamalt.skra.rit, 'gamli teiknarinn teiknar það sama undir hleruninni');
     assert.deepStrictEqual(N, G, 'textalagið: sömu línur í sömu röð');
     // sýnilega skjalið: hver strengur og hver tala sem gamla skjalið skrifar
     assert.deepStrictEqual(beraSaman(gamlirButar233(gamalt.skra.rit), nytt.fangad.html), []);
+    // og hver reitur á sínum stað: dálkur fyrir dálk, lína fyrir línu
+    assert.deepStrictEqual(fravik233(gamalt.skra.rit, nytt.fangad.html), []);
     // lesarinn í lokaathuguninni, á báðum myndum textans (pdftotext -raw og pdf-parse)
     const til = gamalt.skra.rit[gamalt.skra.rit.findIndex(x => x.t === 'Til greiðslu :') + 1].t;
     for (const t of [medBili(N), limt(N)]) {
@@ -412,7 +436,7 @@ test('233: löng lýsing brotnar í línur eins og áður og margar línur fara 
   assert.ok(slett(beint(anLes(bolur(l.fangad.html)))).includes(hreinn(LONG)), 'sýnilega lýsingin er heil');
   assert.ok(!l.fangad.html.includes('<samkvæmt'), 'texti er alltaf öruggur');
   const m = await pdf233({}, PDF_SOLUR['150 línur']);
-  assert.ok(m.skra.sidur >= 4, 'gamla skjalið skiptir á síður'); assert.strictEqual(m.ut, 'NYTT-PDF');
+  assert.ok(m.skra.sidur >= 4, 'gamla skjalið skiptir á síður'); assert.strictEqual(m.ut, NYTT_PDF);
   assert.strictEqual((m.fangad.html.match(/<tr>/g) || []).length, 151, 'haus + 150 línur í einni töflu sem snida skiptir');
 });
 
@@ -451,7 +475,7 @@ test('233: merkið hlaðið eða ekki breytir engu í nýja skjalinu (það ber 
   assert.strictEqual(med_.fangad.html, an.fangad.html);
   const nafnlaus = await pdf233({}, { s: sala({ customer_nafn: '', customer_kt: '', customer_id: null }), co: null });
   // strikið er eina lína kaupandans: heitið og númerið standa þá á sömu línu í PDF-textanum, eins og í gamla skjalinu (sama y)
-  assert.strictEqual(nafnlaus.ut, 'NYTT-PDF'); assert.deepStrictEqual(nyjarLinur(nafnlaus.fangad.html)[4], ['-', 'Reikningur', 'R-000123']);
+  assert.strictEqual(nafnlaus.ut, NYTT_PDF); assert.deepStrictEqual(nyjarLinur(nafnlaus.fangad.html)[4], ['-', 'Reikningur', 'R-000123']);
   assert.deepStrictEqual(nyjarLinur(nafnlaus.fangad.html), gamlarLinur(nafnlaus.skra.rit));
 });
 
@@ -486,6 +510,60 @@ test('233: prófið fellur ef tala breytist, lína hverfur eða lestextinn er an
   assert.strictEqual(lesaReikningsTexta(limt(nyjarLinur(anLesS))).til_greidslu, null, 'lesarinn fær enga upphæð án lestextans');
   // (d) ný tala sem gamla skjalið ber ekki
   assert.ok(beraSaman(butar, h.replace('<div class="sa">', '<div class="sa"><div><div class="r"><span>Aukagjald</span><b>987.654 kr</b></div></div>')).length > 0, 'ný tala finnst');
+});
+
+test('233: víxlun í sýnilega skjalinu finnst: einingaverð og upphæð í skiptum dálkum, og upphæð næstu línu á hverri línu (pokinn sér hvorugt)', async () => {
+  const t = { s: sala({ linur: [lina({ qty: 2 }), lina({ desc: 'Hleðsla · Dufttæki 6 kg', unit_price_ex_vat: 5200, qty: 3 }), lina({ desc: 'Akstur', unit_price_ex_vat: 3600, qty: 4 })] }), co: CO };
+  const g = await pdf233({ an604: true }, t), n = await pdf233({}, t), h = n.fangad.html, rit = g.skra.rit, G = gamalt233(rit), butar = gamlirButar233(rit);
+  assert.deepStrictEqual(fravik233(rit, h), []); assert.strictEqual(G.radir.length, 3);
+  assert.ok(G.radir.every(r => r[3] !== r[4]) && new Set(G.radir.map(r => r[4])).size === 3, 'dæmið ber ólíkt einingaverð og upphæð á hverri línu');
+  // (a) einingaverð og upphæð fyrstu línu í skiptum dálkum
+  const [, , , verd, upph] = G.radir[0];
+  const vixlad = h.replace('<td class="r">' + verd + '</td><td class="r"><b>' + upph + '</b></td>', '<td class="r">' + upph + '</td><td class="r"><b>' + verd + '</b></td>');
+  assert.notStrictEqual(vixlad, h, 'stökkbreytingin náði ekki til töflunnar');
+  assert.deepStrictEqual(beraSaman(butar, vixlad), [], 'pokinn af tölum sér ekki víxlunina'); assert.ok(fravik233(rit, vixlad).some(x => /^línur stemma ekki/.test(x)), 'víxlaðir dálkar finnast');
+  // (b) hver lína ber upphæð næstu línu
+  let snuid = h; G.radir.forEach((r, i) => { const a0 = snuid; snuid = snuid.replace('<b>' + r[4] + '</b></td>', '<b>§' + i + '§</b></td>'); assert.notStrictEqual(snuid, a0); });
+  G.radir.forEach((r, i) => { snuid = snuid.replace('§' + i + '§', G.radir[(i + 1) % G.radir.length][4]); });
+  assert.deepStrictEqual(beraSaman(butar, snuid), [], 'pokinn af tölum sér ekki hliðrunina'); assert.ok(fravik233(rit, snuid).some(x => /^línur stemma ekki/.test(x)), 'hliðraðar upphæðir finnast');
+  // (c) samtölur í annarri röð, og reitur með gildi annars reits
+  const sa = /<div class="sa"><div>([\s\S]*?)<\/div><\/div><\/div>/.exec(h), rd = oll(sa[1], /<div class="r"><span>[\s\S]*?<\/span><b>[\s\S]*?<\/b><\/div>/g).map(m => m[0]);
+  assert.ok(rd.length >= 2, 'samtölurnar bera a.m.k. tvær línur ofan við lokalínuna');
+  const samt = h.replace(rd[0] + rd[1], rd[1] + rd[0]);
+  assert.notStrictEqual(samt, h); assert.deepStrictEqual(beraSaman(butar, samt), []); assert.ok(fravik233(rit, samt).some(x => /^samtölur stemma ekki/.test(x)), 'samtölur í rangri röð finnast');
+});
+
+test('233: skili nýja teikningin engu eða tómu skjali fer gamla PDF-ið út og það er skráð', async () => {
+  for (const [skil, lysing] of [[null, 'ekkert'], [undefined, 'ekkert'], ['', 'ekkert'], [{ size: 0, type: 'application/pdf' }, '0 bæti'], [{ size: 1023, type: 'application/pdf' }, '1023 bæti'], [{ type: 'application/pdf' }, 'óþekkt stærð']]) {
+    const g = gluggi(); g.w.Skjalasnid.pdfBlob = async () => skil;
+    assert.strictEqual(await g.w.UttektInvoicePdf.buildInvoiceBlob(sala(), CO), 'GAMALT-PDF', lysing);
+    assert.deepStrictEqual(g.vandamal, ['skjalasnid_pdf_brast: reikningur R-000123: Nýja PDF-ið er tómt (' + lysing + ').']);
+  }
+  const g = gluggi(), blob = { size: 1024, type: 'application/pdf' }; g.w.Skjalasnid.pdfBlob = async () => blob;
+  assert.strictEqual(await g.w.UttektInvoicePdf.buildInvoiceBlob(sala(), CO), blob); assert.deepStrictEqual(g.vandamal, []);
+});
+
+test('10: frávik í sjálfsprófuninni skráir tegund og lengd, aldrei texta af reikningnum (nafn, lýsingu, kennitölu, upphæð)', () => {
+  const NAFN = 'Leyninafn Kaupandans ehf.', KT2 = '111111-1119', LYS = 'Leynileg lýsing á línu', GATA = 'Leynigata 9';
+  const linur = [lina({ desc: LYS, unit_price_ex_vat: 7777 }), lina({ desc: LYS, unit_price_ex_vat: 7777 })];
+  const tilvik = { s: sala({ customer_nafn: NAFN, customer_kt: KT2, linur }), co: { id: 7, nafn: NAFN, kennitala: KT2, heimilisfang: GATA + ', 000 Prófbær' } };
+  const gamalt = prenta10(gluggi(GAMALT), tilvik).html;
+  for (const x of [NAFN, KT2, LYS, GATA]) assert.ok(gamalt.includes(x), 'dæmið ber „' + x + '" á reikningnum');
+  const upphaedir = tolur(slett(beint(blad(gamalt)))).filter(x => x.replace(/\D/g, '').length >= 4);
+  const keyra = (breyta, snid) => {
+    const g = gluggi(); breyta(g.w.Skjalasnid); const r = prenta10(g, tilvik);
+    assert.strictEqual(r.ok, true); assert.strictEqual(r.html, gamalt, 'gamla skjalið fer í gluggann');
+    assert.strictEqual(g.vandamal.length, 1); const v = g.vandamal[0];
+    assert.match(v, snid);
+    const efni = v.slice('skjalasnid_smidi_brast: reikningur R-000123: '.length);
+    for (const x of [NAFN, 'Leyninafn', 'Kaupandans', KT2, KT2.replace('-', ''), LYS, 'Leynileg', GATA, '987.654'].concat(upphaedir)) assert.ok(!efni.includes(x), 'villuskráin ber „' + x + '" af reikningnum: ' + v);
+  };
+  // (a) textabút vantar: nafn kaupandans hverfur úr nýja skjalinu
+  keyra(S => { const f = S.esc; S.esc = t => (String(t).includes('Leyninafn') ? '' : f(t)); }, /^skjalasnid_smidi_brast: reikningur R-000123: Nýja skjalið stemmir ekki við það gamla \(textabút vantar: bútur \d+ af \d+, \d+ stafir\)\.$/);
+  // (b) tölu vantar: önnur af tveimur eins línum hverfur (hver textabútur stendur enn, en tölurnar eru færri)
+  keyra(S => { const f = S.tafla; S.tafla = (h, r, o) => f(h, r.slice(0, 1), o); }, /^skjalasnid_smidi_brast: reikningur R-000123: Nýja skjalið stemmir ekki við það gamla \(tölu vantar: \d+ stafa tala, \d+ af \d+\)\.$/);
+  // (c) ný tala sem gamla skjalið ber ekki
+  keyra(S => { const f = S.samtolur; S.samtolur = l => f(l) + '<div>Aukagjald 987.654 kr</div>'; }, /^skjalasnid_smidi_brast: reikningur R-000123: Nýja skjalið stemmir ekki við það gamla \(ný tala: \d+ stafa\)\.$/);
 });
 
 test('233: gamli teiknarinn stendur orðréttur og óháður nýja sniðinu; skrárnar bera enga git-, net- eða grunnskrif vegna útlitsins', () => {
