@@ -74,6 +74,9 @@ test('byggingareiningar: kort eru númeruð frá 1 í hverju skjali, tafla ber h
   S.nytt(); const a = S.kort('Fyrsta', 'x'), b = S.kort('Önnur', 'y', { haegri: 'hægri' }), c = S.kort('Án númers', 'z', { nr: false });
   assert.ok(a.includes('<i>1</i> <h2>Fyrsta</h2>')); assert.ok(b.includes('<i>2</i> <h2>Önnur</h2><span class="kx">hægri</span>')); assert.ok(!/<i>/.test(c));
   S.nytt(); assert.ok(S.kort('Aftur', '').includes('<i>1</i>'));
+  S.nytt(); assert.strictEqual(S.kort('', '<p>x</p>'), '<div class="kort"><p>x</p></div>', 'kort án heitis hefur engan haus'); assert.ok(S.kort('Næsta', '').includes('<i>1</i>'), 'og tekur ekkert númer');
+  assert.strictEqual(S.athugasemd(['Lína A & B', '', 'Lína C']), '<div class="at">Lína A &amp; B<br>Lína C</div>'); assert.strictEqual(S.athugasemd('Ein'), '<div class="at">Ein</div>');
+  assert.match(s604, /if \(h && !\/, framhald\$\/\.test\(h\.textContent\)\) h\.textContent \+= ', framhald'/, '„, framhald“ hleðst ekki upp þegar framhaldskort skiptist aftur');
   const t = S.tafla(['Lýsing', ['Magn', 'r']], [{ fy: 'Efni' }, ['A & B', '2'], { kl: 'al', c: ['Alls', { h: '<b>2</b>' }] }], { breiddir: ['', '80px'], kl: 'tt' });
   assert.ok(t.startsWith('<table class="tf tt"><colgroup><col><col style="width:80px"></colgroup><thead><tr><th>Lýsing</th><th class="r">Magn</th></tr></thead>'));
   assert.ok(t.includes('<tr class="fy"><td colspan="2">Efni</td></tr><tr><td>A &amp; B</td><td class="r">2</td></tr><tr class="al"><td>Alls</td><td class="r"><b>2</b></td></tr>'));

@@ -1276,7 +1276,59 @@
     })();
   }
 
+  // 30.12.2026 (Skjalasnið 604; Agnar: „fyndu kanski öll skjöl … og samræmdu útlitið á þeim öllum"): verðskráin prentast í útliti
+  // Heildarsamningsins þegar sniðið er hlaðið og virkt. Prentleiðin er sú sama (nýr gluggi, hnappur efst, prentglugginn opnast sjálfur).
+  // Gamli smiðurinn stendur óbreyttur til vara: án sniðsins, með neyðarrofanum (app_settings.skjalasnid.gamalt) eða bregðist nýi
+  // smiðurinn. Prentun stoppar aldrei á útlitinu.
   function prentHtmlBrunakerfi() {
+    var S = window.Skjalasnid;
+    if (S && S.virkt && S.virkt()) {
+      try { return nyttPrentHtmlBrunakerfi(S); }
+      catch (e) { try { if (window.logProblem) window.logProblem('skjalasnid_pdf_brast', 'verðskrá brunakerfisþjónustu: ' + String((e && e.message) || e).slice(0, 160)); } catch (_) {} }
+    }
+    return gamlaPrentHtmlBrunakerfi();
+  }
+
+  // SAMA EFNI og gamlaPrentHtmlBrunakerfi: sami listi, sömu hópar og sömu verð (kr). Aðeins útlitið er nýtt.
+  function nyttPrentHtmlBrunakerfi(S) {
+    var VSK = 24;   // sami fasti og í gamla smiðnum hér að neðan; breytist annar verður hinn að fylgja
+    var BK = window.BrunakerfiSkyrsla;
+    var listi = (BK && BK.priceItems) ? BK.priceItems() : ((G.bkListi && Array.isArray(G.bkListi.items)) ? G.bkListi.items : []);
+    var radir = [];
+    [['thjonusta', 'Þjónusta'], ['vara', 'Vörur']].forEach(function (hp) {
+      var l = (listi || []).filter(function (it) { return (it.teg === 'vara' ? 'vara' : 'thjonusta') === hp[0]; });
+      if (!l.length) return;
+      radir.push({ fy: hp[1] });
+      l.forEach(function (it) { var n = Number(it.price) || 0; radir.push([it.name, kr(n), { h: '<b>' + S.esc(kr(n * (1 + VSK / 100))) + '</b>' }]); });
+    });
+    if (!radir.length) radir.push({ kl: 'da', c: ['Enginn verðlisti fannst', '', ''] });
+    var nu = new Date(), dags = nu.getDate() + '.' + (nu.getMonth() + 1) + '.' + nu.getFullYear();
+    var heiti = 'Þjónusta við brunaviðvörunarkerfi';
+    S.nytt();
+    var efni = S.adilar(
+        // seljandinn og fóturinn, orðrétt úr gamla skjalinu
+        { eb: 'Seljandi', nafn: 'Slökkvitæki ehf', linur: ['Helluhraun 10, 220 Hafnarfirði', 'kt. 600508-0400 · vsknr. 98107', 'Sími 565-4080 · slokkvitaeki@brunaholf.is'] },
+        { eb: 'Verðlisti', nafn: heiti, linur: ['Dags.: ' + dags] }) +
+      S.kort('Verðskrá', S.tafla(['Liður', ['Verð án VSK', 'r'], ['Verð m/VSK', 'r']], radir, { breiddir: ['', '124px', '124px'] }), { nr: false }) +
+      // neðanmálið og fóturinn í EINUM reit (tveir .at-reitir hlið við hlið fengju báðir pláss ofan við sig)
+      '<div class="at">' + S.esc('Öll verð eru í íslenskum krónum. VSK ' + VSK + ' %.') + '<br>' + S.esc('Slökkvitæki ehf · Helluhraun 10, 220 Hafnarfirði · kt. 600508-0400 · Sími 565-4080') + '</div>';
+    return S.skjal({
+      titill: 'Verðskrá brunakerfisþjónustu — Slökkvitæki ehf',
+      // .tt-: stikan með prenthnappnum, aðeins á skjá
+      css: '.tt-stika{position:sticky;top:0;z-index:5;display:flex;justify-content:flex-end;padding:10px 24px;background:#f6faff;border-bottom:1px solid #cdd9ea}' +
+        '.tt-stika button{padding:9px 18px;border:0;border-radius:7px;border-bottom:3px solid #ff6702;background:linear-gradient(180deg,#12396c,#092248);color:#fff;font:600 13px Poppins,system-ui,sans-serif;cursor:pointer}' +
+        '@media print{.tt-stika{display:none!important}}',
+      sidur: ['<div class="tt-stika"><button type="button" onclick="window.print()">Prenta / Vista PDF</button></div>',
+        S.sida({ heiti: 'Verðskrá brunakerfisþjónustu', pilla: dags, eb: 'Verðskrá', titill: heiti, efni: efni, k: 1 }),
+        // Gamla skjalið opnaði prentgluggann 200 ms eftir hleðslu. Hér er fyrst beðið eftir letrinu, því sniðið raðar síðunum aftur
+        // þegar það lendir; komi letrið ekki (ekkert net) prentast samt, mest 3 sekúndum eftir að skjalið hlóðst.
+        '<script>addEventListener("load",function(){var b=0,p=function(){if(b)return;b=1;setTimeout(function(){window.print()},200)};setTimeout(p,3000);' +
+        'try{Promise.all(["400","500","600","700"].map(function(w){return document.fonts.load(w+" 12px Poppins","Þjónusta")})).then(p,p)}catch(e){p()}})<\/script>']
+    });
+  }
+
+  // Gamla útlitið, óbreytt (30.12.2026: hét prentHtmlBrunakerfi).
+  function gamlaPrentHtmlBrunakerfi() {
     var VSK = 24;
     var BK = window.BrunakerfiSkyrsla;
     var listi = (BK && BK.priceItems) ? BK.priceItems() : ((G.bkListi && Array.isArray(G.bkListi.items)) ? G.bkListi.items : []);

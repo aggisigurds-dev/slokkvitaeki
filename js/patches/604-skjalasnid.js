@@ -73,7 +73,8 @@
   // Kortin eru númeruð frá 1 í hverju skjali: kalla á nytt() á undan hverju skjali (smíðin er samfelld, engin bið á milli).
   let nr = 0;
   const nytt = () => { nr = 0; };
-  const kort = (heiti, inn, o) => { o = o || {}; return '<div class="kort"><div class="kh">' + (o.nr === false ? '' : '<i>' + (++nr) + '</i> ') + '<h2>' + esc(heiti) + '</h2>' + (o.haegri ? '<span class="kx">' + o.haegri + '</span>' : '') + '</div>' + inn + '</div>'; };
+  // Tómt heiti = kort án hauss (t.d. frjáls texti sem á enga fyrirsögn í skjalinu); það fær ekkert númer.
+  const kort = (heiti, inn, o) => { o = o || {}; if (!heiti) return '<div class="kort">' + inn + '</div>'; return '<div class="kort"><div class="kh">' + (o.nr === false ? '' : '<i>' + (++nr) + '</i> ') + '<h2>' + esc(heiti) + '</h2>' + (o.haegri ? '<span class="kx">' + o.haegri + '</span>' : '') + '</div>' + inn + '</div>'; };
   // Aðilakortin tvö efst: { eb, nafn, linur: [], les: [] }
   const adilar = (a, b) => '<div class="ad">' + [a, b].map(x => '<div>' + les(x.les || '') + '<div class="eb">' + esc(x.eb) + '</div><b>' + esc(x.nafn) + '</b><span>' + (x.linur || []).filter(Boolean).map(esc).join('<br>') + '</span></div>').join('') + '</div>';
   // hausar: 'Heiti' | ['Heiti', 'r'|'c'] · radir: [reitir] | { fy: 'Flokkur' } | { kl: 'da'|'al', c: [reitir] } · reitur: 'texti' | { h: '<html>' }
@@ -93,7 +94,8 @@
   const undirskrift = l => '<div class="un"><div class="l">' + l.map(u => { const m = /^data:image\//.test(String(u.mynd || '')) ? u.mynd : '';
     return '<div' + (m ? ' class="us"' : '') + '>' + (m ? '<img src="' + m + '" alt="Undirskrift">' : '') + les(u.les || '') + esc(u.texti) + (u.nafn ? ' <b' + (u.nafnLes ? ' data-les="1"' : '') + '>' + esc(u.nafn) + '</b>' : '') + '</div>'; }).join('') + '</div></div>';
   const myndreitur = (t, h) => '<div class="mr" style="height:' + (h || 150) + 'px">' + esc(t || 'Mynd') + '</div>';
-  const athugasemd = t => '<div class="at">' + esc(t) + '</div>';
+  // Neðanmálstexti. Fylki = fleiri línur í EINUM reit (tveir reitir í röð fengju báðir margin-top:auto og slitnuðu í sundur).
+  const athugasemd = t => '<div class="at">' + (Array.isArray(t) ? t : [t]).filter(Boolean).map(esc).join('<br>') + '</div>';
   const ilagi = () => ({ h: hakSvg() + 'Já' }), hak = () => ({ h: hakSvg().replace('class="hak"', 'class="hak" style="margin:0"') }), strik = { h: '–' };
 
   // Ein síða. { heiti, felag: 'sl'|'bh', pilla, eb, titill, haegri (HTML), efni (HTML), k (0–1, loft milli hluta), buid (false = undirskrift ekki
@@ -141,7 +143,7 @@
       for (j = 0; j < e.children.length; j++) { if (e.children[j].tagName === 'TABLE' && /\btf\b/.test(e.children[j].className)) t = e.children[j]; if (e.children[j].className === 'kh') kh = e.children[j]; }
       tb = t && t.querySelector('tbody'); if (!tb || tb.rows.length < 2) return false;
       f = e.cloneNode(false); f.setAttribute('data-frh', '1');
-      if (kh) { kh = kh.cloneNode(true); h = kh.querySelector('h2'); if (h) h.textContent += ', framhald'; f.appendChild(kh); }
+      if (kh) { kh = kh.cloneNode(true); h = kh.querySelector('h2'); if (h && !/, framhald$/.test(h.textContent)) h.textContent += ', framhald'; f.appendChild(kh); }   // einu sinni, líka þegar framhaldskort skiptist aftur
       ft = t.cloneNode(false); for (j = 0; j < t.children.length; j++) if (t.children[j].tagName !== 'TBODY') ft.appendChild(t.children[j].cloneNode(true));
       fb = d.createElement('tbody'); ft.appendChild(fb); f.appendChild(ft);
       while (t.nextSibling) f.appendChild(t.nextSibling);

@@ -1084,7 +1084,10 @@
   }
   function prentaVerdlista() {
     const L = lista(_virkur); if (!L) return;
-    opnaPrent(() => {
+    opnaPrent(() => verdskraHtml(L));
+  }
+  // Gamla útlitið, óbreytt (30.12.2026: stóð inni í prentaVerdlista).
+  function gamlaVerdskraHtml(L) {
       const radir = L.hopar.map(h => {
         const ls = L.lidir.filter(x => x.hopur === h.id && x.virkt);
         if (!ls.length) return '';
@@ -1097,14 +1100,16 @@
         '<table><thead><tr><th>Liður</th><th style="width:70px">Eining</th><th class="r" style="width:120px">Verð án VSK</th><th class="r" style="width:120px">Verð m/VSK</th></tr></thead><tbody>' +
         (radir || '<tr><td colspan="4" style="padding:14px;color:#94a3b8;font-style:italic;text-align:center">Engir virkir liðir í listanum</td></tr>') + '</tbody></table>',
         'Öll verð eru í íslenskum krónum. VSK ' + L.vsk + ' % nema annað sé tekið fram.');
-    });
   }
   function prentaTilbod() {
     const L = lista(_virkur); if (!L) return;
     const ls = tilbodLinur(L);
     if (!ls.length) { segja('Settu magn á að minnsta kosti einn lið', true); return; }
     const til = _tbTil, ath = _tbAth;
-    opnaPrent(() => {
+    opnaPrent(() => tilbodHtml(L, ls, til, ath));
+  }
+  // Gamla útlitið, óbreytt (30.12.2026: stóð inni í prentaTilbod).
+  function gamlaTilbodHtml(L, ls, til, ath) {
       const s = summa(ls);
       const radir = L.hopar.map(h => {
         const l2 = ls.filter(l => l.x.hopur === h.id); if (!l2.length) return '';
@@ -1120,7 +1125,86 @@
         '<tr class="sum"><td colspan="5" style="text-align:right">VSK</td><td class="r">' + esc(kr(s.vsk)) + '</td></tr>' +
         '<tr class="sum"><td colspan="5" style="text-align:right">Samtals með VSK</td><td class="r">' + esc(kr(s.mvsk)) + '</td></tr></tbody></table>',
         ath || 'Öll verð eru í íslenskum krónum.');
+  }
+
+  // ── prentun í Skjalasniðinu (604) ──────────────────────────────────────────────────────────────────────────────
+  // 30.12.2026 (Agnar: „fyndu kanski öll skjöl … og samræmdu útlitið á þeim öllum"): Verðskrá og Tilboð prentast í útliti
+  // Heildarsamningsins þegar sniðið er hlaðið og virkt. Prentleiðin er sú sama (nýr gluggi, hnappur efst, prentglugginn opnast sjálfur).
+  // Gömlu smiðirnir standa til vara: án sniðsins, með neyðarrofanum (app_settings.skjalasnid.gamalt) eða bregðist nýi smiðurinn.
+  // Prentun stoppar aldrei á útlitinu.
+  function medSnidi(nytt, gamalt, hvad) {
+    const S = window.Skjalasnid;
+    if (S && S.virkt && S.virkt()) {
+      try { return nytt(S); }
+      catch (e) { try { if (window.logProblem) window.logProblem('skjalasnid_pdf_brast', hvad + ': ' + String((e && e.message) || e).slice(0, 160)); } catch (_) {} }
+    }
+    return gamalt();
+  }
+  function verdskraHtml(L) { return medSnidi(S => nyVerdskraHtml(L, S), () => gamlaVerdskraHtml(L), 'verðskrá ' + L.id); }
+  function tilbodHtml(L, ls, til, ath) { return medSnidi(S => nyttTilbodHtml(L, ls, til, ath, S), () => gamlaTilbodHtml(L, ls, til, ath), 'tilboð úr verðlista ' + L.id); }
+
+  // Seljandinn og fóturinn, orðrétt úr prentSkjal.
+  const SNID_SELJANDI = { eb: 'Seljandi', nafn: 'Slökkvitæki ehf', linur: ['Helluhraun 10, 220 Hafnarfirði', 'kt. 600508-0400 · vsknr. 98107', 'Sími 565-4080 · slokkvitaeki@brunaholf.is'] };
+  const SNID_FOTUR = 'Slökkvitæki ehf · Helluhraun 10, 220 Hafnarfirði · kt. 600508-0400 · Sími 565-4080';
+  // Aukastílar þessara skjala (.vl-): athugasemd liðar undir heitinu, og stikan með prenthnappnum sem sést aðeins á skjá.
+  const SNID_CSS = '.vl-at{display:block;line-height:1.35;margin-top:1px}' +
+    '.vl-stika{position:sticky;top:0;z-index:5;display:flex;justify-content:flex-end;padding:10px 24px;background:#f6faff;border-bottom:1px solid #cdd9ea}' +
+    '.vl-stika button{padding:9px 18px;border:0;border-radius:7px;border-bottom:3px solid #ff6702;background:linear-gradient(180deg,#12396c,#092248);color:#fff;font:600 13px Poppins,system-ui,sans-serif;cursor:pointer}' +
+    '@media print{.vl-stika{display:none!important}}';
+  const SNID_STIKA = '<div class="vl-stika"><button type="button" onclick="window.print()">Prenta / Vista PDF</button></div>';
+  // prentSkjal opnaði prentgluggann 200 ms eftir að skjalið hlóðst. Hér er fyrst beðið eftir letrinu, því sniðið raðar síðunum aftur
+  // þegar það lendir; komi letrið ekki (ekkert net) prentast samt, mest 3 sekúndum eftir að skjalið hlóðst.
+  const SNID_SJALFPRENT = '<script>addEventListener("load",function(){var b=0,p=function(){if(b)return;b=1;setTimeout(function(){window.print()},200)};setTimeout(p,3000);' +
+    'try{Promise.all(["400","500","600","700"].map(function(w){return document.fonts.load(w+" 12px Poppins","Þjónusta")})).then(p,p)}catch(e){p()}})<\/script>';
+
+  // Ramminn utan um bæði skjölin. o: { heiti (skjalsins), titill ('Verðskrá' | 'Tilboð'), listi (heiti verðlistans), til (viðtakandi tilboðs), efni (HTML) }
+  function nyttPrentSkjal(S, o) {
+    const nu = new Date(), dags = nu.getDate() + '.' + (nu.getMonth() + 1) + '.' + nu.getFullYear();
+    // Viðtakandi prentast aðeins sé hann skráður (eins og „Til:" áður); annars ber spjaldið heiti listans, eins og á verðskránni.
+    const hitt = o.til ? { eb: 'Til', nafn: o.til, linur: ['Dags.: ' + dags] } : { eb: 'Verðlisti', nafn: o.listi, linur: ['Dags.: ' + dags] };
+    return S.skjal({
+      titill: o.titill + ' — Slökkvitæki ehf', css: SNID_CSS,
+      sidur: [SNID_STIKA, S.sida({ heiti: o.heiti, pilla: dags, eb: o.titill, titill: o.listi, efni: S.adilar(SNID_SELJANDI, hitt) + o.efni, k: 1 }), SNID_SJALFPRENT]
     });
+  }
+  // Neðanmálið: fasti textinn og fótur gamla skjalsins í EINUM reit (tveir .at-reitir hlið við hlið fengju báðir pláss ofan við sig).
+  const snidNedst = (S, t) => '<div class="at">' + (t ? S.esc(t) + '<br>' : '') + S.esc(SNID_FOTUR) + '</div>';
+  const snidLidur = (S, x) => ({ h: S.esc(x.nafn) + (x.ath ? '<small class="vl-at">' + S.esc(x.ath) + '</small>' : '') });
+
+  // SAMA EFNI og gamlaVerdskraHtml: sömu liðir, sömu skilyrði og sömu verð (verdUtsyn). Aðeins útlitið er nýtt.
+  function nyVerdskraHtml(L, S) {
+    S.nytt();
+    const radir = [];
+    L.hopar.forEach(h => {
+      const ls = L.lidir.filter(x => x.hopur === h.id && x.virkt);
+      if (!ls.length) return;
+      radir.push({ fy: h.heiti });
+      // feitletrað er aðeins verð í krónum; „samkv. tilboði" og strik standa með venjulegu letri (eins og á prufusíðunni)
+      ls.forEach(x => { const vsk = x.vsk == null ? L.vsk : x.vsk, v = verdUtsyn(x, vsk); radir.push([snidLidur(S, x), x.eining, v[0], x.tegund !== 'tilbod' && x.verd != null ? { h: '<b>' + S.esc(v[1]) + '</b>' } : v[1]]); });
+    });
+    if (!radir.length) radir.push({ kl: 'da', c: ['Engir virkir liðir í listanum', '', '', ''] });
+    return nyttPrentSkjal(S, { heiti: 'Verðskrá', titill: 'Verðskrá', listi: L.nafn,
+      efni: S.kort('Verðskrá', S.tafla(['Liður', 'Eining', ['Verð án VSK', 'r'], ['Verð m/VSK', 'r']], radir, { breiddir: ['', '76px', '124px', '124px'] }), { nr: false }) +
+        snidNedst(S, 'Öll verð eru í íslenskum krónum. VSK ' + L.vsk + ' % nema annað sé tekið fram.') });
+  }
+  // SAMA EFNI og gamlaTilbodHtml: sömu línur, sömu tölur (krN, kr, mvskTala, summa) og sömu skilyrði. Aðeins útlitið er nýtt.
+  function nyttTilbodHtml(L, ls, til, ath, S) {
+    S.nytt();
+    const s = summa(ls), radir = [];
+    L.hopar.forEach(h => {
+      const l2 = ls.filter(l => l.x.hopur === h.id); if (!l2.length) return;
+      radir.push({ fy: h.heiti });
+      l2.forEach(l => {
+        const v = l.verd == null ? 'samkv. tilboði' : krN(l.verd), lt = l.verd == null ? '—' : kr(mvskTala(l.verd * l.magn * (1 - l.afsl / 100), l.vsk));
+        radir.push([snidLidur(S, l.x), String(l.magn).replace('.', ',') + ' ' + l.x.eining, v, l.afsl ? String(l.afsl).replace('.', ',') + ' %' : '', l.vsk + ' %', l.verd == null ? lt : { h: '<b>' + S.esc(lt) + '</b>' }]);
+      });
+    });
+    return nyttPrentSkjal(S, { heiti: 'Tilboð úr verðlista', titill: 'Tilboð', listi: L.nafn, til: til,
+      efni: S.kort('Sundurliðun', S.tafla(['Liður', ['Magn', 'r'], ['Verð án VSK', 'r'], ['Afsl.', 'r'], ['VSK', 'r'], ['Samtals m/VSK', 'r']], radir,
+          { kl: 'tt', breiddir: ['', '76px', '100px', '54px', '52px', '124px'] }) +
+          S.samtolur([['Samtals án VSK', kr(s.an)], ['VSK', kr(s.vsk)], ['Samtals með VSK', kr(s.mvsk)]]), { nr: false }) +
+        // athugasemd notandans getur verið margar línur: hún fær eigið spjald (línuskil halda sér) og kemur í stað fasta textans, eins og áður
+        (ath ? '<div class="kort">' + S.texti(ath) + '</div>' + snidNedst(S, '') : snidNedst(S, 'Öll verð eru í íslenskum krónum.')) });
   }
 
   // ── tilboð → karfa í Sölu (afsláttur sem línuafsláttur disc_pct — aldrei bæði baked og afslattur) ──────────
@@ -1162,6 +1246,9 @@
         return { id: x.id, nafn: x.nafn, hopur: hp ? hp.heiti : '', eining: x.eining, tegund: x.tegund, vsk: vsk, ath: x.ath, verd_an_vsk: hv ? x.verd : null, verd_m_vsk: hv ? mvskTala(x.verd, vsk) : null };
       });
     },
+    // 30.12.2026: sömu skjöl og „Prenta" skrifar í nýjan glugga (prentaVerdlista / prentaTilbod), fyrir próf og forskoðun.
+    // L = listi eins og get() skilar · ls = tilboðslínur [{ x: liður, magn, afsl, vsk, verd }] · til, ath = viðtakandi og athugasemd.
+    prentHtml: { verdskra: L => verdskraHtml(L), tilbod: (L, ls, til, ath) => tilbodHtml(L, ls, til, ath) },
     version: 'v1'
   };
 })();

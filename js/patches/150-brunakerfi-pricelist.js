@@ -164,6 +164,171 @@
     return await window.AppSettings.save({ [FILLED_KEY]: list });
   }
 
+  // ── Prentun ─────────────────────────────────────────────────────────────
+  // 30.12.2026 (Skjalasnið 604; Agnar: „fyndu kanski öll skjöl … og samræmdu útlitið á þeim öllum"): reikningsformið prentast í útliti
+  // Heildarsamningsins þegar sniðið er hlaðið og virkt. Prentleiðin er sú sama: nýr gluggi, og skjalið opnar prentgluggann sjálft.
+  // Gamli smiðurinn stendur óbreyttur til vara: án sniðsins, með neyðarrofanum (app_settings.skjalasnid.gamalt) eða bregðist nýi
+  // smiðurinn. Prentun stoppar aldrei á útlitinu.
+  function buildPrintHTML(values) {
+    const S = window.Skjalasnid;
+    if (S && S.virkt && S.virkt()) {
+      try { return nyttPrintHTML(values, S); }
+      catch (e) { try { if (window.logProblem) window.logProblem('skjalasnid_pdf_brast', 'reikningsform brunakerfis ' + (values.verknr || '?') + ': ' + String((e && e.message) || e).slice(0, 160)); } catch (_) {} }
+    }
+    return gamlaPrintHTML(values);
+  }
+
+  // Seljandinn og fóturinn, orðrétt úr gamla skjalinu.
+  const SELJANDI = { eb: 'Seljandi', nafn: 'Slökkvitæki ehf', linur: ['Helluhraun 10, 220 Hafnarfirði', 'kt. 600508-0400 · vsknr. 98107', 'Sími 565-4080 · slokkvitaeki@brunaholf.is'] };
+  const FOTUR = 'Slökkvitæki ehf · Helluhraun 10, 220 Hafnarfirði · kt. 600508-0400 · Sími 565-4080';
+  // Gamla skjalið opnaði prentgluggann 350 ms eftir að það var skrifað. Nýja skjalið bíður fyrst eftir letrinu, því sniðið raðar síðunum
+  // aftur þegar það lendir; komi letrið ekki (ekkert net) prentast samt, mest 3 sekúndum eftir að skjalið hlóðst.
+  const SJALFPRENT = '<script>(function(){var b=0,p=function(){if(b)return;b=1;setTimeout(function(){window.print()},350)};addEventListener("load",function(){setTimeout(p,3000);' +
+    'try{Promise.all(["400","500","600","700"].map(function(w){return document.fonts.load(w+" 12px Poppins","Þjónusta")})).then(p,p)}catch(e){p()}})})()<\/script>';
+
+  // SAMA EFNI og gamlaPrintHTML: sömu orð, sömu tölur (totalsFor, fmtKr, fmtKrPlain) og sömu skilyrði. Aðeins útlitið er nýtt.
+  function nyttPrintHTML(values, S) {
+    const { ex, vat, total } = totalsFor(values.items);
+    const grouped = {};
+    values.items.forEach(it => { (grouped[it.group] = grouped[it.group] || []).push(it); });
+    const radir = [];
+    Object.keys(grouped).forEach(g => {
+      radir.push({ fy: g });
+      grouped[g].forEach(it => radir.push([it.name, String(it.qty), fmtKrPlain(it.price) + ' kr', { h: '<b>' + fmtKrPlain(it.qty * it.price) + ' kr</b>' }]));
+    });
+    if (!radir.length) radir.push({ kl: 'da', c: ['Engir liðir valdir', '', '', ''] });
+    // Heiti skjalsins (sjálfgefið „Reikningur — Brunaviðvörunarkerfi") skiptist á „ — " í yfirskrift og titil. Heiti án þess stendur heilt
+    // sem titill undir undirtitli gamla skjalsins.
+    const heiti = values.title || 'Reikningur', i = heiti.indexOf(' — '), skipt = i > 0 && !!heiti.slice(i + 3).trim();
+    const v = x => x || '—';   // tómur reitur verkkaupa prentast sem strik, eins og áður
+    S.nytt();
+    const efni = S.adilar(SELJANDI, { eb: 'Verkkaupi', nafn: v(values.customer_nafn), linur: ['Kennitala: ' + v(values.customer_kt), 'Heimilisfang: ' + v(values.customer_heimilisfang),
+        'Sími: ' + v(values.customer_simi) + '  ·  Netfang: ' + v(values.customer_netfang), 'Tengiliður: ' + v(values.customer_tengilidur)] }) +
+      S.kort('Sundurliðun', S.tafla(['Lýsing', ['Magn', 'r'], ['Verð án VSK', 'r'], ['Samtals án VSK', 'r']], radir, { breiddir: ['', '80px', '140px', '170px'] }) +
+        S.samtolur([['Samtals án VSK', fmtKr(ex)], ['VSK (' + VAT_PCT + '%)', fmtKr(vat)], ['Samtals m/VSK', fmtKr(total)]]), { nr: false }) +
+      (values.athugasemd ? S.kort('Athugasemd', S.texti(values.athugasemd), { nr: false }) : '') +
+      S.undirskrift([{ texti: 'F.h. Slökkvitæki ehf' }, { texti: 'F.h. verkkaupa' }]) +
+      S.athugasemd(FOTUR);
+    return S.skjal({
+      titill: (values.title || 'Reikningur') + ' — ' + (values.customer_nafn || ''),
+      sidur: [S.sida({ heiti: 'Reikningsform brunakerfis', pilla: values.dagsetning || '', eb: skipt ? heiti.slice(0, i) : 'Slökkvitæki ehf · Brunaviðvörunarkerfi', titill: skipt ? heiti.slice(i + 3) : heiti,
+        haegri: values.verknr ? 'Verk nr.: <b>' + S.esc(values.verknr) + '</b>' : '', efni: efni, k: 1 }), SJALFPRENT]
+    });
+  }
+
+  // totalsFor og gamli smiðurinn stóðu inni í open(). 30.12.2026 voru þau færð hingað ORÐRÉTT (smiðurinn hét buildPrintHTML) svo
+  // prentunin sé prófanleg án formsins (BrunakerfiPriceForm.prentHtml). Inndrátturinn er óbreyttur: sniðstrengirnir bera hann í skjalið.
+    function totalsFor(items) {
+      let ex = 0;
+      (items || []).forEach(r => { ex += (Number(r.qty) || 0) * (Number(r.price) || 0); });
+      const vat = ex * VAT_PCT / 100;
+      return { ex, vat, total: ex + vat };
+    }
+
+    function gamlaPrintHTML(values) {
+      const { ex, vat, total } = totalsFor(values.items);
+      // Group lines for the printed table
+      const grouped = {};
+      values.items.forEach(it => {
+        (grouped[it.group] = grouped[it.group] || []).push(it);
+      });
+      const rowsHtml = Object.keys(grouped).map(g => `
+        <tr><td colspan="4" style="padding:9px 10px;background:#fef2f2;color:#991b1b;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:0.05em">${esc(g)}</td></tr>
+        ${grouped[g].map(it => `
+          <tr style="border-bottom:1px solid #e5e7eb">
+            <td style="padding:8px 10px;color:#0f172a">${esc(it.name)}</td>
+            <td style="padding:8px 10px;text-align:center;font-variant-numeric:tabular-nums">${it.qty}</td>
+            <td style="padding:8px 10px;text-align:right;font-variant-numeric:tabular-nums">${fmtKrPlain(it.price)} kr</td>
+            <td style="padding:8px 10px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums">${fmtKrPlain(it.qty * it.price)} kr</td>
+          </tr>`).join('')}
+      `).join('');
+
+      return `<!DOCTYPE html><html lang="is"><head><meta charset="utf-8"><title>${esc(values.title || 'Reikningur')} — ${esc(values.customer_nafn || '')}</title>
+<style>
+  @page { size: A4; margin: 18mm 14mm; }
+  body { font-family: Arial, Helvetica, sans-serif; color:#0f172a; margin:0; padding:0; font-size:12.5px; line-height:1.45 }
+  .wrap { max-width:780px; margin:0 auto; padding:18px 24px; background:#fff }
+  .head { display:flex; justify-content:space-between; align-items:flex-start; gap:18px; padding-bottom:14px; border-bottom:2px solid #0f172a }
+  .head .logo { display:flex; gap:12px; align-items:center }
+  .head .logo img { max-height:54px }
+  .head .co-info { font-size:11px; color:#475569; line-height:1.45 }
+  .head .co-info b { color:#0f172a; font-size:14px }
+  .doc-title { text-align:right }
+  .doc-title h1 { margin:0; font-size:22px; letter-spacing:0.5px }
+  .doc-title .sub { color:#dc2626; font-weight:700; font-size:11px; text-transform:uppercase; letter-spacing:0.08em; margin-top:2px }
+  .doc-title .meta { font-size:11px; color:#475569; margin-top:8px }
+  .verkkaupi { margin:18px 0; display:grid; grid-template-columns:auto 1fr auto 1fr; gap:4px 16px; font-size:12px }
+  .verkkaupi .lbl { color:#64748b; font-weight:700; text-transform:uppercase; font-size:10px; letter-spacing:0.05em }
+  .verkkaupi .val { color:#0f172a; border-bottom:1px solid #cbd5e1; padding-bottom:2px; min-height:16px }
+  table.items { width:100%; border-collapse:collapse; margin-top:8px; font-size:11.5px }
+  table.items th { background:#f1f5f9; color:#475569; text-transform:uppercase; font-size:10px; letter-spacing:0.04em; padding:8px 10px; text-align:left; border-bottom:2px solid #e2e8f0 }
+  table.items th.c { text-align:center } table.items th.r { text-align:right }
+  table.items td { vertical-align:top }
+  .totals { margin-top:16px; display:flex; justify-content:flex-end }
+  .totals table { font-size:13px; min-width:280px }
+  .totals td { padding:5px 12px; font-variant-numeric:tabular-nums }
+  .totals .lbl { text-align:left; color:#475569; font-weight:600 }
+  .totals .val { text-align:right; font-weight:700; color:#0f172a }
+  .totals .grand .lbl { font-size:14px; color:#0f172a; font-weight:800 }
+  .totals .grand .val { font-size:15px; color:#dc2626; font-weight:800 }
+  .totals .grand td { border-top:1.5px solid #0f172a; padding-top:7px }
+  .notes { margin-top:18px; padding:10px 12px; border:1px solid #e2e8f0; background:#f8fafc; border-radius:6px; font-size:11.5px; min-height:36px; white-space:pre-wrap }
+  .sig { margin-top:36px; display:grid; grid-template-columns:1fr 1fr; gap:40px; font-size:11px; color:#475569 }
+  .sig .line { border-top:1px solid #0f172a; padding-top:4px }
+  .foot { margin-top:30px; padding-top:10px; border-top:1px solid #e2e8f0; text-align:center; font-size:10.5px; color:#64748b }
+  @media print { body { background:#fff } .no-print { display:none } }
+</style></head><body><div class="wrap">
+
+  <div class="head">
+    <div class="logo">
+      ${(window.SlokkLogo && SlokkLogo.imgHtml) ? SlokkLogo.imgHtml({heightPx:80, absoluteUrl:true}) : '<img src="' + window.location.origin + '/img/logo.png?v=20260520b" alt="Slökkvitæki" style="height:80px;width:240px;object-fit:contain" onerror="this.style.display=\'none\'">'}
+      <div class="co-info"><b>Slökkvitæki ehf</b><br>Helluhraun 10, 220 Hafnarfirði<br>kt. 600508-0400 · vsknr. 98107<br>Sími 565-4080 · slokkvitaeki@brunaholf.is</div>
+    </div>
+    <div class="doc-title">
+      <h1>${esc(values.title || 'Reikningur')}</h1>
+      <div class="sub">Slökkvitæki ehf · Brunaviðvörunarkerfi</div>
+      <div class="meta">
+        Dags: <strong>${esc(values.dagsetning || '')}</strong>${values.verknr ? '<br>Verk nr.: <strong>' + esc(values.verknr) + '</strong>' : ''}
+      </div>
+    </div>
+  </div>
+
+  <div class="verkkaupi">
+    <div class="lbl">Verkkaupi</div><div class="val">${esc(values.customer_nafn || '—')}</div>
+    <div class="lbl">Kennitala</div><div class="val">${esc(values.customer_kt || '—')}</div>
+    <div class="lbl">Heimilisfang</div><div class="val">${esc(values.customer_heimilisfang || '—')}</div>
+    <div class="lbl">Sími</div><div class="val">${esc(values.customer_simi || '—')}</div>
+    <div class="lbl">Netfang</div><div class="val">${esc(values.customer_netfang || '—')}</div>
+    <div class="lbl">Tengiliður</div><div class="val">${esc(values.customer_tengilidur || '—')}</div>
+  </div>
+
+  <table class="items">
+    <thead>
+      <tr><th>Lýsing</th><th class="c" style="width:60px">Magn</th><th class="r" style="width:110px">Verð án VSK</th><th class="r" style="width:120px">Samtals án VSK</th></tr>
+    </thead>
+    <tbody>${rowsHtml || '<tr><td colspan="4" style="padding:14px;color:#94a3b8;font-style:italic;text-align:center">Engir liðir valdir</td></tr>'}</tbody>
+  </table>
+
+  <div class="totals">
+    <table>
+      <tr><td class="lbl">Samtals án VSK</td><td class="val">${fmtKr(ex)}</td></tr>
+      <tr><td class="lbl">VSK (${VAT_PCT}%)</td><td class="val">${fmtKr(vat)}</td></tr>
+      <tr class="grand"><td class="lbl">Samtals m/VSK</td><td class="val">${fmtKr(total)}</td></tr>
+    </table>
+  </div>
+
+  ${values.athugasemd ? `<div class="notes">${esc(values.athugasemd)}</div>` : ''}
+
+  <div class="sig">
+    <div class="line">F.h. Slökkvitæki ehf</div>
+    <div class="line">F.h. verkkaupa</div>
+  </div>
+
+  <div class="foot">Slökkvitæki ehf · Helluhraun 10, 220 Hafnarfirði · kt. 600508-0400 · Sími 565-4080</div>
+
+</div><script>setTimeout(function(){window.print()}, 350)<\/script></body></html>`;
+    }
+
   // ── Open the form ───────────────────────────────────────────────────────
   function open(opts) {
     opts = opts || {};
@@ -388,117 +553,6 @@
       };
     }
 
-    function totalsFor(items) {
-      let ex = 0;
-      (items || []).forEach(r => { ex += (Number(r.qty) || 0) * (Number(r.price) || 0); });
-      const vat = ex * VAT_PCT / 100;
-      return { ex, vat, total: ex + vat };
-    }
-
-    function buildPrintHTML(values) {
-      const { ex, vat, total } = totalsFor(values.items);
-      // Group lines for the printed table
-      const grouped = {};
-      values.items.forEach(it => {
-        (grouped[it.group] = grouped[it.group] || []).push(it);
-      });
-      const rowsHtml = Object.keys(grouped).map(g => `
-        <tr><td colspan="4" style="padding:9px 10px;background:#fef2f2;color:#991b1b;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:0.05em">${esc(g)}</td></tr>
-        ${grouped[g].map(it => `
-          <tr style="border-bottom:1px solid #e5e7eb">
-            <td style="padding:8px 10px;color:#0f172a">${esc(it.name)}</td>
-            <td style="padding:8px 10px;text-align:center;font-variant-numeric:tabular-nums">${it.qty}</td>
-            <td style="padding:8px 10px;text-align:right;font-variant-numeric:tabular-nums">${fmtKrPlain(it.price)} kr</td>
-            <td style="padding:8px 10px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums">${fmtKrPlain(it.qty * it.price)} kr</td>
-          </tr>`).join('')}
-      `).join('');
-
-      return `<!DOCTYPE html><html lang="is"><head><meta charset="utf-8"><title>${esc(values.title || 'Reikningur')} — ${esc(values.customer_nafn || '')}</title>
-<style>
-  @page { size: A4; margin: 18mm 14mm; }
-  body { font-family: Arial, Helvetica, sans-serif; color:#0f172a; margin:0; padding:0; font-size:12.5px; line-height:1.45 }
-  .wrap { max-width:780px; margin:0 auto; padding:18px 24px; background:#fff }
-  .head { display:flex; justify-content:space-between; align-items:flex-start; gap:18px; padding-bottom:14px; border-bottom:2px solid #0f172a }
-  .head .logo { display:flex; gap:12px; align-items:center }
-  .head .logo img { max-height:54px }
-  .head .co-info { font-size:11px; color:#475569; line-height:1.45 }
-  .head .co-info b { color:#0f172a; font-size:14px }
-  .doc-title { text-align:right }
-  .doc-title h1 { margin:0; font-size:22px; letter-spacing:0.5px }
-  .doc-title .sub { color:#dc2626; font-weight:700; font-size:11px; text-transform:uppercase; letter-spacing:0.08em; margin-top:2px }
-  .doc-title .meta { font-size:11px; color:#475569; margin-top:8px }
-  .verkkaupi { margin:18px 0; display:grid; grid-template-columns:auto 1fr auto 1fr; gap:4px 16px; font-size:12px }
-  .verkkaupi .lbl { color:#64748b; font-weight:700; text-transform:uppercase; font-size:10px; letter-spacing:0.05em }
-  .verkkaupi .val { color:#0f172a; border-bottom:1px solid #cbd5e1; padding-bottom:2px; min-height:16px }
-  table.items { width:100%; border-collapse:collapse; margin-top:8px; font-size:11.5px }
-  table.items th { background:#f1f5f9; color:#475569; text-transform:uppercase; font-size:10px; letter-spacing:0.04em; padding:8px 10px; text-align:left; border-bottom:2px solid #e2e8f0 }
-  table.items th.c { text-align:center } table.items th.r { text-align:right }
-  table.items td { vertical-align:top }
-  .totals { margin-top:16px; display:flex; justify-content:flex-end }
-  .totals table { font-size:13px; min-width:280px }
-  .totals td { padding:5px 12px; font-variant-numeric:tabular-nums }
-  .totals .lbl { text-align:left; color:#475569; font-weight:600 }
-  .totals .val { text-align:right; font-weight:700; color:#0f172a }
-  .totals .grand .lbl { font-size:14px; color:#0f172a; font-weight:800 }
-  .totals .grand .val { font-size:15px; color:#dc2626; font-weight:800 }
-  .totals .grand td { border-top:1.5px solid #0f172a; padding-top:7px }
-  .notes { margin-top:18px; padding:10px 12px; border:1px solid #e2e8f0; background:#f8fafc; border-radius:6px; font-size:11.5px; min-height:36px; white-space:pre-wrap }
-  .sig { margin-top:36px; display:grid; grid-template-columns:1fr 1fr; gap:40px; font-size:11px; color:#475569 }
-  .sig .line { border-top:1px solid #0f172a; padding-top:4px }
-  .foot { margin-top:30px; padding-top:10px; border-top:1px solid #e2e8f0; text-align:center; font-size:10.5px; color:#64748b }
-  @media print { body { background:#fff } .no-print { display:none } }
-</style></head><body><div class="wrap">
-
-  <div class="head">
-    <div class="logo">
-      ${(window.SlokkLogo && SlokkLogo.imgHtml) ? SlokkLogo.imgHtml({heightPx:80, absoluteUrl:true}) : '<img src="' + window.location.origin + '/img/logo.png?v=20260520b" alt="Slökkvitæki" style="height:80px;width:240px;object-fit:contain" onerror="this.style.display=\'none\'">'}
-      <div class="co-info"><b>Slökkvitæki ehf</b><br>Helluhraun 10, 220 Hafnarfirði<br>kt. 600508-0400 · vsknr. 98107<br>Sími 565-4080 · slokkvitaeki@brunaholf.is</div>
-    </div>
-    <div class="doc-title">
-      <h1>${esc(values.title || 'Reikningur')}</h1>
-      <div class="sub">Slökkvitæki ehf · Brunaviðvörunarkerfi</div>
-      <div class="meta">
-        Dags: <strong>${esc(values.dagsetning || '')}</strong>${values.verknr ? '<br>Verk nr.: <strong>' + esc(values.verknr) + '</strong>' : ''}
-      </div>
-    </div>
-  </div>
-
-  <div class="verkkaupi">
-    <div class="lbl">Verkkaupi</div><div class="val">${esc(values.customer_nafn || '—')}</div>
-    <div class="lbl">Kennitala</div><div class="val">${esc(values.customer_kt || '—')}</div>
-    <div class="lbl">Heimilisfang</div><div class="val">${esc(values.customer_heimilisfang || '—')}</div>
-    <div class="lbl">Sími</div><div class="val">${esc(values.customer_simi || '—')}</div>
-    <div class="lbl">Netfang</div><div class="val">${esc(values.customer_netfang || '—')}</div>
-    <div class="lbl">Tengiliður</div><div class="val">${esc(values.customer_tengilidur || '—')}</div>
-  </div>
-
-  <table class="items">
-    <thead>
-      <tr><th>Lýsing</th><th class="c" style="width:60px">Magn</th><th class="r" style="width:110px">Verð án VSK</th><th class="r" style="width:120px">Samtals án VSK</th></tr>
-    </thead>
-    <tbody>${rowsHtml || '<tr><td colspan="4" style="padding:14px;color:#94a3b8;font-style:italic;text-align:center">Engir liðir valdir</td></tr>'}</tbody>
-  </table>
-
-  <div class="totals">
-    <table>
-      <tr><td class="lbl">Samtals án VSK</td><td class="val">${fmtKr(ex)}</td></tr>
-      <tr><td class="lbl">VSK (${VAT_PCT}%)</td><td class="val">${fmtKr(vat)}</td></tr>
-      <tr class="grand"><td class="lbl">Samtals m/VSK</td><td class="val">${fmtKr(total)}</td></tr>
-    </table>
-  </div>
-
-  ${values.athugasemd ? `<div class="notes">${esc(values.athugasemd)}</div>` : ''}
-
-  <div class="sig">
-    <div class="line">F.h. Slökkvitæki ehf</div>
-    <div class="line">F.h. verkkaupa</div>
-  </div>
-
-  <div class="foot">Slökkvitæki ehf · Helluhraun 10, 220 Hafnarfirði · kt. 600508-0400 · Sími 565-4080</div>
-
-</div><script>setTimeout(function(){window.print()}, 350)<\/script></body></html>`;
-    }
-
     dlg.querySelector('#_bk-pf-print').addEventListener('click', () => {
       const values = gather();
       const w = window.open('', '_blank');
@@ -549,7 +603,8 @@
   window.BrunakerfiPriceForm = {
     open,
     PRICELIST,  // varalistinn
-    linur       // línur formsins (vistaðar línur yfir sameiginlega verðlistann)
+    linur,      // línur formsins (vistaðar línur yfir sameiginlega verðlistann)
+    prentHtml: buildPrintHTML   // 30.12.2026: sama skjal og Prenta-takkinn skrifar í nýjan glugga (gildin úr gather())
   };
   console.log('[patch-150] brunakerfi pricelist form installed — window.BrunakerfiPriceForm.open({co})');
 })();

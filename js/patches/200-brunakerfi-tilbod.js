@@ -337,7 +337,68 @@
     .filter(Boolean).join(' - ');
 
   // ====================== PRINT (iframe) ======================
+  // 30.12.2026 (Skjalasnið 604; Agnar: „fyndu kanski öll skjöl … og samræmdu útlitið á þeim öllum"): tilboðið fer út í útliti
+  // Heildarsamningsins þegar sniðið er hlaðið og virkt. Skilagildið er áfram heilt HTML-skjal í streng, því printOffer setur það í
+  // srcdoc, 579 geymir það orðrétt í afriti og 201 les það um BrunakerfiTilbod.html. Gamli smiðurinn stendur óbreyttur til vara:
+  // án sniðsins, með neyðarrofanum (app_settings.skjalasnid.gamalt) eða bregðist nýi smiðurinn. Prentun stoppar aldrei á útlitinu.
   function offerHtml(o) {
+    const S = window.Skjalasnid;
+    if (S && S.virkt && S.virkt()) {
+      try { return nyttOfferHtml(o, S); }
+      catch (e) { try { if (window.logProblem) window.logProblem('skjalasnid_pdf_brast', 'brunakerfistilboð ' + ((o && o.id) || '?') + ': ' + String((e && e.message) || e).slice(0, 160)); } catch (_) {} }
+    }
+    return gamlaOfferHtml(o);
+  }
+
+  // Aukastílar þessa skjals (.bt-): strikið ofan við skýringuna undir einingarverðunum, og prenthnappurinn sem sést aðeins á skjá.
+  const SNID_CSS = '.bt-sm{padding-top:7px;border-top:1px solid #e3ebf6}' +
+    '.bt-prenta{padding:14px 0 18px;text-align:center}.bt-prenta button{padding:9px 18px;border:0;border-radius:7px;border-bottom:3px solid #ff6702;background:linear-gradient(180deg,#12396c,#092248);color:#fff;font:600 13px Poppins,system-ui,sans-serif;cursor:pointer}' +
+    '@media print{.bt-prenta{display:none!important}}';
+
+  // SAMA EFNI og gamlaOfferHtml: sömu orð, sömu tölur (compute, fmtKr, fmtDate) og sömu skilyrði á hverri línu. Aðeins útlitið er nýtt.
+  // Merkið og litirnir koma úr sniðinu, svo branding.logo_url og branding.primary_color ráða engu hér (þau ráða áfram í gamla útlitinu).
+  function nyttOfferHtml(o, S) {
+    const b = branding();
+    const compName = (b.company_name || 'Slökkvitæki ehf').trim();
+    const t = compute(o.lines, o.total_disc);
+    const magnLinur = o.lines.filter(l => num(l.magn) > 0), stakar = o.lines.filter(l => !(num(l.magn) > 0) && l.stakt);
+    const feitt = x => ({ h: '<b>' + S.esc(x) + '</b>' });
+    const afsl = l => num(l.afsl) ? num(l.afsl) + '%' : '—';
+    S.nytt();
+    // Seljandinn: aðeins það sem er skráð í branding, eins og hausinn í gamla skjalinu.
+    const seljandi = { eb: 'Seljandi', nafn: compName, linur: [
+      b.address1 ? b.address1 + (b.address2 ? ', ' + b.address2 : '') : '',
+      [b.phone ? 'Sími ' + b.phone : '', b.email || ''].filter(Boolean).join(' · '),
+      b.kennitala ? 'kt. ' + b.kennitala : ''] };
+    const kunni = { eb: 'Viðskiptavinur', nafn: o.customer.nafn || '—', linur: [o.customer.kennitala ? 'kt. ' + o.customer.kennitala : '', o.customer.heimilisfang || ''] };
+    let efni = S.adilar(seljandi, kunni);
+    if (magnLinur.length) {
+      const sam = [];
+      if (t.lina_kr > 0) sam.push(['Samtals án vsk (fyrir afslátt)', fmtKr(t.brutto)], ['Afsláttur á línum', '− ' + fmtKr(t.lina_kr)]);
+      sam.push(['Samtals án vsk', fmtKr(t.sub_an)]);
+      if (t.disc_kr > 0) sam.push(['Heildarafsláttur (' + o.total_disc + '%)', '− ' + fmtKr(t.disc_kr)], ['Án vsk eftir afslátt', fmtKr(t.an)]);
+      sam.push(['VSK 24%', fmtKr(t.vsk)], ['Samtals m. vsk', fmtKr(t.m_vsk)]);
+      efni += S.kort('Brunaviðvörunarkerfi — árleg skoðun', S.tafla(['Liður', ['Magn', 'r'], ['Einingaverð', 'r'], ['Afsl', 'c'], ['Samtals án vsk', 'r']],
+        magnLinur.map(l => [l.n, String(Math.round(num(l.magn) * 100) / 100), fmtKr(l.verd), afsl(l), feitt(fmtKr(num(l.magn) * num(l.verd) * (1 - num(l.afsl) / 100)))]),
+        { breiddir: ['', '70px', '120px', '66px', '144px'] }) + S.samtolur(sam), { nr: false });
+    }
+    // stök verð (hak, ekkert magn): einingarverð, engin samtala því magnið er óþekkt
+    if (stakar.length) efni += S.kort('Brunaviðvörunarkerfi — einingarverð', S.tafla(['Liður', ['Verð án vsk', 'r'], ['Afsl', 'c'], ['Verð án vsk m/afsl.', 'r']],
+      stakar.map(l => [l.n, fmtKr(l.verd), afsl(l), feitt(fmtKr(num(l.verd) * (1 - num(l.afsl) / 100)))]), { breiddir: ['', '132px', '76px', '200px'] }) +
+      '<div class="sm bt-sm">Einingarverð eru án vsk (24%) og reiknast á hverja einingu sem er skoðuð.</div>', { nr: false });
+    if (o.skyring) efni += '<div class="kort">' + S.texti(o.skyring) + '</div>';   // án fyrirsagnar, eins og áður
+    efni += S.athugasemd('Tilboð þetta gildir í 30 daga. Verð eru með fyrirvara um breytingar á umfangi kerfis.');
+    return S.skjal({
+      titill: skjalNafn(['Tilboð', o.customer.nafn, 'Brunaviðvörunarkerfi']),   // Chrome tekur skráarnafnið úr titlinum
+      css: SNID_CSS,
+      sidur: [S.sida({ heiti: 'Tilboð í brunakerfisþjónustu', pilla: fmtDate(o.date), eb: 'Tilboð', titill: 'Brunaviðvörunarkerfi', efni: efni, k: 1 }),
+        // hnappurinn var líka í gamla skjalinu (afritið í 579 og forskoðunin sýna skjalið í ramma); hann fer ekki á blaðið
+        '<div class="bt-prenta"><button type="button" onclick="window.print()">Prenta / vista PDF</button></div>']
+    });
+  }
+
+  // Gamla útlitið, óbreytt (30.12.2026: hét offerHtml).
+  function gamlaOfferHtml(o) {
     const b = branding();
     const primary = (b.primary_color || '#C93C1D').trim();
     const compName = (b.company_name || 'Slökkvitæki ehf').trim();
