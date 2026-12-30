@@ -38,8 +38,38 @@ Próf: `node --test test/dagbok-sia.test.cjs`.
 Verkstæði ekki afhent (27) · reikningur án kröfu/greiðslu (16) · dagskrá í fortíð (8) · tilboð án svars (4) · mál í vinnslu án lokunar (0).
 **ÓMÆLT:** „skýrsla opnuð en enginn reikningur" — á eftir að fá atburð fyrir opnun skýrslu.
 
+## Viðmótið frá 30.12.2026 (581g–581k)
+**Útlit: Brunastál C, listasíðumynstrið (sama og Hreyfingarlisti 167).** Málmhaus með hnoðum (titill + tímabilsrofi), stálplata undir „Ókláruð“,
+hvít listaskel með eigin málmhaus sem ber leit og síuhnappana þrjá (Hvað · Hver · Meira). Díóður í stað emoji (`FLOKKAR[k] = { t, l }`,
+l = g/gu/r/''), stroke-SVG í stað örvatákna. Engir bláir takkar. `#view-dagbok` er á undanþágulista kontrast-skannans (313, `SKIP_CLOSEST`):
+síðan ber eigin kontrast, og nýr litur þar er á ábyrgð 581.
+
+- **Þröngt/breitt ræðst af gámnum**, ekki glugganum: `#_dagbok581-root` er `container-type:inline-size`, breitt útlit við ≥ 860 px
+  (`@container dg`). Sími Agnars er 980 px í skjáborðsham og fær því breiða útlitið með 44 px snertimörkum (`@media(pointer:coarse)`).
+- **Appham blæs upp takka og reiti með !important.** Hver takka- og reitaregla í 581 ber fjögur gervi-auðkenni (`B` í `css()`) og
+  `!important` á stærðum. Ný regla án þeirra tapar fyrir apphamnum.
+- **Klasaheiti:** allt byrjar á `dg-`. `dg-undir` er undirröð í runu; undirlína haussins heitir `dg-undirl` (þær deildu heiti í 581j
+  og undirraðirnar erfðu hausstílinn).
+- **Síur í slóðinni:** `#dagbok/flokkur:krafa,greidsla/hver:<nafn>/hvadan:…/oklarad:…/dagar:30` (eða `fra:…/til:…`) `/leit:…/upph:a-b/villur/an-claude/an-sjalfvirkt`.
+  Aldrei „=“: 218 les það sem annars konar tengil og 154 dregur notandann á síðustu síðu við endurhleðslu. `Dagbok.slod(sia)` og
+  `Dagbok.lesaSlod(hash)` eru prófuð. Tengill með síum ræður yfir vistaða valinu (og verður þá vistaða valið). Ræsing reynir aftur
+  þrisvar meðan notandinn hefur ekkert snert, því undirslóðin er ekki á vegum 218.
+- **Valið er sameiginlegt:** `Vidmot` `dagbok.sia` er eitt gildi fyrir allar vélar og alla notendur. Próf á lifandi síðu breytir því
+  sem Agnar sér næst: skila því eins og það var.
+- **Ókláruð er virkur listi:** síðan les `dagbok_oklarad_virkt()`; „Taka af lista“ skrifar í `dagbok_oklarad_afgreitt` um
+  `dagbok_oklarad_afgreida(regla, tafla, rod_id, astaeda)` og „Setja aftur“ um `dagbok_oklarad_setja_aftur(id)`. Hvort tveggja skráist
+  í dagbókina. Tímamörk reglnanna koma úr `dagbok_throskuldar()` (Admin; `app_kv` er ekki læsileg úr vafra).
+- **„Opna“ á ókláruðu atriði skrifar ekkert:** reikningur → `OpnaSolu.opna`, verkstæði → Afgreiðsla + `Counter.select`, mál →
+  `Bord368.opnaMal`, tilboð → sækir röðina og kallar `Tilbod.openQuote`, dagskrá → `view-field` og `#field-schedule`.
+  Tilboðsglugginn spyr „henda því sem þú slóst inn?“ við „Hætta við“ þótt ekkert hafi verið slegið inn (eldri hegðun í 27).
+- **Villur:** flís á stálplötunni telur færslur tímabilsins sem enduðu í villu (prófanir ekki taldar) og kveikir á „Aðeins villur“.
+- **Lyklaborð:** listinn er eitt Tab-stopp (roving tabindex); örvar, Home og End færa á milli raða, Enter opnar runu eða félag.
+- **Línutextinn (`stytta`) er aðeins birting.** Gögnin í `dagbok.lysing` eru óbreytt; leit finnur bæði hráa textann og þann sýnda.
+- **Mælt á lifandi síðu 30.12.2026 (375 × 812):** fyrsta færsla í 427 px (var 622), 6 heilar færslur á fyrsta skjá, 23 af 150 klipptar
+  (voru 138), 18 Tab-stopp (voru um 150), engin snertimörk undir 44 px, ekkert lárétt skrun.
+
 ## Bakfylling
 Síðustu 30 dagar úr solur/verkbeidnir/tilbod/kt_breyting_log, merkt `heimild = 'bakfyllt'`. Afturkalla: `delete from dagbok where heimild = 'bakfyllt'`.
 
 ## Skrár
-`sql/2026-12-18_dagbok.sql` · `…_dagbok_2.sql` · `…_dagbok_3_oklarad.sql` · `…_dagbok_4_nafn_og_tvitekning.sql` · `js/patches/581-dagbok.js` · `netlify/functions/_dagbok.cjs` · `test/dagbok-sia.test.cjs` · `test/dagbok-merkja.test.cjs` · `test/postur-tvisending.test.cjs` (Dagbókar-prófið)
+`sql/2026-12-18_dagbok.sql` · `…_dagbok_2.sql` · `…_dagbok_3_oklarad.sql` · `…_dagbok_4_nafn_og_tvitekning.sql` · `…_dagbok_13_oklarad_afgreitt.sql` (30.12.) · `…_dagbok_14_throskuldar.sql` (30.12.) · `js/patches/581-dagbok.js` · `netlify/functions/_dagbok.cjs` · `test/dagbok-sia.test.cjs` · `test/dagbok-merkja.test.cjs` · `test/postur-tvisending.test.cjs` (Dagbókar-prófið)
