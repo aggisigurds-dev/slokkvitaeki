@@ -576,7 +576,7 @@
         ${!locked && !_sale.is_credit && window.KrafaNetfang ? '<div id="_se-netfang" style="max-width:520px' + (_sale.greitt_med === 'reikningur' ? '' : ';display:none') + '">' + KrafaNetfang.html('_se-netfang-inp', { input: inputStyle }) + '</div>' : ''}
         ${!locked ? `<div style="max-width:520px;margin-top:10px">
           <label for="_se-vegna" style="display:block;font-size:12.5px;font-weight:700;color:#2b313c;margin-bottom:4px">Vegna</label>
-          <textarea id="_se-vegna" rows="1" placeholder="t.d. verkbeiðni 123" style="${inputStyle};height:auto;min-height:44px;resize:vertical;line-height:1.4">${esc(vegnaUr(_sale.athugasemdir))}</textarea>
+          <textarea id="_se-vegna" rows="1" placeholder="t.d. verkbeiðni 123" style="${inputStyle};height:44px;min-height:44px;padding:11px 12px;resize:vertical;line-height:1.4">${esc(vegnaUr(_sale.athugasemdir))}</textarea>
           <div style="font-size:12.5px;color:#4a5363;margin-top:3px">Prentast á reikninginn og fer með kröfunni.</div>
         </div>` : ''}
       </div>
