@@ -211,7 +211,7 @@
     return [
       fela(V + ' #pos-services' + K),
       fela([V + ' #pos-products > .pos-prod' + not + K, V + ' #pos-adrar-grid > .pos-prod' + not + K,
-        V + ' #pos-adrar-grid > :not(.pos-prod):not(.pos-svc)' + K, V + ' #pos-products > .pos-svc' + K].join(','))
+        V + ' #pos-adrar-grid > :not(.pos-prod)' + K, V + ' #pos-products > .pos-svc' + K].join(','))
     ].join('\n');
   }
   function skrifaSia() {
@@ -274,6 +274,14 @@
     if (e.isTrusted) vistaVal();                         // aðeins raunverulegur smellur skrifar á þjóninn (Vidmot, 400 ms samtekt)
     uppfaera();
   });
+  // 30.12.2026 (Agnar: „röðunin datt út"): flokkur sem er aðeins til undir „Sjá aðrar vörur" (Leiga) lá vistaður en óvirkur og
+  // stökk fram þegar listinn var opnaður, svo allar flísarnar á forsíðunni hurfu. Sé „Allt" á skjánum þegar opnað er gildir „Allt".
+  document.addEventListener('click', e => {
+    if (!(e.target && e.target.closest && e.target.closest('#pos-adrar-toggle'))) return;
+    if (faldi !== null || val === 'allt' || eff !== 'allt') return;
+    val = 'allt';
+    if (e.isTrusted) vistaVal();
+  }, true);
   // Leit (443) nær yfir ALLT: meðan leitað er gildir „Allt“ — minnis-yfirskrift, EKKERT skrifað; tæmist leitin kemur
   // vistaða valið aftur.
   let leitTom = true;
