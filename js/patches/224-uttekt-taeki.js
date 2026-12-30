@@ -41,36 +41,10 @@
   var _bulkLastDate = ''; // remembered date in the "Síðasta skoðun" picker (frá síðustu skýrslu)
 
   // ── bulk QR print (selected units' real serials) ──────────────────────────
-  function ensureQR(cb){
-    if(window.QRCode){ cb(); return; }
-    var s=document.createElement('script');
-    s.src='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
-    s.onload=cb; s.onerror=function(){ alert('Gat ekki hlaðið QR-einingu (net?)'); };
-    document.head.appendChild(s);
-  }
-  function qrPNG(text){
-    var d=document.createElement('div');
-    new QRCode(d,{text:String(text),width:200,height:200,correctLevel:QRCode.CorrectLevel.M});
-    var cv=d.querySelector('canvas'), img=d.querySelector('img');
-    return cv?cv.toDataURL('image/png'):(img?img.src:'');
-  }
+  // Sömu miðar og söluborðið (08, Brother); var A4-ark.
   function bulkPrintQR(uns){
-    if(!uns.length) return;
-    ensureQR(function(){
-      var win=window.open('','qrbulk','width=900,height=1100');
-      if(!win){ alert('Leyfðu sprettiglugga til að prenta QR-miða.'); return; }
-      var cells=uns.map(function(u){
-        return '<div style="display:inline-flex;flex-direction:column;align-items:center;border:1px dashed #aaa;border-radius:4px;padding:4mm 2mm;margin:2mm;width:42mm;break-inside:avoid">'+
-          '<img src="'+qrPNG(u.serial)+'" style="width:36mm;height:36mm">'+
-          '<div style="font-family:monospace;font-size:8pt;font-weight:700;margin-top:1mm">'+esc(u.serial||'')+'</div>'+
-          '<div style="font-size:7pt;color:#555">'+esc((u.type||'')+(u.size?(' '+u.size):''))+'</div>'+
-        '</div>';
-      }).join('');
-      win.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>QR miðar</title></head>'+
-        '<body style="font-family:Arial;margin:8mm" onload="setTimeout(function(){window.print();},500)">'+
-        '<div style="display:flex;flex-wrap:wrap">'+cells+'</div></body></html>');
-      win.document.close();
-    });
+    if(!uns.length || !window.QrLabelCustomer) return;
+    QrLabelCustomer.prentaTaeki(uns, uns[0].client || '', uns[0].phone || '');
   }
 
   function getChoice(coId,u){ try{ return window.UnitServicePicker ? UnitServicePicker.getChoice(coId,u.id,u.type) : 'yfirferd'; }catch(_){ return 'yfirferd'; } }

@@ -139,3 +139,5 @@ Og `QR.svg()` í `js/utils.js:108` (leiðrétt 24.12.2026: hér stóð „:107�
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 1 ný, 9 leiðréttar
 
 - **29.12.2026** — Skanninn lagaður 29.12: myndavél á Verkstæði, sjálfvirkur fókus, BarcodeDetector, spjald með félagi og verki (459)
+
+- **30.12.2026 (Agnar: „hittir ekki á pappírinn … fullt af ónýtum generaturum"):** fjórir miðagjafar báðu um aðra síðustærð en borðinn er: `qrprint.js` 24×24 mm (3 síður á miða), `newfeatures.js` engin stærð (A4/Letter), 90 og 95 54×17 mm, 224 A4-ark. Allir kalla nú `QrLabelCustomer.prentaTaeki` → `Print.showJob` (139) → 08, 18×70 mm. ⚙ QR-stillingin (`qr.mode`) er farin. Lengdin er ein: `prentun.midi_lengd_mm`. Nýr miðatakki kallar á `prentaTaeki`, teiknar aldrei sjálfur; vörður: `test/einn-midagjafi.test.cjs`. Eftir standa viljandi: `qrbulkprint.js` (auðir miðar) og 57 (A4-listi).
