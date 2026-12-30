@@ -98,3 +98,34 @@ test('flokka(): tímaút og hrun = villa; exit 1 með eða án RED-línu = rautt
   assert.strictEqual(flokka({ code: 'ETIMEDOUT' }, '').stada, 'villa');
   assert.strictEqual(flokka(e1, "Error: bilað\n    at Object.<anonymous> (/x/audit-x.cjs:1:7)\n    at Module._compile (node:internal/modules/cjs/loader:1:2)").stada, 'villa');
 });
+
+test('hægur vörður tefur ekki hina: þrír keyra í einu og línurnar koma samt í stafrófsröð', () => {
+  // 30.12.2026: verðirnir keyrðu hver á eftir öðrum, svo einn sem rann út á tíma hélt öllu netinu í allt að 4 mínútur.
+  // Vörður a bíður eftir merki frá c: í raðkeyrslu kæmi það aldrei. Óháð hraða vélarinnar.
+  const os = require('node:os');
+  const { spawnSync } = require('node:child_process');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'oryggisnet-'));
+  const merki = JSON.stringify(path.join(tmp, 'merki'));
+  try {
+    fs.copyFileSync(path.join(TOOLS, 'audit-all.cjs'), path.join(tmp, 'audit-all.cjs'));
+    fs.writeFileSync(path.join(tmp, 'audit-a.cjs'), "const fs=require('fs');const t=setInterval(()=>{if(fs.existsSync(" + merki + ")){clearInterval(t);console.log('GRÆNT a');}},50);");
+    fs.writeFileSync(path.join(tmp, 'audit-b.cjs'), "console.log('GRÆNT b');");
+    fs.writeFileSync(path.join(tmp, 'audit-c.cjs'), "require('fs').writeFileSync(" + merki + ",'1');console.log('GRÆNT c');");
+    const r = spawnSync(process.execPath, [path.join(tmp, 'audit-all.cjs'), '--static'], { encoding: 'utf8', env: { ...process.env, AUDIT_SAMHLIDA: '2', AUDIT_FRESTUR_MS: '10000' } });
+    assert.strictEqual(r.status, 0, r.stdout);
+    assert.doesNotMatch(r.stdout, /eftir tímaút/, 'a þurfti að bíða út frestinn: verðirnir keyra í röð');
+    assert.match(r.stdout, /audit-a[\s\S]*audit-b[\s\S]*audit-c/);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('kreditvörður: „ný útgáfa R-…" skýrir kredit meðan nýi reikningurinn stendur', () => {
+  const { skyra } = require(path.join(TOOLS, 'audit-kredit-an-endurgerdar.cjs'));
+  const grunnur = { status: 'final', hidden: false, customer_id: 1, customer_kt: 'A', linur: [{ desc: 'Skoðun', qty: 59 }], created_at: '2026-12-17' };
+  const g = { ...grunnur, id: 1, num: 'R-1' };
+  const n = { ...grunnur, id: 2, num: 'R-2', linur: [{ desc: 'Skoðun', qty: 49 }], created_at: '2026-12-29' };
+  const k = { ...grunnur, id: 3, num: 'R-3', is_credit: true, credit_of: 1, athugasemdir: 'Kreditfærsla: Leiðrétting — ný útgáfa R-2' };
+  const nyjar = [{ num: 'R-1', kredit_num: 'R-3' }];
+  assert.strictEqual(skyra(nyjar, [g, n, k]).get('R-1|R-3'), 'endurgerður sem R-2');
+  assert.strictEqual(skyra(nyjar, [g, { ...n, status: 'drog' }, k]).size, 0, 'drög eru ekki reikningur');
+  assert.strictEqual(skyra(nyjar, [g, n, k, { ...k, id: 4, num: 'R-4', credit_of: 2 }]).size, 0, 'nýi reikningurinn var líka bakfærður');
+});

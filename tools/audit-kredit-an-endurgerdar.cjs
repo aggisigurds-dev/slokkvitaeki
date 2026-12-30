@@ -55,9 +55,14 @@ function skyra(nyjar, solur) {
     if (!s || !k) continue;
     if (k.status === 'void') { ut.set(lykill(r), 'kreditnótan er ógilt, reikningurinn stendur'); continue; }
     if (/^PRÓFUN\b/.test(s.customer_nafn || '') && s.hidden && k.hidden) { ut.set(lykill(r), 'prófunarreikningur, falinn og bakfærður'); continue; }
+    // 30.12.2026: Leiðréttingarglugginn (580) skráir sjálfur hvaða reikningur tók við. Hann verður til Á UNDAN kreditinu og línum getur
+    // hafa fækkað (R-001638 → R-001701), svo hvorki sýnin né tækjalínurnar sjá hann. Standi hann er verkið rukkað.
+    const nyr = (String(k.athugasemdir || '').match(/ný útgáfa (R-\d+)/) || [])[1], tok = nyr && eftirNum.get(nyr);
+    if (tok && !tok.is_credit && tok.status === 'final' && !tok.hidden && !kreditadar.has(tok.id) && tok.customer_kt === s.customer_kt) { ut.set(lykill(r), 'endurgerður sem ' + nyr); continue; }
     const min = taekjalinur(s);
     if (!s.customer_id || !min.size) continue;
-    const n = solur.find(n => n !== s && !n.is_credit && n.status === 'final' && !n.hidden && !kreditadar.has(n.id) && n.customer_id === s.customer_id
+    const fjarl = x => Math.abs(Date.parse(x.created_at) - Date.parse(s.created_at));
+    const n = solur.slice().sort((a, b) => fjarl(a) - fjarl(b)).find(n => n !== s && !n.is_credit && n.status === 'final' && !n.hidden && !kreditadar.has(n.id) && n.customer_id === s.customer_id
       && Math.abs(Date.parse(n.created_at) - Date.parse(s.created_at)) < 60 * 864e5
       && (l => [...min].every(([d, q]) => (l.get(d) || 0) >= q))(taekjalinur(n)));
     if (n) ut.set(lykill(r), 'sama verk stendur á ' + n.num);
@@ -65,7 +70,7 @@ function skyra(nyjar, solur) {
   return ut;
 }
 async function skyring(nyjar, saekja) {
-  const SULUR = 'id,num,customer_id,customer_nafn,linur,status,is_credit,credit_of,hidden,created_at';
+  const SULUR = 'id,num,customer_id,customer_kt,customer_nafn,athugasemdir,linur,status,is_credit,credit_of,hidden,created_at';
   const num = [...new Set(nyjar.flatMap(r => [r.num, r.kredit_num]))];
   const a = await saekja('solur?select=' + SULUR + '&num=in.(' + num.join(',') + ')&limit=1000');
   const stadir = [...new Set(a.map(s => s.customer_id).filter(Boolean))];

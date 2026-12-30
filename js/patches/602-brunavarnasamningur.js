@@ -83,7 +83,7 @@
     const tomt = { data: null };
     const [s, u, t] = await Promise.all([
       sb.from('brunakerfi_skyrslur').select('year,data').eq('fyrirtaeki_id', fid).order('year', { ascending: false }).order('updated_at', { ascending: false }).limit(1).then(r => r, () => tomt),
-      sb.from('uttaeki').select('type').eq('fyrirtaeki_id', fid).eq('status', 'active').limit(1000).then(r => r, () => tomt),
+      sb.from('uttaeki').select('type').eq('fyrirtaeki_id', fid).or('status.is.null,status.not.in.("urelt","onytt")').limit(1000).then(r => r, () => tomt),
       sb.from('v_thjonusta_stada').select('kerfi,i_thjonustu').eq('fyrirtaeki_id', fid).then(r => r, () => tomt)
     ]);
     if (s.error && u.error && t.error) throw s.error;

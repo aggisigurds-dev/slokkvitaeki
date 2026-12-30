@@ -362,17 +362,18 @@
     // extractor. When a company has a facts row it becomes the source of truth
     // for BOTH the Skoðun month and the Tæki count — overriding the name-matched
     // uttaeki guess (auto-generated placeholders) and any stale blob month.
-    const factsP = SB.from('arsskodun_report_facts')
+    const factsP = DB.fetchAll((from, to) => SB.from('arsskodun_report_facts')
       .select('fyrirtaeki_id,inspect_month,equipment,report_year,total_devices,athugasemdir,annad,aths_ar')
-      .then(r => (r && r.data) || [])
+      .order('fyrirtaeki_id').range(from, to))
+      .then(d => d || [])
       .catch(() => []);
     // 08.09.2026: reikninga-staðreyndir (uttekt_reikningur_facts, heimild reikningur-060)
     // fyrir EFTIRLITIÐ „prófíll stemmir við skýrslu EÐA reikning" — nýjasti reikningur per
     // stað. Aðeins samanburður; yfirskrifar ALDREI TÆKI-töluna (sjá _misraemi að neðan).
-    const invFactsP = SB.from('uttekt_reikningur_facts')
+    const invFactsP = DB.fetchAll((from, to) => SB.from('uttekt_reikningur_facts')   // 959 raðir 30.12.2026: þakið er 1000
       .select('fyrirtaeki_id,invoice_year,invoice_date,equipment,total_devices')
-      .order('invoice_date', { ascending: false, nullsFirst: false })
-      .then(r => (r && r.data) || [])
+      .order('invoice_date', { ascending: false, nullsFirst: false }).order('id').range(from, to))
+      .then(d => d || [])
       .catch(() => []);
     // 22.11.2026 — RAUNREIKNUNIN HANGIR Á EINUM REIT (Agnar: „raunreiknun ætti að miðast bara við þennan
     // reit í ársskoðun og leggjast saman fyrir mánuðinn og síðan árið" · „setur kanski bara tengingu við
