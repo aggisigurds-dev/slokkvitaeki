@@ -936,6 +936,12 @@
           const f = inp.dataset.f;
           const v = inp.type === 'number' ? (+inp.value || 0) : inp.value;
           _sale.linur[i][f] = v;
+          // Leiga: „2 tæki × 3 dagar“ í heitinu á aðeins við magnið sem það var skrifað fyrir (30.12.2026).
+          const lg = f === 'qty' && / · (\d+) tæki × (\d+) dag(?:ur|ar)(?= · −|$)/.exec(_sale.linur[i].desc || '');
+          if (lg && lg[1] * lg[2] !== v) {
+            _sale.linur[i].desc = _sale.linur[i].desc.replace(lg[0], '');
+            const h = tr.querySelector('input[data-f="desc"]'); if (h) h.value = _sale.linur[i].desc;
+          }
           renderTotals();   // uppfærir líka línuupphæðirnar (synaAfslaetti)
         });
       });

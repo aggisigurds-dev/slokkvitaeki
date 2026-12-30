@@ -215,8 +215,8 @@
   function bakedLines(){
     return state.lines.map(function(l){
       var d = lineDiscPct(l);
-      var nl = { type:l.type, desc:l.desc||'', qty:+l.qty||0, unit_price_ex_vat:(+l.unit_price_ex_vat||0), vsk_pct:lineVskPct(l), ref:l.ref||'', product_id:l.product_id };
-      if (d>0) { nl.unit_price_before_discount_ex_vat = nl.unit_price_ex_vat; nl.unit_price_ex_vat = lineUnitEx(l); nl.desc = String(l.desc||'') + ' · −' + fmtPct(d) + '% afsl.'; }
+      var nl = { type:l.type, desc:erLeiga(l)?leigaHeiti(l):(l.desc||''), qty:+l.qty||0, unit_price_ex_vat:(+l.unit_price_ex_vat||0), vsk_pct:lineVskPct(l), ref:l.ref||'', product_id:l.product_id };
+      if (d>0) { nl.unit_price_before_discount_ex_vat = nl.unit_price_ex_vat; nl.unit_price_ex_vat = lineUnitEx(l); nl.desc = String(nl.desc||'') + ' · −' + fmtPct(d) + '% afsl.'; }
       return nl;
     });
   }
@@ -370,7 +370,45 @@
     // alphabetical default and patch 87 wouldn't notice (no observer).
     try { document.dispatchEvent(new CustomEvent('sala-catalog-rendered')); } catch (_) {}
   }
+  // ── Leiga á slökkvitækjum (Agnar 30.12.2026: „svipað eins og með co2 100 … byrjunargjald … fyrir hvern leigt slökkvitæki") ──
+  // Verðið er á tæki á DAG, svo magn línunnar er tæki × dagar. Þau eru geymd sér (l.leiga), annars þekkjast 10 tæki í einn dag
+  // ekki frá einu tæki í 10 daga og gjaldið yrði rangt. Gjaldið er á hvert TÆKI, óháð dögum.
+  var LEIGA_RX = /^leiga\s*[—–-].*slökkvi|^leiga\s*[—–-].*tæki/i, LEIGA_VIDBOT = / · (\d+) tæki × (\d+) dag(?:ur|ar)(?= · −|$)/;
+  function erLeigugjald(l){ return /^leiga.*byrjunargjald/i.test((l && (l.desc || l.nafn)) || ''); }
+  function erLeiga(l){ return !!l && !erLeigugjald(l) && LEIGA_RX.test(l.desc || ''); }
+  function leiga(l){
+    var q = Math.max(1, Math.round(+l.qty || 1)), m = LEIGA_VIDBOT.exec(l.desc || '');
+    if (m) { l.desc = l.desc.replace(LEIGA_VIDBOT, ''); if (!l.leiga) l.leiga = { taeki: +m[1], dagar: +m[2] }; }
+    if (!l.leiga || l.leiga.taeki * l.leiga.dagar !== q) l.leiga = { taeki: q, dagar: 1, ovisst: q > 1 };   // óþekkt skipting: ekki skrifuð á reikninginn
+    return l.leiga;
+  }
+  function leigaSetja(l, hvad, n){ var g = leiga(l); g.ovisst = false; g[hvad] = Math.max(1, Math.min(9999, Math.round(+n) || 1)); l.qty = g.taeki * g.dagar; }
+  function leigaHeiti(l){ var g = leiga(l); return l.desc + (g.ovisst ? '' : ' · ' + g.taeki + ' tæki × ' + g.dagar + (g.dagar % 10 === 1 && g.dagar % 100 !== 11 ? ' dagur' : ' dagar')); }
+  // Gjaldið fylgir fjölda tækja. Aðeins línur sem bætt er við hér í körfunni (l.gjald) kalla á það: gömul drög breytast ekki
+  // við opnun. Sé gjaldið tekið út kemur það ekki sjálft aftur í sömu körfu.
+  function samstillaLeigugjald(){
+    var L = state.lines || [], leigur = L.filter(erLeiga), i = L.findIndex(erLeigugjald), g = i >= 0 ? L[i] : null;
+    if (!leigur.length) { if (g && g.gjald_fj) L.splice(i, 1); return; }
+    var n = leigur.reduce(function(a, l){ return a + leiga(l).taeki; }, 0);
+    if (g) { if ((g.gjald_fj || leigur.some(function(l){ return l.gjald; })) && g.gjald_fj !== n) { g.qty = n; g.gjald_fj = n; } return; }
+    if (!leigur.some(function(l){ return l.gjald === true; }) || leigur.some(function(l){ return l.gjald === false; })) return;
+    var p = (state.products || []).find(function(x){ return x && x.virkt !== false && erLeigugjald(x) && +x.verd_an_vsk > 0; });
+    if (!p) { if (window.Toast && Toast.show) Toast.show('Byrjunargjald leigu fannst ekki í vörulistanum.', 'err'); return; }
+    L.splice(L.indexOf(leigur[leigur.length - 1]) + 1, 0, {type:'product',desc:p.nafn,qty:n,unit_price_ex_vat:p.verd_an_vsk,vsk_pct:p.vsk_prosenta||24,product_id:p.id,ref:'',krefst_verkbeidni:false,gjald_fj:n});
+  }
+  function leigugjaldTekidUt(l){ if (erLeigugjald(l)) state.lines.forEach(function(x){ if (erLeiga(x)) x.gjald = false; }); }
+  function leigaHTML(l, idx){
+    if (!erLeiga(l)) return '';
+    var g = leiga(l), t = function(hvad, heiti){
+      var b = function(d, m){ return '<button type="button" class="pos-leiga-b" data-idx="'+idx+'" data-hvad="'+hvad+'" data-d="'+d+'" aria-label="'+heiti+(d>0?' fleiri':' færri')+'" style="background:#fff;border:none;width:var(--sn-mh,28px);min-width:0;height:var(--sn-mh,28px);min-height:0;padding:0;cursor:pointer;font-weight:800;color:#475569;font-size:17px;line-height:1">'+m+'</button>'; };
+      return '<div style="display:flex;align-items:center;gap:6px"><span style="font-size:13px;font-weight:700;color:#334155">'+heiti+'</span>' +
+        '<span style="display:flex;align-items:center;background:#fff;border:1px solid #dbe2ea;border-radius:8px;overflow:hidden">'+b(-1,'−') +
+        '<input class="pos-leiga-i" data-idx="'+idx+'" data-hvad="'+hvad+'" type="text" inputmode="numeric" value="'+g[hvad]+'" aria-label="'+heiti+'" style="all:revert;box-sizing:border-box!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:var(--sn-mh,28px)!important;min-height:0!important;padding:0!important;margin:0!important;border:none!important;background:transparent!important;box-shadow:none!important;text-align:center!important;font-size:var(--sn-mf,14px)!important;font-weight:700!important;color:#0f172a!important">' +
+        b(1,'+')+'</span></div>'; };
+    return '<div class="pos-leiga" style="display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px">'+t('taeki','Tæki')+t('dagar','Dagar')+'</div>';
+  }
   function rerenderDynamic(){
+    samstillaLeigugjald();
     var l=document.getElementById('pos-lines');
     if(l){
       l.innerHTML=buildLinesHTML();
@@ -844,9 +882,9 @@
               'style="all:revert;box-sizing:border-box!important;appearance:none!important;-webkit-appearance:none!important;width:var(--sn-aw,32px)!important;min-width:var(--sn-aw,32px)!important;max-width:var(--sn-aw,32px)!important;height:var(--sn-vh,18px)!important;min-height:0!important;padding:1px 3px!important;margin:0!important;border:1px solid '+(dPct>0?'#f59e0b':'#e2e8f0')+'!important;border-radius:5px!important;background:'+(dPct>0?'#fff7ed':'transparent')+'!important;box-shadow:none!important;outline:none!important;font-family:\'Space Mono\',monospace!important;font-size:var(--sn-vf,11px)!important;font-weight:'+(dPct>0?'700':'400')+'!important;line-height:var(--sn-vl,16px)!important;color:'+(dPct>0?'#dc2626':'#64748b')+'!important;text-align:center!important;vertical-align:baseline!important;font-variant-numeric:tabular-nums!important">' +
             '<span'+(dPct>0?' style="color:#dc2626"':'')+'>%</span>' +
           '</div>' +
-          kuturHTML(l, idx) +
+          kuturHTML(l, idx) + leigaHTML(l, idx) +
         '</div>' +
-        '<div style="display:flex;align-items:center;background:#fff;border:1px solid #dbe2ea;border-radius:8px;overflow:hidden;flex-shrink:0">' +
+        '<div style="display:'+(erLeiga(l)?'none':'flex')+';align-items:center;background:#fff;border:1px solid #dbe2ea;border-radius:8px;overflow:hidden;flex-shrink:0">' +
           '<button class="pos-qty-dn" data-idx="'+idx+'" style="background:#fff;border:none;width:24px;height:24px;cursor:pointer;font-weight:800;color:#475569;font-size:14px;line-height:1">−</button>' +
           // Fjöldi — native editable input (2026-08-10, replaces the read-only
           // span + a separate async patch that swapped it out after the fact).
@@ -1091,7 +1129,7 @@
     if (topScanBtn) topScanBtn.addEventListener('click', scanQr);
     // 15.10.2026: byrjunargjaldið má aðeins vera EINU SINNI í körfunni — 138 setur það sjálfkrafa inn með CO₂ 100 gr,
     // og smellur á það í þjónustuflísunum á eftir tvítók það (R-001168: 10.664 kr í stað 9.424).
-    function erByrjunargjaldTvitekid(nafn){ if(!/byrjunargjald/i.test(nafn||''))return false; var til=state.lines.some(function(l){return /byrjunargjald/i.test(l.desc||'');}); if(til&&window.Toast&&Toast.show)Toast.show('Byrjunargjaldið er þegar í körfunni'); return til; }
+    function erByrjunargjaldTvitekid(nafn){ if(!/byrjunargjald/i.test(nafn||''))return false; var til=state.lines.some(function(l){return /byrjunargjald/i.test(l.desc||'')&&!erLeigugjald(l);}); if(til&&window.Toast&&Toast.show)Toast.show('Byrjunargjaldið er þegar í körfunni'); return til; }
     document.getElementById('pos-services').addEventListener('click',function(e){var b=e.target.closest('.pos-svc');if(!b)return;var id=parseInt(b.getAttribute('data-id'),10);var s=state.services.find(function(x){return x.id===id;});if(!s)return;if(erByrjunargjaldTvitekid(s.nafn))return;state.lines.push({type:'service',desc:s.nafn,qty:1,unit_price_ex_vat:s.verd_an_vsk,vsk_pct:s.vsk_prosenta||24,ref:'',product_id:s.id,krefst_verkbeidni:!!s.krefst_verkbeidni});rerenderDynamic();});
     document.getElementById('pos-products').addEventListener('click',function(e){var b=e.target.closest('.pos-prod');if(!b)return;var id=parseInt(b.getAttribute('data-id'),10);addProductLine(id);});
     var adrarToggle = document.getElementById('pos-adrar-toggle');
@@ -1114,7 +1152,26 @@
       }
       if (prod) addProductLine(parseInt(prod.getAttribute('data-id'), 10));
     });
-    document.getElementById('pos-lines').addEventListener('click',function(e){var d=e.target.closest('.pos-line-del'),u=e.target.closest('.pos-qty-up'),n=e.target.closest('.pos-qty-dn');if(d){state.lines.splice(parseInt(d.getAttribute('data-idx'),10),1);rerenderDynamic();return;}if(u){var i=parseInt(u.getAttribute('data-idx'),10);state.lines[i].qty++;rerenderDynamic();return;}if(n){var j=parseInt(n.getAttribute('data-idx'),10);state.lines[j].qty--;if(state.lines[j].qty<=0)state.lines.splice(j,1);rerenderDynamic();return;}});
+    document.getElementById('pos-lines').addEventListener('click',function(e){var d=e.target.closest('.pos-line-del'),u=e.target.closest('.pos-qty-up'),n=e.target.closest('.pos-qty-dn');if(d){var di=parseInt(d.getAttribute('data-idx'),10);leigugjaldTekidUt(state.lines[di]);state.lines.splice(di,1);rerenderDynamic();return;}if(u){var i=parseInt(u.getAttribute('data-idx'),10);state.lines[i].qty++;rerenderDynamic();return;}if(n){var j=parseInt(n.getAttribute('data-idx'),10);state.lines[j].qty--;if(state.lines[j].qty<=0){leigugjaldTekidUt(state.lines[j]);state.lines.splice(j,1);}rerenderDynamic();return;}});
+    document.getElementById('pos-lines').addEventListener('click',function(e){
+      var b=e.target.closest('.pos-leiga-b'); if(!b)return;
+      var l=state.lines[+b.getAttribute('data-idx')], h=b.getAttribute('data-hvad'); if(!l)return;
+      leigaSetja(l,h,leiga(l)[h]+(+b.getAttribute('data-d'))); rerenderDynamic();
+    });
+    // Slegið í Tæki/Dagar: allt uppfært á staðnum og ENGIN endurteikning, svo talan í næsta reit týnist aldrei.
+    ['input','change'].forEach(function(ev){ document.getElementById('pos-lines').addEventListener(ev,function(e){
+      var r=e.target.closest('.pos-leiga-i'); if(!r)return;
+      var l=state.lines[+r.getAttribute('data-idx')], h=r.getAttribute('data-hvad'), t=String(r.value).replace(/[^0-9]/g,''); if(!l)return;
+      if(ev==='input'&&t==='')return;
+      leigaSetja(l,h,t);
+      if(ev==='change')r.value=leiga(l)[h];
+      samstillaLeigugjald();
+      document.querySelectorAll('#pos-lines .pos-line-tot').forEach(function(c){ var x=state.lines[+c.getAttribute('data-idx')]; if(x)c.textContent=fmtKr(lineTotalInc(x)); });
+      document.querySelectorAll('#pos-lines .pos-qty-edit').forEach(function(q){ var x=state.lines[+q.getAttribute('data-idx')]; if(x)q.value=x.qty; });
+      _updateTotalsCells();
+      var cb=document.getElementById('pos-checkout'), tt=totals();
+      if(cb){ cb.innerHTML=tt.total>0?('✓ ÁFRAM · '+fmtKr(tt.total)):'✓ ÁFRAM'; cb.disabled=tt.total===0||!beidniOk(); }
+    }); });
     // Per-line price + discount editing — live, WITHOUT redrawing the inputs
     // (so the cursor never jumps). 2026-07-31: the price field is now in FULL
     // m. VSK; convert it back to the ex-VAT unit price we store internally. The
@@ -1185,7 +1242,7 @@
       var i = parseInt(q.getAttribute('data-idx'), 10);
       var l = state.lines[i]; if (!l) return;
       var val = parseInt(String(q.value).replace(/[^0-9]/g,''), 10);
-      if (!val || val <= 0) { state.lines.splice(i, 1); rerenderDynamic(); return; }
+      if (!val || val <= 0) { leigugjaldTekidUt(l); state.lines.splice(i, 1); rerenderDynamic(); return; }
       if (val !== l.qty) applyQtyLive(i, val);
       q.value = String(val); // normalize (e.g. strip a leading "007")
     });
@@ -1347,7 +1404,13 @@
     setTimeout(function(){descEl.focus();descEl.select();},40);
   }
   function scanQr(){if(!window.Scanner||typeof Scanner.open!=='function'){alert('QR skanni ekki tilbúinn');return;}var toast=function(msg){if(window.Toast&&Toast.show)Toast.show(msg);};Scanner.open(function(code){if(!code)return;DB.sb.from('uttaeki').select('serial,type,size').eq('serial',code).maybeSingle().then(function(r){if(r.data){var u=r.data;state.lines.push({type:'service',desc:'Áfylling · '+(u.type||'')+' '+(u.size||''),qty:1,unit_price_ex_vat:8900,vsk_pct:24,ref:u.serial,krefst_verkbeidni:true});toast('✓ '+(u.serial||code)+' bætt við');}else{state.lines.push({type:'service',desc:'Þjónusta',qty:1,unit_price_ex_vat:8900,vsk_pct:24,ref:code,krefst_verkbeidni:true});toast('Tæki „'+code+'" fannst ekki — bætt við sem þjónustu');}rerenderDynamic();}).catch(function(e){toast('Villa við skönnun: '+(e.message||e));});});}
-  function addProductLine(pid){var p=state.products.find(function(x){return x.id===pid;});if(!p)return;var ex=state.lines.find(function(l){return l.type==='product'&&l.product_id===pid;});if(ex){ex.qty++;}else state.lines.push({type:'product',desc:p.nafn,qty:1,unit_price_ex_vat:p.verd_an_vsk,vsk_pct:p.vsk_prosenta||24,product_id:p.id,ref:'',krefst_verkbeidni:!!p.krefst_verkbeidni});rerenderDynamic();}
+  function addProductLine(pid){var p=state.products.find(function(x){return x.id===pid;});if(!p)return;
+    var leigur = erLeigugjald(p) ? state.lines.filter(erLeiga) : [];
+    if (leigur.length) {   // gjaldið sett aftur inn með flísinni: aftur á hvert tæki
+      leigur.forEach(function(l){ l.gjald = true; }); state.lines.forEach(function(l){ if (erLeigugjald(l)) l.gjald_fj = 0; });
+      rerenderDynamic(); return;
+    }
+    var ex=state.lines.find(function(l){return l.type==='product'&&l.product_id===pid;});if(ex){if(erLeiga(ex))leigaSetja(ex,'taeki',leiga(ex).taeki+1);else ex.qty++;}else state.lines.push({type:'product',desc:p.nafn,qty:1,unit_price_ex_vat:p.verd_an_vsk,vsk_pct:p.vsk_prosenta||24,product_id:p.id,ref:'',krefst_verkbeidni:!!p.krefst_verkbeidni,gjald:erLeiga({desc:p.nafn})||undefined});rerenderDynamic();}
   async function checkout(){
     if(checkout._busy)return;   // 2026-08-19: re-entrancy vörn (óvart tvísmellt → tvíteknar sölur)
     if(!state.lines.length){alert('Engar línur');return;}
@@ -1717,7 +1780,7 @@
       // visible alongside the CO₂ 100gr refill it accompanies. We fold its
       // amount + a note into the matching CO₂ 100gr verkbeiðni below.
       var _bgLine = (state.lines || []).find(function(l){
-        return /byrjunargjald/i.test(l.desc || '');
+        return /byrjunargjald/i.test(l.desc || '') && !erLeigugjald(l);   // leigugjald á ekkert erindi í CO₂-verk
       });
       var _bgInc = 0;
       if (_bgLine) {
@@ -2138,7 +2201,7 @@
     var m=document.getElementById('pos-customer-memo');if(m)m.style.display='none';
     var v=document.getElementById('view-sala');if(v){v.removeAttribute('data-pos-v3');render();}
   }
-  window.POS = { getState: function(){ return state; }, totals: totals, rerenderDynamic: rerenderDynamic, invalidateVorur: invalidateVorur, resetCart: resetCart };
+  window.POS = { getState: function(){ return state; }, totals: totals, rerenderDynamic: rerenderDynamic, addProductLine: addProductLine, invalidateVorur: invalidateVorur, resetCart: resetCart };
   // App-wide view-mode toggle (patch 166) → POS reacts PURELY via CSS keyed off
   // html[data-viewmode] (see _ensurePosVmCss). We deliberately DO NOT re-render
   // here: a rebuild would wipe the cart + selected customer. We only make sure

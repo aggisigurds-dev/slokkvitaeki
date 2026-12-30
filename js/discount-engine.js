@@ -162,6 +162,7 @@
     // flokkur sem fær ALDREI afslátt, á undan öllu öðru (líka á undan vöru-/
     // þjónustugreiningu, svo t.d. flokkur „akstur" lendi hér þótt heitið þegi).
     if (RE_FAST.test(name) || flokkur === 'akstur' || flokkur === 'vinna' || flokkur === 'vinna og akstur') return FAST;
+    if (/^leiga.*byrjunargjald/.test(name)) return 'hardware_purchase';   // sami flokkur og leigan sjálf, ekki áfylling
 
     var isService =
       SERVICE_FLOKKAR.indexOf(flokkur) >= 0 ||
