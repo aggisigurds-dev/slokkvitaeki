@@ -1046,10 +1046,7 @@
     if (ev.target.closest && ev.target.closest('#re-prenta')) {
       // Prentar alltaf hópaða yfirlitið; sýnin stendur eftir á „Eftir greiðanda" svo það sem prentaðist sést á skjánum.
       setReSyn('greidandi');
-      document.body.classList.add('re-prent');
-      var af = function () { document.body.classList.remove('re-prent'); window.removeEventListener('afterprint', af); };
-      window.addEventListener('afterprint', af);
-      setTimeout(function () { window.print(); setTimeout(af, 1500); }, 60);
+      rePrenta();   // 30.12.2026: nýja útlitið; gamla prentið (body.re-prent) er varaleiðin í rePrenta
     }
   });
 
@@ -1936,13 +1933,9 @@
       });
       return;
     }
+    // 30.12.2026: þjónustubókin prentast í nýja útlitinu; gamla prentið (afrit af .gs-log) er varaleiðin í bokPrenta.
     if(t.closest('[data-gs-print]')){
-      const area=t.closest('.gs-log').cloneNode(true);
-      area.querySelector('button').remove();
-      const page=document.createElement('section');page.id='gs-print';
-      const h=document.createElement('h2');h.textContent='Brunahólf  /  Þjónustubók brunakerfis';
-      page.append(h,area);document.body.appendChild(page);
-      try{window.print();}finally{page.remove();}
+      bokPrenta(t);
       return;
     }
     var er = t.closest && t.closest('[data-erindi-b]');
@@ -2651,7 +2644,7 @@
       }
       if (t.closest('#eb-vista')) { ebVista(false); return; }
       if (t.closest('#eb-undirrita')) { ebVista(true); return; }
-      if (t.closest('#eb-prenta')) { window.print(); return; }
+      if (t.closest('#eb-prenta')) { ebPrenta(); return; }   // 30.12.2026: nýja útlitið; window.print() á skjánum er varaleiðin í ebPrenta
     });
     v.addEventListener('input', function (e) {
       var inp = e.target.closest('.eb-a'); if (!inp) return;
@@ -2748,6 +2741,107 @@
       { id: 2, fid: 9003, titill: 'Beiðni um þjónustu', stada: 'mottekid', tegund: 'thjonusta', dags: new Date(Date.now() - 864e5).toISOString() },
       { id: 3, fid: 9001, titill: 'Verkbeiðni', stada: 'lokid', tegund: 'verkbeidni', dags: new Date(Date.now() - 20 * 864e5).toISOString() }];
   }
+
+  /* ══ SKJÖL GÁTTARINNAR Í SKJALASNIÐI (30.12.2026) ═════════════════════════════════════════════════════════════════════
+     Reikningayfirlitið, eldvarnabókin og þjónustubókin prentuðust sem skjárinn sjálfur með prentstílum. Nú eru þau smíðuð úr sömu gögnum í
+     útliti annarra skjala félagsins (Skjalasnið, js/patches/604) og prentuð þaðan; það sem skjölin deila er GattOverview.skjal (yfirsyn.js).
+     Skjárinn er óbreyttur. Náist sniðið ekki, kasti smíðin eða komist skjalið ekki á blað, prentar gamla leiðin nákvæmlega eins og áður.
+     Upphæðir og dagsetningar eru sniðnar eins og á skjánum (fmtKr, fmtDate). Ekkert er sótt: allt kemur úr state.data. */
+  function gattPrenta(heiti, smida, gamla) {
+    var P = window.GattOverview && window.GattOverview.skjal;
+    if (!P) { gamla(); return; }
+    P.prenta(heiti, function (S) { return smida(S, P); }, gamla);
+  }
+  function skjalDags() { return fmtDate(new Date().toISOString().slice(0, 10)); }
+  function skjalNafn() { return (state.data && state.data.account && state.data.account.name) || ''; }
+
+  // Reikningayfirlit eftir greiðendum. Sama flokkun, röð og samtölur og renderReHopad teiknar á skjáinn: greiðandi → eign → reikningar.
+  // Dálkurinn „Þjónusta“ og hlekkirnir „Spyrja“ og „Biðja um frestun“ eru faldir í prentstílunum í dag og eru því ekki á blaðinu.
+  function reSkjal(S, P, filter) {
+    var rows = (state.data.invoices || []).filter(function (r) { return !filter || r.bygging === filter; });
+    var G = {}, order = [], eiginBase = state.data.account && state.data.account.base_id;
+    rows.forEach(function (r) {
+      var b = reEignAf(r);
+      var gk = b && (b.base_id != null ? 'b' + b.base_id : 'n' + (b.greidandi || '')) || 'x';
+      var gn = ((b && b.greidandi) || skjalNafn() || 'Greiðandi óþekktur').replace(/\s*\([^)]*\)\s*$/, '').trim();
+      if (!G[gk]) { G[gk] = { nafn: gn, kt: (b && b.greidandi_kt) || '', base_id: b ? b.base_id : null, eignir: {}, eorder: [], sum: 0, n: 0, anUpph: 0 }; order.push(gk); }
+      var g = G[gk], ek = b ? 'i' + b.id : 'n' + (r.bygging || '');
+      if (!g.eignir[ek]) { g.eignir[ek] = { nafn: (b && b.nafn) || r.bygging || 'Eign óþekkt', adr: (b && b.heimilisfang) || '', rows: [], sum: 0, anUpph: 0 }; g.eorder.push(ek); }
+      var e = g.eignir[ek]; e.rows.push(r);
+      if (r.upphaed != null) { e.sum += Number(r.upphaed); g.sum += Number(r.upphaed); } else { e.anUpph++; g.anUpph++; }
+      g.n++;
+    });
+    order.sort(function (a, b) {
+      var A = G[a], B2 = G[b];
+      var ea = eiginBase != null && A.base_id === Number(eiginBase), eb2 = eiginBase != null && B2.base_id === Number(eiginBase);
+      if (ea !== eb2) return ea ? -1 : 1;
+      return B2.sum - A.sum || A.nafn.localeCompare(B2.nafn, 'is');
+    });
+    S.nytt();
+    var total = 0, totN = 0, totAn = 0;
+    var efni = S.adilar(P.okkar(S), { eb: 'Viðskiptavinur', nafn: skjalNafn(), linur: [] });
+    efni += order.map(function (gk) {
+      var g = G[gk], radir = []; total += g.sum; totN += g.n; totAn += g.anUpph;
+      g.eorder.sort(function (a, b) { return g.eignir[a].nafn.localeCompare(g.eignir[b].nafn, 'is'); });
+      g.eorder.forEach(function (ek) {
+        var e = g.eignir[ek];
+        e.rows.slice().sort(function (a, b) { return String(b.dags || '').localeCompare(String(a.dags || '')); }).forEach(function (r, i) {
+          if (!i) radir.push({ fy: e.nafn + (e.adr ? ' · ' + e.adr : '') + ' · ' + tala(e.rows.length, 'reikningur', 'reikningar') + ' · ' + fmtKr(e.sum) + (e.anUpph ? ' (' + e.anUpph + ' án upphæðar)' : '') });
+          radir.push([P.b(r.nr || '—'), fmtDate(r.dags), r.lysing || '', r.upphaed != null ? fmtKr(r.upphaed) : '—',
+            r.stada === 'greitt' ? 'Greitt' : r.stada === 'ogreitt' ? { h: '<span class="kr">Ógreitt</span>' } : '']);
+        });
+      });
+      radir.push({ kl: 'al', c: ['Samtals', '', tala(g.n, 'reikningur', 'reikningar') + ' · ' + tala(g.eorder.length, 'eign', 'eignir') + (g.anUpph ? ' · ' + g.anUpph + ' án upphæðar' : ''), { h: '<span class="sx">' + esc(fmtKr(g.sum)) + '</span>' }, ''] });
+      return S.kort(g.nafn, S.tafla(['Nr.', 'Dagsetning', 'Lýsing', ['Upphæð', 'r'], 'Staða'], radir, { kl: 'tt', breiddir: ['104px', '104px', '', '116px', '96px'] }), { haegri: 'Greiðandi' + (g.kt ? ' · kt. ' + esc(g.kt) : '') });
+    }).join('');
+    efni += order.length
+      ? P.kortAn(S.samtolur([['Reikningar', tala(totN, 'reikningur', 'reikningar') + (totAn ? ' · ' + totAn + ' án upphæðar' : '')], ['Greiðendur', tala(order.length, 'greiðandi', 'greiðendur')], ['Samtals allir greiðendur', fmtKr(total)]])
+          .replace('class="sa"', 'class="sa gt-sa" style="border-top:0"'))
+      : P.kortAn(P.inn('Engir reikningar skráðir'));
+    return S.skjal({ titill: 'Reikningayfirlit ' + skjalNafn(), css: P.CSS, sidur: [S.sida({ pilla: skjalDags(), eb: 'Brunahólf · Þjónustugátt', titill: 'Reikningayfirlit eftir greiðendum',
+      haegri: '<b>' + esc(skjalNafn()) + '</b>' + esc(skjalDags()) + (filter ? ' · ' + esc(filter) : ''), k: 1, efni: efni })] });
+  }
+  function rePrenta() {
+    var filter = state.reFilter || '';
+    gattPrenta('Reikningayfirlit', function (S, P) { return reSkjal(S, P, filter); }, function () {
+      document.body.classList.add('re-prent');
+      var af = function () { document.body.classList.remove('re-prent'); window.removeEventListener('afterprint', af); };
+      window.addEventListener('afterprint', af);
+      setTimeout(function () { window.print(); setTimeout(af, 1500); }, 60);
+    });
+  }
+
+  // Eldvarnabók: gátlisti undirritaðs mánaðar. Sömu ellefu liðir, niðurstöður og athugasemdir og á skjánum (eb.svor), og undirritunin.
+  function ebSkjal(S, P) {
+    var b = ebB(), r = b && ebRod(b, eb.man);
+    if (!r || r.stada !== 'undirritad') throw new Error('mánuðurinn er ekki undirritaður');   // „Prenta“ er aðeins á undirrituðum mánuði
+    var heiti = ''; ebManudir().forEach(function (m) { if (m.key === eb.man) heiti = m.heiti; });
+    S.nytt();
+    var nid = function (n) { return n === 'ja' ? S.ilagi() : n === 'nei' ? P.ek('Nei') : n === 'na' ? 'Á ekki við' : ''; };
+    var efni = S.adilar(P.okkar(S), { eb: 'Eign', nafn: b.nafn, linur: [b.heimilisfang || '', skjalNafn()] }) +
+      P.kortAn(S.tafla([['Nr', 'c'], 'Liður', 'Niðurstaða', 'Athugasemd'], EB_LIDIR.map(function (l) {
+        var s = eb.svor[l[0]] || {};
+        return [String(l[0]), { h: '<b>' + esc(l[1]) + '</b>' + (l[2] ? '<br><small>' + esc(l[2]) + '</small>' : '') }, nid(s.n), s.a || ''];
+      }), { kl: 'tt', breiddir: ['52px', '', '112px', '204px'] })) +
+      P.un(['Undirskrift eldvarnarfulltrúa <b>Undirritað af ' + esc(r.undirritad_af || '') + ' · ' + esc(fmtDate(r.undirritad_at)) + (r.erindi ? ' · frávik send sem erindi' : '') + '</b>'], 'th2 v');
+    return S.skjal({ titill: 'Eldvarnabók ' + (b.nafn || '') + ' ' + heiti, css: P.CSS, sidur: [S.sida({ pilla: heiti.charAt(0).toUpperCase() + heiti.slice(1), eb: 'Gátlisti · eigið eftirlit',
+      titill: (b.nafn || '') + ' · ' + heiti, haegri: '<b>Undirritað</b>Eldvarnabók · Þjónustugátt', k: 1, efni: efni })] });
+  }
+  function ebPrenta() { gattPrenta('Eldvarnabók', ebSkjal, function () { window.print(); }); }
+
+  // Þjónustubók brunakerfis: bókin er aðeins teiknuð í eignaskúffunni, svo opna eignin (drB) á bókina sem er á skjánum. Smiðurinn er í skodanir.js.
+  function bokPrenta(t) {
+    var log = t.closest('.gs-log'), b = drB, nafn = skjalNafn();
+    gattPrenta('Þjónustubók', function (S, P) { return GattPlan.bokSkjal(S, b, { P: P, nafn: nafn, dags: skjalDags() }); }, function () {
+      const area=log.cloneNode(true);
+      area.querySelector('button').remove();
+      const page=document.createElement('section');page.id='gs-print';
+      const h=document.createElement('h2');h.textContent='Brunahólf  /  Þjónustubók brunakerfis';
+      page.append(h,area);document.body.appendChild(page);
+      try{window.print();}finally{page.remove();}
+    });
+  }
+  /* ══ /SKJÖL GÁTTARINNAR Í SKJALASNIÐI ══ */
 
   // Innri föll fyrir eignagatt.js (verkbeiðnapunktar, Mitt vinnusvæði) — hleðst á undan og kallar aðeins eftir boot
   window.Gatt = { apiUrl: apiUrl,

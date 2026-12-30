@@ -1431,6 +1431,124 @@
     return h + skFotur();
   }
   function skFotur() { return '<div class="sk-fot">Útgefið úr þjónustugátt Brunahólf · Slökkvitæki ehf. ' + esc(fmtDate(new Date().toISOString())) + ' · Gögn eins og þau stóðu á útgáfudegi — tækjaskrá, skýrslur og reikningar eru áfram frumheimildin.</div>'; }
+  /* ═══ SÖMU ÞRJÚ SKJÖL Í SKJALASNIÐI (30.12.2026) ═══
+     „Prenta“ sendi skjáinn sjálfan í prentarann með prentstílum (body.sk-prent). Nú er skjalið smíðað úr SÖMU gögnum og eftir sömu reglum í
+     útliti annarra skjala félagsins (Skjalasnið, js/patches/604) og prentað þaðan. Skjárinn (#skr-body) er óbreyttur og gamla prentið er
+     varaleiðin. Hvert fall hér speglar fallið fyrir ofan lið fyrir lið: breytist skEign, skSafn eða sk10gr þarf að breyta hér líka
+     (test/skjalasnid-gatt.test.cjs ber skjáinn og skjalið saman línu fyrir línu). Dagsetningar og tölur eru sniðnar eins og á skjánum. */
+  var SK_KIKIR = 'BRUNAHÓLF · SLÖKKVITÆKI EHF. · ÞJÓNUSTUGÁTT';
+  function skHjalp() { return window.GattOverview && window.GattOverview.skjal; }   // sameiginlegi skjalahjálparinn í yfirsyn.js
+  function skIdag() { return fmtDate(new Date().toISOString()); }
+  function skTx(v) { return v == null ? '' : String(v); }
+  function skFoturTxt() { return 'Útgefið úr þjónustugátt Brunahólf · Slökkvitæki ehf. ' + skIdag() + ' · Gögn eins og þau stóðu á útgáfudegi — tækjaskrá, skýrslur og reikningar eru áfram frumheimildin.'; }
+  function manHtml(n) { return n ? esc(G().MAN_STUTT[n.m - 1] + '. ' + n.y) + (n.seint ? ' <span class="ek">á eftir</span>' : '') : '—'; }
+  function manReitur(n) { return n ? { h: manHtml(n) } : '—'; }
+  function ebStodur(b) { return ebTolur(b).M.map(function (m) { var r = G().ebRod(b, m.key); return { stutt: m.stutt, k: r ? (r.stada === 'undirritad' ? 'ok' : 'dr') : '' }; }); }
+  // Tóm tafla ber sama texta og á skjánum.
+  function skTf(S, hausar, radir, o) { return radir.length ? S.tafla(hausar, radir, o) : skHjalp().inn('Ekkert skráð.'); }
+  function skSidaHaus(a) { return '<b>' + esc(a.name || '') + '</b>' + esc(skIdag()); }
+  function skEignSkjal(S, b) {
+    var P = skHjalp(), a = data().account || {}, e0 = b.eign || {}, fl = b.flokkun || {}, inni = (data().buildings || []).indexOf(b) > -1;
+    S.nytt();
+    var h = S.adilar(P.okkar(S), { eb: 'Eign', nafn: b.nafn, linur: [b.heimilisfang || '', inni && b.i_thjonustu !== false ? 'Í þjónustu Slökkvitækja ehf.' : 'Utan þjónustu'] });
+    var st0 = [];
+    if (e0.landnr) st0.push(['Landnúmer', e0.landnr]); if (e0.heitinr) st0.push(['Heitisnúmer', e0.heitinr]);
+    if (e0.staerd_m2 || fl.m2) st0.push(['Stærð', (e0.staerd_m2 || fl.m2) + ' m²']); if (e0.byggingarar) st0.push(['Byggt', e0.byggingarar]);
+    if (e0.tegund || fl.tegund) st0.push(['Tegund', e0.tegund || fl.tegund]); if (fl.notkun) st0.push(['Notkun', fl.notkun]);
+    if (e0.hnit) st0.push(['Hnit', e0.hnit.lat + ', ' + e0.hnit.lng]);
+    h += S.kort('Eignin', st0.length ? S.reitir(st0) : P.inn('Engar fasteignaupplýsingar skráðar.'));
+    var K = b.kerfi || [], KH = G().KERFI_HEITI;
+    h += S.kort('Kerfi og kröfur', skTf(S, ['Kerfi', 'Krafa', 'Staða', 'Þjónustuaðili', 'Heimild'], K.map(function (k) {
+      return [P.b(KH[k.k] || k.k), SKYLT_TXT[k.skylt] || '—', k.til === 'ja' ? P.b('Til staðar') : k.til === 'nei' ? (k.skylt === 'ja' ? P.ek('Vantar') : 'Nei') : { h: '<i>Óvitað</i>' }, ADILI_TXT[k.adili] || (k.adili ? skTx(k.adili) : '—'), k.heimild ? skTx(k.heimild) : '—'];
+    }), { kl: 'tt', breiddir: ['', '96px', '104px', '136px', '164px'] }), { haegri: K.length ? K.length + ' kerfi' : '' });
+    // taekiSaman skilar heitum tilbúnum í HTML (esc), eins og skjárinn notar þau
+    var T = taekiSaman(b), Sk = G().skodanirEignar(b);
+    var bunadur = S.kort('Búnaður', skTf(S, ['Tegund', ['Fjöldi', 'c']], T.map(function (r) { return [{ h: skTx(r[0]) }, r[1] == null ? '—' : String(r[1])]; }), { kl: 'tt', breiddir: ['', '96px'] }),
+      { haegri: T.length ? T.reduce(function (s, r) { return s + (+r[1] || 0); }, 0) + ' stk' : '' });
+    var skodanir = S.kort('Skoðanir', skTf(S, ['Skoðun', 'Síðast', 'Næsta'], Sk.map(function (s) { return [skTx(s.heiti), String(s.k === 'slokkvitaeki' ? (b.sidasta_ar || '—') : ((b.ar_bru || []).slice(-1)[0] || '—')), manReitur(s.n)]; }),
+      { kl: 'tt', breiddir: ['', '64px', Sk.some(function (s) { return s.n && s.n.seint; }) ? '132px' : '88px'] }));
+    // Hlið við hlið eins og á prufusíðunni; langir listar standa hvor í sínu korti svo þeir geti skipst á milli síðna.
+    h += T.length > 14 || Sk.length > 14 ? bunadur + skodanir : '<div class="tvo" style="align-items:stretch">' + bunadur + skodanir + '</div>';
+    var E = erindi().filter(function (x) { return x.fid === b.id; }), ar = Date.now() - 365 * 864e5;
+    var op = E.filter(function (x) { return x.stada !== 'lokid'; }), lk = E.filter(function (x) { return x.stada === 'lokid' && (!x.lokid || new Date(x.lokid).getTime() > ar); });
+    h += S.kort('Opin erindi og verkefni', skTf(S, ['Dags', 'Erindi', 'Ábyrgð', 'Staða', 'Frestur'], op.map(function (x) { return [fmtDate(x.dags), skTx(x.titill), ABYRGD[x.abyrgd] || ABYRGD.okkar, STADA[x.stada] || '', x.frestur ? fmtDate(x.frestur) : '—']; }),
+      { kl: 'tt', breiddir: ['92px', '', '124px', '96px', '92px'] }), { haegri: String(op.length) });
+    h += S.kort('Lokið síðustu 12 mánuði', skTf(S, ['Lokið', 'Erindi', 'Ábyrgð', 'Hvað var gert', 'Einkunn'], lk.map(function (x) { return [fmtDate(x.lokid), skTx(x.titill), ABYRGD[x.abyrgd] || ABYRGD.okkar, x.lokid_lysing ? skTx(x.lokid_lysing) : '—', x.einkunn ? x.einkunn + '/5' : '—']; }),
+      { kl: 'tt', breiddir: ['92px', '', '116px', '226px', '80px'] }), { haegri: String(lk.length) });
+    var V = (data().vidhald || []).filter(function (r) { return r.fid === b.id; });
+    h += S.kort('Viðhaldsáætlun og skírteini', skTf(S, ['Liður', 'Tíðni', 'Síðast', 'Næst', 'Ábyrgð', 'Skírteini'], V.map(function (r) {
+      var seint = r.naest && new Date(r.naest) < new Date();
+      return [skTx(r.heiti), r.tidni ? r.tidni + ' mán.' : '—', r.sidast ? fmtDate(r.sidast) : '—', r.naest ? (seint ? P.ek(fmtDate(r.naest)) : fmtDate(r.naest)) : '—', ABYRGD[r.abyrgd] || '—', r.skirteini ? skTx(r.skirteini.heiti) + (r.gildir_til ? ' · gildir til ' + fmtDate(r.gildir_til) : '') : '—'];
+    }), { kl: 'tt', breiddir: ['', '72px', '86px', '86px', '116px', '160px'] }), { haegri: String(V.length) });
+    if (Array.isArray(b.eldvarnabok)) { var t = ebTolur(b); h += S.kort('Eldvarnabók — eigið eftirlit, síðustu 12 mánuðir', P.ebRond(ebStodur(b)), { haegri: t.u + ' undirritað · ' + t.d + ' drög' }); }
+    h += S.athugasemd(skFoturTxt());
+    return S.skjal({ titill: 'Eignarskýrsla ' + skTx(b.nafn), css: P.CSS, sidur: [S.sida({ pilla: skIdag(), eb: SK_KIKIR, titill: 'Eignarskýrsla', haegri: skSidaHaus(a), k: 1, efni: h })] });
+  }
+  // Tíu dálkar: blaðið liggur á hlið. Taflan skiptist á línumörkum þegar eignirnar eru fleiri en komast á eina síðu.
+  function skSafnSkjal(S) {
+    var P = skHjalp(), a = data().account || {}, inni = data().buildings || [], utan = data().eignir_utan || [], L = inni.concat(utan), nu = new Date();
+    S.nytt();
+    var sumOp = 0, sumSeint = 0, sumVh = 0, sumT = 0;
+    var rows = L.map(function (b) {
+      var e0 = b.eign || {}, fl = b.flokkun || {}, K = b.kerfi || [], sk = K.filter(function (k) { return k.til !== 'ovitad' || k.adili === 'okkar'; }).length;
+      var op = erindi().filter(function (x) { return x.fid === b.id && x.stada !== 'lokid'; }).length;
+      var Sk = G().skodanirEignar(b), n0 = Sk.map(function (s) { return s.n; }).sort(function (x, c) { return x.idx - c.idx; })[0];
+      var vh = (data().vidhald || []).filter(function (r) { return r.fid === b.id && r.naest && new Date(r.naest) < nu; }).length;
+      var t = taekiSaman(b).reduce(function (s, r) { return s + (+r[1] || 0); }, 0);
+      sumOp += op; sumVh += vh; sumT += t; if (n0 && n0.seint) sumSeint++;
+      return [P.b(b.nafn), b.heimilisfang || '', String(e0.staerd_m2 || fl.m2 || '—'), inni.indexOf(b) > -1 && b.i_thjonustu !== false ? 'Já' : 'Nei', K.length ? sk + ' af ' + K.length : '—', String(t || '—'), manReitur(n0), String(op || '—'),
+        vh ? P.ek(vh) : '—', Array.isArray(b.eldvarnabok) ? ebTolur(b).u + '/12' : '—'];
+    });
+    var raud = function (n) { return n ? '<span class="ek">' + n + '</span>' : '0'; };
+    var efni = P.kortAn(skTf(S, ['Eign', 'Heimilisfang', ['m²', 'c'], ['Í þjón.', 'c'], ['Kerfi skráð', 'c'], ['Búnaður', 'c'], 'Næsta skoðun', ['Opin erindi', 'c'], ['Viðhald á eftir', 'c'], ['Eldvarnabók', 'c']], rows,
+        // fyrsti dálkurinn fastur: framhaldssíður fá annars aðra dálkaskiptingu en fyrsta síðan (breiddin réðist af nöfnunum á hverri síðu)
+        { kl: 'tt', breiddir: ['112px', '', '58px', '60px', '94px', '78px', '128px', '94px', '122px', '102px'] })) +
+      P.kortAn(P.gi([['Eignir', String(L.length)], ['Búnaður', String(sumT)], ['Skoðanir á eftir', raud(sumSeint)], ['Opin erindi', String(sumOp)], ['Viðhald á eftir', raud(sumVh)]])) +
+      S.athugasemd(skFoturTxt());
+    return S.skjal({ titill: 'Safnskýrsla ' + skTx(a.name), css: P.CSS, sidur: [S.sida({ ls: true, pilla: skIdag(), eb: SK_KIKIR, titill: 'Safnskýrsla',
+      haegri: skSidaHaus(a) + ' · ' + L.length + ' eignir · ' + inni.length + ' í þjónustu', k: 0.5, efni: efni })] });
+  }
+  function sk10grSkjal(S, b1) {
+    var P = skHjalp(), a = data().account || {}, L = b1 ? [b1] : (data().buildings || []).filter(function (b) { return b.i_thjonustu !== false; });
+    S.nytt();
+    var h = S.adilar(P.okkar(S), { eb: 'Eigandi / forráðamaður', nafn: a.name || '', linur: [(b1 ? b1.nafn + ' · ' : L.length + ' eignir · ') + 'skv. 10. gr. reglugerðar 723/2017', 'Til framvísunar fyrir eldvarnaeftirlit'] });
+    h += P.kortAn(P.inn('Hér er tekið saman, fyrir hverja eign, mánaðarlegt eigið eftirlit (eldvarnabók), hver undirritaði, skoðanir þjónustuaðila, skírteini og viðhald sem framkvæmt var síðustu 12 mánuði, og opin frávik. Gögnin eru úr þjónustugátt Brunahólfs · Slökkvitækja ehf. á útgáfudegi.'));
+    var ar = Date.now() - 365 * 864e5;
+    L.forEach(function (b) {
+      var t = Array.isArray(b.eldvarnabok) ? ebTolur(b) : null;
+      var sidast = (b.eldvarnabok || []).filter(function (r) { return r.stada === 'undirritad'; }).sort(function (x, c) { return String(c.manudur).localeCompare(String(x.manudur)); })[0];
+      var V = (data().vidhald || []).filter(function (r) { return r.fid === b.id; });
+      var gert = V.filter(function (r) { return r.sidast && new Date(r.sidast).getTime() > ar; }), sk = V.filter(function (r) { return r.skirteini; });
+      var fra = erindi().filter(function (x) { return x.fid === b.id && x.stada !== 'lokid' && (x.tegund === 'eldvarnabok' || x.tegund === 'verkbeidni'); });
+      var Sk = G().skodanirEignar(b);
+      var efst = P.gi([
+        ['Eigið eftirlit (12 mán.)', t ? t.u + ' af 12 undirritað' : 'Ekki í eldvarnabók'],
+        ['Síðast undirritað', sidast ? esc(G().MAN_LANGT[+sidast.manudur.slice(5) - 1] + ' ' + sidast.manudur.slice(0, 4)) + (sidast.undirritad_af ? ' — ' + esc(sidast.undirritad_af) : '') : '—'],
+        ['Skoðun þjónustuaðila', Sk.length ? Sk.map(function (s) { return esc(s.heiti.split(' — ')[0]) + ': ' + esc(s.k === 'slokkvitaeki' ? (b.sidasta_ar || '—') : ((b.ar_bru || []).slice(-1)[0] || '—')) + ' → ' + manHtml(s.n); }).join('<br>') : '—'],
+        ['Opin frávik', fra.length ? '<span class="ek">' + fra.length + '</span>' : '0']], '160px 226px 1fr 96px', 'gt-gi') + (t ? P.ebRond(ebStodur(b)) : '');
+      var tSk = sk.length ? S.tafla(['Skírteini', 'Liður', 'Gildir til'], sk.map(function (r) { var ut = r.gildir_til && new Date(r.gildir_til) < new Date(); return [skTx(r.skirteini.heiti), skTx(r.heiti), r.gildir_til ? (ut ? P.ek(fmtDate(r.gildir_til) + ' — útrunnið') : fmtDate(r.gildir_til)) : '—']; }), { kl: 'tt' }) : '';
+      var tGert = gert.length ? S.tafla(['Framkvæmt', 'Viðhald', 'Ábyrgð'], gert.map(function (r) { return [fmtDate(r.sidast), skTx(r.heiti), ABYRGD[r.abyrgd] || '—']; }), { kl: 'tt' }) : '';
+      var tFra = fra.length ? S.tafla(['Dags', 'Frávik / verkbeiðni', 'Staða'], fra.map(function (x) { return [fmtDate(x.dags), skTx(x.titill), STADA[x.stada] || '']; }), { kl: 'tt', breiddir: ['104px', '', '120px'] }) : '';
+      var o = { haegri: esc(b.heimilisfang || '') };
+      if (sk.length > 10 || gert.length > 10 || fra.length > 12) {
+        // Mjög mikið efni á einni eign: hver tafla í eigin korti, því aðeins kort með einni töflu skiptist á línumörkum milli síðna.
+        h += S.kort(b.nafn, efst, o) + [tSk, tGert, tFra].filter(Boolean).map(P.kortAn).join('');
+      } else {
+        var yfir = function (tf) { return tf.replace('<table class="tf', '<table class="tf gt-yfir'); };
+        h += S.kort(b.nafn, efst + (tSk && tGert ? '<div class="tvo gt-yfir" style="gap:0">' + tSk + tGert + '</div>' : yfir(tSk || tGert)) + yfir(tFra), o);
+      }
+    });
+    h += P.un(['Fyrir hönd eiganda / forráðamanns', 'Dagsetning']) + S.athugasemd(skFoturTxt());
+    return S.skjal({ titill: 'Skjalfesting 10. gr. ' + skTx(b1 ? b1.nafn : a.name), css: P.CSS, sidur: [S.sida({ pilla: skIdag(), eb: SK_KIKIR, titill: 'Skjalfesting eigin eldvarnaeftirlits', haegri: skSidaHaus(a), k: 0.6, efni: h })] });
+  }
+  // Smellur á „Prenta“ í skýrsluglugganum. Sama val og opnaSk gerði þegar glugginn var teiknaður (m._ham, m._b).
+  function skPrenta() {
+    var m = $('#skr-modal'), ham = m && m._ham, b = m && m._b, P = skHjalp();
+    var gamla = function () { document.body.classList.add('sk-prent'); setTimeout(function () { window.print(); setTimeout(function () { document.body.classList.remove('sk-prent'); }, 400); }, 30); };
+    if (!P) { gamla(); return; }
+    P.prenta(ham === 'eign' && b ? 'Eignarskýrsla' : ham === 'safn' ? 'Safnskýrsla' : 'Skjalfesting 10. gr.',
+      function (S) { return ham === 'eign' && b ? skEignSkjal(S, b) : ham === 'safn' ? skSafnSkjal(S) : sk10grSkjal(S, ham === '10gr' && b ? b : null); }, gamla);
+  }
   function opnaSk(ham, b) {
     if (!syn().skyrsla) return;
     var m = $('#skr-modal'), body = $('#skr-body'); if (!m || !body) return;
@@ -1438,7 +1556,7 @@
     $('#skr-h').textContent = titill + (b ? ' — ' + b.nafn : '');
     body.innerHTML = ham === 'eign' && b ? skEign(b) : ham === 'safn' ? skSafn() : sk10gr(ham === '10gr' && b ? b : null);
     m.classList.remove('hidden'); document.body.style.overflow = 'hidden';
-    m._ham = ham;
+    m._ham = ham; m._b = b || null;   // eignin geymd með hamnum (30.12.2026): „Prenta“ smíðar skjalið úr sömu gögnum og skjárinn
   }
   function lokaSk() { var m = $('#skr-modal'); if (m) m.classList.add('hidden'); lokaLikama(); }
   function skEignHtml(b) {
@@ -1451,7 +1569,7 @@
     if (!t.closest) return;
     if ((x = t.closest('[data-sk]'))) { var fid = +x.getAttribute('data-sk-fid'); opnaSk(x.getAttribute('data-sk'), fid ? eignAfId(fid) : null); return; }
     if (t.closest('#skr-close')) { lokaSk(); return; }
-    if (t.closest('#skr-prenta')) { document.body.classList.add('sk-prent'); setTimeout(function () { window.print(); setTimeout(function () { document.body.classList.remove('sk-prent'); }, 400); }, 30); return; }
+    if (t.closest('#skr-prenta')) { skPrenta(); return; }   // 30.12.2026: nýja útlitið; gamla prentið (body.sk-prent) er varaleiðin í skPrenta
   });
   window.GattSkyrsla = { opna: opnaSk, eignHtml: skEignHtml };
 

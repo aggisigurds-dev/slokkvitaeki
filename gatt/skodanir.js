@@ -117,7 +117,21 @@
       b.brunabok.map(r=>'<div><time>'+esc(r.dags.split('-').reverse().join('.'))+'</time><p>'+esc(r.lysing)+(r.kvittun?'<small>'+esc(r.kvittun)+'</small>':'')+'</p></div>').join('')+
       '<button type="button" data-gs-print>Prenta / PDF</button></div></details>';
   }
-  const api={services,visits,fmt,status,mark,detail,overview,book};
+  // Þjónustubókin í Skjalasniði (30.12.2026): sama efni og book() sýnir á skjánum (heimilisfang, undirfyrirsögn, hver færsla með dagsetningu,
+  // lýsingu og kvittun). Færslurnar eru í töflu svo löng bók skiptist á línumörkum milli síðna. Kallað úr portal.js við smell á „Prenta / PDF“.
+  // o: { P: sameiginlegi skjalahjálparinn (GattOverview.skjal), nafn: heiti viðskiptavinarins í gáttinni, dags: prentdagur }
+  function bokSkjal(S,b,o) {
+    if(!b || !Array.isArray(b.brunabok)) throw new Error('þjónustubók vantar');
+    const P=o.P;
+    S.nytt();
+    const log=b.brunabok.length ? P.kortAn('<table class="tf gt-log"><colgroup><col style="width:112px"><col></colgroup><tbody>'+
+      b.brunabok.map(r=>'<tr><td class="f">'+esc(r.dags.split('-').reverse().join('.'))+'</td><td>'+esc(r.lysing)+(r.kvittun?'<small>'+esc(r.kvittun)+'</small>':'')+'</td></tr>').join('')+
+      '</tbody></table>') : '';
+    return S.skjal({titill:'Þjónustubók brunakerfis '+(b.heimilisfang||''),css:P.CSS,sidur:[S.sida({pilla:o.dags,eb:'Brunahólf / Þjónustubók brunakerfis',titill:b.heimilisfang,
+      haegri:'<b>Þjónustu- og atvikaskrá</b>lesaðgangur',k:1,
+      efni:S.adilar(P.okkar(S),{eb:'Viðskiptavinur',nafn:o.nafn,linur:[b.nafn&&b.nafn!==o.nafn&&b.nafn!==b.heimilisfang?b.nafn:'']})+log})]});
+  }
+  const api={services,visits,fmt,status,mark,detail,overview,book,bokSkjal};
   if(typeof module!=='undefined') module.exports=api;
   else root.GattPlan=api;
 })(typeof window==='undefined'?null:window);

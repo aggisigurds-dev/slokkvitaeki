@@ -32,6 +32,8 @@ function monthly(d,syn,plan,addr,photo){
    const data=GattCalendar.schedule(d.buildings,plan);
    const at=data.events.filter(e=>e.id===month(m)&&e.state==='done');
    const costs=paid(d,syn)?d.invoices.filter(r=>key(r.dags)===m&&r.upphaed!=null).map(eftirKredit):[];
+   // Gamla prentið, óbreytt (30.12.2026): varaleiðin þegar Skjalasniðið næst ekki eða skjalið kemst ekki á blað.
+   const gamla=()=>{
    const area=document.createElement('section');area.id='gs-print';area.className='bh-paper';
    area.innerHTML='<div class="bh-paper-head"><b>Brunahólf &nbsp; / &nbsp; Slökkvitæki ehf.</b><h1>'+esc(d.account.name)+'</h1>Mánaðarskýrsla · '+esc(plan.fmt(month(m)))+'</div>'+
     '<h2>Skráðar skoðanir · '+at.length+'</h2>'+(at.map(e=>'<p>'+esc(addr(d.buildings[e.i]))+' · '+esc(e.name)+'</p>').join('')||'<p>Engin skoðun skráð á tímabilinu.</p>')+
@@ -45,6 +47,11 @@ function monthly(d,syn,plan,addr,photo){
    const print=()=>{try{window.print()}finally{area.remove()}};
    const pics=Array.from(area.querySelectorAll('img'));
    Promise.race([Promise.allSettled(pics.map(im=>im.decode())),new Promise(resolve=>setTimeout(resolve,2500))]).then(print);
+   };
+   // Nýja útlitið (30.12.2026): skýrslan smíðuð úr sömu gögnum (at, costs, d.buildings) og prentuð úr Skjalasniði. Valglugginn lokast strax
+   // eins og áður, svo annar smellur kemst ekki að á meðan sniðið er sótt.
+   dialog.close();
+   sk.prenta('Mánaðarskýrsla',S=>manudurSkjal(S,d,plan,addr,photo,m,at,costs),gamla);
  };
 }
 function files(b,d,syn,docLink,fmtDate){
@@ -156,6 +163,75 @@ function preflight(d,syn,contextQuery){
    } finally {button.disabled=false;}
  };
 }
-const api={preflight,bar,monthly,files,summary,finance};
+/* ══ SKJÖL GÁTTARINNAR Í SKJALASNIÐI (30.12.2026) ═══════════════════════════════════════════════════════════════════════
+   Kúnninn prentar sjö skjöl úr gáttinni: eignarskýrslu, safnskýrslu, skjalfestingu 10. gr., mánaðarskýrslu, reikningayfirlit, eldvarnabók og
+   þjónustubók. Þau fóru út sem skjárinn sjálfur með prentstílum. Nú eru þau smíðuð úr SÖMU gögnum í útliti annarra skjala félagsins
+   (Skjalasnið, js/patches/604, sótt með /js/skjalasnid-hlada.js við fyrsta prent) og prentuð þaðan. Hér býr það sem skjölin deila; hvert skjal
+   er smíðað þar sem gögnin þess eru (eignagatt.js, portal.js, skodanir.js). Skjárinn breytist ekki, og bregðist eitthvað prentar gamla leiðin. */
+const SK_CSS=
+ // mánaðarrönd eldvarnabókar: 12 mánuðir, undirritað dökkblátt, drög appelsínugul
+ '.gt-eb{display:flex;gap:4px;padding:calc(8px + 3px*var(--k)) 16px calc(10px + 3px*var(--k))}.gt-eb span{flex:1;text-align:center;border:1px solid #cdd9ea;border-radius:5px;padding:3px 0;font-size:10.5px;color:#6b7a95;background:#fff}'+
+ '.gt-eb .ok{background:#12396c;border-color:#12396c;color:#fff;font-weight:600}.gt-eb .dr{background:#fff3ea;border-color:#ff6702;color:#b34105;font-weight:600}'+
+ '.gi.gt-gi b{font-size:12.5px}.gi.gt-gi>div{padding:0 8px 0 16px}.gt-yfir{border-top:1px solid #e3ebf6}'+
+ // rautt gildi í reitaröð: regla sniðsins „.gi span“ (heiti reitsins) næði annars líka til rauða merkisins inni í gildinu og gerði það grátt
+ '.gi b .ek{display:inline;color:#c62828}'+
+ // heildarupphæð yfir tugi milljóna brotnaði í tvær línur í fastri breidd samtölureitsins: reiturinn víkkar þá
+ '.sa.gt-sa>div{width:auto;min-width:310px}.sa.gt-sa .r b{white-space:nowrap}'+
+ // listar sem töflur: tafla skiptist á línumörkum milli síðna, <ul> og <div> gera það ekki (löng þjónustubók, margar skoðanir í mánuði)
+ '.tf.gt-log td{padding:calc(5px + 3.4px*var(--k)) 16px}.tf.gt-log td+td{padding-left:0}.tf.gt-log td.f{white-space:nowrap;font-variant-numeric:tabular-nums}.tf.gt-log td small{display:block}'+
+ '.tf.gt-li td{position:relative;border-bottom:0;padding:calc(1px + 1.5px*var(--k)) 16px calc(1px + 1.5px*var(--k)) 32px;letter-spacing:-.02em}.tf.gt-li td:before{content:"";position:absolute;left:19px;top:calc(.62em + 1px + 1.5px*var(--k));width:5px;height:5px;border-radius:50%;background:#ff6702}'+
+ '.tf.gt-li tr:first-child td{padding-top:calc(7px + 3px*var(--k))}.tf.gt-li tr:first-child td:before{top:calc(.62em + 7px + 3px*var(--k))}.tf.gt-li tr:last-child td{padding-bottom:calc(9px + 3px*var(--k))}'+
+ '.tf.gt-ei td{border-bottom:0;vertical-align:middle;padding:calc(4px + 3px*var(--k)) 16px}.tf.gt-ei tr:last-child td{padding-bottom:calc(12px + 4px*var(--k))}.tf.gt-ei td.gt-m{padding-right:0}'+
+ '.tf.gt-ei img{display:block;width:150px;height:78px;object-fit:cover;border-radius:7px;border:1px solid #cdd9ea}.tf.gt-ei td b{display:block;font-size:13px}.tf.gt-ei td span{display:block;color:#3d4f70}';
+// Bilun í nýja útlitinu er skráð (logProblem þar sem það er til, annars í stjórnborð vafrans); kúnninn sér enga villu, hann fær gamla prentið.
+const skra=(heiti,e)=>{const t=heiti+': '+String((e&&e.message)||e);try{if(root&&typeof root.logProblem==='function')root.logProblem('skjalasnid_smidi_brast',t);else console.warn('[skjalasnid_smidi_brast] '+t);}catch(_){}};
+let skBid=false;
+const sk={
+ CSS:SK_CSS,
+ // Bréfhausinn okkar megin: sama aðilakort og á öðrum skjölum félagsins
+ okkar:S=>({eb:'Þjónustuaðili',nafn:'Slökkvitæki ehf.',linur:S.VID_OKKUR}),
+ kortAn:inn=>'<div class="kort">'+inn+'</div>',
+ // reitaröð: [[heiti, gildi (HTML)], …]
+ gi:(por,snid,kl)=>'<div class="gi'+(kl?' '+kl:'')+'" style="grid-template-columns:'+(snid||'repeat('+por.length+',1fr)')+'">'+por.map(p=>'<div><span>'+esc(p[0])+'</span><b>'+p[1]+'</b></div>').join('')+'</div>',
+ un:(l,kl)=>'<div class="un'+(kl?' '+kl:'')+'"><div class="l">'+l.map(x=>'<div>'+x+'</div>').join('')+'</div></div>',
+ inn:t=>'<p class="inn">'+esc(t)+'</p>',
+ ek:t=>({h:'<span class="ek">'+esc(t)+'</span>'}),
+ b:t=>({h:'<b>'+esc(t)+'</b>'}),
+ // mánuðir: [{stutt, k: 'ok' | 'dr' | ''}]
+ ebRond:M=>'<div class="gt-eb">'+M.map(m=>'<span'+(m.k?' class="'+m.k+'"':'')+'>'+esc(m.stutt)+'</span>').join('')+'</div>',
+ // Prentar nýja skjalið; skilar true þegar það tókst. Náist sniðið ekki (hleðsluskriftu vantar, hún svarar null, neyðarrofi), kasti smíðin eða
+ // komist skjalið ekki á blað, prentar gamla() nákvæmlega eins og áður. Annar smellur á meðan sá fyrri er í vinnslu gerir ekkert (eitt prent).
+ async prenta(heiti,smida,gamla){
+   if(skBid)return false;
+   skBid=true;let nytt=false;
+   try{
+     const S=root&&typeof root.SkjalasnidHlada==='function'?await root.SkjalasnidHlada():null;
+     if(S&&(!S.virkt||S.virkt())){await S.prenta(smida(S));nytt=true;}
+   }catch(e){skra(heiti,e);}
+   skBid=false;
+   if(!nytt)gamla();
+   return nytt;
+ }
+};
+// Mánaðarskýrslan í nýja útlitinu. Sama efni og gamla prentsíðan í monthly(): skoðanir mánaðarins, samtala reikninga (aðeins þeim sem mega sjá
+// kostnað) og staða hverrar eignar með mynd þar sem hún er til.
+function manudurSkjal(S,d,plan,addr,photo,m,at,costs){
+ const man=plan.fmt(month(m)),nafn=d.account.name,B=d.buildings;
+ const myndir=B.map(b=>b.eign?.mynd||b.eign?.banner_url),medMynd=myndir.some(Boolean);
+ S.nytt();
+ const skodanir=at.length
+   ?'<table class="tf gt-li"><tbody>'+at.map(e=>'<tr><td>'+esc(addr(B[e.i]))+' · '+esc(e.name)+'</td></tr>').join('')+'</tbody></table>'
+   :sk.inn('Engin skoðun skráð á tímabilinu.');
+ const kostnadur=costs.length?'<div class="ns gt-yfir"><span>Samtala skráðra reikningsfjárhæða í mánuðinum</span><b>'+money(sum(costs,'upphaed'))+'</b><span>('+costs.length+')</span></div>':'';
+ const stada='<table class="tf gt-ei">'+(medMynd?'<colgroup><col style="width:166px"><col></colgroup>':'')+'<tbody>'+B.map((b,i)=>
+   '<tr>'+(medMynd?'<td class="gt-m">'+(myndir[i]?'<img src="'+esc(photo(myndir[i],350))+'" alt="">':'')+'</td>':'')+
+   '<td><b>'+esc(addr(b))+'</b>'+b.services.map(s=>'<span>'+esc(s.name)+' · '+states[s.state]+(s.next?' · '+esc(plan.fmt(s.next)):'')+'</span>').join('')+'</td></tr>').join('')+'</tbody></table>';
+ return S.skjal({titill:'Mánaðarskýrsla '+man+' '+nafn,css:SK_CSS,sidur:[S.sida({pilla:man.charAt(0).toUpperCase()+man.slice(1),eb:'Mánaðarskýrsla · '+man,titill:nafn,
+   haegri:'<b>Brunahólf / Slökkvitæki ehf.</b>Þjónustugátt · '+esc(idag()),k:1,
+   efni:S.adilar(sk.okkar(S),{eb:'Viðskiptavinur',nafn,linur:[]})+
+     S.kort('Skráðar skoðanir',skodanir+kostnadur,{haegri:String(at.length)})+
+     S.kort('Staða '+idag()+' og næstu skoðanir',sk.inn('Áætlaðir mánuðir geta breyst. Hver þjónusta hefur sína eigin áætlun.')+stada)})]});
+}
+const api={preflight,bar,monthly,files,summary,finance,skjal:sk};
 if(typeof module!=='undefined')module.exports=api;else root.GattOverview=api;
 })(typeof window==='undefined'?null:window);
