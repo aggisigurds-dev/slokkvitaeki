@@ -724,7 +724,8 @@
     const annadKerfi = (a) => /brunakerfi|brunavi[ðd]v[öo]run|sl[öo]kkvikerfi/i.test(String((a && a.name) || ''));
     try {
       const vid = (window.CompanyAttachments && CompanyAttachments.list ? CompanyAttachments.list(coId) : []) || [];
-      if (vid.some((a) => a && a.kind === 'skyrsla' && !a.leyst_af && !annadKerfi(a) && String(a.year) === String(ar))) return true;
+      // 30.12.2026: tengill án skrár (path) er ekki skýrsla — sama regla og vistunin í 168.
+      if (vid.some((a) => a && a.path && a.kind === 'skyrsla' && !a.leyst_af && !annadKerfi(a) && String(a.year) === String(ar))) return true;
       // Röð merkt tvítak er ekki skýrsla þessa staðar og árs (sama sía og vistunin í 168, 24.12.2026).
       const r = await window.DB.sb.from('customer_documents').select('id').eq('fyrirtaeki_id', coId).eq('doc_type', 'uttektarskyrsla').eq('year', +ar).or('is_duplicate.is.null,is_duplicate.eq.false').limit(1);
       if (!r || r.error) return null;   // óvíst → ekki búin til (tvítekning)
