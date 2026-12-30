@@ -464,9 +464,9 @@
         uid: 'slokk:' + r.kerfi_id, kerfi: 'slokk', kerfi_id: r.kerfi_id, fid, co,
         manudur: Number(r.skodunarmanudur) || null,
         vinnsla: r.skodun_status === 'draft' && !!r.skodad_at,
-        buid: r.skodun_status === 'final' || Number(r.ar_med_skyrslu) >= cy,
+        buid: r.skodun_status === 'final',   // tvær umferðir á ári: skýrsla ársins ein segir ekki að þeirri sem er eftir sé lokið
         sidast: r.sidast_okkar || '',
-        sub: [r.heiti, r.tegund].filter(Boolean).join(' · ') || 'Slökkvikerfi',
+        sub: [r.heiti, r.tegund, Number(r.umferd) > 1 ? r.umferd + '. skoðun ' + cy : ''].filter(Boolean).join(' · ') || 'Slökkvikerfi',
         raw: r
       });
     });
@@ -1336,8 +1336,9 @@
         renderStigl(bodyEl, km, state);
         renderBillingCard(billEl, it, km, state);
       } else if (it.kerfi === 'slokk') {
+        const umferd = (it.raw && Number(it.raw.umferd)) || 1;   // 1. eða 2. skoðun ársins, úr v_slokkvikerfi_yfirlit
         const [skRes, kerfiRes] = await Promise.all([
-          sb.from('slokkvikerfi_skodanir').select('*').eq('kerfi_id', it.kerfi_id).eq('ar', cy).limit(1),
+          sb.from('slokkvikerfi_skodanir').select('*').eq('kerfi_id', it.kerfi_id).eq('ar', cy).eq('umferd', umferd).limit(1),
           sb.from('slokkvikerfi').select('*').eq('id', it.kerfi_id).maybeSingle()
         ]);
         if (skRes.error || kerfiRes.error) throw (skRes.error || kerfiRes.error);
@@ -1357,7 +1358,7 @@
         const kost = (row && row.kostnadur && typeof row.kostnadur === 'object') ? JSON.parse(JSON.stringify(row.kostnadur)) : {
           glosur: '', vegna: '', skodun: { magn: '1', verd: '', afsl: '' }, vinna: { magn: '', verd: '', afsl: '' }, annad: [], skyrsla: { verd: '' }, akstur: { magn: '1', verd: '' }, afslattur: ''
         };
-        state = { collapsed, row, d, kost };
+        state = { collapsed, row, d, kost, umferd };
         renderSlokk(bodyEl, km, state);
         renderBillingCard(billEl, it, km, state);
       }
@@ -1470,9 +1471,9 @@
             await uppfaeraRod('slokkvikerfi_skodanir', payload, 'skodad_at');
           } else {
             state.sent = (state.sent || []).concat(Date.parse(payload.skodad_at));
-            const { data, error } = await sb.from('slokkvikerfi_skodanir').insert(Object.assign({ kerfi_id: it.kerfi_id, fyrirtaeki_id: it.fid, ar: cy }, payload)).select('*');
-            if (error && String(error.code) === '23505') {   // unique(kerfi_id, ar): skoðun ársins er þegar til — okkar eigin (svarið týndist) eða annars
-              const n = await sb.from('slokkvikerfi_skodanir').select('*').eq('kerfi_id', it.kerfi_id).eq('ar', cy).maybeSingle();
+            const { data, error } = await sb.from('slokkvikerfi_skodanir').insert(Object.assign({ kerfi_id: it.kerfi_id, fyrirtaeki_id: it.fid, ar: cy, umferd: state.umferd }, payload)).select('*');
+            if (error && String(error.code) === '23505') {   // unique(kerfi_id, ar, umferd): skoðun ársins er þegar til — okkar eigin (svarið týndist) eða annars
+              const n = await sb.from('slokkvikerfi_skodanir').select('*').eq('kerfi_id', it.kerfi_id).eq('ar', cy).eq('umferd', state.umferd).maybeSingle();
               if (n.error) throw n.error;
               if (!n.data || !state.sent.includes(Date.parse(n.data.skodad_at))) throw annadEintak('Skoðun ársins er þegar til og var ekki opin hér.');
               state.row = n.data; await uppfaeraRod('slokkvikerfi_skodanir', payload, 'skodad_at');

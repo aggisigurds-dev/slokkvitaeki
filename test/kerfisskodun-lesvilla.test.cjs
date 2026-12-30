@@ -29,7 +29,7 @@ function grunnur(gogn) {
       if (b === 'villa') return villa;
       const radir = g.toflur[tafla]; let ut = radir.filter((r) => q.sia.every((s) => s(r)));
       if (q.ad === 'insert') {
-        if (tafla === 'slokkvikerfi_skodanir' && radir.some((r) => r.kerfi_id === q.g.kerfi_id && r.ar === q.g.ar)) return { data: null, error: { code: '23505', message: 'duplicate key' } };
+        if (tafla === 'slokkvikerfi_skodanir' && radir.some((r) => r.kerfi_id === q.g.kerfi_id && r.ar === q.g.ar && r.umferd === q.g.umferd)) return { data: null, error: { code: '23505', message: 'duplicate key' } };
         const r = Object.assign({ id: ++nr, status: 'draft', created_at: klukka(), updated_at: klukka() }, afrit(q.g)); radir.push(r); ut = [r]; g.skrif.push([tafla, 'insert', r.id]);
       } else if (q.ad === 'update') {
         ut.forEach((r) => { Object.assign(r, afrit(q.g)); if (tafla === 'slokkvikerfi_skodanir') r.updated_at = klukka(); }); if (ut.length) g.skrif.push([tafla, 'update', ut[0].id]);
@@ -51,7 +51,7 @@ async function simi(kerfi, o = {}) {
   const db = o.db || grunnur(), v = { db, toast: [], spurt: [], ja: o.ja !== false, opnanir: 0, sent: [], thjonn: o.thjonn || {}, minn: o.minn || afrit(o.thjonn || {}), samband: true, lesid: o.lesid !== false };
   const AppSettings = { path: (k) => v.minn[k], serverRead: () => v.lesid, load: async () => { if (v.samband) { v.minn = afrit(v.thjonn); v.lesid = true; } },
     save: async (p) => { v.sent.push(afrit(p)); if (!v.samband) return false; deepMerge(v.minn, afrit(p)); deepMerge(v.thjonn, afrit(p)); return true; } };
-  const it = { kerfi, fid: 7, kerfi_id: 5, co: { id: 7, nafn: 'Prufufélag', kennitala: '' } };
+  const it = { kerfi, fid: 7, kerfi_id: 5, raw: o.raw, co: { id: 7, nafn: 'Prufufélag', kennitala: '' } };
   const ctx = { console, AppSettings, setTimeout, Date, JSON, SB: () => db.sb, waitForSb: async () => db.sb, arNu: () => AR, manNu: () => new Date().getMonth() + 1, idag: () => AR + '-06-01', madur: () => 'Prófari', madurBruna: () => 'Prófari', fmtKt: (x) => x || '', esc: String,
     toast: (m) => v.toast.push(m), renderList() {}, renderBillingCard() {}, commitBillModel() {}, renderBruna: (b, k, st) => { v.st = st; }, renderUda: (b, k, st) => { v.st = st; }, renderStigl: (b, k, st) => { v.st = st; }, renderSlokk: (b, k, st) => { v.st = st; },
     BRUNA_BUN_LABELS: ['Reykskynjarar', 'Handboðar'], BRUNA_HLJOD_LABELS: ['Bjöllur'], BRUNA_CHECK_LABELS: ['Rafhlöður'], SLOKK_BUNADUR: [1, 2], SLOKK_VOKTUN: [1],
@@ -66,7 +66,7 @@ async function simi(kerfi, o = {}) {
   await v.opna(); return v;
 }
 const bruna = (d) => ({ id: 1, fyrirtaeki_id: 7, year: AR, status: 'draft', uttekt_nr: 'BK-1', updated_at: AR + '-05-01T10:00:00.123456+00:00', data: Object.assign({ meta: { nr: 'BK-1', madur: 'Annar' }, bunadur: [{ label: 'Reykskynjarar', iLagi: 40, ekki: 2, vantar: 0, nytt: 0 }], aths: [{ lysing: 'skynjari ótengdur' }], verd: { linur: [] } }, d) });
-const skodun = (d) => ({ id: 2, kerfi_id: 5, fyrirtaeki_id: 7, ar: AR, status: 'draft', updated_at: AR + '-05-01T10:00:00+00:00', skodad_at: AR + '-05-01T10:00:00+00:00', data: Object.assign({ haus: { madur: 'Annar' }, annad: 'skrifað á annarri vél' }, d), kostnadur: {} });
+const skodun = (d) => ({ id: 2, kerfi_id: 5, fyrirtaeki_id: 7, ar: AR, umferd: 1, status: 'draft', updated_at: AR + '-05-01T10:00:00+00:00', skodad_at: AR + '-05-01T10:00:00+00:00', data: Object.assign({ haus: { madur: 'Annar' }, annad: 'skrifað á annarri vél' }, d), kostnadur: {} });
 
 test('brunakerfi: bregðist lesturinn við opnun fara engin skrif út, og „Reyna aftur“ opnar drögin sem eru til', async () => {
   const db = grunnur({ brunakerfi_skyrslur: [bruna()] }); db.bilun = (t, a) => (a === 'select' ? 'villa' : null);
@@ -164,4 +164,13 @@ test('úðakerfi: tímabil sem aðeins var flett í gegnum vistast ekki sem sko�
 test('tvísmellur („Vista drög“ + „Í vinnslu“) stofnar eina skýrslu og spyr einskis', async () => {
   const v = await simi('bruna'); v.texti = 'x'; await Promise.all([v.vista(), v.vinnsla()]);
   assert.strictEqual(v.db.toflur.brunakerfi_skyrslur.length, 1); assert.deepStrictEqual(v.spurt, []);
+});
+
+test('slökkvikerfi: 2. skoðun ársins opnast auð og vistast í sína eigin röð — sú fyrri er ósnert', async () => {
+  const fyrri = Object.assign(skodun(), { status: 'final' });
+  const s = await simi('slokk', { raw: { umferd: 2 }, db: grunnur({ slokkvikerfi_skodanir: [afrit(fyrri)] }) });
+  assert.strictEqual(s.st.row, null, 'fyrri skoðunin opnast ekki');
+  await s.vista(); await s.vista();
+  const l = s.db.toflur.slokkvikerfi_skodanir;
+  assert.deepStrictEqual(l.map((r) => r.umferd), [1, 2]); assert.deepStrictEqual(l[0], fyrri); assert.strictEqual(l[1].status, 'draft');
 });
