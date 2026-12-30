@@ -52,6 +52,7 @@ Lestu skrána í hægri dálkinum áður en þú svarar. Ein skrá dugar oftast.
 | Sannreyna í vafra án þess að snerta gögn | `verkferli/prof-an-skrifa.md` |
 | Lesa búnað af teikningu og vista á staðnum | `references/bunadargreining.md` |
 | Taka verk úr búnaðargreiningar-biðröðinni | `references/verkhringras.md` |
+| Greina búnað á mörgum stöðum í einu, láta agenta lesa, sannreyna birtinguna | `verkferli/margir-stadir-i-einu.md` |
 | Skilja skammstöfun eða tákn á blaði | `references/skammstafanir.md` |
 | Lesa byggingarlýsingu eða skráningartöflu | `references/byggingargogn.md` |
 | Sauma saman hæð sem er á tveimur blöðum | `references/sameina-blod.md` |
