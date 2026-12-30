@@ -591,7 +591,7 @@
       V + ' .dg-dagar .dg-chip{flex:1 1 auto;padding:0 5px;font-size:12px!important}',
       V + ' .dg-stutt{display:none}',
       P + ' .dg-chip .dg-t,' + P + ' .dg-chip .dg-lang,' + P + ' .dg-chip .dg-stutt,' + P + ' .dg-chip .dg-e{color:inherit!important}',
-      '@media(max-width:599px){' + V + ' .dg-dagar .dg-lang,' + V + ' .dg-okl .dg-lang{display:none}' + V + ' .dg-dagar .dg-stutt,' + V + ' .dg-okl .dg-stutt{display:inline}' + V + ' .dg-okl .dg-chips{display:contents}}',
+      '@media(max-width:599px){' + V + ' .dg-dagar .dg-lang,' + V + ' .dg-okl .dg-lang{display:none}' + V + ' .dg-dagar .dg-stutt,' + V + ' .dg-okl .dg-stutt{display:inline}}',
 
       /* flísar (síur) */
       P + ' .dg-chip{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:44px;margin:0;padding:0 11px;border:1px solid ' + LINE + '!important;border-radius:999px!important;background:#fff!important;color:' + INK + '!important;font:500 13px/1 ' + SANS + '!important;text-transform:none!important;letter-spacing:0!important;box-shadow:none!important;white-space:nowrap;cursor:pointer}',
@@ -818,7 +818,7 @@
     rot.addEventListener('hashchange', function () { if ((location.hash || '').replace(/^#/, '') === NAV_KEY) opna(); });
   }
 
-  rot.Dagbok = { version: '581h', opna: opna, S: S, passar: passar, bil: bil, samtals: samtals, stytta: stytta, hopa: hopa, tofluHeiti: tofluHeiti, nafnSyna: nafnSyna,
+  rot.Dagbok = { version: '581i', opna: opna, S: S, passar: passar, bil: bil, samtals: samtals, stytta: stytta, hopa: hopa, tofluHeiti: tofluHeiti, nafnSyna: nafnSyna,
     flokkar: FLOKKAR, sjalfgefid: sjalfgefid, saekja: saekja, saekjaOkl: saekjaOkl };
   if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
