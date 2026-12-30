@@ -281,7 +281,9 @@ slóðin er afhent; 1bls: fjarlægja Þverholts-línuna. Saga 2023–2026 skrá�
 
 - 28.12.2026 · Nýjasta staðan er í kúnnaminni Charlize (scope `kunni`, kennitala félagsins). Lestu það á undan þessari skrá; það gengur framar.
 
-Síðast uppfært: 28.12.2026
+- 30.12.2026 · **Fermetrar og herbergjafjöldi** hvers hótels eru í `fasteign_greining` (`bygg.m2`, `bygg.herbergi`), lesið af skráningartöflum; yfirlitið er í Charlize #5460. Plaza og Skjaldbreið ná yfir fleiri hús en talan (Aðalstræti 8, Laugavegur 12B).
+
+Síðast uppfært: 30.12.2026
 
 ## Lærdómur
 
