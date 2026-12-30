@@ -328,7 +328,9 @@ Framkvæmd: skoðanir Máni, Midtown, HQ, Ice, Bríetartún; lykilorð á gátti
 
 - 28.12.2026 · Nýjasta staðan er í kúnnaminni Charlize (scope `kunni`, kennitala félagsins). Lestu það á undan þessari skrá; það gengur framar.
 
-Síðast uppfært: 28.12.2026
+- 30.12.2026 · **Fermetrar og fjöldi íbúða/herbergja** eigna eru í `fasteign_greining` (`bygg.m2`, `bygg.herbergi`), lesið af skráningartöflum og byggingarlýsingum; yfirlitið er í Charlize #5461. Teikning Vegamótastígs 7-9 segir 38 herbergi (Midtown með Laugavegi 18 er 61 að sögn Agnars); Bríetartún: 39 gistiíbúðir leyfðar af 94.
+
+Síðast uppfært: 30.12.2026
 
 ## Lærdómur
 
