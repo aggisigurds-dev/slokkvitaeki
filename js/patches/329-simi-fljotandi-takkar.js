@@ -117,6 +117,9 @@ html.slokk-nav-undir[data-viewmode="mobile"] body #view-sala .pos-grid:not(#_p1)
   padding-bottom: calc(104px + var(--slokk-nav-lyft, 0px)) !important;
 }
 
+/* 30.12.2026: á Þjónustuborðinu í síma lá 📷 ofan á upphæðunum í „Greitt inn" (mælt 412 px). Skanninn er áfram á Sölu („Skanna"). */
+html.syn-bord[data-viewmode="mobile"] body #qr-fab:not(#_p1):not(#_p2):not(#_p3) { display:none !important; }
+
 html.slokk-botnstika body #qr-fab:not(#_p1):not(#_p2) {
   bottom: calc(var(--slokk-botnstika, 61px) + 14px) !important;
   z-index: 2147481002 !important;
