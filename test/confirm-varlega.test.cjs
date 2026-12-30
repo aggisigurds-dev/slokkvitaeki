@@ -41,3 +41,18 @@ test('báðar kröfuspurningarnar nota varlega', () => {
     assert.match(s, /Confirm\.show\([^\n]*varlega: true/, f);
   }
 });
+
+// 30.12.2026: opnaðist ný spurning ofan í eldri svaraði eitt Enter „já" við BÁÐUM og eldra loforðið hékk.
+test('ný spurning lokar þeirri eldri sem nei; Enter svarar aðeins þeirri sem sést', async () => {
+  const hlust = new Set(); let opinn = null;
+  const document = { getElementById: () => opinn, body: { appendChild(d) { opinn = d; d.isConnected = true; } },
+    addEventListener(t, f) { hlust.add(f); }, removeEventListener(t, f) { hlust.delete(f); },
+    createElement: () => ({ style: {}, isConnected: false, querySelector: () => ({ addEventListener() {}, focus() {} }), addEventListener() {}, remove() { this.isConnected = false; if (opinn === this) opinn = null; } }) };
+  const ctx = { document, setTimeout: (f) => f(), Promise, String }; ctx.window = ctx;
+  vm.runInNewContext(KAFLI + '\n;this.C = typeof Confirm !== "undefined" ? Confirm : window.Confirm;', ctx);
+  let a = 'ósvarað', b = 'ósvarað';
+  ctx.C.show('Eyða?').then((v) => { a = v; }); ctx.C.show('Vista?').then((v) => { b = v; });
+  [...hlust].forEach((f) => f({ key: 'Enter', preventDefault() {} }));
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual([a, b, hlust.size], [false, true, 0]);
+});

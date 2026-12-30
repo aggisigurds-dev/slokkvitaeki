@@ -80,6 +80,7 @@
 
   // ── data load ──────────────────────────────────────────────────────────────
   async function load() {
+    if (!getSB() && window.DB && DB.tilbuin) await DB.tilbuin();   // kaldræsing
     const SB = getSB();
     if (!SB) { state.err = 'Enginn gagnagrunnur tengdur (DB.sb vantar).'; state.loaded = true; render(); return; }
     state.loading = true; state.err = null; render();

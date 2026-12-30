@@ -63,6 +63,7 @@
   }
 
   async function saekja(k) {
+    if (!SB() && window.DB && DB.tilbuin) await DB.tilbuin();   // kaldræsing
     const sb = SB(); if (!sb) throw new Error('Engin tenging við gagnagrunn');
     const arNu = new Date().getFullYear();
     const stada = await allt((a, b) => sb.from('v_thjonusta_stada')

@@ -93,6 +93,7 @@
 
   /* ── gögn ─────────────────────────────────────────────────────────────────── */
   async function saekja() {
+    if (!SB() && window.DB && DB.tilbuin) await DB.tilbuin();   // kaldræsing
     const sb = SB(); if (!sb) throw new Error('Engin tenging við gagnagrunn');
     const [thj, st, slk] = await Promise.all([
       allt(() => sb.from('thjonusta').select('fyrirtaeki_id').eq('kerfi', 'brunavidvorunarkerfi').eq('i_thjonustu', true).order('id')),

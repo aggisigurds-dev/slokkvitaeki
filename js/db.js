@@ -55,6 +55,21 @@ var DB = {
     ready.then(function(s){ self._opnaClient(s); }, function(){ self._opnaClient(null); });
   },
 
+  // Loforð um gagnatenginguna (30.12.2026). `sb` verður til EFTIR innskráningarsvarið. Síða sem teiknast á undan (endurhleðsla á
+  // #dagbok, #vasinn …) á að bíða hér, ekki segja „engin tenging". Skilar null aðeins ef tengingin kemur aldrei (ms, sjálfgefið 20 s).
+  tilbuin: function(ms) {
+    var self = this;
+    if (self.sb) return Promise.resolve(self.sb);
+    var fra = Date.now(), thak = ms || 20000;
+    return new Promise(function(leysa) {
+      (function tif() {
+        if (self.sb) return leysa(self.sb);
+        if (Date.now() - fra >= thak) return leysa(null);
+        setTimeout(tif, 100);
+      })();
+    });
+  },
+
   _opnaClient: function(s) {
     try {
       // 2026-08-01 (ósk Agnars, eftir endurtekið Realtime-tengingarrof í

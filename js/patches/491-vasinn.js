@@ -88,6 +88,7 @@
 
   /* ── gögn ─────────────────────────────────────────────────────────────── */
   async function load() {
+    if (!sb() && window.DB && DB.tilbuin) await DB.tilbuin();   // kaldræsing
     const c = sb(); if (!c) { S.villa = 'Biðlarinn er ekki tilbúinn'; render(); return; }
     if (S.loading) return; S.loading = true; render();
     try {

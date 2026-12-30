@@ -113,6 +113,8 @@
   /* ── GÖGN ─────────────────────────────────────────────────────────── */
   async function load(thvinga) {
     if (S.loading && S._p) return S._p;
+    if (!sb() && window.DB && DB.tilbuin) await DB.tilbuin();   // kaldræsing
+    if (S.loading && S._p) return S._p;
     const c = sb();
     if (!c) { S.villa = 'Engin tenging við gagnagrunn'; notify(); return; }
     S.loading = true; S.villa = null; notify();

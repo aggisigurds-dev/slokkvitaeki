@@ -154,6 +154,11 @@
     var b = bil(S.sia), nr = ++_saekjaNr;
     S.fra = b[0]; S.til = b[1]; S.saekir = true; S.villa = '';
     teikna();
+    if (rot.DB && !rot.DB.sb && rot.DB.tilbuin && !saekja._beid) {   // kaldræsing: bíða eftir tengingunni, „Sæki" stendur á meðan
+      saekja._beid = true;
+      rot.DB.tilbuin().then(function () { if (nr === _saekjaNr) saekja(); saekja._beid = false; });
+      return;
+    }
     if (!rot.DB || !rot.DB.sb) { S.saekir = false; S.villa = 'Gagnagrunnur ekki tilbúinn. Endurhlaðið síðuna.'; teikna(); return; }
     var lengd = 0;
     rot.DB.fetchAll(function (fra, til) {

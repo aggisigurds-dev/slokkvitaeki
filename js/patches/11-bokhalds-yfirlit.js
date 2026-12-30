@@ -440,6 +440,7 @@
 
   // ----- Data load -----
   async function loadAllSales(range) {
+    if (!getSB() && window.DB && DB.tilbuin) await DB.tilbuin();   // kaldræsing: tengingin opnast á eftir síðunni
     const SB = getSB();
     if (!SB) throw new Error('Supabase not initialized');
     // 2026-07-01: this view used to fetch EVERY sale (+ its linur JSON) on open,
@@ -1102,6 +1103,7 @@
     } catch (e) {
       const tbody = document.getElementById('by-tbody');
       if (tbody) tbody.innerHTML = '<tr><td colspan="10"><div class="by-empty" style="color:#dc2626;">Villa við að sækja sölur: ' + esc(e.message) + '</div></td></tr>';
+      initialized = false;   // næsta opnun reynir aftur
       return;
     }
     populateFilterDropdowns();
@@ -1353,6 +1355,10 @@
     view.className = 'view';
     view.innerHTML = buildViewHTML();
     last.parentNode.insertBefore(view, last.nextSibling);
+    // 30.12.2026: init() keyrði aðeins við smell á hnappinn í hliðarstikunni. Endurhleðsla á #bokhald eða App.switchView sýndi
+    // síðuna án þess að sækja neitt og „Hleður sölum…" stóð að eilífu. Vaktin er á klasa þessarar einu sýnar.
+    const opnud = () => { if (!initialized && view.classList.contains('active')) init(); };
+    new MutationObserver(opnud).observe(view, { attributes: true, attributeFilter: ['class'] });
   }
   function ensureNavButton() {
     if (document.querySelector('.vnav-btn[data-bokhalds]')) return;

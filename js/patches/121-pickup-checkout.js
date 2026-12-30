@@ -2017,6 +2017,8 @@
     document.body.appendChild(dlg);
     function closePrompt() { dlg.remove(); document.removeEventListener('keydown', onKey); }
     function onKey(e) {
+      // 30.12.2026: næsta sala fjarlægir gluggann án closePrompt(). Þá lifði hlustarinn áfram, gleypti Enter og prentaði fyrri sölu.
+      if (!dlg.isConnected) { document.removeEventListener('keydown', onKey); return; }
       if (e.key === 'Escape') { e.preventDefault(); closePrompt(); }
       if (e.key === 'Enter')  { e.preventDefault(); doPrint(); }
     }

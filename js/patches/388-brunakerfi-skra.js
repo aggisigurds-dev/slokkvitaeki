@@ -58,6 +58,7 @@
 
   async function saekja() {
     if (_saekjaRows && (Date.now() - _saekjaAt) < 60000) return _saekjaRows;
+    if (!SB() && window.DB && DB.tilbuin) await DB.tilbuin();   // kaldræsing
     const sb = SB(); if (!sb) throw new Error('Engin tenging við gagnagrunn');
     const arNu = new Date().getFullYear();
     // 09.10.2026 (Agnar: „sýna einingafjöldann … þessa tölu þarna“ = „66 einingar í kerfinu“ úr haus 274): summa búnaðar

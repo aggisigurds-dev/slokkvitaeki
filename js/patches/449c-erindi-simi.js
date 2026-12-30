@@ -99,6 +99,7 @@
   /* ── Gögn ─────────────────────────────────────────────────────────────── */
   async function load() {
     if (S.loading && S._p) return S._p;
+    if (!sb() && window.DB && DB.tilbuin) await DB.tilbuin();   // kaldræsing
     const c = sb();
     if (!c) { S.villa = 'Engin tenging við gagnagrunn'; endurteikna(); return; }
     S.loading = true; S.villa = null; endurteikna();

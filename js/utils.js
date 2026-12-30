@@ -73,7 +73,8 @@ var Confirm = {
     opts = opts || {};
     return new Promise(function(resolve) {
       var existing = document.getElementById('_cfm-dialog');
-      if (existing) existing.remove();
+      // 30.12.2026: eldri spurning er lokuð sem NEI. Áður var hún aðeins fjarlægð: næsta Enter svaraði þá „já" við báðum og loforðið hékk.
+      if (existing) { if (typeof existing._loka === 'function') existing._loka(); else existing.remove(); }
       var dlg = document.createElement('div');
       dlg.id = '_cfm-dialog';
       dlg.style.cssText = 'position:fixed;inset:0;z-index:100200;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:16px';
@@ -99,7 +100,8 @@ var Confirm = {
       dlg.querySelector('#_cfm-ok').addEventListener('click', function(){done(true);});
       dlg.addEventListener('click', function(e){if(e.target===dlg)done(false);});
       // opts.varlega (24.12.2026): fyrir spurningar sem senda eitthvað út. Enter þýðir þá ekki „já" og fókusinn er á „Hætta við", svo tvö Enter í röð senda ekkert.
-      function onKey(e){if(e.key==='Enter'){if(opts.varlega)return;e.preventDefault();done(true);}else if(e.key==='Escape'){e.preventDefault();done(false);}}
+      dlg._loka = function(){done(false);};
+      function onKey(e){if(dlg.isConnected===false){done(false);return;}if(e.key==='Enter'){if(opts.varlega)return;e.preventDefault();done(true);}else if(e.key==='Escape'){e.preventDefault();done(false);}}
       document.addEventListener('keydown', onKey);
       setTimeout(function(){var ok=dlg.querySelector(opts.varlega?'#_cfm-no':'#_cfm-ok');if(ok)ok.focus();},30);
     });
