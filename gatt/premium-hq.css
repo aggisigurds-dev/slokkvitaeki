@@ -91,7 +91,7 @@ html[data-theme="blar"] #portal .pf-lbl {letter-spacing:.035em;font-size:10px;co
 html[data-theme="blar"] #portal .pf-val {font-size:12px}
 html[data-theme="blar"] #portal #v-yfirlit > .yf-layout {display:contents!important}
 html[data-theme="blar"] #portal #v-yfirlit .yf-main {grid-area:main;min-width:0;container-type:inline-size}
-html[data-theme="blar"] #portal #v-yfirlit #yf-rail {grid-area:rail;min-width:0;gap:13px}
+html[data-theme="blar"] #portal #v-yfirlit #yf-rail {grid-area:rail;min-width:0;gap:13px;align-self:start}
 html[data-theme="blar"] #portal #yf-rail .rl-card.rl-sticky {position:static}
 html[data-theme="blar"] #portal #yf-tools {margin:0 0 12px;gap:8px;align-items:center}
 html[data-theme="blar"] #portal #yf-tools .yf-q {height:42px;min-width:165px;border-radius:9px;border-color:var(--hq-border);background:white;box-shadow:none}
@@ -161,7 +161,7 @@ html[data-theme="blar"] :is(#portal,#drawer) :is(a,button,summary,input,select,t
 }
 @media screen and (min-width:1200px) {
   html[data-theme="blar"] #portal #v-yfirlit:not(.hidden) {grid-template-columns:minmax(0,1fr) minmax(290px,320px);grid-template-areas:
-    "hero hero" "stats stats" "check check" "bar bar" "main profile" "main rail";column-gap:18px;row-gap:13px}
+    "hero hero" "stats stats" "check check" "bar bar" "main rail" "main profile";grid-template-rows:auto auto auto auto min-content 1fr;column-gap:18px;row-gap:13px}
   html[data-theme="blar"] #portal #v-yfirlit #yf-profill .pf-grid {grid-template-columns:1fr 1fr}
   html[data-theme="blar"] #portal #v-yfirlit #yf-profill .pf-rod:nth-child(3n) {border-right:1px solid #e6ebf0}
   html[data-theme="blar"] #portal #v-yfirlit #yf-profill .pf-rod:nth-child(2n) {border-right:0}
@@ -169,7 +169,7 @@ html[data-theme="blar"] :is(#portal,#drawer) :is(a,button,summary,input,select,t
 @container gs (min-width:860px) {
   html[data-theme="blar"] #portal #gs-overview .gs-address {flex-basis:33%}
   html[data-theme="blar"] #portal #gs-overview .gs-units {grid-template-columns:repeat(2,minmax(0,1fr))}
-  html[data-theme="blar"] #portal #gs-overview .gs-unit {align-content:flex-start;min-height:81px;justify-content:flex-start}
+  html[data-theme="blar"] #portal #gs-overview .gs-unit {display:flex;flex-direction:column;align-items:flex-start;min-height:81px;justify-content:flex-start}
   html[data-theme="blar"] #portal #gs-overview .gs-unit>div:nth-child(2) {text-align:left}
   html[data-theme="blar"] #portal #gs-overview .gs-unit:only-child {grid-column:1/-1}
   html[data-theme="blar"] #portal #gs-overview .gs-actions {flex-basis:105px}
