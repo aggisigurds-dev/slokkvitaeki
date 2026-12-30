@@ -250,7 +250,7 @@ input,textarea{font-family:inherit}
 .tvo{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .haetta{height:36px;border:0;background:transparent;color:#2b313c;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .summa{display:flex;justify-content:space-between;font-family:${MONO};font-size:12px;color:#2b313c;padding:2px 0}
-.summa.afsl{color:#b42318}
+.summa.afsl{color:#b42318;align-items:center;--vl-aw:44px;--vl-vh:24px;--vl-vf:12px}.summa .vl-par span{padding:0}@media (pointer:coarse),(max-width:760px){.summa.afsl{--vl-aw:62px;--vl-vh:44px;--vl-vf:16px}}
 .summa span:last-child{white-space:nowrap;padding-left:10px}
 .villa{font-size:12.5px;color:#b42318}
 @media (max-width:920px){.stal{grid-template-columns:minmax(0,1fr)}.ov{padding:0}.vsp{border-radius:0;min-height:100%}.haus{border-radius:0}.lina{grid-template-columns:1fr}.fbs .u{display:none}.nafn{font-size:22px}}
@@ -375,8 +375,23 @@ input,textarea{font-family:inherit}
     } catch (e) { S.salaVilla = String(e && e.message || e); }
     teiknaSidar();
   }
-  function linurSolu() {
+  // Magn sem er slegið inn en ekki komið á þjóninn: { num, job, id, m: Map(sæti → { q, desc }) }. Teikning á meðan má ekki sýna gamla töluna.
+  let _magnBid = null, _spurt = false;
+  const _magnRod = [];   // bunkar sem bíða eða eru í vistun, elsti fyrst
+  const opin = l => { const P = pricing(); return P ? P.opnaVerðlínu(l) : l; };
+  // Heiti línanna í röð. Teikningin ber sporið; hafi línu verið eytt eða bætt við í öðrum glugga má sætið ekki ráða hvaða lína breytist.
+  const LEIGA = / · (\d+) tæki × (\d+) dag(?:ur|ar)(?= · −|$)/;
+  const spor = linur => JSON.stringify((linur || []).map(l => String(opin(l).desc || '').replace(LEIGA, '')));
+  const sporSkjas = () => rot.querySelector('.linur-b')?.dataset.spor;
+  function linurMedMagni() {
     const l = (S.sala && Array.isArray(S.sala.linur)) ? S.sala.linur : [];
+    return l.map((r, i) => [..._magnRod, _magnBid].reduce((ut, b) => {
+      const x = b && b.num === S.salaNum && b.m.get(i);
+      return x && x.desc === String(opin(r).desc || '') ? { ...ut, qty: x.q } : ut;
+    }, r));
+  }
+  function linurSolu() {
+    const l = linurMedMagni();
     const P = pricing();
     return l.map(row => {
       const x = P ? P.opnaVerðlínu(row) : row;
@@ -615,7 +630,8 @@ input,textarea{font-family:inherit}
     if (!t) { el.value = kgGildi(g); return; }
     const n = Kutar.magnUrKg(t, g.ein);
     if (!n) { alert('„' + t + '“ er ekki gild þyngd. Skráðu kílóin, t.d. 2,2.'); el.value = kgGildi(g); return; }
-    if (!(await Kutar.staerdOk(n, g.ein))) { el.value = kgGildi(g); return; }
+    if (_spurt) toast('Svaraðu spurningunni fyrst og sláðu þyngdina svo inn aftur.', true);
+    if (!(await spyrja(() => Kutar.staerdOk(n, g.ein)))) { el.value = kgGildi(g); return; }
     el.disabled = true;
     try {
       const r = await Kutar.vistaThyngd(j, u, n);
@@ -661,10 +677,12 @@ input,textarea{font-family:inherit}
   // 03.11.2026 — annars föst kr-tala, engin viðbót við afsláttinn). „Á reikningnum" stóð áður kyrrt þótt
   // tæki væri bætt við á verkstæðinu (78 saveNewUnit). Aðeins fyrir afhendingu og aðeins með sölu — án
   // hennar telur samtalaSolu j.verd sem á þegar verð nýja tækisins.
+  // Er afsláttur a af grunni g heil prósenta? ±0,06 stig eða rúnnun að heilli krónu: 10 % af 496 kr er 50 kr (10,08 %) og taldist áður föst krónutala.
+  // Orðrétt eins í 121 (próf ber þær saman).
+  const heilPrs = (a, g) => { const n = a > 0 && g > 0 ? Math.round(100 * a / g) : 0; return n && (Math.abs(100 * a / g - n) < 0.06 || Math.abs(a - g * n / 100) <= 0.501) ? n : 0; };
   const afslPrs = s => {
     const a0 = Math.max(0, Math.round(+(s && s.afslattur) || 0)), g0 = Math.round(+(s && s.samtals) || 0) + a0;
-    const pr = a0 && g0 > 0 ? 100 * a0 / g0 : 0;
-    return pr && Math.abs(pr - Math.round(pr)) < 0.06 ? Math.round(pr) : 0;
+    return heilPrs(a0, g0);
   };
   const vidbotVerkst = (t, s) => {
     if (!s) return 0;
@@ -691,8 +709,8 @@ input,textarea{font-family:inherit}
       '<div class="sbar">' + t.map(x => '<span class="' + (x.u.status === 'done' ? 'ok' : x.u.status === 'broken' ? 'nyt' : '') + '"></span>').join('') + '</div>' +
       '<div>' + t.map(({ u }) => '<div class="stada-l"><b>' + esc(heitiTaekis(u) + magnAf(u)) + '</b><span class="id">' + esc(u.serial || '') + '</span><span class="grow"></span>' +
         (u.status === 'done' ? '<span class="plata ok"><i></i>Tilbúið</span>' : u.status === 'broken' ? '<span class="plata rautt"><i></i>Ónýtt</span>' : '<span class="plata"><i></i>Móttekið</span>') + '</div>').join('') + '</div>' +
-      (s ? linuTafla(s, true) + afslLina(s) : '') + vidbotLina(vb, s) +
-      '<div class="samtals"><span class="l">Á reikningnum</span><span class="t">' + krTala(samtalaSolu(jobs, s) + vb) + '<small>kr</small></span></div>' +
+      (s ? linuTafla(s, true) + afslLina(s, true) : '') + vidbotLina(vb, s) +
+      '<div class="samtals"><span class="l">Á reikningnum</span><span class="t" data-s="tot">' + krTala(samtalaSolu(jobs, s) + vb) + '<small>kr</small></span></div>' +
       (linuBreytanleg(s) ? '<button type="button" class="vbtn" data-a="linur">Breyta línum</button>' : '') +
       '<button type="button" class="klara" data-a="senda"' + (allt ? '' : ' disabled') + '>Senda í afgreiðslu ' + I.afram + '</button>' +
       '<div class="skyr">' + (allt ? 'Verkið fer í Afgreiðslu og bíður þess að vera sótt.' : (t.length ? eftirTexti(t.length - tilb) + '. Merktu ' + (t.length - tilb === 1 ? 'það Tilbúið eða Ónýtt' : 'þau Tilbúin eða Ónýt') + '.' : 'Bættu við tæki til að halda áfram.')) + '</div>' +
@@ -701,29 +719,37 @@ input,textarea{font-family:inherit}
 
   const linuBreytanleg = s => !!(s && pricing() && !salaLaest(s) && window.SaleEditor?.erIPayday?.(s) === false);
   // Afsláttur á alla söluna. Án hans gerðu línurnar 1.612 kr en „Á reikningnum" 1.370 kr og ekkert sagði hvers vegna (30.12.2026).
-  const afslLina = s => { const a = Math.round(+(s && s.afslattur) || 0), pr = afslPrs(s);
+  // Prósentunni er breytt hér á staðnum meðan salan er ósend (30.12.2026).
+  const afslLina = (s, breyta = false) => { const a = Math.round(+(s && s.afslattur) || 0), pr = afslPrs(s);
+    if (breyta && linuBreytanleg(s)) return '<div class="summa afsl"><span>Afsláttur á allt ' +
+      afslHtml('sala-allt', '', pr || (a ? Math.round(1e4 * a / (a + (+s.samtals || 0))) / 100 : 0), 'alla söluna') + '</span><span data-s="afsl">' + (a ? '−' : '') + kr(a) + '</span></div>';
     return a > 0 ? '<div class="summa afsl"><span>Afsláttur á allt' + (pr ? ' (' + pr + ' %)' : '') + '</span><span>−' + kr(a) + '</span></div>' : ''; };
   function linuTafla(s, breyta = false) {
     const l = linurSolu();
     if (!s) return '<div class="tomt">' + (S.salaVilla ? '<span class="villa">Náði ekki í söluna: ' + esc(S.salaVilla) + '</span>' : 'Engin sala tengd verkinu.') + '</div>';
     if (!l.length) return '<div class="tomt">Engar línur á sölunni.</div>';
-    // 30.12.2026 (Agnar: söluborðið er fyrirmyndin): sama lína og í körfunni (603). Magni og verði er breytt í „Breyta línum", afslættinum hér.
+    // 30.12.2026 (Agnar: söluborðið er fyrirmyndin, og „ég þarf að geta breytt magninu líka"): sama lína og í körfunni (603). Magn, verð og
+    // afsláttur breytast hér; „Breyta línum" er fyrir nýjar línur, heiti og að taka línu út.
     const virkur = breyta && linuBreytanleg(s);
+    if (virkur) return '<div class="linur-b" data-spor="' + esc(spor(s.linur)) + '">' + l.map((x, i) => VoruLina.lina({ klasi: 'tvo', attrs: 'data-lina="' + i + '"', desc: x.desc, magn: x.q, tot: kr(x.samt),
+      undir: VoruLina.reitur('verd', +x.mVsk.toFixed(2), 'type="number" min="0" step="any" data-k="sala-verd" data-i="' + i + '" aria-label="Einingarverð m. vsk á ' + esc(x.desc) + '"') + '<span>kr/stk ·</span>' +
+        afslHtml('sala-afsl', 'data-i="' + i + '"', x.d, x.desc),
+      stillir: VoruLina.stillir(x.q, 'type="number" min="1" step="any" data-k="sala-magn" data-i="' + i + '" aria-label="Magn af ' + esc(x.desc) + '"') })).join('') + '</div>';
     return '<div>' + VoruLina.haus('les') + l.map((x, i) => VoruLina.lina({ klasi: 'les', desc: x.desc, magn: x.q, tot: kr(x.samt),
-      undir: '<span>' + kr(x.mVsk) + '/stk ·</span>' + (virkur ? afslHtml('sala-afsl', 'data-i="' + i + '"', x.d, x.desc) : '<span>' + x.d + ' %</span>') })).join('') + '</div>';
+      undir: '<span>' + kr(x.mVsk) + '/stk ·</span>' + '<span>' + x.d + ' %</span>' })).join('') + '</div>';
   }
-  function summaHtml(s) {
+  function summaHtml(s, breyta) {
     if (!s) return '';
     return (s.upphaed_an_vsk != null ? '<div class="summa"><span>Án vsk</span><span>' + kr(s.upphaed_an_vsk) + '</span></div>' : '') +
       (s.vsk_upphaed != null ? '<div class="summa"><span>Vsk</span><span>' + kr(s.vsk_upphaed) + '</span></div>' : '') +
-      afslLina(s);
+      afslLina(s, breyta);
   }
 
   function afhendingHtml(jobs, t, s) {
     const vb = vidbotVerkst(t, s);
     return '<div class="spjald"><div class="shaus">' + hnod2 + 'Afhending og greiðsla</div><div class="sinni">' +
-      linuTafla(s) + summaHtml(s) + vidbotLina(vb, s) +
-      '<div class="samtals"><span class="l">Samtals</span><span class="t">' + krTala(samtalaSolu(jobs, s) + vb) + '<small>kr</small></span></div>' +
+      linuTafla(s, true) + summaHtml(s, true) + vidbotLina(vb, s) +
+      '<div class="samtals"><span class="l">Samtals</span><span class="t" data-s="tot">' + krTala(samtalaSolu(jobs, s) + vb) + '<small>kr</small></span></div>' +
       '<button type="button" class="klara" data-a="afhenda">' + I.hak + ' Áfram í greiðslu</button>' +
       '<div class="tvo"><button type="button" class="vbtn" data-a="linur"' + (s ? '' : ' disabled') + '>Breyta línum</button>' +
         '<button type="button" class="vbtn" data-a="aftur">Til baka á verkstæði</button></div>' +
@@ -836,12 +862,13 @@ input,textarea{font-family:inherit}
   //    annars sama kr-talan. Samtölur eins og 142 recomputeTotals. AÐEINS meðan salan er ósend (regla 142
   //    isUnsentFinal); farin sala → Leiðrétta sölu. Tækin vistast fyrst og er skilað ef salan vistast ekki.
   // 17.11.2026: eitt fall fyrir eitt tæki og mörg (hópaðgerðin) — ein sókn á söluna, allar línur færðar í minni, ein vistun.
-  function samtolurSolu(s, linur) {
+  // prNy: ný prósenta á alla söluna; annars heldur sú sem er á henni sér.
+  function samtolurSolu(s, linur, prNy) {
     let ex = 0, vs = 0;
     linur.forEach(l => { const e = (+l.qty || 0) * (+l.unit_price_ex_vat || 0) * (1 - (+l.discount_pct || 0) / 100); ex += e; vs += e * ((l.vsk_pct ?? 24) / 100); });
     const t0 = ex + vs, a0 = Math.max(0, Math.round(+s.afslattur || 0)), g0 = Math.round(+s.samtals || 0) + a0;
-    const pr = a0 && g0 > 0 ? 100 * a0 / g0 : 0, prH = pr && Math.abs(pr - Math.round(pr)) < 0.06 ? Math.round(pr) : 0;
-    const afsl = Math.max(0, Math.min(Math.round(t0), prH ? Math.round(Math.round(t0) * prH / 100) : a0));
+    const prH = heilPrs(a0, g0);
+    const afsl = Math.max(0, Math.min(Math.round(t0), prNy != null ? Math.round(Math.round(t0) * prNy / 100) : prH ? Math.round(Math.round(t0) * prH / 100) : a0));
     const samtals = Math.round(t0) - afsl, exR = Math.round(ex * (t0 > 0 ? samtals / t0 : 1));
     return { linur, upphaed_an_vsk: exR, vsk_upphaed: samtals - exR, samtals, afslattur: afsl };
   }
@@ -860,17 +887,142 @@ input,textarea{font-family:inherit}
     return '';
   }
   let afslVistun;
+  // Ein leið fyrir allar breytingar á línum héðan: les söluna ferska, hafnar greiddri/sendri/breyttri, skrifar skilyrt á útgáfuna.
+  async function breytaSolu(num, breyta) {
+    const r = await saekjaFerskaSolu(num), fersk = r.data, synileg = S.salaNum === num ? S.sala : null;
+    if (r.error || !fersk || (synileg && fersk.updated_at !== synileg.updated_at)) throw new Error('Salan hefur breyst. Opnaðu verkið aftur.');
+    if (salaLaest(fersk) || window.SaleEditor?.erIPayday?.(fersk) !== false) throw new Error('Salan er greidd, send eða í sendingu.');
+    const upd = breyta(fersk);
+    if (!upd) return;
+    let q = DB.sb.from('solur').update(upd).eq('id', fersk.id)
+      .is('paid_at', null).is('krafa_sent_at', null).is('invoiced_at', null).is('dk_invoice_id', null);
+    q = fersk.updated_at == null ? q.is('updated_at', null) : q.eq('updated_at', fersk.updated_at);
+    const v = await q.select('*').maybeSingle();
+    if (v.error || !v.data) throw new Error(v.error?.message || 'Sölunni var breytt annars staðar.');
+    if (S.salaNum === num) { S.sala = v.data; S.salaSott = Date.now(); }
+    document.dispatchEvent(new CustomEvent('sale-edited'));
+  }
+  // ── magn á línu ──
+  function magnSlegid(el) {
+    const i = +el.dataset.i, q = Math.round(parseFloat(String(el.value).replace(',', '.')) * 100) / 100, l = S.sala?.linur?.[i];
+    if (!l) return;
+    if (spor(S.sala.linur) !== sporSkjas()) { toast('Línunum var breytt annars staðar. Sláðu magnið inn aftur.', true); teikna(); return; }
+    if (q > 0 && q <= 9999) {
+      if (!_magnBid || _magnBid.num !== S.salaNum) _magnBid = { num: S.salaNum, id: S.id, sp: sporSkjas(), m: new Map() };
+      const k = kuturLinu(S.id, S.sala.linur, i);
+      _magnBid.m.set(i, { q, desc: String(opin(l).desc || ''), n: Math.max(1, Math.round(q)), ein: k ? grammLina(k.u).ein : 0 });
+    } else if (_magnBid) { _magnBid.m.delete(i); }   // tæmdur reitur: „15" → „1" → „" má ekki vista 1
+    // Tölurnar á skjánum strax; reiturinn sjálfur er ósnertur.
+    const x = linurSolu()[i], u = samtolurSolu(S.sala, linurMedMagni()), rod = rot.querySelector('[data-lina="' + i + '"]'), setja = (n, t) => { if (n) n.textContent = t; };
+    if (rod) { setja(rod.querySelector('.vl-tot'), kr(x.samt)); setja(rod.querySelector('.vl-nafn'), VoruLina.heiti(x.desc, x.q)); }
+    setja(rot.querySelector('[data-s="afsl"]'), (u.afslattur ? '−' : '') + kr(u.afslattur));
+    const tot = rot.querySelector('[data-s="tot"]'), job = DB.getJob(S.id);
+    if (tot && job) tot.innerHTML = krTala(u.samtals + vidbotVerkst(taekin(verkin(job)), S.sala)) + '<small>kr</small>';
+    if (!_magnBid) return;
+    clearTimeout(_magnBid.t);
+    _magnBid.t = setTimeout(taemaMagn, rot.activeElement === el ? 2500 : 700);   // í miðjum innslætti er beðið lengur en eftir − / +
+  }
+  // Kúturinn sem línan rukkar fyrir: magnið er þyngdin hans og stendur líka á miðanum (597).
+  const taekiVerks = id => { const job = DB.getJob(id); return job ? taekin(verkin(job)) : []; };
+  function kuturLinu(id, linur, i) {
+    const t = taekiVerks(id);
+    return t.find(({ u }) => grammLina(u) && Kutar.finnaLinu(t.map(x => x.u), linur, u.id) === i) || null;
+  }
+  async function vistaMagn(b, i, x) {
+    const r = await saekjaFerskaSolu(b.num), l = r.data?.linur?.[i];
+    if (r.error || !l || spor(r.data.linur) !== b.sp) throw new Error('Salan hefur breyst. Opnaðu verkið aftur.');
+    if (+l.qty === x.q) return false;
+    const k = kuturLinu(b.id, r.data.linur, i);
+    if (k) {
+      const ut = await Kutar.vistaThyngd(k.j, k.u, x.n);
+      if (ut.sala && S.salaNum === ut.sala.num) { S.sala = ut.sala; S.salaSott = Date.now(); }
+      if (ut.astaeda || ut.vidvorun) alert(Kutar.svarTexti(ut, Kutar.gramm(k.u).kg));
+      try { if (window.Workshop && Workshop.render) Workshop.render(); } catch (_) {}
+      return !ut.astaeda;
+    }
+    await breytaSolu(b.num, fersk => {
+      if (spor(fersk.linur) !== b.sp) throw new Error('Línunum á sölunni var breytt annars staðar.');
+      const linur = fersk.linur.slice(), lina = { ...linur[i], qty: x.q };
+      // Leiga: „2 tæki × 3 dagar" í heitinu á aðeins við magnið sem það var skrifað fyrir (sama og 142).
+      const lg = LEIGA.exec(lina.desc || '');
+      if (lg && lg[1] * lg[2] !== x.q) lina.desc = lina.desc.replace(lg[0], '');
+      linur[i] = lina;
+      return samtolurSolu(fersk, linur);
+    });
+    if (window.Kutar && Kutar.grammVara(x.desc) && taekiVerks(b.id).some(({ u }) => grammLina(u))) alert('Magnið er komið á reikninginn, en ekki er ljóst hvaða kút línan á við. Skráðu þyngdina á kútinn.');
+    return true;
+  }
+  // Vistar það magn sem bíður (og bíður eftir því sem er í vinnslu). false = vistaðist ekki.
+  // Ein spurning í einu. Confirm.show svarar ENGU sé henni rutt burt af annarri (utils.js); hér telst það neitun, svo vistun festist aldrei.
+  async function spyrja(spurning) {
+    if (_spurt) return false;
+    _spurt = true;
+    let vakt, gluggi = null;
+    const vikid = new Promise(r => { vakt = setInterval(() => {
+      const d = document.getElementById('_cfm-dialog');
+      if (!gluggi) gluggi = d; else if (d !== gluggi) r(false);
+    }, 150); });
+    try { return !!(await Promise.race([spurning(), vikid])); } finally { clearInterval(vakt); _spurt = false; }
+  }
+  // 22 kg í einum kút: spurt áður en magnið fer í vistun. „Laga" tekur töluna út og stöðvar það sem beið eftir vistuninni.
+  async function spyrjaUmThyngd(b, storir) {
+    let ok = true;
+    _magnRod.push(b);
+    try {
+      for (const [i, x] of storir) {
+        if (await spyrja(() => Kutar.staerdOk(x.n, x.ein))) x.ein = 0;
+        else { b.m.delete(i); ok = false; }
+      }
+    } finally { _magnRod.splice(_magnRod.indexOf(b), 1); }
+    if (!ok) teiknaOpid();
+    return (b.m.size ? await vistaBunka(b) : true) && ok;
+  }
+  function taemaMagn() {
+    const b = _magnBid;
+    if (!b || !b.m.size) { _magnBid = null; if (b) clearTimeout(b.t); return afslVistun ? afslVistun.then(() => true, () => false) : Promise.resolve(true); }
+    clearTimeout(b.t);
+    const storir = [...b.m].filter(([, x]) => x.ein && x.n * x.ein > 10);
+    if (storir.length && _spurt) { b.t = setTimeout(taemaMagn, 700); return Promise.resolve(false); }
+    _magnBid = null;
+    return storir.length ? spyrjaUmThyngd(b, storir) : vistaBunka(b);
+  }
+  function vistaBunka(b) {
+    _magnRod.push(b);
+    const fyrri = afslVistun;
+    const vistun = afslVistun = (async () => {
+      if (fyrri) await fyrri.catch(() => {});
+      let n = 0;
+      try { for (const [i, x] of b.m) if (await vistaMagn(b, i, x)) n++; if (n) toast('Magn vistað'); }
+      finally { _magnRod.splice(_magnRod.indexOf(b), 1); }
+    })();
+    return vistun.then(() => true, error => {
+      alert('Magnið vistaðist ekki. ' + (error.message || error));
+      if (S.salaNum === b.num) saekjaSolu(b.num, true);
+      return false;
+    }).then(ok => {
+      if (afslVistun === vistun) { afslVistun = null; if (S.id === b.id && !_magnBid) teiknaSidar(); }
+      return ok;
+    });
+  }
   async function vistaAfslatt(el, key) {
     const P = pricing();
     if (!P) return;
-    const d = P.afslPct(el.value), i = +el.dataset.i;
-    const id = S.id, fyrriVistun = afslVistun;
+    const d = P.afslPct(el.value), i = +el.dataset.i, verd = parseFloat(String(el.value).replace(',', '.'));
+    if (key === 'sala-verd' && !(verd >= 0)) { teikna(); return; }
+    const id = S.id, num = S.salaNum, sp = sporSkjas(), hl = key === 'hlut-afsl' ? finna(el.dataset.j, el.dataset.u).u : null;
+    // Agnar 28.12.2026: „mikil hætta að tvöfalda afsláttinn". Beri línur þegar sinn eigin er spurt áður en annar leggst ofan á.
+    if (key === 'sala-allt' && d > 0 && linurSolu().some(x => x.d > 0)) {
+      const t = 'Línur á sölunni bera þegar eigin afslátt. ' + String(d).replace('.', ',') + ' % leggst ofan á hann. Setja samt?';
+      if (_spurt) toast('Svaraðu spurningunni fyrst og sláðu afsláttinn svo inn aftur.', true);
+      if (!(await spyrja(() => window.Confirm && Confirm.show ? Confirm.show(t, { okText: 'Setja afslátt' }) : window.confirm(t)))) { teiknaOpid(); return; }
+    }
+    taemaMagn();
+    const fyrriVistun = afslVistun;
     el.disabled = true;
     const vistun = afslVistun = (async () => {
       if (fyrriVistun) await fyrriVistun.catch(() => {});
-      if (S.id !== id) return;
-      if (key === 'hlut-afsl') {
-        const { u } = finna(el.dataset.j, el.dataset.u);
+      if (key === 'hlut-afsl') {   // spjaldinu kann að hafa verið lokað á meðan; breytingin vistast samt
+        const u = hl;
         if (!u || !u.parts?.[i] || P.afslPct(u.parts[i].discount_pct) === d) return;
         const parts = u.parts.map((p, j) => j === i ? { ...p, discount_pct: d } : p);
         const r = await DB.sb.from('verklidur').update({ parts }).eq('id', u.id)
@@ -878,34 +1030,29 @@ input,textarea{font-family:inherit}
         if (r.error || !r.data) throw new Error(r.error?.message || 'Varahlutunum var breytt annars staðar.');
         u.parts = parts;
       } else {
-        const synileg = S.sala;
-        const r = await saekjaFerskaSolu(synileg.num);
-        const fersk = r.data;
-        if (r.error || !fersk || fersk.updated_at !== synileg.updated_at || !fersk.linur?.[i]) {
-          throw new Error('Salan hefur breyst. Opnaðu verkið aftur.');
-        }
-        if (salaLaest(fersk) || window.SaleEditor?.erIPayday?.(fersk) !== false ||
-            (fersk.krafa_sendir_at && Date.now() - Date.parse(fersk.krafa_sendir_at) < 180000)) {
-          throw new Error('Salan er greidd, send eða í sendingu.');
-        }
-        const lina = P.opnaVerðlínu(fersk.linur[i]);
-        if (P.afslPct(lina.discount_pct) === d) return;
-        const linur = fersk.linur.slice();
-        linur[i] = P.vistaVerðlínu({ ...lina, discount_pct: d });
-        const breyting = samtolurSolu(fersk, linur);
-        let q = DB.sb.from('solur').update(breyting).eq('id', fersk.id)
-          .is('paid_at', null).is('krafa_sent_at', null).is('invoiced_at', null).is('dk_invoice_id', null);
-        q = fersk.updated_at == null ? q.is('updated_at', null) : q.eq('updated_at', fersk.updated_at);
-        const vistud = await q.select('*').maybeSingle();
-        if (vistud.error || !vistud.data) throw new Error(vistud.error?.message || 'Sölunni var breytt annars staðar.');
-        if (S.id === id) S.sala = vistud.data;
-        document.dispatchEvent(new CustomEvent('sale-edited'));
+        await breytaSolu(num, fersk => {
+          if (key !== 'sala-allt' && spor(fersk.linur) !== sp) throw new Error('Línunum á sölunni var breytt annars staðar.');
+          if (key === 'sala-allt') return P.afslPct(100 * (+fersk.afslattur || 0) / ((+fersk.afslattur || 0) + (+fersk.samtals || 0) || 1)) === d ? null : samtolurSolu(fersk, fersk.linur || [], d);
+          const lina = fersk.linur?.[i] && P.opnaVerðlínu(fersk.linur[i]);
+          if (!lina) throw new Error('Línan fannst ekki á sölunni.');
+          if (key === 'sala-verd') {
+            const an = verd / (1 + (lina.vsk_pct ?? 24) / 100);
+            if (Math.abs((+lina.unit_price_ex_vat || 0) - an) < 0.005) return null;
+            lina.unit_price_ex_vat = an;
+          } else {
+            if (P.afslPct(lina.discount_pct) === d) return null;
+            lina.discount_pct = d;
+          }
+          const linur = fersk.linur.slice();
+          linur[i] = P.vistaVerðlínu(lina);
+          return samtolurSolu(fersk, linur);
+        });
       }
-      toast('Línuafsláttur vistaður');
+      toast(key === 'sala-verd' ? 'Verð vistað' : key === 'sala-allt' ? 'Afsláttur á allt vistaður' : 'Línuafsláttur vistaður');
     })();
     try { await afslVistun; }
     catch (error) {
-      alert('Afslátturinn vistaðist ekki. ' + error.message);
+      alert((key === 'sala-verd' ? 'Verðið' : 'Afslátturinn') + ' vistaðist ekki. ' + error.message);
       if (S.id === id && S.salaNum) saekjaSolu(S.salaNum, true);
     } finally {
       if (afslVistun === vistun) {
@@ -1280,6 +1427,9 @@ input,textarea{font-family:inherit}
     }
     const a = el.dataset.a, job = DB.getJob(S.id);
     if (!job) return;
+    // Allt sem var verið að slá inn (magn, verð, afsláttur) fer á söluna áður en næsta skref les hana.
+    if (_spurt) return;
+    if ((_magnBid || afslVistun) && !/^(loka|opna|meira|velja|velja-oll|prenta|prenta-breyta|lengd)$/.test(a) && !(await taemaMagn())) return;
     if (a !== 'prenta' && a !== 'prenta-breyta' && a !== 'lengd' && S.prenta && !el.closest('.pmenu')) { S.prenta = false; S.prentaBreyta = false; }
     switch (a) {
       case 'loka': loka(); return;
@@ -1371,13 +1521,15 @@ input,textarea{font-family:inherit}
   }
   function onChange(e) {
     const k = e.target && e.target.dataset ? e.target.dataset.k : null;
-    if (k === 'sala-afsl' || k === 'hlut-afsl') vistaAfslatt(e.target, k);
+    if (k === 'sala-afsl' || k === 'hlut-afsl' || k === 'sala-allt' || k === 'sala-verd') vistaAfslatt(e.target, k);
+    else if (k === 'sala-magn') { const x = linurSolu()[+e.target.dataset.i]; if (x && !(+e.target.value > 0 && +e.target.value <= 9999)) e.target.value = x.q; taemaMagn(); }
     else if (k === 'thyngd') vistaKg(e.target);
     else if (k === 'nafn') vistaVidsk('nafn', String(e.target.value || '').trim());
     else if (k === 'simi-verk') vistaVidsk('simi', String(e.target.value || '').trim());
   }
   function onInput(e) {
     const t = e.target, k = t && t.dataset ? t.dataset.k : null;
+    if (k === 'sala-magn') magnSlegid(t);
     if (k === 'nota') { clearTimeout(_notaT); const jid = t.dataset.j, v = t.value; _notaT = setTimeout(() => vistaNotu(jid, v), 900); }
   }
   function onFocusOut(e) {
@@ -1417,6 +1569,7 @@ input,textarea{font-family:inherit}
   }
   function loka(fraCounter) {
     if (!S.id) return;
+    taemaMagn();
     clearTimeout(_notaT);
     const ta = rot && rot.querySelector('[data-k="nota"]');
     if (ta) vistaNotu(ta.dataset.j, ta.value);

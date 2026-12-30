@@ -188,8 +188,7 @@
     const g = Math.max(0, Math.round(+gross || 0));
     if (!a0) return 0;
     const g0 = Math.round(+(sale && sale.samtals) || 0) + a0;
-    const pr = g0 > 0 ? 100 * a0 / g0 : 0;
-    const pct = pr && Math.abs(pr - Math.round(pr)) < 0.06 ? Math.round(pr) : 0;
+    const pct = heilPrs(a0, g0);
     return Math.max(0, Math.min(g, pct ? a0 + Math.round((g - g0) * pct / 100) : a0));
   }
   /* ── ÞJÓNUSTA TÆKIS VIÐ AFHENDINGU (17.11.2026) ────────────────────────────────────────────────────────────────
@@ -298,6 +297,9 @@
     document.head.appendChild(st);
   }
   // Samtala einnar sölulínu m. vsk, að frádregnum línuafslætti (17.11.2026). Sama regla og calcTotals/finalizePickup.
+  // Er afsláttur a af grunni g heil prósenta? ±0,06 stig eða rúnnun að heilli krónu: 10 % af 496 kr er 50 kr (10,08 %) og taldist áður föst krónutala.
+  // Orðrétt eins í 430 (próf ber þær saman).
+  const heilPrs = (a, g) => { const n = a > 0 && g > 0 ? Math.round(100 * a / g) : 0; return n && (Math.abs(100 * a / g - n) < 0.06 || Math.abs(a - g * n / 100) <= 0.501) ? n : 0; };
   const afslPct = value => Math.max(0, Math.min(100, parseFloat(String(value ?? '').replace(',', '.')) || 0));
   const vskHlutfall = l => (l.vsk_pct == null ? 24 : +l.vsk_pct) / 100;
   const nettVerd = l => {
@@ -470,8 +472,7 @@
     pickupDiscReplace = false;
     const origAfslKr = Math.max(0, Math.round(+(sale && sale.afslattur) || 0));
     const origGross = Math.round(+(sale && sale.samtals) || 0) + origAfslKr;
-    const origPctRaw = (origAfslKr && origGross > 0) ? 100 * origAfslKr / origGross : 0;
-    const origPctClean = origPctRaw && Math.abs(origPctRaw - Math.round(origPctRaw)) < 0.06 ? Math.round(origPctRaw) : 0;
+    const origPctClean = heilPrs(origAfslKr, origGross);
     if (origAfslKr && !pickupDiscountPct && !pickupDiscountKr) {
       if (origPctClean) pickupDiscountPct = origPctClean;
       else pickupDiscountKr = origAfslKr;

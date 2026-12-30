@@ -16,6 +16,7 @@
 .vl{--vl-b:28px;--vl-mw:36px;--vl-mh:28px;--vl-mf:13px;--vl-vw:62px;--vl-aw:44px;--vl-vh:22px;--vl-vf:12px;position:relative;display:flex;align-items:center;gap:10px;box-sizing:border-box;
 background:#f8fafc;border:1px solid #e9eef3;border-left:4px solid var(--vl-c,#475569);border-radius:10px;padding:7px 36px 7px 10px;margin-bottom:6px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
 .vl.dauf{opacity:.55}
+.vl input::-webkit-inner-spin-button,.vl-par input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .vl-m{flex:1;min-width:0}
 .vl-heiti,.vl-nafn{font-family:"IBM Plex Sans",system-ui,sans-serif}.vl-heiti{font-size:13px;font-weight:700;line-height:1.25;color:#0f172a;overflow-wrap:break-word}
 .vl-undir{display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px;margin-top:3px;font-family:${MONO};font-size:12px;color:#475569}
@@ -28,6 +29,7 @@ background:#f8fafc;border:1px solid #e9eef3;border-left:4px solid var(--vl-c,#47
 .vl input:focus-visible,.vl button:focus-visible{outline:2px solid #141822!important;outline-offset:-1px}
 .vl.les{--vl-aw:38px;padding-right:10px}.vl.les .vl-magnt{width:34px}
 .vl-haus.les{padding-right:10px}.vl-haus.les>:nth-child(2){width:34px}
+.vl.tvo{flex-wrap:wrap;gap:6px 10px;padding-right:10px}.vl.tvo .vl-m{flex:1 1 100%}.vl.tvo .vl-tot{margin-left:auto;width:auto}
 @media (pointer:coarse),(max-width:760px){
 .vl{--vl-b:46px;--vl-mw:52px;--vl-mh:46px;--vl-mf:17px;--vl-vw:84px;--vl-aw:62px;--vl-vh:44px;--vl-vf:16px}
 .vl:not(.les){flex-wrap:wrap;gap:8px 10px;padding-right:10px}
@@ -82,7 +84,8 @@ background:#f8fafc;border:1px solid #e9eef3;border-left:4px solid var(--vl-c,#47
   // Næsta magn við − / +: aldrei undir 1 (línu er eytt með ✕, ekki með því að telja niður).
   const naesta = (v, d) => { const n = parseFloat(v) || 0; return d < 0 && n && n <= 1 ? n : Math.max(1, Math.round((n + d) * 100) / 100); };   // − hækkar aldrei magn undir 1
   document.addEventListener('click', e => {
-    const b = e.target && e.target.closest && e.target.closest('.vl-dn,.vl-up'); if (!b) return;
+    const t = (e.composedPath && e.composedPath()[0]) || e.target;   // Verkspjaldið er í shadow DOM; þar er e.target hýsillinn
+    const b = t && t.closest && t.closest('.vl-dn,.vl-up'); if (!b) return;
     const i = b.parentElement.querySelector('.vl-magn'); if (!i || i.disabled) return;
     const n = naesta(i.value, b.classList.contains('vl-up') ? 1 : -1);
     if (String(n) === i.value) return;

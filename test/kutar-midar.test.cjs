@@ -78,7 +78,7 @@ test('röð: V1 á undan V2 og V10, eydd tæki ekki með', () => {
 // ── þyngdin skráð: kútur, sölulína, samtölur og verð verksins saman ─────────────────────────────────────────
 const V430 = fs.readFileSync(path.join(__dirname, '..', 'js', 'patches', '430-verkspjald.js'), 'utf8').replace(/\r\n/g, '\n');
 const bitur = (fra, til) => { const i = V430.indexOf(fra); return V430.slice(i, V430.indexOf(til, i)); };
-const sala430 = vm.runInNewContext('(() => {' + bitur('  function samtolurSolu(', '  // Skrifar breyttar línur') + 'return { samtolur: samtolurSolu, laest: salaLaest }; })()');
+const sala430 = vm.runInNewContext('(() => {' + /const heilPrs = .*;/.exec(require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/patches/430-verkspjald.js'), 'utf8'))[0] + bitur('  function samtolurSolu(', '  // Skrifar breyttar línur') + 'return { samtolur: samtolurSolu, laest: salaLaest }; })()');
 
 function grunnur(t, bilun = {}) {
   const skrif = [];
