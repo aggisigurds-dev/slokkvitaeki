@@ -171,3 +171,5 @@ SKRÁÐ:      <N kunni-færslur / „ekkert nýtt“>
 - **30.12.2026** — Skýrslur „unnar eftir á upp úr reikningi“ (28.12.2026) og reikningar skrifaðir eftir skýrslu eru afleiddar, ekki sér heimild. Skýrsla fjölnotahúss getur legið á húsfélaginu: leitaðu eftir heimilisfangi, ekki aðeins fyrirtaeki_id.
 
 - **30.12.2026** — „Rangt heimilisfang“ er oft greiðandi skráður sem staður. Leitaðu fyrst að staðnum undir öðru nafni og að eyddum systurröðum á sömu kennitölu áður en röð er færð.
+
+- **30.12.2026** — Skjöl borin við kerfið (mappa, listi, Drive): paraðu per STAÐ, ekki per kennitölu, og lestu innihaldið (kt, heimilisfang, ár). Skýrslur hanga oft á gömlum eða eyddum röðum, svo „vantar“ reynist oft rangt (30.12: 28 sýndust vanta 2025, engin gerði það). Skráarheitið ræður hvorki stað né ári.
