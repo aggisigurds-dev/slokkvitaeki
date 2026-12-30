@@ -154,3 +154,9 @@ SELECT * FROM service_prices WHERE service_kind = '<service_kind>' ORDER BY vend
 - **28.12.2026** — Teikningaborð geta borið rangt hús (11 af 12 grunuðum): berðu götu og húsnúmer í nafnreit blaðsins við staðinn. Við skipti á blaði: afrit raðarinnar fyrst, merki og veggir talin fyrir og eftir, vinnumynd hæðarinnar fjarlægð. forsmidaAllar er ekki kölluð, svo ekki ætla að vinnumyndir smíðist sjálfar.
 
 - **28.12.2026** — EI 60 á teikningu þýðir ekki tvöfalda grind: tvær venjulegar 13 mm plötur hvorum megin á einfaldri grind eru EI 60, og þykktin í hurðarkarmi sker úr (12 til 15 cm einföld, 19 cm eða meira líklega tvöföld). F30 er þýskur flokkur og er aldrei borinn saman við EI 60. Eigi að hækka eldri veggi: lestu öll teikningasett hússins, finndu hvaða ár hver merking birtist fyrst og nefndu hvaða vegg á að opna fyrst (verkferli/hus-og-breytingar.md, 6. þrep). Skjalasafn Reykjavíkur raðar á lóð, ekki hús, svo nafnreitur blaðsins ræður (verkferli/finna-teikningar.md). [C#5346, C#5350]
+
+- **30.12.2026** — TurboPaint-próf: /kjarni/turbopaint án ?uttekt= opnar síðasta borð annars notanda. Autt borð í prófi: „Verkefni“ → „Nýtt verkefni“, og hætta ef borðið er ekki tómt. Mæla rýmafjölda bæði með yfirförnum veggjum og beint úr greiningu (1404, 1. hæð: 23 á móti 4–13); talan úr yfirförnum veggjum ein segir ekki hvað notandinn fær.
+
+- **30.12.2026** — Margar hauslausar hleðslur í röð kveikja öryggisáskorun Vercel á kjarni.vercel.app (403) og síðan lifnar þá aldrei við. slokkvitaeki.vercel.app svaraði 200 á sama tíma: nota það lén í prófum og fækka hleðslum.
+
+- **30.12.2026** — „N greiningar án PDF“ úreldist á dögum: telja upp á nýtt úr bunadargreining á móti geymslunni áður en talan er endurtekin (30.12.: 4 með tæki, 104 án tækja). Hveragerði og Árborg: teikn-listi með landnr + svf; curl í Git Bash brenglar íslenska stafi, nota Node fetch.
