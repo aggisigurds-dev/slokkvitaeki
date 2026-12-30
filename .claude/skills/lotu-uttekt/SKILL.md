@@ -79,6 +79,9 @@ Skráð 11.11.2026 að ósk Agnars („Sessions úttekt í þekkingargrunn"). By
 - **Kennitalan í kúnnaminni er skráð MEÐ bandstriki.** `charlize_yfirlit(kt)` les með nákvæmum samanburði. 16.11. báru
   79 færslur kt án bandstriks og 14 félög áttu minni í báðum sniðum (176 „félög" eftir streng, 162 í raun); þær voru
   samræmdar. Skrifirðu með SQL: bandstrik.
+- **Stök lotulokun er ekki lotuúttekt (30.12.2026).** Loki Agnar EINNI lotu og þetta ferli er notað á hana eina:
+  skrifaðu hvorki Charlize-færslu með topic `lotuuttekt` né `verkferli_keyrslur`. Skref 1 byrjar næstu úttekt frá
+  nýjustu slíku færslunni og myndi sleppa öllum hinum lotunum frá síðustu alvöru úttekt.
 
 - **Lota sem spannar vikur (30.12.2026):** „eftir“-atriði úr eldri samantektum eru oftast leyst í millitíðinni. Mældu hvert
   þeirra áður en það fer á Verkefnalistann eða í minnið; annars fer úrelt verk á listann.

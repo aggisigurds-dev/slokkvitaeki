@@ -5,7 +5,7 @@
 > Breyting hér tapast við næstu uppfærslu. Til að bæta við staðreynd:
 > `node tools/minni.cjs --skra "..." --topic <efni>`
 
-Sótt 2026-12-30 13:57 · 5013 virkar staðreyndir — 1989 prentaðar hér
+Sótt 2026-12-30 13:59 · 5013 virkar staðreyndir — 1989 prentaðar hér
 
 > ⚠ **Bókin er ekki allt minnið:** 292 eldri staðreyndum er sleppt (mest 40 í hverju efni) og kúnnaminnið (2682 færslur) er aldrei skrifað hingað.
 > Finnist ekkert hér er það ekki sönnun um að ekkert sé skráð — leitaðu í allri töflunni:
