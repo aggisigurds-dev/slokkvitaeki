@@ -574,6 +574,11 @@
           </div>
         </div>
         ${!locked && !_sale.is_credit && window.KrafaNetfang ? '<div id="_se-netfang" style="max-width:520px' + (_sale.greitt_med === 'reikningur' ? '' : ';display:none') + '">' + KrafaNetfang.html('_se-netfang-inp', { input: inputStyle }) + '</div>' : ''}
+        ${!locked ? `<div style="max-width:520px;margin-top:10px">
+          <label for="_se-vegna" style="display:block;font-size:12.5px;font-weight:700;color:#2b313c;margin-bottom:4px">Vegna</label>
+          <textarea id="_se-vegna" rows="1" placeholder="t.d. verkbeiðni 123" style="${inputStyle};height:auto;min-height:44px;resize:vertical;line-height:1.4">${esc(vegnaUr(_sale.athugasemdir))}</textarea>
+          <div style="font-size:12.5px;color:#4a5363;margin-top:3px">Prentast á reikninginn og fer með kröfunni.</div>
+        </div>` : ''}
       </div>
 
       <div style="background:#fff;border:1px solid rgba(20,24,34,.14);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 16px -10px rgba(0,0,0,.25);padding:12px 14px 14px;margin-bottom:10px">
@@ -995,6 +1000,8 @@
     const addBtn = _dlg.querySelector('#_se-add-line');
     if (addBtn) addBtn.addEventListener('click', addLine);
 
+    const vegna = _dlg.querySelector('#_se-vegna');
+    if (vegna) vegna.addEventListener('input', () => { _sale.athugasemdir = vegnaI(_sale.athugasemdir, vegna.value); renderNotesLog(); synaMismun(); });
     const noteBtn = _dlg.querySelector('#_se-note-add');
     if (noteBtn) noteBtn.addEventListener('click', addNote);
     const noteInp = _dlg.querySelector('#_se-note-new');
@@ -1042,6 +1049,22 @@
     renderLines();
   }
 
+  // 30.12.2026 (Agnar: „þurfti að setja eftirá Vegna einhvers"): „Vegna"-textinn er línurnar FREMST í athugasemdir, á undan fyrstu innri
+  // færslu. Athugasemd úr „+ Bæta við" fær tímastimpil og payday-push klippir allt frá honum (hreinsaNotu), svo hún kemst aldrei á kröfuna.
+  /* vegna:byrjun */
+  const INNRI_FAERSLA = /^\s*(?:\[|Kt[:.]|Greiðsla:|Viðbót:|Afsláttur|Ekki afhent:|Athugasemd:|Drög\s*[—–-]\s*bíður|[⚠❗\s]*ÓGREITT)/i;
+  function vegnaHlutar(a) {
+    const l = String(a == null ? '' : a).replace(/\r/g, '').replace(/[ \t]*(\[(?:Sótt|20\d\d-\d\d-\d\d))/g, '\n$1').split('\n').filter(x => x.trim() !== '');
+    const i = l.findIndex(x => INNRI_FAERSLA.test(x));
+    return i < 0 ? [l, []] : [l.slice(0, i), l.slice(i)];
+  }
+  function vegnaUr(a) { return vegnaHlutar(a)[0].join('\n').trim(); }
+  function vegnaI(a, texti) {
+    const v = String(texti || '').replace(/^\s*vegna(?::\s*|\s+)/i, '').split('\n').map(x => x.trim()).filter(Boolean);   // „vegna" prentast á undan
+    return v.concat(vegnaHlutar(a)[1]).join('\n');
+  }
+  /* vegna:endir */
+
   function addNote() {
     const inp = _dlg.querySelector('#_se-note-new');
     if (!inp) return;
@@ -1071,7 +1094,8 @@
     const log = _dlg && _dlg.querySelector('#_se-notes-log');
     if (!log) return;
     const locked = laest();
-    const lines = noteLines();
+    const vegnaLinur = locked ? 0 : vegnaHlutar(_sale.athugasemdir)[0].length;   // þær standa í „Vegna"-reitnum
+    const lines = noteLines().slice(vegnaLinur);
     if (!lines.length) { log.style.display = 'none'; log.innerHTML = ''; return; }
     log.style.display = 'block';
     log.innerHTML = lines.map((line, i) => `
@@ -1081,7 +1105,7 @@
       </div>`).join('');
     if (!locked) {
       log.querySelectorAll('button[data-action="rm-note"]').forEach(btn => {
-        btn.addEventListener('click', () => removeNote(+btn.dataset.i));
+        btn.addEventListener('click', () => removeNote(+btn.dataset.i + vegnaLinur));
       });
     }
   }
@@ -1092,7 +1116,7 @@
     const ok = (window.Confirm && Confirm.show) ? await Confirm.show(msg) : window.confirm(msg);
     if (!ok) return;
     const log = _dlg && _dlg.querySelector('#_se-notes-log');
-    const row = log && log.querySelector('._se-note-row[data-i="' + idx + '"]');
+    const row = log && log.querySelector('._se-note-row[data-i="' + (idx - (laest() ? 0 : vegnaHlutar(_sale.athugasemdir)[0].length)) + '"]');
     const commitRemoval = () => {
       const cur = noteLines();
       cur.splice(idx, 1);
