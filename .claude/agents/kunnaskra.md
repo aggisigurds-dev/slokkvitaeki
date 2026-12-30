@@ -191,6 +191,12 @@ með `er_i_thjonustu=true`** („Fyrirtæki í þjónustu" — þjónustukúnnar
 snýst um). **`vidskiptavinir` er LÆGSTA þrepið** (einstaklingar/legacy) — ekki nota
 sem aðal-uppflettingu eða fyrsta svar við „hvar eru viðskiptavinirnir".
 
+**Leiðrétt 30.12.2026:** skjárinn „Allir viðskiptavinir" (patch 157) les `fyrirtaeki`
+(`Companies.list`), ekki `customers_base` — röð sem er aðeins í `customers_base` sést þar ekki.
+**Regla Agnars (09.09.2026):** allt með kennitölu á heima í `fyrirtaeki` og fær customer_id strax
+við sölu, með síma og netfangi; `vidskiptavinir` er dauður rusl-flokkur. Undantekningar:
+„Afgreiðsla án stofnunar" (neðar) og nafnlaus búðarsala á 999999-9999. [C#5647]
+
 **🗺️ Kerfis-kort** — lifandi einnar-síðu yfirlit yfir ALLA viðskiptavini + tengingar
 + heilsu (2023–2026 skjöl per ár, ótengd/tvítök/án-kt flögg). Á **brunaholf.netlify.
 app/kerfiskort.html** (Brunahólf-megin, því skjöl/Drive-tólin lifa þar). Sýnin
@@ -417,3 +423,4 @@ Fylltu tómt `customers_base.netfang` aðeins þegar bara einn staður er á kt.
 
 - **Áður en sagt er „tvítekin tæki“** (27.11.2026): berðu skrána saman við reikning og skýrslu-PDF. Þá var skráin rétt og aðeins `skyrsla_taeki_alls` á skjalinu röng.
 
+- **30.12.2026** — Kennitala sem er skráð við AFHENDINGU (121 „Sótt ✓“) stofnar engan viðskiptavin: sé engin staðarröð með kt situr salan án customer_id, og ný sala sem verður til þar fær alltaf customer_id null. Aðeins pos.js og POS-leitin (114) stofna (09.09). „Gloppan er lokuð“ á því aðeins við kassann; opið á Verkefnalistanum (04b0b382). [C#5648] (js/patches/121-pickup-checkout.js)
