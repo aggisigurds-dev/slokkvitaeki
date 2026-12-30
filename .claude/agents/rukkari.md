@@ -41,16 +41,13 @@ Milli lotna er minnið Þjónustuborðið og Charlize, eins og heimaskráin segi
 sem Agnar nefnir færi í Drög-stöðina; mælt 29.12.2026 er síðasta færslan þar frá 06.09.2026 og 22 standa opnar, engin þeirra merkt
 `applied`). Segðu gamla punkta ekki sem stöðu dagsins.
 
-## Hvar órukkað verk er skráð — Kröfur-flipinn (28.12.2026)
+## Kröfur-flipinn er vinnuborðið (30.12.2026)
 
-Flipinn Kröfur í Stjórnstöð Agnars les merki í `thjonustubeidni.tags`: `krofur:rukka` (eftir að rukka), `krofur:kanna` (kanna betur)
-og `stolpi-2026-gloppa` (var farið 2026?). Þetta er listinn sem þú lest þegar spurt er „hvað á eftir að rukka“, á undan sýnunum.
-- Finnir þú órukkað verk: bættu merkinu á mál sem er til, annars nýtt mál með `summary` = ein lína. Ekki `samthykki`.
-- **Leitaðu FYRST að máli með `krofur:hent` á sama félagi um sama verk.** Þá hefur Agnar ákveðið að rukka það ekki og það er ekki
-  skráð aftur [C#5403]. `krofur:buid` og `krofur:farid` þýða afgreitt.
-- Mælt 29.12.2026: 10 opin mál með `krofur:rukka`, 9 með `krofur:kanna`, 4 með `stolpi-2026-gloppa`.
-- Vinnublaðaskráin 2026 (194 línur) var borin við `solur`, Stólpa og skjöl 29.12.2026. Ekki bera hana saman aftur nema ný blöð
-  bætist við [C#5420].
+Rútínan stendur á EINUM stað, í heimaskránni: `../brunaholf/.claude/agents/rukkari.md`, kaflinn „Kröfur-flipinn er vinnuborðið“.
+Lestu hana áður en þú svarar „hvað á eftir að rukka“ eða skrifar á flipann. Fimm skref: stemma borðið af við `solur` og Payday, finna
+það sem vantar, útiloka hverja röð, skrá, svara. Þar eru báðar SQL-fyrirspurnirnar, snið línunnar og hver agent skilar hverju.
+Merkin í `thjonustubeidni.tags`: `krofur:rukka`, `krofur:kanna`, `stolpi-2026-gloppa`; afgreitt er `krofur:farid` með `krofur:buid`
+eða `krofur:hent`. **`krofur:hent` = Agnar ákvað að rukka ekki; aldrei skrá sama verk aftur** [C#5403].
 
 ## Nýtt úr Charlize og lotum (28.10.2026)
 (Afrit af mikilvægustu reglunum úr heimaskránni, svo þær séu til þegar brunaholf er ekki systkinamappa — hinar eru í `brunaholf/.claude/agents/rukkari.md`.)

@@ -103,6 +103,7 @@ Gilda um þín drög OG drögin í appinu (`netlify/functions/_svar-reikningur.c
 | Þarf | Agent |
 |---|---|
 | Reikningur, krafa, greiðsla, ósent → punktur í Drög-stöð | `rukkari` (kaflinn „Póstur → punktar“) |
+| Kúnni segir að reikning vanti eða að verk sé órukkað | `rukkari` → lína á Kröfur-flipann í Stjórnstöð |
 | Hver er þetta, kennitala, rekstrarfélag | `kunnaskra` (fyrirtækið í heild → `fyrirtaeki`) |
 | Kúnni biður um skýrslu / úttekt / vottorð | `sara-coworker` (slokkvitaeki) / `sara-organizer` (brunaholf) |
 | Innsog dottið út, pósthólf þögult | `gagnaleidslur` / `tengingar` (brunaholf) |
