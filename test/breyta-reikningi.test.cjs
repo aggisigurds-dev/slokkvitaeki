@@ -91,6 +91,7 @@ function grunnur(upphaf) {
     constructor(t) { this.t = t; this.sia = []; }
     select() { return this; }
     eq(k, v) { this.sia.push((r) => String(r[k]) === String(v)); return this; }
+    like(k, v) { this.sia.push((r) => String(r[k] || '').startsWith(v.replace(/%$/, ''))); return this; }
     rows() { return (db[this.t] || []).filter((r) => this.sia.every((f) => f(r))).map((r) => ({ ...r })); }
     maybeSingle() { const x = this.rows(); return Promise.resolve({ data: x[0] || null, error: null }); }
     then(res, rej) { return Promise.resolve({ data: this.rows(), error: null }).then(res, rej); }

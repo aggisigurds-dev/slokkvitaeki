@@ -895,6 +895,13 @@ Lota 6 (álagspróf á Test fyrirtæki) hafði ekki keyrt söluflæðin þegar �
 > gamla reikningsins. **Heil leið:** Kröfu-vinnugluggi (369) → „✎ Breyta úttektarreikningi“ (önnur úrræði eða „+ Mál“).
 > Vistað sem tegund `annad` með `gogn.undirtegund='breyta_uttekt'`. Kredit og sending eru alltaf Agnars.
 
+> **BREYTT Í SAMA GLUGGA 30.12.2026 (Agnar: „bakfæra gamla og gera nýja innan sama gluggans … og sýna þá afslættina þarna").**
+> „Breyta" á lokaðri sölu opnar ritilinn breytanlegan: greidd kort-/reiðufjársala án Payday, eða SEND ógreidd krafa. Línur, afsláttur, greiðslumáti og
+> kúnni breytast á staðnum og „Bakfæra R-… og gera nýjan" klárar bæði í einni staðfestingu (röð 580). Greidd KRAFA og 0 kr sala eru áfram læstar.
+> Afsláttur sést á HVERRI línu; gamall heildarafsláttur er færður á línurnar þegar samtalan helst upp á krónu, annars stendur „−21,6 % heild" við línuna.
+> „Bakfæra og nýtt" er farið úr Hreyfingarlista. Stöðvist röðin: opnaðu nýju söluna og ýttu á „Klára bakfærslu á R-…". Posinn er ekki snertur, og nýja
+> kortasalan sést sem „ekki í posa" þar til parað er aftur (`matched_sala_id` situr á gömlu sölunni).
+
 > **NÝ LEIÐ 17.12.2026 — „Breyta reikningi“ í EINNI staðfestingu (Agnar: „ýta á breyta … rauður border í breytingamode … þegar staðfest, þá komi
 > ný skýrsla, reikningur sem yfirskrifar hið fyrra, … afturkallar úr payday ef þarf, og sé bara tilbúið í kröfuyfirliti strax").**
 > `js/patches/580-breyta-reikningi.js` + 142. „Breyta sölu" í ⋯-valmynd Kröfuyfirlits (166) kallar `BreytaReikningi.opna(num)`: ósendur reikningur

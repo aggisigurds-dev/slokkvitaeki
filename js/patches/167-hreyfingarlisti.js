@@ -355,7 +355,6 @@
     pdf: _ik('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/>'),
     edit: _ik('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),
     kredit: _ik('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'),
-    nyjan: _ik('<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>'),
     meira: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>',
     leit: _ik('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
     csv: _ik('<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>'),
@@ -1136,9 +1135,6 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
     });
     main.querySelector('._hr-posi-para')?.addEventListener('click', e => posiPara(e.currentTarget));
     main.querySelector('._hr-teya-saekja')?.addEventListener('click', e => teyaSaekja(e.currentTarget));
-    main.querySelectorAll('._hr-bakfaera-nyjan').forEach(b => {
-      b.addEventListener('click', () => bakfaeraOgNytt(b.dataset.id));
-    });
     main.querySelectorAll('._hr-bakfaera').forEach(b => {
       b.addEventListener('click', () => bakfaera(b.dataset.id));
     });
@@ -1177,37 +1173,6 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
     if (window.SaleEditor && SaleEditor.openById) SaleEditor.openById(id);
     else alert('Sölu-editor ekki tiltækur.');
   }
-  async function bakfaeraOgNytt(id) {
-    if (!window.CreditInvoice || !CreditInvoice.open) { alert('Kreditfærslueining ekki tiltæk.'); return; }
-    if (typeof window.SalaNyjan !== 'function') { alert('Sala-eining ekki tiltæk.'); return; }
-    const SB = getSB(); if (!SB) return;
-    const r = await SB.from('solur')
-      .select('id,num,customer_nafn,customer_id,customer_kt,samtals,upphaed_an_vsk,vsk_upphaed,linur,greitt_med')
-      .eq('id', id).single();
-    if (r.error || !r.data) { alert('Salan fannst ekki.'); return; }
-    const d = r.data;
-    const lines = Array.isArray(d.linur) ? d.linur : [];
-    CreditInvoice.open({
-      id: d.id, num: d.num, customer: d.customer_nafn, customer_id: d.customer_id,
-      total: +(d.samtals || 0), ex: +(d.upphaed_an_vsk || 0), vsk: +(d.vsk_upphaed || 0),
-      lines, payment: d.greitt_med
-    });
-    // Once the credit modal closes (whether confirmed or cancelled), open a
-    // fresh sale for the same customer with the original lines copied in —
-    // that's the "og nýtt" half of this button (verkefnalisti d18b707d).
-    setTimeout(() => {
-      const modal = document.getElementById('ci-modal');
-      if (!modal) { window.SalaNyjan(d.customer_kt, d.customer_nafn, lines); return; }
-      const obs = new MutationObserver(() => {
-        if (modal.style.display === 'none' || !document.body.contains(modal)) {
-          obs.disconnect();
-          load(_state.month || new Date());
-          window.SalaNyjan(d.customer_kt, d.customer_nafn, lines);
-        }
-      });
-      obs.observe(modal, { attributes: true, attributeFilter: ['style'] });
-    }, 300);
-  }
   async function bakfaera(id) {
     if (!window.CreditInvoice || !CreditInvoice.open) { alert('Kreditfærslueining ekki tiltæk.'); return; }
     const SB = getSB(); if (!SB) return;
@@ -1236,7 +1201,6 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
     if (cls === '_hr-send') return sendReceipt(id);
     if (cls === '_hr-edit') return breytaSolu(id);
     if (cls === '_hr-bakfaera') return bakfaera(id);
-    if (cls === '_hr-bakfaera-nyjan') return bakfaeraOgNytt(id);
   }
 
   // ── Lykiltölur, uppruni, síðasta afgreiðsla ──────────────────────────────────
@@ -1324,17 +1288,11 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
     defs.push({ cls: '_hr-send', extra: 'data-id="' + s.id + '"', ik: 'send', label: 'Kvittun', valmynd: 'Senda kvittun í tölvupósti', title: 'Senda kvittun í tölvupósti' });
     defs.push({ cls: '_hr-view', extra: 'data-id="' + s.id + '"', ik: 'pdf', label: 'PDF', valmynd: 'Skoða / prenta PDF', title: 'Skoða / prenta / vista PDF' });
     if (!s.is_credit) {
-      defs.push({ cls: '_hr-edit', extra: 'data-id="' + s.id + '"', ik: 'edit', label: 'Breyta', valmynd: 'Breyta', title: 'Breyta sölu — óSENDA reikninga má breyta beint' });
+      defs.push({ cls: '_hr-edit', extra: 'data-id="' + s.id + '"', ik: 'edit', label: 'Breyta', valmynd: 'Breyta', title: 'Breyta línum, afslætti eða greiðslumáta. Lokaður reikningur er bakfærður og nýr gerður í sama glugga' });
       defs.push({ cls: '_hr-bakfaera', extra: 'data-id="' + s.id + '"', ik: 'kredit', label: 'Kredit', valmynd: 'Kreditfæra', haetta: true, title: 'Bakfæra (kreditfæra) þennan reikning' });
     }
-    if (!s.is_credit) {
-      // 2026-08-05 (verkefnalisti d18b707d): renamed from "Nýr + kredit" — the
-      // OLD button just opened a blank Sala for the customer with no credit and
-      // no line items, despite its name. Now genuinely bakfærir the original
-      // (same Kredit modal as the ↩ button above) and THEN opens a new sale
-      // with the original's lines already in the cart, obviously labelled.
-      defs.push({ cls: '_hr-bakfaera-nyjan', extra: 'data-id="' + s.id + '"', ik: 'nyjan', label: 'Bakfæra og nýtt', valmynd: 'Bakfæra og nýtt', title: 'Bakfæra þennan reikning OG opna nýja sölu með sömu línum til að breyta' });
-    }
+    // 30.12.2026 (Agnar: „hitt er smá ruglandi"): „Bakfæra og nýtt" opnaði tvo glugga hvorn á eftir öðrum og missti heildarafsláttinn.
+    // „Breyta" gerir nú hvort tveggja í einum glugga (142 bakfaeraOgGeraNyjan).
     return defs;
   }
   function abtn(d) {
@@ -1456,7 +1414,7 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
     const defs = actionDefs(s);
     const d = cls => defs.find(x => x.cls === cls);
     let html = '<div class="hl2-pop-h">Aðgerðir<span>' + esc(s.num || '') + '</span></div>';
-    ['_hr-send', '_hr-edit', '|', '_hr-bakfaera-nyjan', '_hr-bakfaera'].forEach(c => {
+    ['_hr-send', '_hr-edit', '|', '_hr-bakfaera'].forEach(c => {
       if (c === '|') { if (d('_hr-bakfaera')) html += '<div class="hl2-pop-sk" role="separator"></div>'; return; }
       const x = d(c); if (!x) return;
       html += '<button type="button" role="menuitem" class="hl2-mi ' + x.cls + (x.haetta ? ' haetta' : '') + '" ' + x.extra + ' title="' + esc(x.title) + '">' + IKON[x.ik] + '<span>' + esc(x.valmynd || x.label) + '</span></button>';
@@ -1467,7 +1425,7 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
     el.setAttribute('aria-label', 'Aðgerðir fyrir ' + (s.num || ''));
     el.innerHTML = html;
     el.querySelectorAll('.hl2-mi').forEach(b => b.addEventListener('click', () => {
-      const cls = ['_hr-send', '_hr-edit', '_hr-bakfaera-nyjan', '_hr-bakfaera', '_hr-view'].find(c => b.classList.contains(c));
+      const cls = ['_hr-send', '_hr-edit', '_hr-bakfaera', '_hr-view'].find(c => b.classList.contains(c));
       lokaValmynd(false);
       keyra(cls, b.dataset.id);
     }));
@@ -1620,6 +1578,12 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
   document.addEventListener('slokk-viewmode', () => {
     const v = document.getElementById(VIEW_ID);
     if (v && v.classList.contains('active')) { try { render(); } catch (_) {} }
+  });
+
+  // 30.12.2026: sölu breytt eða hún bakfærð úr „Breyta" (142/580) → listinn sýnir nýju og bakfærðu söluna strax.
+  document.addEventListener('sale-edited', () => {
+    const v = document.getElementById(VIEW_ID);
+    if (v && v.classList.contains('active')) load(_state.month || new Date());
   });
 
   window.Hreyfingarlisti = { show, load, lookup: lookupCustomer, posiYfirlit, posiTimabil };

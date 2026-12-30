@@ -48,6 +48,12 @@ krefst(/if \(!breyting\) \{ try \{ document\.dispatchEvent\(new CustomEvent\('sa
 krefst(/const _hamur = !!\(stadfesta && _sale && breytingaHamur\(_sale\)\)/.test(k142), '142: sjálfvirk skýrsla án spurningar má aðeins gilda á staðfestingarleiðinni');
 krefst(/commit\(\{ finalize: false, stadfesta: isUnsentFinal\(_sale\)/.test(k142), '142: „Vista drög" má ekki bera stadfesta');
 
+// 30.12.2026 — breytt innan gluggans: forskoða → spyrja → læsa → endurlesa → insert → commit → röðin.
+const ig = k142.slice(k142.indexOf('async function bakfaeraOgGeraNyjan'));
+const rod = ['BR.forskodaNyjan(', "okText: 'Bakfæra og gera nýjan'", 'kort.inert = true', 'til2 = await leidrettingSemErTil(', '.insert(rod)', 'commit({', 'BR.keyraMedGlugga(nyId)'].map((x) => ig.indexOf(x));
+krefst(rod.every((x, i) => x > 0 && (!i || x > rod[i - 1])), '142: bakfæra og gera nýjan verður að forskoða → spyrja → læsa → endurlesa → skrifa → keyra, í þessari röð');
+krefst(/adrar \|\| \[\]/.test(b) && /onnur\) blockers\.push/.test(b), '580: önnur kláruð leiðrétting á sama reikningi verður að stöðva röðina');
+
 krefst(/opts && opts\.anSpurningar/.test(les('js/patches/516-skyrsla-solu.js')), '516: anSpurningar vantar');
 krefst(/BreytaReikningi\.opna\(num\)/.test(les('js/patches/166-krofu-yfirlit.js')), '166: „Breyta" kallar ekki á BreytaReikningi.opna');
 krefst(/patches\/580-breyta-reikningi\.js/.test(les('index.html', true)), 'index.html hleður ekki 580');
