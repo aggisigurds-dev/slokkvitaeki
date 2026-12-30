@@ -276,6 +276,58 @@ test('langsnið: síða á hlið (A4 297 × 210 mm) prentast á hlið, smækkar 
   assert.match(s602, /doc\.addPage\('a4', ls \? 'landscape' : 'portrait'\)/); assert.match(s602, /0, 0, ls \? 297 : 210, ls \? 210 : 297, undefined, 'FAST'\)/);
 });
 
+// Gluggi fyrir prentprófin: rammi sem „hleðst" um leið og hann er settur á síðuna, með gerviskjali innan í sér. `atvik` skráir röðina
+// (fókus, prentun með titli aðalsíðunnar á þeirri stundu, rammi fjarlægður). o.of: efnið kemst ekki á blað · o.prentBregst: print() kastar.
+function prentgluggi(o) {
+  o = o || {};
+  const atvik = [], timar = [], hlustarar = {}, rammar = [];
+  const hlusta = (n, f) => { (hlustarar[n] = hlustarar[n] || []).push(f); };
+  const d = gerviskjal(['30.12.2026'], 794, { ls: o.ls }); d.title = 'Þjónustubók Dæmi ehf.'; d.fonts = { load: async () => [] };
+  if (o.of) { const fyrri = d.querySelector; d.querySelector = q => (q === '.sida[data-of]' ? d.sidur[0] : fyrri(q)); }
+  const document = { title: 'Slökkvitæki', getElementById: () => null, addEventListener() {}, head: { appendChild() {} }, documentElement: { dataset: {}, appendChild() {} },
+    createElement: t => { const h = { style: {}, setAttribute() {}, appendChild() {}, remove() { atvik.push('rammi-burt'); } }; if (t === 'iframe') { h.contentDocument = d; h.contentWindow = w; rammar.push(h); } return h; },
+    body: { classList: { contains: () => false }, appendChild(h) { if (h.onload) Promise.resolve().then(h.onload); } } };
+  const w = { focus() { atvik.push('fokus'); }, print() { atvik.push('prenta:' + document.title); if (o.prentBregst) throw new Error('prentun ekki leyfð'); }, addEventListener: hlusta };
+  const window = { addEventListener: hlusta, location: { origin: 'https://example.is' }, AppSettings: { path: () => undefined } };
+  const ctx = { window, document, console: { log() {}, warn() {}, error() {} }, setTimeout: (f, ms) => { timar.push({ f, ms }); return timar.length; }, clearTimeout() {}, Promise, Date, URL, Blob, atob, btoa };
+  vm.createContext(ctx); vm.runInContext(s602, ctx); vm.runInContext(s604, ctx);
+  window.BrunavarnaSamningur.leturInnfellt = async () => '@font-face{font-family:Poppins}';
+  const P = window.Skjalasnid;
+  return { S: P, B: window.BrunavarnaSamningur, document, atvik, timar, hlustarar, rammar, html: P.skjal({ titill: 'Þjónustubók Dæmi ehf.', sidur: [P.sida({ titill: 'T', eb: 'E', efni: '', ls: o.ls })] }) };
+}
+
+test('prentun: skjalið er sniðið í földum ramma og prentað þaðan; titillinn er lánaður á meðan og tekið til þegar prentglugganum er lokað', async () => {
+  const p = prentgluggi();
+  assert.strictEqual(await p.S.prenta(p.html), true);
+  assert.deepStrictEqual(p.atvik, ['fokus', 'prenta:Þjónustubók Dæmi ehf.'], 'prentað úr rammanum undir heiti skjalsins (vafrinn nefnir PDF-skrána eftir því); ramminn lifir enn');
+  assert.strictEqual(p.rammar.length, 1); assert.match(p.rammar[0].style.cssText, /left:-9000px/); assert.match(p.rammar[0].style.cssText, /width:794px;height:1123px/);
+  assert.ok(!/<script/i.test(p.rammar[0].srcdoc), 'skriftur skjalsins fara ekki í rammann: sniðið er keyrt utan frá');
+  assert.ok(p.rammar[0].srcdoc.includes('@font-face{font-family:Poppins}') && !/<link /.test(p.rammar[0].srcdoc), 'letrið er fellt inn svo prentunin bíði ekki netsins');
+  p.hlustarar.afterprint.forEach(f => f());   // prentglugganum lokað
+  assert.strictEqual(p.document.title, 'Slökkvitæki'); assert.deepStrictEqual(p.atvik.slice(2), ['rammi-burt']);
+  p.hlustarar.afterprint.forEach(f => f()); p.timar.forEach(t => t.f());
+  assert.strictEqual(p.atvik.filter(a => a === 'rammi-burt').length, 1, 'tiltektin gerist einu sinni');
+  // langsnið: ramminn er jafnbreiður blaðinu
+  const l = prentgluggi({ ls: true }); await l.S.prenta(l.html); assert.match(l.rammar[0].style.cssText, /width:1123px;height:794px/);
+});
+
+test('prentun: vafri sem sendir aldrei afterprint situr ekki uppi með lánaðan titil og falinn ramma', async () => {
+  const p = prentgluggi(); await p.S.prenta(p.html);
+  assert.strictEqual(p.document.title, 'Þjónustubók Dæmi ehf.');
+  const t = p.timar.filter(x => x.ms >= 60000); assert.strictEqual(t.length, 1, 'öryggisklukku vantar: ' + JSON.stringify(p.timar.map(x => x.ms)));
+  t[0].f(); assert.strictEqual(p.document.title, 'Slökkvitæki'); assert.deepStrictEqual(p.atvik.slice(2), ['rammi-burt']);
+});
+
+test('prentun: efni sem kemst ekki á blað, eða vafri sem neitar, kastar svo kallarinn prenti gamla útlitið; ekkert situr eftir', async () => {
+  const a = prentgluggi({ of: true });
+  await assert.rejects(a.S.prenta(a.html), /Efnið kemst ekki á blaðið/); assert.deepStrictEqual(a.atvik, ['rammi-burt'], 'ekkert prentað'); assert.strictEqual(a.document.title, 'Slökkvitæki');
+  const b = prentgluggi({ prentBregst: true });
+  await assert.rejects(b.S.prenta(b.html), /prentun ekki leyfð/); assert.strictEqual(b.document.title, 'Slökkvitæki'); assert.strictEqual(b.atvik[b.atvik.length - 1], 'rammi-burt');
+  // PDF-leiðin notar sama ramma og fjarlægir hann alltaf strax
+  const c = prentgluggi(); let sed = 0; c.B.jspdfHlada = async () => {}; c.B.pdfAfSkjali = async d => { sed = d.sidur.length; return 'UTKOMA'; };
+  assert.strictEqual(await c.S.pdf(c.html), 'UTKOMA'); assert.strictEqual(sed, 1); assert.deepStrictEqual(c.atvik, ['rammi-burt']);
+});
+
 test('skriftan er hlaðin á eftir samningsforminu og útgáfumerkið fylgir', () => {
   const idx = les('index.html'), a = idx.indexOf('/js/patches/602-brunavarnasamningur.js'), b = idx.indexOf('/js/patches/604-skjalasnid.js');
   assert.ok(a > 0 && b > a, '604 les útlitið úr 602 þegar skjal er smíðað'); assert.match(idx, /604-skjalasnid\.js\?v=\d{8}[a-z]?"/);

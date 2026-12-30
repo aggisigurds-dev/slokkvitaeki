@@ -220,7 +220,8 @@
   // Skjalið í földum ramma í A4-breidd, sniðið, og teiknað með teiknara 602. Skilar base64.
   // Hver skrifta fyrir sig (og <noscript>). anSkriftu í 602 tekur allt frá fyrstu skriftu til þeirrar síðustu, og þá hyrfi efni sem stæði á milli tveggja.
   const anSkrifta = t => String(t).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<noscript>[\s\S]*?<\/noscript>/gi, '');
-  async function iRamma(txt, fn) {
+  // Ramminn skilar sér með sniðnu skjali; hlaðist skjalið ekki eða komist það ekki á blað er hann fjarlægður og villunni kastað.
+  async function rammi(txt) {
     const b = B(), letur = await b.leturInnfellt();
     const ls = /class="sida[^"]*\bls\b/.test(txt);   // langsnið: ramminn er jafnbreiður blaðinu, annars raðast efnið á upprétta breidd
     const fr = document.createElement('iframe');
@@ -231,8 +232,28 @@
       try { await Promise.all(['400', '500', '600', '700'].map(w => d.fonts.load(w + ' 12px Poppins', 'Þjónusta'))); } catch (_) {}
       snida(d);
       if (d.querySelector('.sida[data-of]')) throw new Error('Efnið kemst ekki á blaðið: eitt kort er stærra en heil síða.');
-      return await fn(d);
-    } finally { fr.remove(); }
+      return fr;
+    } catch (e) { fr.remove(); throw e; }
+  }
+  async function iRamma(txt, fn) {
+    const fr = await rammi(txt);
+    try { return await fn(fr.contentDocument); } finally { fr.remove(); }
+  }
+  // Prentun (30.12.2026): skjalið er sniðið í sama falda ramma og PDF-leiðin notar og prentglugginn opnaður á honum. Síðan sem kallar þarf þá
+  // hvorki eigin prentstíla né nýjan glugga (sprettigluggavörn stöðvar glugga sem opnast eftir bið). Skilar true þegar prentglugginn var opnaður;
+  // kastar þegar skjalið hleðst ekki, kemst ekki á blað eða vafrinn neitar, og kallarinn prentar þá gamla útlitið.
+  // Vafrinn nefnir PDF-skrána eftir titli AÐALSÍÐUNNAR, svo titill skjalsins er lánaður á meðan. Tiltektin bíður afterprint: Chrome heldur print()
+  // þar til glugganum er lokað, Safari og Firefox skila strax. Sendi vafrinn það aldrei tekur klukkan við eftir tvær mínútur.
+  async function prenta(html) {
+    const fr = await rammi(html), w = fr.contentWindow, gamall = document.title;
+    let buid = false;
+    const lok = () => { if (buid) return; buid = true; document.title = gamall; fr.remove(); };
+    try {
+      const t = fr.contentDocument.title; if (t) document.title = t;
+      w.addEventListener('afterprint', lok, { once: true }); window.addEventListener('afterprint', lok, { once: true }); setTimeout(lok, 120000);
+      w.focus(); w.print();
+    } catch (e) { lok(); throw e; }
+    return true;
   }
   async function pdf(html, o) {
     const b = B(); if (!b || !b.pdfAfSkjali || !b.jspdfHlada) throw new Error('PDF-teiknarinn er ekki hlaðinn.');
@@ -244,6 +265,6 @@
     return new Blob([u], { type: 'application/pdf' });
   }
 
-  window.Skjalasnid = { virkt, css, esc, thus, kr, les, nytt, kort, adilar, tafla, reitir, samtolur, texti, listi, hakalisti, undirskrift, myndreitur, athugasemd, ilagi, hak, strik, VID_OKKUR, sida, skjal, snida, anSkrifta, pdf, pdfBlob };
+  window.Skjalasnid = { virkt, css, esc, thus, kr, les, nytt, kort, adilar, tafla, reitir, samtolur, texti, listi, hakalisti, undirskrift, myndreitur, athugasemd, ilagi, hak, strik, VID_OKKUR, sida, skjal, snida, anSkrifta, pdf, pdfBlob, prenta };
   console.log('[604] Skjalasnið: eitt útlit á öll skjöl');
 })();
