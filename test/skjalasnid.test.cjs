@@ -273,6 +273,7 @@ test('langsnið: síða á hlið (A4 297 × 210 mm) prentast á hlið, smækkar 
   assert.match(s604, /const ls = \/class="sida\[\^"\]\*\\bls\\b\/\.test\(txt\);/, 'iRamma les stefnu skjalsins');
   assert.match(s604, /width:' \+ \(ls \? 1123 : 794\) \+ 'px;height:' \+ \(ls \? 794 : 1123\) \+ 'px/);
   assert.match(s602, /const ls = \/\(\^\|\\s\)ls\(\\s\|\$\)\/\.test\(sidur\[i\]\.className\), B = ls \? 1123 : 794, H = ls \? 794 : 1123;/, 'síðustærð ræðst af hverri síðu');
+  assert.match(s602, /orientation: sidur\.length && erLs\(sidur\[0\]\) \? 'landscape' : 'portrait'/, 'fyrsta síðan ræður stefnu sinni sjálf: upprétt skjal er aldrei á hlið');
   assert.match(s602, /doc\.addPage\('a4', ls \? 'landscape' : 'portrait'\)/); assert.match(s602, /0, 0, ls \? 297 : 210, ls \? 210 : 297, undefined, 'FAST'\)/);
 });
 
@@ -333,7 +334,8 @@ test('letursókn sem svarar aldrei heldur ekki skjalinu: eftir 8 sek. er kerfisl
   class Klukka extends Date { static now() { return nu; } }
   const hnutur = () => ({ style: {}, appendChild() {}, setAttribute() {}, remove() {} });
   const document = { getElementById: () => null, createElement: hnutur, addEventListener() {}, head: hnutur(), documentElement: { dataset: {}, appendChild() {} }, body: { classList: { contains: () => false }, appendChild() {} } };
-  const window = { addEventListener() {}, location: { origin: 'https://example.is' }, AppSettings: { path: () => undefined } };
+  const skrad = [], window = { addEventListener() {}, location: { origin: 'https://example.is' }, AppSettings: { path: () => undefined }, logProblem: (k, t) => skrad.push(k + ': ' + t) };
+  const strax = p => Promise.race([p, new Promise(r => setImmediate(() => setImmediate(() => r('SKJALIÐ BÍÐUR'))))]);   // fellur í stað þess að hanga
   const ctx = { window, document, console: { log() {}, warn() {}, error() {} }, setTimeout: (f, ms) => { timar.push({ f, ms }); return timar.length; }, clearTimeout() {}, Promise, Date: Klukka, URL, Blob, atob, btoa,
     fetch: () => { sokn++; return svar(); } };
   vm.createContext(ctx); vm.runInContext(s602, ctx);
@@ -342,12 +344,14 @@ test('letursókn sem svarar aldrei heldur ekki skjalinu: eftir 8 sek. er kerfisl
   await new Promise(r => setImmediate(r));
   const t = timar.slice(fyrir); assert.deepStrictEqual(t.map(x => x.ms), [8000], 'tímamörk letursóknarinnar');
   t[0].f(); assert.strictEqual(await p, '', 'kerfisletur þegar letrið svarar ekki');
+  assert.deepStrictEqual(skrad, ['skjalasnid_letur_brast: tímamörk'], 'skjöl í kerfisletri fara ekki út án þess að það sjáist í villuskránni');
   // sóknin hékk: næstu tvær mínútur bíður ekkert skjal aftur (reikningar sendir í runu biðu annars 8 sek. hver)
-  nu += 119000; assert.strictEqual(await B.leturInnfellt(), ''); assert.strictEqual(sokn, 1, 'engin ný sókn í hléinu'); assert.strictEqual(timar.length, fyrir + 1);
+  nu += 119000; assert.strictEqual(await strax(B.leturInnfellt()), ''); assert.strictEqual(sokn, 1, 'engin ný sókn í hléinu'); assert.strictEqual(skrad.length, 1, 'skráð einu sinni á hlé'); assert.strictEqual(timar.length, fyrir + 1);
   nu += 2000; const p2 = B.leturInnfellt(); assert.strictEqual(sokn, 2, 'reynt aftur eftir hléið'); timar[timar.length - 1].f(); assert.strictEqual(await p2, '');
   // sókn sem bregst strax kostar enga bið: kerfisletur eins og áður, og næsta skjal reynir strax aftur
   nu += 121000; svar = () => Promise.reject(new Error('ekkert net')); assert.strictEqual(await B.leturInnfellt(), ''); assert.strictEqual(sokn, 3);
   assert.strictEqual(await B.leturInnfellt(), ''); assert.strictEqual(sokn, 4, 'ekkert hlé eftir sókn sem brást strax');
+  assert.deepStrictEqual(skrad, ['skjalasnid_letur_brast: tímamörk', 'skjalasnid_letur_brast: tímamörk', 'skjalasnid_letur_brast: villa'], 'brostin sókn skráð líka, einu sinni á tveimur mínútum, án efnis');
 });
 
 test('skriftan er hlaðin á eftir samningsforminu og útgáfumerkið fylgir', () => {

@@ -322,12 +322,14 @@
   // ───────────────────────────── PDF ─────────────────────────────
   // Skjalið sjálft er teiknað (SVG foreignObject → mynd í þrefaldri upplausn) svo PDF-ið er eins og blaðið á skjánum, og ósýnilegur texti lagður
   // yfir svo leita megi í því og afrita. Leturskrár verða að vera innfelldar: mynd úr SVG sækir ekkert af netinu.
-  let leturP = null, jspdfP = null, leturHle = 0;
+  let leturP = null, jspdfP = null, leturHle = 0, leturSkrad = 0;
   const b64 = blob => new Promise((ok, nei) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = nei; r.readAsDataURL(blob); });
   // Letursókn sem svarar aldrei má ekki halda skjalinu (mælt 30.12.2026: reikningur beið í 45 sek. eftir letri sem kom ekki).
   // Eftir 8 sek. er kerfisletur notað, eins og þegar sóknin bregst. Næstu tvær mínútur bíður ekkert skjal aftur (reikningar sendir í runu
   // biðu annars 8 sek. hver); eftir það er reynt á ný. Sókn sem bregst strax kostar enga bið og næsta skjal reynir þá strax aftur.
   const LETUR_BID = 8000, LETUR_HLE = 120000;
+  // Skjalið fer út í kerfisletri og það sést í villuskránni, mest einu sinni á tveimur mínútum: tegundin ein, ekkert efni skjalsins.
+  const leturBrast = bid => { if (Date.now() < leturSkrad) return; leturSkrad = Date.now() + LETUR_HLE; try { if (window.logProblem) window.logProblem('skjalasnid_letur_brast', bid ? 'tímamörk' : 'villa'); } catch (_) {} };
   const medBid = (p, ms) => new Promise((ok, nei) => { const t = setTimeout(() => nei(Object.assign(new Error('letrið svaraði ekki á ' + ms / 1000 + ' sek.'), { bid: true })), ms); p.then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); nei(e); }); });
   function leturInnfellt() {
     if (leturP) return leturP;
@@ -339,7 +341,7 @@
         const m = /url\(([^)]+)\)/.exec(b), s = await fetch(m[1].replace(/["']/g, '')); if (!s.ok) throw new Error('letur ' + s.status);
         return b.replace(m[1], await b64(await s.blob()));
       }))).join('');
-    })(), LETUR_BID).catch(e => { leturP = null; if (e && e.bid) leturHle = Date.now() + LETUR_HLE; console.warn('[602] letrið náðist ekki, kerfisletur notað', e); return ''; });
+    })(), LETUR_BID).catch(e => { leturP = null; if (e && e.bid) leturHle = Date.now() + LETUR_HLE; leturBrast(!!(e && e.bid)); console.warn('[602] letrið náðist ekki, kerfisletur notað', e); return ''; });
     return leturP;
   }
   function jspdf() {
