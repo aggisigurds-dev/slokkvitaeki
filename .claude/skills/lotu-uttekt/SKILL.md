@@ -42,8 +42,10 @@ Skráð 11.11.2026 að ósk Agnars („Sessions úttekt í þekkingargrunn"). By
 4. **Endurmæla áður en skráð er.** Fullyrðing lotu er ekki staðreynd. Fyrir hvert „búið": er það í `git log`, á
    lifandi síðu (`build.json`), í gagnagrunninum? Fyrir hverja tölu: mæld í dag eða merkt með dagsetningu lotunnar.
    Það sem ekki tekst að endurmæla er ÓMÆLT og fer í `charlize_inbox`, ekki `charlize_knowledge`.
-5. **Tvítök.** `node tools/minni.cjs --leit "<lykilorð>"` áður en færsla er skrifuð. Sé staðreyndin til: ekkert, eða
-   færslan uppfærð ef hún er orðin röng. Aldrei tvær færslur um sama hlut.
+5. **Tvítök.** `node tools/minni.cjs --ferskt --leit "<lykilorð>"` (þarf innskráningu, sjá skref 6) áður en færsla er
+   skrifuð. `--leit` eitt les aðeins git-eintakið: 40 nýjustu per efni og ekkert kúnnaminni (30.12.2026: 283 eldri staðreyndir
+   og 2.669 kúnnafærslur óskoðaðar). Sé staðreyndin til: ekkert, eða færslan uppfærð ef hún er orðin röng. Aldrei tvær
+   færslur um sama hlut.
 6. **Skrifa.** `minni.cjs` með `--skra`, `--ferskt` eða `--uppfaera` þarf innskráningu: `HUB_USER=<kaka lotunnar>` (CLAUDE.md,
    „Innskráning lotunnar“) eða vél með `luna-bridge/.env`; anon-lykillinn les ekki minnið síðan 23.11.2026. `--leit` les git-eintakið og þarf ekkert.
    - Charlize: `node tools/minni.cjs --skra "<staðreynd með tölu og dagsetningu>" --topic <efni>`,
@@ -77,6 +79,12 @@ Skráð 11.11.2026 að ósk Agnars („Sessions úttekt í þekkingargrunn"). By
 - **Kennitalan í kúnnaminni er skráð MEÐ bandstriki.** `charlize_yfirlit(kt)` les með nákvæmum samanburði. 16.11. báru
   79 færslur kt án bandstriks og 14 félög áttu minni í báðum sniðum (176 „félög" eftir streng, 162 í raun); þær voru
   samræmdar. Skrifirðu með SQL: bandstrik.
+- **Stök lotulokun er ekki lotuúttekt (30.12.2026).** Loki Agnar EINNI lotu og þetta ferli er notað á hana eina:
+  skrifaðu hvorki Charlize-færslu með topic `lotuuttekt` né `verkferli_keyrslur`. Skref 1 byrjar næstu úttekt frá
+  nýjustu slíku færslunni og myndi sleppa öllum hinum lotunum frá síðustu alvöru úttekt.
+
+- **Lota sem spannar vikur (30.12.2026):** „eftir“-atriði úr eldri samantektum eru oftast leyst í millitíðinni. Mældu hvert
+  þeirra áður en það fer á Verkefnalistann eða í minnið; annars fer úrelt verk á listann.
 
 ## Skil til Agnars
 Ein tafla: `lota (dags · heiti) · hvað var gert · staðfest já/nei · nýtt í Charlize · eftir`. Fyrir ofan hana mest

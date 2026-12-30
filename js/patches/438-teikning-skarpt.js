@@ -64,7 +64,11 @@
   // flís og rýmisheiti alltaf síðu 1.
   const sidaHluti = (slod) => { let n = 1; try { n = parseInt(new URL(slod, location.href).searchParams.get('sida'), 10) || 1; } catch (_) {} return n > 1 ? '#sida=' + n : ''; };
   const sidaUr = (slod, doc) => Math.min(doc.numPages, Math.max(1, parseInt((/#sida=(\d+)/.exec(slod || '') || [])[1], 10) || 1));
+  // FRUMSKRÁ Í GEYMSLU (30.12.2026): „Hlaða upp" (480) og „Festa" (383) geyma PDF/TIF-frumritið við hlið myndarinnar. Það gildir
+  // aðeins á meðan myndin á hæðinni er sú sem frumritið á við (source_storage_image_url).
+  const frumskra = (h, reitur) => (h && h[reitur] && h.source_storage_image_url === h.image_url ? h[reitur] : '');
   function pdfSlod(h) {
+    if (frumskra(h, 'source_pdf_url')) return h.source_pdf_url + sidaHluti(h.source_image_url || h.image_url);
     try {
       const u = new URL(h.image_url, location.href), inn = u.searchParams.get('url') || '';
       return /\.pdf(\.info)?$/i.test(new URL(inn).pathname) ? '/.netlify/functions/teikn-pdf?url=' + encodeURIComponent(inn) + sidaHluti(h.image_url) : '';
@@ -72,6 +76,7 @@
   }
   // Skannað frumrit á skjalasafni Reykjavíkur (.tif.info) → teikn-pdf, sem sækir líka TIF um ORIGINAL-flæðið.
   function tifSlod(h) {
+    if (frumskra(h, 'source_tiff_url')) return h.source_tiff_url;
     try {
       const u = new URL(h.image_url, location.href), inn = u.searchParams.get('url') || '', i = new URL(inn);
       return i.hostname === 'skjalasafn.reykjavik.is' && /\.tiff?\.info$/i.test(i.pathname) ? '/.netlify/functions/teikn-pdf?url=' + encodeURIComponent(inn) : '';

@@ -131,3 +131,21 @@ test('kreditvörður: „ný útgáfa R-…" skýrir kredit meðan nýi reikning
   assert.strictEqual(skyra(nyjar, [g, { ...n, status: 'drog' }, k]).size, 0, 'drög eru ekki reikningur');
   assert.strictEqual(skyra(nyjar, [g, n, k, { ...k, id: 4, num: 'R-4', credit_of: 2 }]).size, 0, 'nýi reikningurinn var líka bakfærður');
 });
+
+test('gagnaverðir keyra aldrei tveir í einu (grunnurinn þolir það ekki)', () => {
+  const os = require('node:os');
+  const { spawnSync } = require('node:child_process');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'oryggisnet-'));
+  const las = JSON.stringify(path.join(tmp, 'las'));
+  // Hver gagnavörður tekur lás og fellur ef annar heldur honum. `fetch(` í athugasemd gerir hann að gagnaverði.
+  const gagna = "const fs=require('fs');/* fetch( */try{fs.mkdirSync(" + las + ");}catch(_){console.log('RED: tveir í einu');process.exit(1);}setTimeout(()=>{fs.rmdirSync(" + las + ");console.log('GRÆNT');},400);";
+  try {
+    fs.copyFileSync(path.join(TOOLS, 'audit-all.cjs'), path.join(tmp, 'audit-all.cjs'));
+    fs.writeFileSync(path.join(tmp, '_sb-preload.cjs'), '');
+    for (const n of ['a', 'b', 'c', 'd']) fs.writeFileSync(path.join(tmp, 'audit-' + n + '.cjs'), gagna);
+    for (const n of ['e', 'f']) fs.writeFileSync(path.join(tmp, 'audit-' + n + '.cjs'), "console.log('GRÆNT')");
+    const r = spawnSync(process.execPath, [path.join(tmp, 'audit-all.cjs')], { encoding: 'utf8', env: { ...process.env, AUDIT_SAMHLIDA: '3' } });
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /All 6 green/);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
