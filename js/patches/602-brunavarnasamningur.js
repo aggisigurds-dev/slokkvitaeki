@@ -373,12 +373,15 @@
     const [letur] = await Promise.all([leturInnfellt(), jspdf()]);
     return iRamma(txt, letur, pdfAfSkjali);
   }
-  async function pdfAfSkjali(d) {
+  // `o` (604 Skjalasnið): { hvad: 'Skjalið', tom: villutexti, skali: 3, gaedi: 0.92 } fyrir önnur skjöl en samninginn. Síða með data-pdf-texti="les" fær AÐEINS
+  // lestextann (.les, [data-les]) í textalagið; það sem er merkt data-pdf="nei" fer aldrei í það.
+  async function pdfAfSkjali(d, o) {
+    o = o || {};
     const stilar = [].map.call(d.querySelectorAll('style'), s => s.textContent).join('\n').replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
     doc.setProperties({ title: d.title, author: 'Brunahólf Slökkvitæki ehf.' });
-    const sidur = [].slice.call(d.querySelectorAll('.sida')), B = 794, H = 1123, S = 3, mm = 210 / 793.7;
-    if (!sidur.length || sidur.some(x => !x.querySelector('main').children.length)) throw new Error('Síða í samningnum er tóm. Endurhladdu síðuna og reyndu aftur.');
+    const sidur = [].slice.call(d.querySelectorAll('.sida')), B = 794, H = 1123, S = o.skali || 3, mm = 210 / 793.7;
+    if (!sidur.length || sidur.some(x => !x.querySelector('main').children.length)) throw new Error(o.tom || 'Síða í samningnum er tóm. Endurhladdu síðuna og reyndu aftur.');
     for (let i = 0; i < sidur.length; i++) {
       const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + B * S + '" height="' + H * S + '" viewBox="0 0 ' + B + ' ' + H + '"><foreignObject x="0" y="0" width="' + B + '" height="' + H + '"><body xmlns="http://www.w3.org/1999/xhtml"><style>' + stilar + '</style>' + new XMLSerializer().serializeToString(sidur[i]) + '</body></foreignObject></svg>';
       const mynd = new Image(); mynd.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await mynd.decode();
@@ -386,19 +389,20 @@
       const cv = document.createElement('canvas'); cv.width = B * S; cv.height = H * S; const cx = cv.getContext('2d');
       cx.fillStyle = '#e9f0fa'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(mynd, 0, 0, cv.width, cv.height);
       const px = cx.getImageData(400 * S, 30 * S, 1, 1).data;   // hausinn er dökkblár: annað þýðir að ekkert teiknaðist
-      if (!(px[0] < 60 && px[2] > 40 && px[2] < 140)) throw new Error('Samningurinn teiknaðist auður. Endurhladdu síðuna og reyndu aftur.');
+      if (!(px[0] < 60 && px[2] > 40 && px[2] < 140)) throw new Error((o.hvad ? o.hvad + ' teiknaðist autt.' : 'Samningurinn teiknaðist auður.') + ' Endurhladdu síðuna og reyndu aftur.');
       if (i) doc.addPage();
-      doc.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
-      const fra = sidur[i].getBoundingClientRect(), gongu = d.createTreeWalker(sidur[i], 4); let n;
+      doc.addImage(cv.toDataURL('image/jpeg', o.gaedi || 0.92), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+      const fra = sidur[i].getBoundingClientRect(), gongu = d.createTreeWalker(sidur[i], 4), les = sidur[i].getAttribute('data-pdf-texti') === 'les'; let n;
       while ((n = gongu.nextNode())) {
         const t = n.nodeValue; if (!t.trim()) continue;
+        if (les ? !n.parentElement.closest('.les,[data-les]') : n.parentElement.closest('[data-pdf="nei"]')) continue;
         const st = d.defaultView.getComputedStyle(n.parentElement), px0 = parseFloat(st.fontSize) || 12, re = /\S+/g; let m, lina = null; const linur = [];
         while ((m = re.exec(t))) {
           const g = d.createRange(); g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length); const r = g.getClientRects()[0]; if (!r) continue;
           if (lina && Math.abs(lina.y - r.bottom) < 3) lina.t += ' ' + m[0]; else linur.push(lina = { t: m[0], x: r.left, y: r.bottom });
         }
         doc.setFontSize(px0 * 0.75);
-        linur.forEach(l => doc.text(l.t.replace(/–/g, '-'), (l.x - fra.left) * mm, (l.y - fra.top - px0 * 0.3) * mm, { renderingMode: 'invisible' }));
+        linur.forEach(l => doc.text(l.t.replace(/–/g, '-').replace(/₂/g, '2'), (l.x - fra.left) * mm, (l.y - fra.top - px0 * 0.3) * mm, { renderingMode: 'invisible' }));
       }
     }
     return String(doc.output('datauristring')).split(',')[1];
@@ -826,6 +830,8 @@
       opna: f => (f && f.id ? opna(f.fid, f.id) : opna(0)), html: html, undir: f => stadaTexti(f) + ((f.customer && f.customer.heimilisfang) ? ' · ' + f.customer.heimilisfang : '')
     });
   })();
-  window.BrunavarnaSamningur = { nafn: NAFN, velja: velja, opna: opna, html: html, pdfUr: pdfUr, snida: snida, klippt: klippt, vista: vista, urSkyrslu: urSkyrslu, urTaekjum: urTaekjum, finnaBunad: finnaBunad, skraning: skraning, tegundir: tegundir, flokkar: FLOKKAR,
+  window.BrunavarnaSamningur = { nafn: NAFN, velja: velja, opna: opna, html: html, pdfUr: pdfUr, snida: snida, klippt: klippt,
+    // 604 Skjalasnið: útlitið og PDF-teiknarinn eru hér og eru sótt héðan, svo öll skjöl kerfisins beri sama útlit.
+    utlit: { LOGO: LOGO, CSS: CSS, LETUR: LETUR, HAK: HAK }, pdfAfSkjali: pdfAfSkjali, leturInnfellt: leturInnfellt, jspdfHlada: jspdf, anSkriftu: anSkriftu, vista: vista, urSkyrslu: urSkyrslu, urTaekjum: urTaekjum, finnaBunad: finnaBunad, skraning: skraning, tegundir: tegundir, flokkar: FLOKKAR,
     venj: VENJ, hokUr: hokUr, tidnir: TIDNIR, akvaedi: AKV.map(a => ({ id: a.id, heiti: a.heiti })), akvaediTexti: akvaediTexti, baetaVid: baetaVid, ofyllt: ofyllt, maUt: maUt, setjaServerd: setjaServerd };
 })();

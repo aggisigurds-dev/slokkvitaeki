@@ -164,7 +164,21 @@
   // (þ ð æ ö á é í ó ú ý) — but NOT the subscript ₂, so map Co₂ → Co2.
   function pdfText(s) { return String(s == null ? '' : s).replace(/₂/g, '2'); }
 
+  // 30.12.2026 (604 Skjalasnið; Agnar: „megi bara keyra í gegn að setja þetta á allt"): PDF-ið er skýrslan í nýja útlitinu, teiknuð af
+  // sama teiknara og Heildarsamningurinn. Bregðist sú teikning (letur næst ekki, vafri teiknar autt) fer skýrslan út í gamla útlitinu
+  // og atvikið er skráð: vistun og sending stoppa aldrei á útlitinu. Neyðarrofi: app_settings.skjalasnid.gamalt = true.
   async function buildReportPdfBlob(ctx) {
+    const S = window.Skjalasnid;
+    if (S && S.virkt && S.virkt()) {
+      try { return await S.pdfBlob(nyttHtml(ctx)); }
+      catch (e) {
+        console.warn('[168] nýja útlitið teiknaðist ekki, gamla notað', e);
+        try { if (window.logProblem) window.logProblem('skjalasnid_pdf_brast', 'úttektarskýrsla co ' + ((ctx.co || {}).id || '?') + ': ' + String((e && e.message) || e).slice(0, 160)); } catch (_) {}
+      }
+    }
+    return gamlaPdfBlob(ctx);
+  }
+  async function gamlaPdfBlob(ctx) {
     await loadJsPDF();
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
@@ -401,6 +415,40 @@
   }
 
   function buildReportHtml(ctx) {
+    const S = window.Skjalasnid;
+    return (S && S.virkt && S.virkt()) ? nyttHtml(ctx) : gamlaHtml(ctx);
+  }
+
+  // ── Nýja útlitið (604 Skjalasnið, 30.12.2026) ───────────────────────────
+  // Sama efni og áður, í útliti Heildarsamningsins. Lestextinn (S.les og data-les) er GAMLA orðalagið, línu fyrir línu og í sömu röð:
+  // aðeins hann fer í textalag PDF-skjalsins. Lokaathugun reiknings (tools/reikningur-lokaathugun.cjs), Drive-lesarinn
+  // (tools/lesa-skyrslur-drive.cjs), búnaðarlesari Brunahólfs (_bunadur.js) og 226 lesa tækjafjölda, mánuð, kennitölu, „Annað",
+  // „Fyrir hönd" og „Skoðunaraðili" úr þeim texta. Breytist lína hér lesa þeir 0 tæki: test/skjalasnid.test.cjs ver það.
+  function nyttHtml(ctx) {
+    const S = window.Skjalasnid, { co, counts, annad, athugasemdir, skodunaradili, monthPhrase } = ctx;
+    const man = String(monthPhrase || '').replace(/^í\s+/, ''), sk = skodunaradili || SKODUNARADILI_SJALFGEFINN, fh = String(ctx.undirritun || '').trim();
+    const kunni = (co.nafn || '—') + (co.heimilisfang ? ', ' + co.heimilisfang : '') + (co.kennitala ? '  kt: ' + co.kennitala : '');
+    S.nytt();
+    const radir = CATEGORIES.map(c => {
+      const n = counts[c.k] || 0, les = S.les(pdfText(c.label) + ' Fjöldi: ' + (n > 0 ? n : 'x') + ' Í lagi: ' + (n > 0 ? 'Já' : 'x'));
+      return n > 0 ? [{ h: les + '<b>' + S.esc(c.label) + '</b>' }, String(n), S.ilagi()] : { kl: 'da', c: [{ h: les + S.esc(c.label) }, S.strik, S.strik] };
+    });
+    const efni =
+      S.adilar({ eb: 'Þjónustuaðili', nafn: 'Slökkvitæki ehf.', linur: S.VID_OKKUR,
+        les: ['Helluhrauni 10, 220 Hafnarfjörður', 'Sími: 565 4080, kt. 600508-0400', 'Skýrsla vegna úttektar á brunaslöngum, slökkvitækjum og öðrum búnaði (ef við á) hjá fyrirtækinu', pdfText(kunni)] },
+        { eb: 'Viðskiptavinur', nafn: co.nafn || '—', linur: [co.kennitala ? 'kt. ' + co.kennitala : '', co.heimilisfang] }) +
+      S.kort('Yfirfarinn búnaður', '<p class="inn">' + S.les(pdfText('Tæki voru yfirfarin af Slökkvitæki ehf ' + monthPhrase)) +
+        'Skýrsla vegna úttektar á brunaslöngum, slökkvitækjum og öðrum búnaði (ef við á). Tæki voru yfirfarin af Slökkvitæki ehf ' + S.esc(monthPhrase) + '.</p>' +
+        S.tafla(['Búnaður', ['Fjöldi', 'c'], 'Í lagi'], radir, { breiddir: ['', '120px', '150px'] })) +
+      S.kort('Annað', S.les('Annað:') + '<div class="tx" data-les="1">' + S.esc(annad || '—') + '</div>') +
+      S.kort('Athugasemdir', S.les('Athugasemdir:') + (String(athugasemdir || '').trim() ? '<div class="tx" data-les="1">' + S.esc(athugasemdir) + '</div>' : '<div class="tx">—</div>')) +
+      S.undirskrift([{ texti: 'Fyrir hönd Slökkvitæki ehf', nafn: fh, mynd: ctx.undirskrift, les: ['Fyrir hönd Slökkvitæki ehf'], nafnLes: true },
+        { texti: 'Skoðunaraðili', nafn: sk, les: ['Skoðunaraðili: ' + sk] }]);
+    return S.skjal({ titill: 'Úttektarskýrsla — ' + (co.nafn || ''), sidur: [S.sida({ heiti: 'Úttektarskýrsla · ' + (co.nafn || ''), pilla: man, eb: 'Úttektarskýrsla',
+      titill: 'Úttekt á slökkvitækjum og brunaslöngum', efni: efni, lesTexti: true })] });
+  }
+
+  function gamlaHtml(ctx) {
     const { co, counts, annad, athugasemdir, skodunaradili, monthPhrase } = ctx;
 
     const ktLine = co.kennitala ? ' kt: ' + esc(co.kennitala) : '';
@@ -843,7 +891,7 @@
     });
   }
 
-  window.CompanyInspectionReport = { open: openReport, buildReportPdfBlob };
+  window.CompanyInspectionReport = { open: openReport, buildReportPdfBlob, buildReportHtml };
   console.log('[patch-168] Company inspection report v2 installed — PDF-style, no prices');
 })();
 /* === END COMPANY INSPECTION REPORT v2 === */
