@@ -774,6 +774,122 @@
     `;
   }
 
+  // ── 30.12.2026: reikningur, kreditreikningur og tilboð í nýja skjalasniðinu (604) ───────────────────────────────────────
+  // Nýja skjalið reiknar EKKERT og semur engan texta. Gamli smiðurinn (buildHTML hér að ofan, óbreyttur) býr skjalið til eins og áður
+  // og hér er efnið lesið úr því orðrétt (reitir, línur, samtölur, skilmálar, fótur) og sett í nýja útlitið. Áður en nýja skjalið fer
+  // í gluggann er það borið saman við það gamla (stemmir): vanti einn texta eða eina tölu, eða bætist tala við, fer GAMLA skjalið í
+  // gluggann og það er skráð. Reikningur stoppar aldrei á útlitinu.
+  const RK_CSS = '.rk-tk{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:14px 12px 16px}' +
+    '.rk-tk button{padding:9px 18px;border-radius:7px;border:1px solid #b9c8de;background:#fff;color:#0b1c3d;font:600 13px Poppins,system-ui,sans-serif;cursor:pointer}' +
+    '.rk-tk button.rk-a{border:0;border-bottom:3px solid #ff6702;background:linear-gradient(180deg,#12396c,#092248);color:#fff}' +
+    '.sida[contenteditable="true"]{outline:2px dashed #d8451a;outline-offset:-2px}' +
+    '.rk-bod{margin:0 16px 12px;padding:8px 12px;background:#fff7ed;border-left:3px solid #ff6702;border-radius:0 6px 6px 0;font-size:11.5px;color:#7c2d12}' +
+    '.sa>div{width:372px}.tf td{overflow-wrap:anywhere}.tf.tt th{white-space:nowrap}' +
+    // Fóturinn tekur ekkert pláss í flæðinu (hæð 0, bilið á undan honum tekið til baka): sniðið (604 snida) færir hann þá aldrei einan á næstu
+    // síðu frá samtölunum. Textinn sjálfur stendur neðst á síðunni, í plássi sem er frátekið neðan við efnið á hverri síðu (fotCss).
+    'main{position:relative}.sida main>.at.rk-n{height:0;margin-top:calc(-7px - 7px*var(--k))}.rk-n>div{position:absolute;left:40px;right:40px;top:calc(100% - 5px)}' +
+    '@media print{.rk-tk{display:none!important}.sida[contenteditable="true"]{outline:none!important}}';
+  const RK_BREIDDIR = { 'num-col': '84px', 'desc-col': '', 'qty-col': '54px', 'unit-col': '98px', 'afsl-col': '60px', 'amt-col': '98px', 'vsk-col': '46px' };
+  const afkoda = s => String(s == null ? '' : s).replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  const hreinnTexti = s => afkoda(String(s == null ? '' : s).replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+  const allir = (s, re) => { const ut = []; let m; while ((m = re.exec(s))) ut.push(m); return ut; };
+  // Hæð fótarins, varlega áætluð (16 px á línu, lína brotnar í síðasta lagi við 100 stafi; blaðið rúmar um 130) og 4 px loft ofan við hann:
+  // frátekin neðan við efnið á hverri síðu. Enginn fótur: ekkert frátekið.
+  const fotCss = linur => 'main{margin-bottom:var(--rk-n,' + (linur.length ? 4 + 16 * linur.reduce((n, t) => n + Math.max(1, Math.ceil(String(t).length / 100)), 0) : 0) + 'px)}';
+
+  // Efnið lesið úr skjali gamla smiðsins. Sniðmátið er fast og öll breytileg gildi eru esc()-uð, svo merkin eru sniðmátsins ein.
+  // Finnist kafli ekki eða stemmi fjöldi reita ekki er kastað: þá fer gamla skjalið í gluggann.
+  function lesaGamalt(h) {
+    const i0 = h.indexOf('<div class="sheet">'); if (i0 < 0) throw new Error('Blaðið fannst ekki í gamla skjalinu.');
+    const b = h.slice(i0);
+    const milli = (a, z) => { const i = b.indexOf(a), j = i < 0 ? -1 : b.indexOf(z, i + a.length); if (j < 0) throw new Error('Kafla vantar í gamla skjalið: ' + a); return b.slice(i + a.length, j); };
+    const haus = milli('<header class="hdr">', '</header>'), HR = '<div class="hdr-right">', hi = haus.indexOf(HR);
+    if (hi < 0) throw new Error('Seljandann vantar í gamla skjalið.');
+    // Án merkis (Stillingar → Kvittun → Birta logo af) stendur nafn, undirtitill og kennitala vinstra megin í hausnum.
+    const hco = /<div class="hdr-co">\s*<div class="co-name">([\s\S]*?)<\/div>\s*<div class="co-tag">([\s\S]*?)<\/div>\s*<div class="co-kt">([\s\S]*?)<\/div>\s*<\/div>/.exec(haus);
+    const selj = allir(haus.slice(hi + HR.length), /<div>([\s\S]*?)<\/div>/g).map(m => m[1]);
+    if (!selj.length) throw new Error('Seljandann vantar í gamla skjalið.');
+    const vsk = /^([\s\S]*?)<span class="vsk-line">([\s\S]*?)<\/span>\s*$/.exec(selj[0]);
+    const titill = milli('<div class="inv-title-row">', '<div class="inv-meta-grid">');
+    const hausar = allir(milli('<thead>', '</thead>'), /<th class="([^"]*)">([\s\S]*?)<\/th>/g).map(m => ({ kl: m[1], t: hreinnTexti(m[2]) }));
+    const radir = allir(milli('<tbody>', '</tbody>'), /<tr>([\s\S]*?)<\/tr>/g).map(r => allir(r[1], /<td class="[^"]*">([\s\S]*?)<\/td>/g).map(c => hreinnTexti(c[1])));
+    const samtolur = allir(milli('<div class="totals-block">', '<div class="footer">'), /<span class="lbl">([\s\S]*?)<\/span>\s*<span class="amt">([\s\S]*?)<\/span>/g).map(m => [hreinnTexti(m[1]), hreinnTexti(m[2])]);
+    if (!hausar.length || !radir.length || radir.some(r => r.length !== hausar.length)) throw new Error('Línur gamla skjalsins lásust ekki.');
+    if (samtolur.length < 2) throw new Error('Samtölur gamla skjalsins lásust ekki.');
+    const fotur = b.slice(b.indexOf('<div class="footer">')), eitt = re => { const m = re.exec(fotur); return m ? hreinnTexti(m[1]) : ''; };
+    return {
+      hco: hco ? [hreinnTexti(hco[1]), hreinnTexti(hco[2]), hreinnTexti(hco[3])] : null,
+      seljandi: { nafn: hreinnTexti(vsk ? vsk[1] : selj[0]), linur: (vsk ? [hreinnTexti(vsk[2])] : []).concat(selj.slice(1).map(hreinnTexti)) },
+      kaupandi: allir(milli('<div class="bill-to">', '<div class="invoice-meta">'), /<div class="(bt-name|bt-line|vegna)">([\s\S]*?)<\/div>/g).map(m => ({ teg: m[1], t: hreinnTexti(m[2]) })),
+      ord: hreinnTexti((/<em>([\s\S]*?)<\/em>/.exec(titill) || [])[1]), num: hreinnTexti((/<span class="inv-num">([\s\S]*?)<\/span>/.exec(titill) || [])[1]),
+      reitir: allir(milli('<div class="inv-meta-grid">', '<table class="items">'), /<div class="lbl">([\s\S]*?)<\/div>\s*<div class="val">([\s\S]*?)<\/div>/g).map(m => [hreinnTexti(m[1]), hreinnTexti(m[2])]),
+      hausar, radir, samtolur,
+      bod: eitt(/<div class="reik-msg"[^>]*>([\s\S]*?)<\/div>/), fotur: eitt(/<div class="footer-txt"[^>]*>([\s\S]*?)<\/div>/), fyrirvari: eitt(/<div class="disclaimer">([\s\S]*?)<\/div>/)
+    };
+  }
+
+  // Sjálfsprófun nýja skjalsins gegn því gamla. Skilar '' þegar allt stemmir, annars því fyrsta sem ber á milli.
+  // (a) hver textabútur gamla blaðsins stendur í sýnilegum texta þess nýja, (b) hver tala kemur fyrir a.m.k. jafn oft, (c) engin ný tala.
+  function stemmir(gamalt, nytt) {
+    let g = gamalt.slice(Math.max(0, gamalt.indexOf('<div class="sheet">')));
+    // Merkið er mynd, ekki texti reikningsins (169 getur skilað því í hvaða mynd sem er): kaflinn með því er ekki borinn saman.
+    const a = g.indexOf('<div class="hdr-left">'), z0 = g.indexOf('<div class="hdr-co">'), z = z0 > a ? z0 : g.indexOf('<div class="hdr-right">');
+    if (a >= 0 && z > a) g = g.slice(0, a) + g.slice(z);
+    const butar = g.split(/<[^>]+>/).map(x => afkoda(x).replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const nt = hreinnTexti(nytt.slice(Math.max(0, nytt.indexOf('<body>'))).replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<script[\s\S]*?<\/script>/g, ' '));
+    for (const b of butar) if (!nt.includes(b)) return 'texta vantar: ' + b.slice(0, 60);
+    const telja = t => { const o = Object.create(null); (t.match(/[−-]?\d+(?:[.,]\d+)*/g) || []).forEach(x => { o[x] = (o[x] || 0) + 1; }); return o; };
+    const tg = telja(butar.join(' ')), tn = telja(nt);
+    for (const k in tg) if ((tn[k] || 0) < tg[k]) return 'tölu vantar: ' + k;
+    for (const k in tn) if (!tg[k]) return 'ný tala: ' + k;
+    return '';
+  }
+
+  // Takkarnir ofan við blaðið (prenta, breyta texta, loka), eins og í gamla skjalinu; þeir prentast ekki. Í þröngum glugga minnkar
+  // sniðið allt skjalið (body zoom): litla skriftan stækkar takkana aftur á móti svo þeir haldi stærð sinni í síma.
+  function takkar(ctx) {
+    const breyta = "var s=document.querySelectorAll('.sida'),a=document.body.getAttribute('data-rk-breyta')==='1',i;for(i=0;i!==s.length;i++)s[i].setAttribute('contenteditable',a?'false':'true');" +
+      "document.body.setAttribute('data-rk-breyta',a?'0':'1');this.textContent=a?'Breyta texta':'Búið að breyta';" +
+      // eftir breytingu: fóturinn mældur aftur (hann getur hafa lengst) og skjalið sniðið á ný
+      "if(a){var n=document.querySelector('.rk-n div');if(n)document.documentElement.style.setProperty('--rk-n',(4+Math.ceil(n.offsetHeight))+'px');window.dispatchEvent(new Event('load'))}else if(s[0]){s[0].focus()}";
+    return '<div class="rk-tk"><button type="button" class="rk-a" onclick="window.print()">' + (ctx.isTilbod ? 'Prenta tilboð' : 'Prenta reikning') + '</button>' +
+      '<button type="button" onclick="' + breyta + '" title="Gerðu reikninginn ritanlegan og lagaðu texta áður en þú prentar">Breyta texta</button>' +
+      '<button type="button" onclick="window.close()">Loka</button></div>' +
+      '<script>(function(){function f(){var t=document.querySelector(".rk-tk"),z=parseFloat(document.body.style.zoom)||1;if(t)t.style.zoom=String(1/z)}function g(){setTimeout(f,0);setTimeout(f,500)}addEventListener("load",g);g()})()<\/script>';
+  }
+
+  // Heilt skjal í nýja sniðinu, eða null: sniðið ekki hlaðið, neyðarrofinn á (app_settings.skjalasnid.gamalt), smíðin brást eða
+  // nýja skjalið stemmir ekki við það gamla. Þá skrifar render() gamla skjalið óbreytt.
+  function nyttSkjal(ctx, docTitle, gamalt) {
+    const S = window.Skjalasnid;
+    let virkt = false; try { virkt = !!(S && S.virkt && S.virkt() && S.skjal && S.sida); } catch (_) {}
+    if (!virkt) return null;
+    try {
+      const g = lesaGamalt(gamalt), e = S.esc;
+      const adili = a => '<div><div class="eb">' + e(a.eb) + '</div><b>' + e(a.nafn) + '</b><span>' + a.linur.filter(Boolean).join('<br>') + '</span></div>';
+      const nafn = g.kaupandi.find(x => x.teg === 'bt-name');
+      const haus = [[g.ord, g.num]].concat(g.reitir), dags = g.reitir.find(p => p[0] === 'Dagsetning:');
+      const fotur = [g.fotur, g.fyrirvari].filter(Boolean);
+      S.nytt();
+      const efni = '<div class="ad">' + adili({ eb: 'Seljandi', nafn: g.seljandi.nafn, linur: g.seljandi.linur.map(e) }) +
+        (g.kaupandi.length ? adili({ eb: ctx.isTilbod ? 'Viðskiptavinur' : 'Kaupandi', nafn: nafn ? nafn.t : '', linur: g.kaupandi.filter(x => x !== nafn).map(x => x.teg === 'vegna' ? '<em>' + e(x.t) + '</em>' : e(x.t)) }) : '') + '</div>' +
+        S.kort(ctx.isTilbod ? 'Tilboðsupplýsingar' : 'Reikningsupplýsingar', S.reitir(haus), { nr: false }) +
+        S.kort('Sundurliðun', S.tafla(g.hausar.map(h => /^(?:num|desc)-col$/.test(h.kl) ? h.t : [h.t, 'r']),
+          g.radir.map(r => r.map((c, j) => g.hausar[j].kl === 'amt-col' ? { h: '<b>' + e(c) + '</b>' } : c)), { kl: 'tt', breiddir: g.hausar.map(h => RK_BREIDDIR[h.kl] || '') }) + S.samtolur(g.samtolur) +
+          (g.bod ? '<div class="rk-bod">' + e(g.bod) + '</div>' : ''), { nr: false }) +
+        (fotur.length ? '<div class="at rk-n"><div>' + fotur.map(e).join('<br>') + '</div></div>' : '');
+      const nytt = S.skjal({ titill: docTitle, css: RK_CSS + fotCss(fotur), sidur: [takkar(ctx), S.sida({ heiti: docTitle, pilla: dags ? dags[1] : '', eb: g.ord, titill: g.num, k: 0.8, efni,
+        haegri: g.hco ? '<b>' + e(g.hco[0]) + '</b>' + e(g.hco[1]) + '<br>' + e(g.hco[2]) : '' })] });
+      const fravik = stemmir(gamalt, nytt);
+      if (fravik) throw new Error('Nýja skjalið stemmir ekki við það gamla (' + fravik + ').');
+      return nytt;
+    } catch (err) {
+      try { console.warn('[SalaInvoice] nýja skjalasniðið brást, gamla skjalið fer í gluggann:', err); } catch (_) {}
+      try { if (window.logProblem) window.logProblem('skjalasnid_smidi_brast', (ctx.isTilbod ? 'tilboð' : ctx.isCredit ? 'kreditreikningur' : 'reikningur') + ' ' + (ctx.invoiceNum || '?') + ': ' + String((err && err.message) || err).slice(0, 160)); } catch (_) {}
+      return null;
+    }
+  }
+
   function render(win, options) {
     if (!win || win.closed) return false;
     const opts = options || {};
@@ -901,8 +1017,11 @@
         : ctx.isCredit ? ('Kreditreikningur ' + ctx.invoiceNum)
         : _bits.length > 1 ? _bits.join(' - ').replace(/[\\/:*?"<>|]/g, '')
         : ('Reikningur ' + ctx.invoiceNum);
+      // 30.12.2026: gamli smiðurinn býr skjalið til eins og áður; nýja skjalasniðið (604) klæðir sama efni í nýtt útlit. null = gamla skjalið fer í gluggann.
+      const gamalt = buildHTML(ctx);
+      const nytt = nyttSkjal(ctx, docTitle, gamalt);
       doc.open();
-      doc.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(docTitle)}</title><style>${CSS}</style></head><body>${buildHTML(ctx)}</body></html>`);
+      doc.write(nytt || `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(docTitle)}</title><style>${CSS}</style></head><body>${gamalt}</body></html>`);
       doc.close();
       doc.title = docTitle;
       return true;

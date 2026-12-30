@@ -247,11 +247,134 @@
     return note ? ('vegna ' + note) : '';
   }
 
-  // ── Teikna reikninginn sem PDF-blob (vektor — eins og prent-forskoðunin) ──
+  // ── 30.12.2026: reikningurinn í nýja skjalasniðinu (604) ──────────────────────────────────────────────────────────────
+  // Nýja skjalið reiknar EKKERT sjálft. Gamli teiknarinn (gamlaTeikna hér að neðan) keyrir alltaf til enda á alvöru jsPDF-skjali og
+  // hér er hlerað hvað hann skrifar: hver strengur, hver tala og hver lína nýja skjalsins kemur þaðan, í sömu röð. Þannig getur engin
+  // upphæð, skilmáli eða lína orðið önnur en í gamla skjalinu, vörnin gegn tómum reikningi kastar eins og áður, og gamla PDF-ið er
+  // til reiðu bregðist nýja teikningin. Reikningur stoppar aldrei á útlitinu.
+  // .rk-i: hvert stak lestextans er sér bútur (sér lína í textalagi PDF-skjalsins á sama y og hin stökin í línunni), eins og jsPDF skrifaði þau.
+  var RK_CSS = '.rk-i{font:inherit!important;font-style:normal!important;color:transparent!important;background:none!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important}' +
+    '.sa>div{width:372px}.tf td{overflow-wrap:anywhere}.tf.tt th{white-space:nowrap}' +
+    // Fóturinn tekur ekkert pláss í flæðinu (hæð 0, bilið á undan honum tekið til baka): sniðið (604 snida) færir hann þá aldrei einan á næstu
+    // síðu frá samtölunum. Textinn sjálfur stendur neðst á síðunni, í plássi sem er frátekið neðan við efnið á hverri síðu (margin-bottom á main).
+    'main{position:relative}.sida main>.at.rk-n{height:0;margin-top:calc(-7px - 7px*var(--k))}.rk-n>div{position:absolute;left:40px;right:40px;top:calc(100% - 5px)}';
+  var RK_BREIDDIR = ['84px', '', '56px', '128px', '104px', '46px'];
+  // Skráir hvern streng gamla teiknarans (stað, síðu, letur) og kallar svo upprunalega fallið: gamla skjalið teiknast óbreytt.
+  function hlera(doc) {
+    var u = { rit: [], sida: 1 }, still = 'normal', staerd = 16;
+    var text0 = doc.text, font0 = doc.setFont, size0 = doc.setFontSize, page0 = doc.addPage;
+    doc.setFont = function (f, s) { if (s) still = s; return font0.apply(doc, arguments); };
+    doc.setFontSize = function (n) { staerd = n; return size0.apply(doc, arguments); };
+    doc.addPage = function () { u.sida++; return page0.apply(doc, arguments); };
+    doc.text = function (t, x, y, o) { u.rit.push({ t: t, x: x, y: y, h: !!(o && o.align === 'right'), still: still, staerd: staerd, sida: u.sida }); return text0.apply(doc, arguments); };
+    return u;
+  }
+  // Upptakan lesin í líkan eftir STAÐ á blaðinu (x-hnit dálkanna í gamla teiknaranum: 18 vinstri brún, 34 lýsing, 116/146/178/192 tölur,
+  // 120 reikningshaus, 150 samtölur). Standi eitthvað annars staðar en búist er við er kastað: þá fer gamla PDF-ið út og það er skráð.
+  function likan(u) {
+    var r = (u && u.rit) || [], i = 0, d, DX = [18, 34, 116, 146, 178, 192];
+    var m = { seljandi: [], nafn: '', kaupandi: [], vegna: [], heiti: '', num: '', reitir: [], dalkar: [], linur: [], samtolur: [], fotur: '' };
+    function s(x) { return x == null ? '' : String(x); }
+    function ovaent(hvad) { throw new Error('Gamla reikningsskjalið er ekki eins og búist var við (' + hvad + ').'); }
+    if (r[0] && !r[0].h && r[0].x === 18 && r[1] && r[1].h) i = 1;   // nafn seljanda í stað merkis sem hlóðst ekki: nýja sniðið ber merkið sjálft
+    while (r[i] && r[i].h && r[i].x === 192 && m.seljandi.length < 4) m.seljandi.push(s(r[i++].t));
+    if (m.seljandi.length !== 4) ovaent('seljandi');
+    if (!r[i] || r[i].x !== 18 || r[i].h) ovaent('kaupandi');
+    m.nafn = s(r[i++].t);
+    while (r[i] && r[i].x === 18 && !r[i].h) { (r[i].still === 'italic' ? m.vegna : m.kaupandi).push(s(r[i].t)); i++; }
+    if (!r[i] || r[i].x !== 120 || r[i].h || !r[i + 1] || !r[i + 1].h || r[i + 1].x !== 192) ovaent('haus');
+    m.heiti = s(r[i].t); m.num = s(r[i + 1].t); i += 2;
+    while (r[i] && r[i].x === 120 && !r[i].h && r[i + 1] && r[i + 1].h && r[i + 1].x === 192) { m.reitir.push([s(r[i].t), s(r[i + 1].t)]); i += 2; }
+    if (!m.reitir.length) ovaent('reitir');
+    for (d = 0; d < 6; d++) { if (!r[i] || r[i].x !== DX[d] || Array.isArray(r[i].t)) ovaent('dálkhausar'); m.dalkar.push(s(r[i++].t)); }
+    while (r[i] && r[i].x === 18 && !r[i].h && r[i + 1] && r[i + 1].x === 34 && r[i + 5]) {
+      for (d = 2; d < 6; d++) if (r[i + d].x !== DX[d] || !r[i + d].h) ovaent('lína');
+      m.linur.push({ ref: s(r[i].t), lys: (Array.isArray(r[i + 1].t) ? r[i + 1].t : [r[i + 1].t]).map(s), fjoldi: s(r[i + 2].t), verd: s(r[i + 3].t), upph: s(r[i + 4].t), vsk: s(r[i + 5].t) });
+      i += 6;
+    }
+    if (!m.linur.length) ovaent('línur');
+    while (r[i] && r[i].x === 150 && r[i].h && r[i + 1] && r[i + 1].x === 192 && r[i + 1].h) { m.samtolur.push([s(r[i].t), s(r[i + 1].t)]); i += 2; }
+    if (m.samtolur.length < 2) ovaent('samtölur');
+    if (!r[i] || r[i].x !== 18 || r[i].h || i !== r.length - 1) ovaent('fótur');
+    m.fotur = s(r[i].t);
+    return m;
+  }
+  // Lestexti fyrir textalag PDF-skjalsins (604: aðeins .les fer í það á síðu með lesTexti). linur = [[stak, stak…], …]: hver lína er ein
+  // lína í PDF-textanum og stökin standa á sama y, eins og gamla jsPDF-skjalið skrifaði þau. Það lesa tools/reikningur-lokaathugun.cjs,
+  // tools/lesa-uttektarreikninga.cjs og Drive-lesarar Brunahólfs (númer, kennitala, „Til greiðslu", línur). audar: auðar línur á undan.
+  // Tólf bil milli staka: textalagið er skrifað í Helvetica, sem er breiðara en Poppins á tölum, og stökin mega ekki renna saman í pdftotext.
+  function lesLinur(S, linur, audar) {
+    var ut = linur.map(function (l) {
+      return l.map(function (t) { return String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); }).filter(Boolean)
+        .map(function (t) { return '<i class="rk-i">' + S.esc(t) + '</i>'; }).join('            ');
+    }).filter(Boolean);
+    return ut.length ? '<span class="les">' + new Array((audar || 0) + 1).join('\n') + ut.join('\n') + '</span>' : '';
+  }
+  function nyttReikningsHtml(m) {
+    var S = window.Skjalasnid, e = S.esc;
+    function ein(l) { return l.join(' ').replace(/\s+/g, ' ').trim(); }
+    function adili(a) { return '<div>' + a.les + '<div class="eb">' + e(a.eb) + '</div><b>' + e(a.nafn) + '</b><span>' + a.linur.filter(Boolean).join('<br>') + '</span></div>'; }
+    S.nytt();
+    // „Nafn    VSK nr. N" er ein lína í gamla hausnum: nafnið verður fyrirsögn kortsins og VSK-númerið fyrsta lína þess.
+    var sm = /^(.*?)\s{2,}(VSK nr\. .*)$/.exec(m.seljandi[0]);
+    var selj = { eb: 'Seljandi', nafn: sm ? sm[1] : m.seljandi[0], linur: (sm ? [sm[2]] : []).concat(m.seljandi.slice(1)).map(e), les: lesLinur(S, m.seljandi.map(function (t) { return [t]; })) };
+    // Lestexti kaupandans byrjar neðan við línur seljandans (kortin standa hlið við hlið): lesari sem raðar eftir stað á blaðinu fær þá
+    // seljandann fyrst og kaupandann svo, eins og í gamla skjalinu.
+    // Heitið „Reikningur" og númerið standa í gamla skjalinu á sama y og nafn kaupandans og eru skrifuð á eftir línum hans. Sé nafnið eina
+    // lína kaupandans (einstaklingur án heimilisfangs og kennitölu) eru þau því SAMA lína í PDF-textanum; þannig er það áfram.
+    var haus = [[m.heiti, m.num]].concat(m.reitir), einn = !m.kaupandi.length && !m.vegna.length;
+    var kaup = { eb: 'Kaupandi', nafn: m.nafn, linur: m.kaupandi.map(e).concat(m.vegna.length ? ['<em>' + e(ein(m.vegna)) + '</em>'] : []),
+      les: lesLinur(S, [einn ? [m.nafn, m.heiti, m.num] : [m.nafn]].concat(m.kaupandi.map(function (t) { return [t]; }), m.vegna.map(function (t) { return [t]; })), m.seljandi.length) };
+    var radir = m.linur.map(function (l) {
+      var les = l.lys.length > 1
+        ? [[l.ref, l.lys[0]]].concat(l.lys.slice(1).map(function (t) { return [t]; }), [[l.fjoldi, l.verd, l.upph, l.vsk]])
+        : [[l.ref, l.lys[0], l.fjoldi, l.verd, l.upph, l.vsk]];
+      return [{ h: lesLinur(S, les) + e(l.ref) }, ein(l.lys), l.fjoldi, l.verd, { h: '<b>' + e(l.upph) + '</b>' }, l.vsk];
+    });
+    var hausar = m.dalkar.map(function (t, j) { return j > 1 ? [t, 'r'] : t; });
+    var efni = '<div class="ad">' + adili(selj) + adili(kaup) + '</div>' +
+      S.kort('Reikningsupplýsingar', lesLinur(S, einn ? m.reitir : haus) + S.reitir(haus), { nr: false }) +
+      S.kort('Sundurliðun', lesLinur(S, [m.dalkar]) + S.tafla(hausar, radir, { kl: 'tt', breiddir: RK_BREIDDIR }) + lesLinur(S, m.samtolur) + S.samtolur(m.samtolur), { nr: false }) +
+      '<div class="at rk-n">' + lesLinur(S, [[m.fotur]]) + '<div>' + e(m.fotur) + '</div></div>';
+    // hæð fótarins frátekin neðan við efnið á hverri síðu (16 px á línu, línan brotnar í síðasta lagi við 100 stafi; 4 px loft ofan við hann)
+    return S.skjal({ titill: ein([m.heiti, m.num]), css: RK_CSS + 'main{margin-bottom:' + (4 + 16 * Math.max(1, Math.ceil(m.fotur.length / 100))) + 'px}',
+      sidur: [S.sida({ heiti: ein([m.heiti, m.num]) + (m.nafn ? ' · ' + m.nafn : ''), pilla: m.reitir[0][1], eb: m.heiti, titill: m.num, k: 0.8, lesTexti: true, efni: efni })] });
+  }
+  // Teikningin má ekki hanga (leturs- eða myndasókn sem svarar aldrei): eftir tímamörkin fer gamla PDF-ið út.
+  var RK_HAMARK = 3 * 1024 * 1024;
+  function medTimamorkum(p, ms) {
+    return new Promise(function (ok, nei) {
+      var t = setTimeout(function () { nei(new Error('Teikningin tók lengri tíma en ' + Math.round(ms / 1000) + ' sek.')); }, ms);
+      Promise.resolve(p).then(function (v) { clearTimeout(t); ok(v); }, function (x) { clearTimeout(t); nei(x); });
+    });
+  }
+
+  // ── Reikningurinn sem PDF-blob. Nýja sniðið þegar það er virkt (604, neyðarrofi app_settings.skjalasnid.gamalt); annars, og hvenær sem
+  //    nýja teikningin bregst, gamla vektor-skjalið óbreytt. Skilar alltaf Blob; kastar aðeins því sem gamli teiknarinn kastar (tóm sala). ──
   async function buildInvoiceBlob(sale, co) {
     await loadJsPDF();
     var jsPDF = window.jspdf.jsPDF;
     var doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    var S = window.Skjalasnid, nytt = false, upptaka = null;
+    try { nytt = !!(S && S.virkt && S.virkt() && S.pdfBlob); if (nytt) upptaka = hlera(doc); } catch (_) { nytt = false; }
+    var gamalt = await gamlaTeikna(doc, sale, co);
+    if (!nytt || !upptaka) return gamalt;
+    try {
+      var nyttPdf = await medTimamorkum(S.pdfBlob(nyttReikningsHtml(likan(upptaka)), { hvad: 'Reikningurinn' }), 45000);
+      // Reikningurinn fer sem base64-viðhengi í beiðni til Netlify-falls (þak á stærð beiðni) og síðumyndir nýja sniðsins eru um 0,45 MB á
+      // síðu (mælt 30.12.2026: 150 línur = 6 síður = 2,8 MB; gamla skjalið 0,9 MB). Mjög langur reikningur fer því í gamla útlitinu
+      // frekar en að sendingin strandi á stærðinni.
+      if (nyttPdf && nyttPdf.size > RK_HAMARK) throw new Error('Nýja PDF-ið er ' + (nyttPdf.size / 1048576).toFixed(1).replace('.', ',') + ' MB, yfir 3 MB þakinu fyrir viðhengi í pósti.');
+      return nyttPdf;
+    } catch (e) {
+      try { console.warn('[patch-233] nýja skjalasniðið brást, gamla PDF-ið fer út:', e); } catch (_) {}
+      try { if (window.logProblem) window.logProblem('skjalasnid_pdf_brast', 'reikningur ' + ((sale && sale.num) || '?') + ': ' + String((e && e.message) || e).slice(0, 160)); } catch (_) {}
+      return gamalt;
+    }
+  }
+
+  // ── Gamli teiknarinn, orðréttur (vektor — eins og prent-forskoðunin). Varaleið nýja sniðsins og heimild þess um hvern streng. ──
+  async function gamlaTeikna(doc, sale, co) {
     var B = branding();
     var W = 210, M = 18, RX = W - M; // hægri brún
     var y = 20;
