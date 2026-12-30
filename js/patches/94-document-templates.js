@@ -769,6 +769,269 @@
     });
   }
 
+  // ═══════════════════════════ NÝJA ÚTLITIÐ (Skjalasnið 604) — 30.12.2026 ═══════════════════════════
+  // Agnar: „fyndu kanski öll skjöl, skjalagerð í kerfinu og samræmdu útlitið á þeim öllum" · „megi bara keyra í gegn að setja þetta á allt".
+  // Innbyggðu sniðmátin sex eru smíðuð úr einingum Skjalasniðsins þegar þau eru forskoðuð, prentuð eða teiknuð sem PDF. EFNIÐ er það sama og
+  // fillTemplate skilar: sömu orð, sömu reitir og sömu skilyrði (faldar raðir, „Samþykki staðfest", nafn sem víkur fyrir undirskriftarmynd).
+  // buildSeedTemplates og fillTemplate standa ÓBREYTT: þau ráða reitunum í forminu, eru fyrirmynd afrita og taka við þegar sniðið er ekki
+  // hlaðið, neyðarrofinn er á (app_settings.skjalasnid.gamalt) eða smíðin bregst. Prentun, vistun og póstur stöðvast aldrei á útlitinu.
+  // Vistuð sniðmát notandans fá haus, kort og letur sniðsins utan um sín eigin orð. Hér er ekkert skrifað í grunn og engu vistuðu breytt.
+  const snid = () => { try { return (window.Skjalasnid && window.Skjalasnid.virkt && window.Skjalasnid.virkt()) ? window.Skjalasnid : null; } catch (_) { return null; } };
+  function skraBrest(kodi, hvad, e) {
+    const v = String((e && e.message) || e).slice(0, 160);
+    try { console.warn('[doc-templates] nýja útlitið brást, gamla blaðið tekur við:', hvad, v); } catch (_) {}
+    try { if (window.logProblem) window.logProblem(kodi, hvad + ': ' + v); } catch (_) {}
+  }
+  const innanTima = (lof, ms) => Promise.race([lof, new Promise((_, nei) => setTimeout(() => nei(new Error('PDF-teikning tók of langan tíma')), ms))]);
+
+  // Aukastílar sniðmátanna (forskeytið sn- er þeirra; sniðið á .kort, .ad, .tf, .gr, .gi, .un, .at …).
+  const SN_CSS =
+    '.sn-bx{display:inline-block;flex:none;width:14px;height:14px;border:1.5px solid #0b2851;border-radius:4px;background:#fff;vertical-align:-3px}' +
+    '.sn-hk{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(6px + 5px*var(--k)) 14px;padding:calc(9px + 4px*var(--k)) 16px calc(11px + 4px*var(--k))}' +
+    '.sn-hk>div{display:flex;align-items:center;gap:9px;font-weight:500;color:#0b1c3d}.sn-hk .hak{margin:0;width:14px;height:14px;flex:none}' +
+    '.tf.sn-thett td{padding-top:calc(1.6px + 3px*var(--k));padding-bottom:calc(1.6px + 3px*var(--k))}.tf.sn-thett .fy td{padding-top:calc(4px + 3px*var(--k))}.tf.sn-thett .hak{margin-right:0}' +
+    '.sn-st2{display:flex;flex-direction:column;gap:calc(7px + 7px*var(--k))}.buid main>.sn-nedst{margin-top:auto}' +
+    '.sn-st{font-size:13.5px;line-height:1.7}.gr.sn-st,.tf.sn-tx.sn-st{font-size:13px}' +
+    '.vi.sn-lys{font-size:13px;line-height:1.7;padding:11px 14px;margin-top:2px;min-height:44px;white-space:pre-line;overflow-wrap:anywhere}' +
+    '.gi.sn-gi{grid-template-columns:1fr 1fr}.gi.sn-gi b{overflow-wrap:anywhere}.gi.sn-fj b{font-size:12.5px;overflow-wrap:anywhere}.gi.sn-fj>div{padding:0 8px 0 16px}' +
+    '.un .l .sn-ul{display:block;font-size:11px}' +
+    // frjáls texti sem töflulínur (ein á hverja línu textans): langur texti skiptist þá á síður í stað þess að klippast eða fella smíðina
+    '.tf.sn-tx td{border-bottom:0;padding:calc(.5px + 1.5px*var(--k)) 16px;white-space:pre-wrap;overflow-wrap:anywhere}' +
+    '.tf.sn-tx tr:first-child td{padding-top:calc(8px + 4px*var(--k))}.tf.sn-tx tr:last-child td{padding-bottom:calc(10px + 4px*var(--k))}' +
+    // forskoðunin: ófylltur reitur og smellanlegur hakreitur
+    // Hvorugt má hækka línuna: forskoðunin á að skipta síðum eins og prentunin (mælt 30.12.2026: inline-flex utan um hakið hækkaði hverja
+    // línu gátlistans um 2 px og ábending sem brotnaði í reitagrindinni um 17 px; ársskoðunin varð tvær síður í forskoðun, ein í prentun).
+    '.sn-tomt{color:#94a3b8;font-style:italic;font-weight:400}._dt-chk{cursor:pointer;user-select:none;border-radius:4px;outline-offset:2px}._dt-chk:hover .sn-bx{background:#eaf1fb}' +
+    '.gi.sn-fj>div{min-width:0}.gi.sn-fj .sn-tomt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    // vistað sniðmát notandans: titilreitur sniðsins er falinn (skjalið ber sinn eigin titil), ysti rammi skjalsins víkur fyrir kortinu og letrið er sniðsins
+    '.sn-eig .ti{display:none}.sn-eigid{padding:14px 16px;overflow-wrap:anywhere;color:#0f172a}.sn-eigid,.sn-eigid *{font-family:inherit!important}' +
+    '.sn-eigid>div:only-of-type{border:0!important;max-width:none!important;min-height:0!important;margin:0!important;padding:0!important;background:none!important;box-shadow:none!important}' +
+    '.sn-eigid img{max-width:100%}.sn-eigid h1,.sn-eigid h2,.sn-eigid h3,.sn-eigid p,.sn-eigid ul,.sn-eigid li,.sn-eigid header,.sn-eigid main,.sn-eigid footer{all:revert}';
+
+  // Reitir skjalsins með SÖMU reglum og fillTemplate. prent = true: ófylltur reitur er auður. Annars (forskoðun) ber hann [heiti] og hakreitir
+  // eru smellanlegir með sama klasa og lykli og áður (._dt-chk, data-chk-field).
+  function snReitir(S, values, prent) {
+    values = values || {};
+    const hratt = k => { const v = values[k]; return (v != null && v !== '') ? String(v) : ''; };
+    // nafn starfsmanns víkur þegar undirskriftarmynd okkar er á skjalinu (sama regla og í fillTemplate)
+    const vikur = k => k === 'starfsmadur' && !!sigMynd(values.sig_slokkvitaeki);
+    const t = k => { if (vikur(k)) return ''; const v = hratt(k); return v ? esc(v) : (prent ? '' : '<span class="sn-tomt">[' + esc(fieldLabel(k)) + ']</span>'); };
+    // sama gildi sem hreinn texti (pillan í hausnum tekur ekki HTML)
+    const ber = k => { if (vikur(k)) return ''; return hratt(k) || (prent ? '' : '[' + fieldLabel(k) + ']'); };
+    // töflureitur: auður reitur heldur línuhæð á prenti, svo eyðublaðið megi fylla með penna
+    const reitur = k => ({ h: t(k) || '&nbsp;' });
+    const hak = (k, o) => {
+      const a = !!values[k], mynd = a ? (o && o.olagi ? '<span class="ek">✕</span>' : S.hak().h) : '<i class="sn-bx"></i>';
+      return prent ? mynd : '<span class="_dt-chk" data-chk-field="' + esc(k) + '" role="checkbox" aria-checked="' + (a ? 'true' : 'false') + '" tabindex="0">' + mynd + '</span>';
+    };
+    // Undirskrift: teiknuð mynd (data:image), eða vistuð mynd nafnsins sem valið var hjá okkur. Án myndar stendur nafnið, nema það standi þegar sem starfsmaður.
+    const sig = k => {
+      const v = values[k];
+      if (v && typeof v === 'string' && v.startsWith('data:image/')) return { mynd: v, nafn: '' };
+      if (k === 'sig_slokkvitaeki' && v && typeof v === 'string') {
+        const m = (window.UttektUndirritun && UttektUndirritun.mynd) ? UttektUndirritun.mynd(v) : '';
+        if (m) return { mynd: m, nafn: '' };
+        const sama = typeof values.starfsmadur === 'string' && values.starfsmadur.trim() === v.trim();
+        return { mynd: '', nafn: sama ? '' : esc(v) };
+      }
+      return { mynd: '', nafn: '' };
+    };
+    return { t, ber, hratt, reitur, hak, sig, prent, synd: k => radSynd(k, values), medMynd: k => !!sigMynd(values[k]) };
+  }
+
+  // Einingar sem taka HTML (einingar sniðsins verja allan texta, og þá kæmist [heiti] forskoðunarinnar ekki í þær).
+  const snAd = (a, b) => '<div class="ad">' + [a, b].filter(Boolean).map(x => '<div><div class="eb">' + esc(x.eb) + '</div><b>' + (x.nafn || '&nbsp;') + '</b><span>' + (x.linur || []).filter(Boolean).join('<br>') + '</span></div>').join('') + '</div>';
+  const snKort = inn => '<div class="kort">' + inn + '</div>';
+  const snAt = t => '<div class="at">' + t + '</div>';
+  const snB = x => x ? ' <b>' + x + '</b>' : '';
+  // Undirskriftarlínur: { texti, nafn (HTML á eftir textanum), mynd, kl }. Myndin situr á línunni eins og í sniðinu (.us img).
+  const snUn = (l, kl) => '<div class="un' + (kl ? ' ' + kl : '') + '"><div class="l">' + l.map(u => {
+    const k = [u.mynd ? 'us' : '', u.kl || ''].filter(Boolean).join(' ');
+    return '<div' + (k ? ' class="' + k + '"' : '') + '>' + (u.mynd ? '<img src="' + esc(u.mynd) + '" alt="Undirskrift">' : '') + u.texti + (u.nafn || '') + '</div>';
+  }).join('') + '</div></div>';
+  // Frjáls texti: ein töflulína á hverja línu. Auður reitur heldur á prenti hæðinni sem hann hafði á gamla blaðinu.
+  const snTexti = (g, k, haed, kl) => {
+    const v = g.hratt(k);
+    return '<table class="tf sn-tx' + (kl ? ' ' + kl : '') + '"><tbody>' + (v ? v.split(/\r?\n/).map(l => '<tr><td>' + (esc(l) || '&nbsp;') + '</td></tr>').join('')
+      : '<tr><td' + (haed ? ' style="height:' + haed + 'px"' : '') + '>' + (g.t(k) || '&nbsp;') + '</td></tr>') + '</tbody></table>';
+  };
+  const SN_FOT = 'Slökkvitæki ehf · Helluhrauni 10, 220 Hafnarfirði · vsknr. 98107<br>Netfang: slokkvitaeki@brunaholf.is &nbsp;·&nbsp; Sími 565-4080';
+  const snOkkar = S => ({ eb: 'Þjónustuaðili', nafn: 'Slökkvitæki ehf.', linur: S.VID_OKKUR.map(esc) });
+
+  // Smiðir innbyggðu sniðmátanna: (S, g = reitirnir, html = sniðmátið sjálft) → { pilla, eb, titill, haegri, k, efni }.
+  // Listar sem sniðmátið ber (umsjónarliðir, búnaður, gátlisti) eru LESNIR úr því, svo orðalagið eigi sér einn stað.
+  const NYTT = {};
+
+  // Samningur um slökkvitækjaþjónustu
+  NYTT.seed_thjonustusamningur = (S, g, html) => {
+    const lidir = []; html.replace(/<div data-dt-row="([^"]+)"[^>]*>\s*\{\{[^}]+\}\}\s*(?:&nbsp;)*\s*([^<]*?)\s*<\/div>/g, (m, k, heiti) => { lidir.push([k, heiti]); return m; });
+    if (!lidir.length) throw new Error('Umsjónarliðir fundust ekki í sniðmátinu.');
+    const nafn = g.t('vidskiptavinur_nafn'), kt = g.t('kennitala'), hf = g.t('heimilisfang'), okkar = g.sig('sig_slokkvitaeki'), hans = g.sig('sig_vidskiptavinur');
+    const iTexta = [nafn && '<b>' + nafn + '</b>', kt && 'kt.: ' + kt, hf].filter(Boolean).join(', ');
+    // „Samþykki staðfest með tölvupósti" okkar megin hverfur þegar undirskriftarmynd er valin; viðskiptavinurinn heldur sínum dálki
+    const myndOkkar = g.medMynd('sig_slokkvitaeki');
+    const stadfest = (netfang, einn) => '<div' + (einn ? ' style="grid-column:2"' : '') + '><span>Samþykki staðfest með tölvupósti</span><b>' + (netfang || '&nbsp;') + '</b></div>';
+    return { pilla: 'Dags: ' + g.ber('dagsetning'), eb: 'Þjónustusamningur', titill: 'Samningur um slökkvitækjaþjónustu', k: 1,
+      efni: snAd({ eb: 'Þjónustuaðili', nafn: 'Brunahólf Slökkvitæki ehf.', linur: S.VID_OKKUR.map(esc) }, { eb: 'Viðskiptavinur', nafn, linur: ['Kt.: ' + kt, 'Heimilisfang: ' + hf] }) +
+        snKort('<div class="vs sn-st"><p>Hér með gera Brunahólf Slökkvitæki ehf. kt.: 600508-0400 og' + (iTexta ? ' ' + iTexta : '') + '</p>' +
+          '<p>Með sér þjónustusamningi þess efnis að Brunahólf Slökkvitæki ehf. annist reglubundna þjónustu, eftirlit og viðhald á þeim brunavarna- og öryggisbúnaði sem samningur þessi tekur til.</p>' +
+          '<p>Samningi þessum skal segja upp með minnst tveggja mánaða fyrirvara á <span style="white-space:nowrap">e-mailið</span> slokkvitaeki@brunaholf.is</p></div>') +
+        S.kort('Umsjón með', '<div class="sn-hk">' + lidir.filter(l => g.synd(l[0])).map(l => '<div>' + g.hak(l[0]) + l[1] + '</div>').join('') + '</div>', { nr: false }) +
+        '<div class="sn-st2 sn-nedst">' + snKort('<div class="gi sn-gi">' + (myndOkkar ? '' : stadfest('slokkvitaeki@brunaholf.is')) + stadfest(g.t('netfang'), myndOkkar) + '</div>') +
+        snAt('<i>Við leggjum áherslu á persónulega og vandaða þjónustu.</i>') +
+        snUn([{ mynd: okkar.mynd, texti: 'Fyrir hönd Brunahólf Slökkvitæki ehf.:', nafn: snB(okkar.nafn) + snB(g.t('starfsmadur')) }, { mynd: hans.mynd, texti: 'Fyrir hönd fyrirtækis/húsfélags:' }]) +
+        snAt('Brunahólf Slökkvitæki ehf. · Helluhrauni 10, 220 Hafnarfirði · Vsknr. 98107<br>Netfang: slokkvitaeki@brunaholf.is &nbsp;·&nbsp; Sími 565-4080') + '</div>' };
+  };
+
+  // Samningur um brunakerfisþjónustu
+  NYTT.seed_thjonustusamningur_brunakerfi = (S, g, html) => {
+    // Nafn og auðkenni þess sem undirritar fyrir okkur standa í sniðmátinu sjálfu (tvær línur undir undirskriftarlínunni): lesið þaðan, ekki skrifað aftur hér.
+    const m = html.match(/\{\{sig_slokkvitaeki\}\}<\/div>\s*<div[^>]*>([^<]*)<\/div>\s*<div[^>]*>([^<]*)<\/div>/);
+    if (!m) throw new Error('Undirritunarlínur fundust ekki í sniðmátinu.');
+    const nafn = g.t('vidskiptavinur_nafn'), kt = g.t('kennitala'), hf = g.t('heimilisfang'), okkar = g.sig('sig_slokkvitaeki'), hans = g.sig('sig_vidskiptavinur');
+    const gr = por => '<div class="gr sn-st">' + por.map(p => '<div><span>' + p[0] + '</span><b>' + (p[1] || '&nbsp;') + '</b></div>').join('') + '</div>';
+    return { pilla: 'Dagsetning: ' + g.ber('dagsetning'), eb: 'Hleðsla — Sala — Þjónusta', titill: 'Samningur um brunakerfisþjónustu', haegri: '<b>Sími: 565-4080</b>', k: 1.6,
+      efni: snAd({ eb: 'Þjónustuaðili', nafn: 'Slökkvitæki ehf', linur: S.VID_OKKUR.map(esc) }, { eb: 'Viðskiptavinur', nafn, linur: ['kt: ' + kt, hf] }) +
+        snKort('<div class="vs sn-st"><p>Hér með gera <b>Slökkvitæki ehf</b> kt: <b>600508-0400</b> og</p></div>' + gr([['Nafn', nafn], ['kt', kt], ['Heimilisfang', hf], ['Fnr.', g.t('fnr')]]) +
+          '<div class="vs sn-st"><p>með sér þjónustusamning þess efnis að <b>Slökkvitæki ehf</b> muni sjá um árlega þjónustu á <b>brunaviðvörunarkerfum</b> og tengdum búnaði.</p></div>') +
+        snKort('<div class="vs sn-st"><p><i>Samningi þessum skal segja upp með minnst tveggja mánaða fyrirvara í síma 565-4080 eða á <span style="white-space:nowrap">e-mailið</span> <b>slokkvitaeki@brunaholf.is</b></i></p></div>') +
+        snUn([{ mynd: okkar.mynd, texti: 'Fyrir hönd Slökkvitækja ehf:', nafn: snB(okkar.nafn) + snB(m[1].trim()) + '<span class="sn-ul">' + m[2].trim() + '</span>' },
+          { mynd: hans.mynd, texti: 'Fyrir hönd fyrirtækis/húsfélags:', nafn: snB(nafn) }]) + snAt(SN_FOT) };
+  };
+
+  // Úttektarskýrsla (slökkvitæki + slöngur)
+  NYTT.seed_uttektarskyrsla = (S, g, html) => {
+    const taeki = []; html.replace(/>([^<>]*?)(?:\s|&nbsp;)*Fjöldi: <strong>\{\{(fj_[^}]+)\}\}<\/strong>(?:\s|&nbsp;)*Í lagi: <strong>\{\{(ok_[^}]+)\}\}<\/strong>/g, (m, heiti, fj, ok) => { taeki.push([heiti.trim(), fj, ok]); return m; });
+    if (!taeki.length) throw new Error('Búnaðarlínur fundust ekki í sniðmátinu.');
+    const nafn = g.t('vidskiptavinur_nafn'), kt = g.t('kennitala'), hf = g.t('heimilisfang');
+    // lína með fjöldann 0 er dauf og lína með fjölda feitletruð (útlit prufusíðunnar); gildin standa eins og þau voru slegin inn
+    // „Í lagi" sem er önnur heil tala en fjöldinn er rauð (útlit prufusíðunnar); talan sjálf er óbreytt
+    const heil = v => /^\d+$/.test(v);
+    const radir = taeki.map(r => {
+      const fj = g.hratt(r[1]).trim(), ok = g.hratt(r[2]).trim();
+      return { kl: fj === '0' ? 'da' : '', c: [{ h: fj && fj !== '0' ? '<b>' + r[0] + '</b>' : r[0] }, g.reitur(r[1]), heil(fj) && heil(ok) && +fj !== +ok ? { h: '<span class="ek">' + g.t(r[2]) + '</span>' } : g.reitur(r[2])] };
+    });
+    return { pilla: g.ber('manudur_ar'), eb: 'Slökkvitæki ehf', titill: 'Úttektarskýrsla', k: 1,
+      efni: snAd(snOkkar(S), { eb: 'Viðskiptavinur', nafn, linur: ['kt. ' + kt, hf] }) +
+        snKort('<p class="inn">Skýrsla vegna úttektar á brunaslöngum, slökkvitækjum og öðrum búnaði (ef við á) hjá fyrirtækinu <b>' + nafn + '</b> ' + hf + ' kt: ' + kt +
+          '<br><i>Tæki voru yfirfarin af Slökkvitæki ehf í <b>' + g.t('manudur_ar') + '</b></i></p>' +
+          S.tafla(['Búnaður', ['Fjöldi', 'c'], ['Í lagi', 'c']], radir, { breiddir: ['', '120px', '120px'] })) +
+        S.kort('Annað', snTexti(g, 'annad', 52)) + S.kort('Athugasemdir', snTexti(g, 'athugasemdir', 34)) +
+        snUn([{ mynd: g.sig('sig_starfsmanns').mynd, texti: 'Fyrir hönd Slökkvitæki ehf', nafn: snB(g.t('starfsmadur')), kl: 'e' }]) + snAt('Slökkvitæki ehf · kt. 600508-0400 · vsknr. 98107') };
+  };
+
+  // Ársskoðun brunakerfa (viðtökupróf)
+  NYTT.seed_arsskodun_brunakerfa = (S, g, html) => {
+    const radir = [];
+    html.replace(/<tr><td colspan="4" class="sect">([^<]*)<\/td><\/tr>|<tr><td>([^<]*)<\/td><td class="c">\{\{([^}]+)\}\}<\/td><td class="c">\{\{([^}]+)\}\}<\/td><td>\{\{([^}]+)\}\}<\/td><\/tr>/g, (m, flokkur, heiti, ja, nei, ath) => {
+      radir.push(flokkur != null ? { fy: flokkur } : [{ h: heiti }, { h: g.hak(ja.trim()) }, { h: g.hak(nei.trim(), { olagi: true }) }, { h: g.t(ath.trim()) }]); return m; });
+    if (radir.length < 5) throw new Error('Gátlistinn fannst ekki í sniðmátinu.');
+    const a = g.sig('sig_starfsmanns'), b = g.sig('sig_verkkaupa'), vk = g.t('verkkaupi');
+    const gi = por => '<div class="gi sn-fj" style="grid-template-columns:repeat(' + por.length + ',1fr)">' + por.map(p => '<div><span>' + p[0] + '</span><b>' + (p[1] || '&nbsp;') + '</b></div>').join('') + '</div>';
+    return { pilla: 'Dags: ' + g.ber('dagsetning'), eb: 'Viðtökupróf / Árleg prófun', titill: 'Brunaviðvörunarkerfi', k: 0.2,
+      efni: snAd(snOkkar(S), { eb: 'Verkkaupi', nafn: vk, linur: ['Kennitala: ' + g.t('kennitala') + ' · Sími: ' + g.t('simi'), 'Heimilisf.: ' + g.t('heimilisfang') + ' · Póstnr.: ' + g.t('postnr'), 'Tengiliður: ' + g.t('tengilidur')] }) +
+        snKort(gi([['Prófun', g.t('profunarsvid')], ['Tegund kerfis', g.t('tegund_kerfis')], ['Næsta skoðun', g.t('naesta_skodun')], ['Prófun framkvæmd af', g.t('profun_af')]])) +
+        snKort(S.tafla(['Heiti', ['Í lagi', 'c'], ['Ólagi', 'c'], 'Athugasemd'], radir, { kl: 'tt sn-thett', breiddir: ['', '74px', '74px', '236px'] })) +
+        S.kort('Athugasemdir', snTexti(g, 'athugasemdir', 22), { nr: false }) +
+        // undirskriftarmynd þarf fulla hæð ofan við línuna; án myndar er reiturinn þéttur eins og á prufusíðunni
+        snUn([{ mynd: a.mynd, texti: 'F.h. Slökkvitæki ehf:', nafn: snB(g.t('starfsmadur')) }, { mynd: b.mynd, texti: 'F.h. verkkaupa:', nafn: snB(vk) }], (a.mynd || b.mynd) ? 'v' : 'th2 v') +
+        snAt('Slökkvitæki ehf · Helluhrauni 10, 220 Hafnarfirði · kt. 600508-0400 · vsknr. 98107 · Sími 565-4080') };
+  };
+
+  // Tilboð í þjónustu
+  NYTT.seed_tilbod = (S, g, html) => {
+    const nr = []; html.replace(/\{\{vara(\d+)\}\}/g, (m, n) => { nr.push(n); return m; });
+    if (!nr.length) throw new Error('Vörulínur fundust ekki í sniðmátinu.');
+    const nafn = g.t('vidskiptavinur_nafn'), hfKort = esc(g.hratt('heimilisfang_kommu').replace(/^\s*,\s*/, ''));   // í aðilakortinu stendur heimilisfangið án kommunnar sem tengir það við nafnið í textanum
+    return { pilla: 'Dagsetning: ' + g.ber('dagsetning'), eb: 'Tilboð', titill: 'Tilboð í þjónustu', k: 1,
+      efni: snAd(snOkkar(S), { eb: 'Viðskiptavinur', nafn, linur: [hfKort] }) +
+        snKort('<p class="inn">Hér með gerir <b>Slökkvitæki ehf</b>, kt: <b>600508-0400</b>, eftirfarandi tilboð í ' + g.t('tilbod_lysing') + ' fyrir <b>' + nafn + '</b>' + g.t('heimilisfang_kommu') + '</p>') +
+        // fimm línur standa alltaf, líka auðar (eins og á gamla blaðinu); tölurnar eru þær sem slegnar voru inn, ekkert er reiknað
+        snKort(S.tafla(['Vara', ['Magn', 'c'], ['Verð pr. stk', 'r'], ['Samt. í kr.', 'r']], nr.map(n => [g.reitur('vara' + n), g.reitur('magn' + n), g.reitur('verd' + n), { h: '<b>' + g.t('samtals' + n) + '</b>' }]), { breiddir: ['', '90px', '130px', '140px'] }) +
+          '<div class="sa"><div><div class="r alls"><span>Heildarverð m/VSK</span><b>' + g.t('heildarverd') + '</b></div></div></div><div class="sm"><i>Athugið að öll verð eru með VSK.</i></div>') +
+        S.kort('Athugasemdir', snTexti(g, 'athugasemdir', 34), { nr: false }) +
+        snKort('<div class="vs"><p>Með bestu kveðju.<br><b>Slökkvitæki ehf</b></p></div>') + snAt(SN_FOT) };
+  };
+
+  // Almenn staðfesting
+  NYTT.seed_stadfesting = (S, g) => {
+    const nafn = g.t('vidskiptavinur_nafn'), kt = g.t('kennitala');
+    return { pilla: 'Dagsetning: ' + g.ber('dagsetning'), eb: 'Hleðsla — Sala — Þjónusta', titill: 'Staðfesting', k: 1.6,
+      efni: snAd({ eb: 'Þjónustuaðili', nafn: 'Slökkvitæki ehf', linur: ['Helluhrauni 10, 220 Hafnarfirði', 'sími 565-4080'] }, { eb: 'Viðskiptavinur', nafn, linur: ['kt. ' + kt] }) +
+        snKort('<div class="vs sn-st"><p>Hér með staðfestist að <b>' + nafn + '</b> (kt. ' + kt + ') hefur fengið þjónustu hjá Slökkvitæki ehf eins og lýst er hér að neðan:</p></div>' +
+          '<div class="vi sn-lys">' + g.t('lysing') + '</div>') +
+        S.kort('Frekari upplýsingar', snTexti(g, 'frekari_upplysingar', 64, 'sn-st'), { nr: false }) +
+        snUn([{ texti: 'F.h. Slökkvitæki ehf', nafn: snB(g.t('starfsmadur')), kl: 'e' }]) + snAt('Slökkvitæki ehf · kt. 600508-0400 · vsknr. 98107 · 565-4080 · slokkvitaeki@brunaholf.is') };
+  };
+
+  // Innbyggt sniðmát sem heldur gamla blaðinu: skipaeyðublaðið er opinbert eyðublað Samgöngustofu (nr. 15.11.01.01) og var ekki í hópnum sex
+  // sem fékk nýtt útlit. Eigi það að fá haus og kort sniðsins utan um sig (eins og sniðmát notandans) nægir að taka línuna burt.
+  const GAMALT_UTLIT = { seed_skipasamningur: 1 };
+
+  // Hvaða innbyggða sniðmáti skjalið fylgir: innbyggt sniðmát fylgir sjálfu sér, og afrit sem er ORÐRÉTT eins og fyrirmyndin fylgir henni
+  // (þá er ekkert af orðum notandans í því). Breytt afrit og eigin sniðmát fylgja engu ('').
+  function fyrirmynd(t) {
+    if (t._seed) return t.id;
+    if (t.cloned_from) { const fra = buildSeedTemplates().find(s => s.id === t.cloned_from); if (fra && fra.html === t.html) return fra.id; }
+    return '';
+  }
+
+  // Heilt skjal í nýja útlitinu. '' þegar sniðið er óvirkt eða sniðmátið heldur gamla blaðinu; kastar ef smíðin bregst (kallarinn tekur þá gamla blaðið).
+  function nyttSkjalHtml(t, values, opts) {
+    const S = snid(); if (!S || !t) return '';
+    // opinbera eyðublaðið heldur gamla blaðinu, líka afrit af því sem notandinn hefur breytt: það er enn sama eyðublaðið
+    const fm = fyrirmynd(t); if (GAMALT_UTLIT[fm] || GAMALT_UTLIT[t.cloned_from]) return '';
+    const prent = !!(opts && opts.forPrint), sm = NYTT[fm] ? { smidur: NYTT[fm], html: t.html } : null;
+    let sida;
+    if (sm) {
+      S.nytt();
+      const o = sm.smidur(S, snReitir(S, values, prent), sm.html);
+      sida = S.sida({ heiti: t.name, pilla: o.pilla, eb: o.eb, titill: o.titill, haegri: o.haegri, k: o.k, efni: o.efni });
+    } else {
+      // Vistað sniðmát notandans: fyllta skjalið hans stendur ÓBREYTT í einu korti undir haus sniðsins. Aðeins prentspássían hans (@page) víkur,
+      // því síðan er nú síða sniðsins. Kortið skiptist ekki á síður: skjal sem er lengra en blaðið smækkar, og dugi það ekki tekur gamla blaðið við.
+      const efni = fillTemplate(t.html, values || {}, { forPrint: prent }).replace(/@page\s*\{[^}]*\}/g, '');
+      sida = S.sida({ heiti: t.name, titill: '', eb: '', k: 1, buid: false, efni: '<div class="kort"><div class="sn-eigid">' + efni + '</div></div>' }).replace('<div class="sida"', '<div class="sida sn-eig"');
+    }
+    return S.skjal({ titill: t.name, sidur: [sida], css: SN_CSS });
+  }
+
+  // PDF-teiknarinn teiknar síðuna sem SVG og þar hlaðast ytri myndir ekki: myndir í skjali notandans (t.d. merkið úr afrituðu sniðmáti) eru
+  // felldar inn sem data:-slóðir. Náist mynd ekki er kastað, og þá fer gamla PDF-ið út í stað skjals með gati.
+  async function myndirInn(html) {
+    const slodir = []; html.replace(/<img\b[^>]*?\ssrc=(["'])(.*?)\1/gi, (m, g, s) => { if (!/^data:/i.test(s) && slodir.indexOf(s) < 0) slodir.push(s); return m; });
+    if (!slodir.length) return html;
+    const inn = {};
+    await Promise.all(slodir.map(async s => {
+      const r = await fetch(s.replace(/&amp;/g, '&')); if (!r.ok) throw new Error('Mynd í skjalinu náðist ekki (' + r.status + ').');
+      const b = await r.blob();
+      inn[s] = await new Promise((ok, nei) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.onerror = () => nei(new Error('Mynd í skjalinu las ekki.')); fr.readAsDataURL(b); });
+    }));
+    return html.replace(/(<img\b[^>]*?\ssrc=)(["'])(.*?)\2/gi, (m, a, g, s) => inn[s] ? a + '"' + inn[s] + '"' : m);
+  }
+
+  // Gamla prentleiðin, óbreytt (stóð áður inni í forminu): sprettigluggi sem prentar sig sjálfur.
+  function openPrintWindow(t, printValues) {
+    const html = fillTemplate(t.html, printValues, { forPrint: true });
+    const win = window.open('', 'doc-print', 'width=900,height=1100');
+    if (!win) { alert('Sprettigluggi var lokaður — leyfðu sprettiglugga til að prenta.'); return; }
+    win.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(t.name) + '</title>' +
+      '<style>@media print{@page{size:A4;margin:10mm}}body{margin:0;padding:10mm;background:#fff;font-family:Arial,Helvetica,sans-serif}@media print{body{padding:0}}</style>' +
+      '</head><body>' + html + '<scr' + 'ipt>setTimeout(function(){window.print();},250);</scr' + 'ipt></body></html>');
+    win.document.close();
+  }
+  // Prentun: nýja skjalið fer í prentun sniðsins (falinn rammi, engin sprettigluggavörn; gamli glugginn bar enga takka, aðeins blaðið).
+  // Sé sniðið óvirkt, haldi sniðmátið gamla blaðinu eða bregðist smíðin opnast gamli sprettiglugginn. Skilar 'nytt' eða 'gamalt'.
+  async function prentaSkjal(t, printValues) {
+    try {
+      const html = nyttSkjalHtml(t, printValues, { forPrint: true });
+      if (html) { await window.Skjalasnid.prenta(html); return 'nytt'; }
+    } catch (e) { skraBrest('skjalasnid_smidi_brast', t.name, e); }
+    openPrintWindow(t, printValues);
+    return 'gamalt';
+  }
+  // ═══════════════════════════ LOK NÝJA ÚTLITSINS ═══════════════════════════
+
   function getTemplates() {
     const stored = (window.AppSettings && window.AppSettings.path && window.AppSettings.path(STORAGE_KEY)) || [];
     const userTemplates = Array.isArray(stored) ? stored : [];
@@ -1407,8 +1670,9 @@
 
     // 2026-05-20: click anywhere on a checkbox in the preview to toggle it.
     // Keeps the left-side form checkbox in sync so both views stay consistent.
-    previewEl.addEventListener('click', e => {
-      const box = e.target.closest('._dt-chk');
+    // 30.12.2026: sami hlustari þjónar gömlu forskoðuninni (beint í spjaldinu) og nýja skjalinu (í ramma): hakreitirnir bera sama klasa og lykil.
+    function hakSmellur(e) {
+      const box = e.target && e.target.closest ? e.target.closest('._dt-chk') : null;
       if (!box) return;
       e.preventDefault();
       const key = box.dataset.chkField;
@@ -1417,35 +1681,97 @@
       const cb = formEl.querySelector('input[data-type="checkbox"][data-field="' + (window.CSS && CSS.escape ? CSS.escape(key) : key) + '"]');
       if (cb) cb.checked = !!values[key];
       updatePreview();
-    });
+    }
     // Keyboard accessibility — space/enter toggles a focused checkbox.
-    previewEl.addEventListener('keydown', e => {
+    function hakLykill(e) {
       if (e.key !== ' ' && e.key !== 'Enter') return;
-      const box = e.target.closest && e.target.closest('._dt-chk');
+      const box = e.target && e.target.closest ? e.target.closest('._dt-chk') : null;
       if (!box) return;
       e.preventDefault();
+      const key = box.dataset.chkField, d = box.ownerDocument;
       box.click();
-    });
+      // reiturinn var teiknaður upp á nýtt: fókusinn fylgir sama reit, svo lyklaborðið haldi áfram þar sem það var
+      try { const nyr = key && d && d !== document ? d.querySelector('._dt-chk[data-chk-field="' + key + '"]') : null; if (nyr) nyr.focus(); } catch (_) {}
+    }
+    previewEl.addEventListener('click', hakSmellur);
+    previewEl.addEventListener('keydown', hakLykill);
+
+    // ── Forskoðun í nýja útlitinu (30.12.2026) ──
+    // Nýja skjalið stendur í EIGIN ramma: það ber sína stíla og skriftu og deilir engu með forminu við hliðina. Skjalið er alltaf teiknað
+    // 794 px breitt (A4, eins og prentið og PDF-ið) og RAMMINN smækkaður að breidd spjaldsins (sama aðferð og í 273: minnki skjalið sig sjálft
+    // brotna línur öðruvísi en á prenti). Við innslátt er síðunum skipt út Í skjalinu sem er hlaðið, svo ramminn hlaðist ekki aftur við hvern
+    // staf (ekkert blikk, skrunið stendur kyrrt og fókusinn helst í reitnum sem skrifað er í).
+    // Sé sniðið óvirkt, haldi sniðmátið gamla blaðinu eða bregðist smíðin stendur gamla forskoðunin (fillTemplate) eins og áður.
+    let fs = null;   // { hylki, fr, hladinn, bidur, haed }
+    function fsStilla(haed) {
+      if (!fs) return;
+      if (haed) fs.haed = haed;
+      const br = fs.hylki.clientWidth, f = br > 0 ? Math.min(1, br / 794) : 1;
+      fs.fr.style.height = fs.haed + 'px'; fs.fr.style.transform = f < 1 ? 'scale(' + f + ')' : '';
+      fs.hylki.style.height = Math.ceil(fs.haed * f) + 'px';
+    }
+    function fsMaela() {
+      try { const d = fs && fs.fr.contentDocument, h = d && d.documentElement ? Math.ceil(d.documentElement.getBoundingClientRect().height) : 0; if (h > 100) fsStilla(h); } catch (_) {}
+    }
+    function fsSkipta(html) {
+      const d = fs.fr.contentDocument, S = snid(), nytt = new DOMParser().parseFromString(html, 'text/html');
+      const sidur = nytt.querySelectorAll('.sida');
+      if (!S || !d || !d.body || !sidur.length) throw new Error('Forskoðunarskjalið er ekki tilbúið.');
+      const fyrir = d.body.querySelector('script');   // síðurnar standa á undan skriftu skjalsins
+      d.querySelectorAll('.sida').forEach(s => s.remove());
+      sidur.forEach(s => d.body.insertBefore(d.importNode(s, true), fyrir));
+      S.snida(d);
+      fsMaela();
+    }
+    function fsNy(html) {
+      previewEl.innerHTML = '';
+      const hylki = document.createElement('div'), fr = document.createElement('iframe');
+      hylki.className = '_dt-fs-hylki'; hylki.style.cssText = 'position:relative;overflow:hidden;width:100%;max-width:794px;margin:0 auto';
+      fr.title = 'Forskoðun skjals'; fr.setAttribute('scrolling', 'no'); fr.setAttribute('sandbox', 'allow-same-origin allow-modals allow-scripts');
+      fr.style.cssText = 'display:block;position:absolute;left:0;top:0;width:794px;border:0;transform-origin:0 0';
+      const sj = { hylki, fr, hladinn: false, bidur: null, haed: 1123 };
+      fs = sj;
+      fr.addEventListener('load', () => {
+        if (fs !== sj) return;
+        sj.hladinn = true;
+        try {
+          const d = fr.contentDocument;
+          d.addEventListener('click', hakSmellur); d.addEventListener('keydown', hakLykill);
+          // letur sem hleðst eða síða sem bætist við breytir hæðinni
+          const RO = fr.contentWindow.ResizeObserver || window.ResizeObserver; if (RO) new RO(fsMaela).observe(d.documentElement);
+        } catch (_) {}
+        if (sj.bidur != null) { const h = sj.bidur; sj.bidur = null; try { fsSkipta(h); } catch (_) {} }
+        fsMaela(); setTimeout(fsMaela, 400); setTimeout(fsMaela, 1500);
+      });
+      fr.srcdoc = html;
+      hylki.appendChild(fr); previewEl.appendChild(hylki);
+      fsStilla();   // hæðin áætluð strax (ein A4-síða) svo spjaldið hoppi ekki þegar skjalið hleðst
+      if (window.ResizeObserver) { let br = hylki.clientWidth; new ResizeObserver(() => { const b = hylki.clientWidth; if (b !== br && fs === sj) { br = b; fsStilla(); } }).observe(hylki); }
+    }
+    function nyForskodun() {
+      let html = '';
+      try { html = nyttSkjalHtml(t, values, { forPrint: false }); }
+      catch (e) { skraBrest('skjalasnid_smidi_brast', t.name + ' (forskoðun)', e); return false; }
+      if (!html) return false;
+      if (fs && fs.fr.isConnected) {
+        if (!fs.hladinn) { fs.bidur = html; return true; }
+        try { fsSkipta(html); return true; } catch (_) { /* ramminn er ónothæfur: nýr rammi hér að neðan */ }
+      }
+      fsNy(html);
+      return true;
+    }
 
     function updatePreview() {
+      if (nyForskodun()) return;
+      fs = null;
       previewEl.innerHTML = fillTemplate(t.html, values);
     }
     updatePreview();
 
-    function openPrintWindow(printValues) {
-      // forPrint=true → empty fields render as blank (no [Label] hint text)
-      const html = fillTemplate(t.html, printValues, { forPrint: true });
-      const win = window.open('', 'doc-print', 'width=900,height=1100');
-      if (!win) { alert('Sprettigluggi var lokaður — leyfðu sprettiglugga til að prenta.'); return; }
-      win.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(t.name) + '</title>' +
-        '<style>@media print{@page{size:A4;margin:10mm}}body{margin:0;padding:10mm;background:#fff;font-family:Arial,Helvetica,sans-serif}@media print{body{padding:0}}</style>' +
-        '</head><body>' + html + '<scr' + 'ipt>setTimeout(function(){window.print();},250);</scr' + 'ipt></body></html>');
-      win.document.close();
-    }
-
+    // 30.12.2026: prentun fer um prentaSkjal (nýja útlitið í prentun sniðsins; gamli sprettiglugginn openPrintWindow er varaleiðin).
     dlg.querySelector('#_dt-print').addEventListener('click', () => {
       // Digital print — use values as-is (signatures included if drawn)
-      openPrintWindow(values);
+      prentaSkjal(t, values);
     });
 
     // 2026-05-13: Blank-signature print — clone values but strip every
@@ -1454,7 +1780,7 @@
     dlg.querySelector('#_dt-print-blank').addEventListener('click', () => {
       const blank = Object.assign({}, values);
       fields.forEach(f => { if (f.type === 'signature') blank[f.key] = ''; });
-      openPrintWindow(blank);
+      prentaSkjal(t, blank);
     });
 
     // 2026-06-30: 📨 Senda link á kúnna — generates a tokenized fill URL via the
@@ -1846,9 +2172,21 @@
     if (!rec) return null;
     const t = getTemplates().find(x => x.id === rec.template_id);
     if (!t) return null;
-    if (!(window.CompanyReportEmail && CompanyReportEmail.htmlToPdfBase64)) return null;
-    const html = fillTemplate(t.html, Object.assign({}, rec.values || {}), { forPrint: true });
+    const gildi = Object.assign({}, rec.values || {});
     const namer = String(rec.name || rec.template_name || t.name || 'Skýrsla').replace(/[\\/:*?"<>|]/g, '_') + '.pdf';
+    // 30.12.2026: nýja útlitið (Skjalasnið) fyrst. Sama skjal og prentað er, teiknað með PDF-teiknara sniðsins, og lögunin er sú sama og áður
+    // ({ filename, content: base64 }; kallararnir þrír, 199, 253 og 265, hengja það á póst). Bregðist smíðin eða teikningin er það skráð og
+    // gamla leiðin hér að neðan tekur við: sending stöðvast aldrei á útlitinu.
+    try {
+      const nytt = nyttSkjalHtml(t, gildi, { forPrint: true });
+      if (nytt) {
+        const b64 = await innanTima((async () => window.Skjalasnid.pdf(await myndirInn(nytt)))(), 30000);
+        if (!b64) throw new Error('PDF-ið kom tómt.');
+        return { filename: namer, content: b64 };
+      }
+    } catch (e) { skraBrest('skjalasnid_pdf_brast', t.name + ' ' + filledId, e); }
+    if (!(window.CompanyReportEmail && CompanyReportEmail.htmlToPdfBase64)) return null;
+    const html = fillTemplate(t.html, gildi, { forPrint: true });
     // Heildar-tímamörk (30s) svo hnappurinn frjósi aldrei þótt html2canvas hiksti.
     const b64 = await Promise.race([
       CompanyReportEmail.htmlToPdfBase64(html, namer),
@@ -1905,6 +2243,15 @@
     // to filter, and by the Samningar UI to toggle the flag.
     isHidden,
     setHidden
+  };
+  // 30.12.2026: prófkrókar nýja útlitsins (test/skjalasnid-snidmat.test.cjs og vélarprófið í alvöru vafra). Appið sjálft notar þá ekki.
+  // Sniðmát er gefið sem auðkenni eða hlutur; ekkert þeirra vistar neitt.
+  const finnaSnidmat = x => (typeof x === 'string' ? getTemplates().find(t => t.id === x) : x);
+  api._snid = {
+    gamlaPrentHtml: (x, gildi) => fillTemplate(finnaSnidmat(x).html, gildi || {}, { forPrint: true }),
+    gamlaForskodun: (x, gildi) => fillTemplate(finnaSnidmat(x).html, gildi || {}),
+    nyttSkjalHtml: (x, gildi, o) => nyttSkjalHtml(finnaSnidmat(x), gildi || {}, o),
+    prenta: (x, gildi) => prentaSkjal(finnaSnidmat(x), gildi || {})
   };
   window.DocTemplates = api;
   // Alias under the more discoverable name (patches search both)

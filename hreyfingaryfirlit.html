@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="/js/villuvakt.js?v=20261216a"></script>
+<script src="/js/skjalasnid-hlada.js?v=20261230a"></script>
 <meta name="color-scheme" content="light"/>
 <!-- Ljós að hönnun; `only light` ver gegn Chrome Android Force Dark (sama og aðrar síður). -->
 <style>html{color-scheme:light}html,body{color-scheme:only light}</style>
@@ -192,11 +193,13 @@ tr.obekraeft td{font-style:italic}
       .then(function (res) {
         if (!res.ok || !res.j || res.j.error) throw new Error((res.j && res.j.error) || 'Villa');
         teikna(res.j);
+        sidast = res.j;
         $('stadatexti').textContent = 'Sótt kl. ' + new Date().toTimeString().slice(0, 5);
       })
       .catch(function (e) {
         // Fyrra yfirlit er falið svo enginn prenti yfirlit sem stemmir ekki við reitina að ofan.
         $('blad').hidden = true; $('osent').hidden = true; $('athugasemdir').hidden = true;
+        sidast = null;
         synaVillu('Náði ekki í yfirlitið: ' + (e && e.message ? e.message : e));
         $('stadatexti').textContent = '';
       })
@@ -350,7 +353,107 @@ tr.obekraeft td{font-style:italic}
     merkjaAnTexta(this.checked);
     try { localStorage.setItem(AN_TEXTA_LYKILL, this.checked ? '1' : '0'); } catch (_) {}
   });
-  $('prenta').addEventListener('click', function () { window.print(); });
+  // ── Prentun í nýja skjalasniðinu (Skjalasnið 604) — 30.12.2026 ──
+  // Agnar: „fyndu kanski öll skjöl, skjalagerð í kerfinu og samræmdu útlitið á þeim öllum". Skjárinn er óbreyttur (teikna hér að ofan); við
+  // PRENTUN er sama yfirlit smíðað úr einingum Skjalasniðsins, á hlið eins og áður. Sniðið er sótt þegar prentað er (SkjalasnidHlada), ekki
+  // við hleðslu síðunnar. Náist það ekki, sé neyðarrofinn á eða bregðist smíðin prentast gamla blaðið með window.print() eins og áður:
+  // prentun stöðvast aldrei á útlitinu.
+  // TÖLURNAR eru peningar: þær fara um kr() þessarar síðu (punktar í þúsundum, mínus fremst), aldrei um talnasnið sniðsins, og standa í sömu
+  // röð og á gamla blaðinu (test/skjalasnid-hreyfingaryfirlit.test.cjs ber þær saman eina og eina).
+  var sidast = null;   // yfirlitið sem stendur á skjánum (síðasta sókn sem tókst)
+  var HY_CSS =
+    '.tf .hy-by td,.tf .hy-ar td{font-weight:600;color:#0b1c3d;background:#f6faff}.tf .hy-ar td{border-top:1px solid #cdd9ea}' +
+    '.tf .hy-ob td{font-style:italic}.tf.hy-tf td{overflow-wrap:anywhere}' +
+    '.gi.hy-gi{row-gap:calc(8px + 4px*var(--k))}.gi.hy-gi>div.hy-f{border-left:0}.gi.hy-gi b{font-variant-numeric:tabular-nums;white-space:nowrap}' +
+    '.hy-frh .ti{display:none}';
+  // Síðuskipting (30.12.2026). Sniðið skiptir langri töflu sjálft, en færir þá eina línu í einu og mælir blaðið á milli: 600 færslur tóku
+  // 38 sek. í Chromium áður en prentglugginn opnaðist, og 1.200 opnuðu hann ekki á þremur mínútum (mælt). Færslunum er því skipt í síður
+  // hér, fyrir fram. Tölurnar eru það sem sniðið setti sjálft á síðu í langsniði (mælt á 60 og 600 færslum): 16 línur undir aðilakortunum,
+  // 22 á framhaldssíðu. Síðasta síðan ber samantektina og textann til bókara og tekur því færri línur: 11 og 18, mælt við þéttasta loft
+  // með samantekt í tveimur röðum og báðar línur neðanmálsins. Minnst þrjár línur fylgja samantektinni, svo lokastaðan standi aldrei ein
+  // frá henni.
+  // Sniðið á áfram síðasta orðið: það jafnar loftið á hverri síðu, og síðu sem kemst samt ekki fyrir (færslutexti sem brotnar í margar
+  // línur) þéttir það eða skiptir, eins og áður.
+  var LINUR_FYRSTA = 16, LINUR_SIDA = 22, LINUR_FYRSTA_SAM = 11, LINUR_SIDA_SAM = 18, LINUR_MINNST = 3;
+  function skiptaISidur(radir) {
+    var hlutar = [], eftir = radir.slice(), rum = LINUR_FYRSTA, rumSam = LINUR_FYRSTA_SAM;
+    while (eftir.length > rumSam) {
+      hlutar.push(eftir.splice(0, Math.max(1, Math.min(rum, eftir.length - LINUR_MINNST))));
+      rum = LINUR_SIDA; rumSam = LINUR_SIDA_SAM;
+    }
+    hlutar.push(eftir);
+    return hlutar;
+  }
+  function nyttSkjal(S, d) {
+    var h = d.haus, s = d.samantekt, u = h.utgefandi || {};
+    var txt = function (v) { return v == null ? '' : String(v); };
+    // Viðskiptavinarreitinn og textann til bókara má laga á skjánum fyrir prentun: það sem stendur þar ræður, eins og á gamla blaðinu.
+    var linur = [h.nafn, h.gata, h.postnr_baer].map(txt), reitur = document.querySelector('#blad .vidskm');
+    if (reitur) linur = txt(reitur.innerText != null ? reitur.innerText : reitur.textContent).split('\n').map(function (l) { return l.trim(); });
+    linur = linur.filter(Boolean);
+    var bokari = txt(st.bokari != null ? st.bokari : h.bokari), anTexta = !!$('antexta').checked;
+    var obekraeft = d.linur.some(function (l) { return l.obekraeft; });
+    // Sömu línur og linaHtml teiknar, reitur fyrir reit. Byrjunarstaðan stendur bæði í Færsluupphæð og Stöðu, eins og þar.
+    var radir = d.linur.map(function (l) {
+      if (l.tegund === 'byrjun') return { kl: 'hy-by', c: [dags(l.dags), 'Byrjunarstaða', '', '', '', kr(l.stada), '', kr(l.stada)] };
+      if (l.tegund === 'lok') return { kl: 'al', c: [dags(l.dags), txt(l.texti), '', '', '', '', '', { h: '<span class="sx">' + kr(l.stada) + '</span>' }] };
+      if (l.tegund === 'arslok') return { kl: 'hy-ar', c: [dags(l.dags), txt(l.texti), '', '', '', '', '', kr(l.stada)] };
+      return { kl: l.obekraeft ? 'hy-ob' : '', c: [dags(l.dags), txt(l.texti) + (l.obekraeft ? ' *' : ''), dags(l.gjalddagi), txt(l.skyring), txt(l.nr),
+        kr(l.upphaed), l.eftirstodvar == null ? '' : kr(l.eftirstodvar), { h: '<b>' + kr(l.stada) + '</b>' }] };
+    });
+    // Samantektin: sömu dálkar, sömu skilyrði og sama röð og í foturHtml.
+    var dalkar = [['Byrjunarstaða', s.byrjunarstada], ['Reikningar tímabils', s.reikningar], ['Greiðslur tímabils', s.greidslur], ['Vextir / vanskilagjöld tímabils', s.vextir]];
+    if (Math.round(s.laekkun)) dalkar.push(['Lækkun krafna (óstaðfest)', s.laekkun]);
+    if (Math.round(s.uppgjor)) dalkar.push(['Uppgjör við fyrri eigendur', s.uppgjor]);
+    if (Math.round(s.annad)) dalkar.push(['Aðrar færslur', s.annad]);
+    (d.arslok || []).forEach(function (a) { dalkar.push(['Staða ' + dags(a.dags), a.stada]); });
+    dalkar.push(['Lokastaða ' + dags(h.til), s.lokastada]);
+    // mest sex dálkar í röð; fleiri (aukadálkar og árslokastöður) skiptast jafnt á tvær raðir
+    var n = dalkar.length, iRod = n <= 6 ? n : Math.ceil(n / 2);
+    var samantekt = '<div class="kort"><div class="gi hy-gi" style="grid-template-columns:' + (n === 5 ? '.8fr 1fr 1fr 1.5fr 1fr' : 'repeat(' + iRod + ',minmax(0,1fr))') + '">' +
+      dalkar.map(function (c, i) { return '<div' + (i % iRod === 0 ? ' class="hy-f"' : '') + '><span>' + esc(c[0]) + '</span> <b>' + kr(c[1]) + '</b></div>'; }).join('') + '</div></div>';
+    // „án texta": textinn til bókara fer ekki á blaðið, en stjörnuskýringin fylgir færslunum sem bera stjörnu (eins og prentstíllinn hér að ofan).
+    var nedst = [];
+    if (!anTexta) nedst.push('<b>Upplýsingar til bókara –</b> ' + esc(bokari));
+    if (obekraeft) nedst.push('* Óstaðfest lækkun kröfu.');
+    // Útgefandinn: nafnið sem stendur á gamla blaðinu, og undir því kennitala, heimilisfang og sími hans úr sama svari (aðilakort sniðsins).
+    var utg = [u.kennitala ? 'kt. ' + u.kennitala : '', txt(u.heimilisfang), u.simi ? 'Sími ' + u.simi : ''];
+    var adilar = S.adilar({ eb: 'Útgefandi', nafn: txt(u.nafn), linur: utg }, { eb: 'Viðskiptavinur', nafn: linur[0] || '', linur: ['Kennitala: ' + txt(h.kt)].concat(linur.slice(1)) });
+    // Ein síða á hvern hluta: aðilakortin og titillinn á þeirri fyrstu, samantektin og textinn til bókara á þeirri síðustu. Framhaldssíður
+    // bera haus sniðsins og „Hreyfingar, framhald" með töfluhausnum endurteknum, eins og þegar sniðið skiptir töflu sjálft.
+    var hlutar = skiptaISidur(radir), haegri = 'Dags: ' + esc(dags(h.dags));
+    var sidur = hlutar.map(function (r, i) {
+      var sidust = i === hlutar.length - 1;
+      var efni = (i === 0 ? adilar : '') +
+        S.kort(i === 0 ? 'Hreyfingar' : 'Hreyfingar, framhald', S.tafla(['Færsludagur', 'Færslutexti', 'Gjalddagi', 'Skýring', 'Reikningsnúmer', ['Færsluupphæð', 'r'], ['Eftirstöðvar', 'r'], ['Staða', 'r']], r,
+          { kl: 'tt hy-tf', breiddir: ['104px', '', '100px', '104px', '128px', '120px', '112px', '100px'] }), { nr: false, haegri: haegri }) +
+        (sidust ? samantekt + (nedst.length ? '<div class="at">' + nedst.join('<br>') + '</div>' : '') : '');
+      var sida = S.sida({ ls: true, eb: 'Hreyfingaryfirlit', titill: txt(h.titill), k: 1, buid: sidust, efni: efni });
+      return i === 0 ? sida : sida.replace('<div class="sida ls"', '<div class="sida ls hy-frh"');   // titilreiturinn stendur aðeins á fyrstu síðu
+    });
+    // Titill skjalsins er skráarheitið sem teikna setti á síðuna: vafrinn nefnir PDF-ið eftir því, eins og áður.
+    return S.skjal({ titill: document.title, css: HY_CSS, sidur: sidur });
+  }
+  function prenta() {
+    // Ekkert yfirlit á skjánum, eða hleðsluskriftan náðist ekki: gamla prentunin, óbreytt.
+    if (!sidast || $('blad').hidden || typeof window.SkjalasnidHlada !== 'function') { window.print(); return; }
+    var hnappur = $('prenta'), d = sidast;
+    hnappur.disabled = true;
+    Promise.resolve()
+      .then(function () { return window.SkjalasnidHlada(); })
+      .then(function (S) {
+        if (!S || !S.virkt || !S.virkt()) return false;   // sniðið náðist ekki eða neyðarrofinn er á
+        return S.prenta(nyttSkjal(S, d)).then(function () { return true; });
+      })
+      .catch(function (e) {
+        var v = 'hreyfingaryfirlit: ' + String((e && e.message) || e).slice(0, 160);
+        try { console.warn('skjalasnid_smidi_brast', v); } catch (_) {}
+        try { if (window.logProblem) window.logProblem('skjalasnid_smidi_brast', v); } catch (_) {}
+        return false;
+      })
+      .then(function (nytt) { hnappur.disabled = false; if (!nytt) window.print(); });
+  }
+  $('prenta').addEventListener('click', prenta);
 
   merkjaRofa();
   if ($('kt').value.replace(/\D/g, '').length === 10) saekja(); else $('kt').focus();
