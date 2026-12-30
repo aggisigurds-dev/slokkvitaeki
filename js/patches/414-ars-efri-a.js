@@ -223,9 +223,42 @@
   var inni = rules.concat(yfirbragd).join('\n');
   // Leturgólf á síma (16.12.2026): mánaðarstrimill, merkimiðar og undirtölur ekki undir 12 px
   var golf = r('.b414-f', 'height:auto!important;min-height:46px!important') + '\n' + r('.b414-f .l,.b414-f .v', 'line-height:1.3!important;flex:none!important') + '\n' + r('.b414-man button,.b414-man button em,.b414-man button u,.b414-l,.b414-l small,.b414-f .l,.b414-f .v small,.b414-tikk .r,.b414-strim .hd .r,.b414-m .vsk-merki,.b414-naesta,.b414-p.ghost', 'font-size:12px!important');
-  var css = rv('.b414-scope', '--ars-hero-img:' + ARS_HERO) + '\n' + '@media (min-width:901px){' + simalaus(inni) + '}\n' + vitt(inni) + '\n' + simi(inni) + '\n' + vitt(golf) + '\n' + simi(golf) + '\n' + [
-    '@media (max-width:1720px){' + S + '.b414-p.ghost.raun' + F + '{display:none}}',
-    '@media (max-width:1400px){' + S + '.b414-m > .b414-p:not(.raun)' + F + '{display:none}}'
+  // 30.12.2026 (Agnar, skjámynd: „hafa stærri kassana"): spjöldin, síutakkarnir og mánaðastrimillinn stærri í tölvuútlitinu, líka þegar
+  // það er opið í síma. Símalagið (417/563) er ósnert. Kemur á eftir `golf`, sem festir 12 px letur.
+  var staerra = [
+    r('.b414-grid', 'gap:14px!important'),
+    r('.b414-k > .b414-i', 'padding:18px 20px 20px!important;gap:12px!important'),
+    r('.b414-m', 'font-size:17px!important;gap:11px!important'),
+    r('.b414-m .led', 'width:9px!important;height:9px!important'),
+    r('.b414-m .vsk-merki', 'font-size:13px!important'),
+    r('.b414-p,.b414-p.ghost', 'height:28px!important;padding:0 10px!important;font-size:13px!important'),
+    r('.b414-refresh', 'width:44px!important;height:44px!important;min-height:44px!important;margin:-10px 0!important;font-size:19px!important'),
+    r('.b414-t', 'font-size:clamp(46px,3.6vw,64px)!important'),
+    r('.b414-t small', 'font-size:20px!important'),
+    r('.b414-l', 'font-size:16px!important;gap:9px 18px!important'), r('.b414-l small', 'font-size:14px!important;color:#b4bdca'),
+    r('.b414-l i', 'width:12px!important;height:12px!important'),
+    r('.b414-naesta', 'font-size:15px!important;line-height:1.45!important;opacity:1!important'),
+    r('.b414-tikk', 'gap:7px!important'), r('.b414-tikk .r', 'font-size:16px!important;padding:7px 11px!important'),
+    r('.b414-f3', 'gap:9px!important'),
+    r('.b414-f', 'height:auto!important;min-height:64px!important;padding:8px 12px!important;gap:3px!important'),
+    r('.b414-f .l', 'font-size:14px!important'), r('.b414-f .v', 'font-size:19px!important'), r('.b414-f .v small', 'font-size:14px!important'),
+    r('.arsm-seg', 'height:62px!important'), r('.arsm-seg button', 'font-size:16px!important;padding:0 22px!important;gap:3px!important'),
+    r('.arsm-seg button span', 'font-size:15px!important'),
+    r('.b414-strim', 'padding:16px 20px 14px!important'), r('.b414-strim .hd', 'font-size:16px!important'), r('.b414-strim .hd .r', 'font-size:14px!important'),
+    r('.b414-man', 'height:100px!important;gap:7px!important'),
+    r('.b414-man button em,.b414-man button u', 'font-size:14px!important;line-height:19px!important')
+  ].join('\n');
+  // þrengri gluggi (og sími í tölvuútliti, ~1450 px): gullna spjaldið fær meiri hlut og flísarnar minni spássíur svo ekkert klippist
+  var staerraThrongt = [
+    r('.b414-grid', 'grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr))!important;gap:12px!important'),
+    r('.b414-k > .b414-i', 'padding:16px 16px 18px!important'),
+    r('.b414-tikk .r', 'font-size:15px!important;padding:6px 9px!important'),
+    r('.b414-f3', 'gap:7px!important'), r('.b414-f', 'padding:8px 9px!important'),
+    r('.b414-f .l', 'font-size:13px!important'), r('.b414-f .v', 'font-size:17px!important')
+  ].join('\n');
+  var css = rv('.b414-scope', '--ars-hero-img:' + ARS_HERO) + '\n' + '@media (min-width:901px){' + simalaus(inni) + '}\n' + vitt(inni) + '\n' + simi(inni) + '\n' + vitt(golf) + '\n' + simi(golf) + '\n@media (min-width:1101px){' + simalaus(staerra) + '\n' + vitt(staerra) + '}\n@media (min-width:1101px) and (max-width:1720px){' + simalaus(staerraThrongt) + '\n' + vitt(staerraThrongt) + '}\n' + [
+    '@media (max-width:2100px){' + S + '.b414-p.ghost.raun' + F + '{display:none}}',
+    '@media (max-width:1720px){' + S + '.b414-m > .b414-p:not(.raun)' + F + '{display:none}}'
   ].join('\n');
   function imp(s) { return s.split(';').filter(Boolean).map(function (d) { return /!important/.test(d) ? d : d + '!important'; }).join(';'); }
   if (!document.getElementById('ars-efri-414')) { var st = document.createElement('style'); st.id = 'ars-efri-414'; st.textContent = css; (document.head || document.documentElement).appendChild(st); }

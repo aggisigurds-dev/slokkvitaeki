@@ -155,3 +155,5 @@ Allt í `js/patches/450-kerfi-thjonusta.js`; skiptingin eftir flipa er CSS á `#
 - **Taka úr** í hausnum birtist aðeins á ósnertri nýskráningu (engar einingar, mánuður né athugasemdir) — færsla með gögnum er fjarlægð á Brunakerfi-yfirlitinu (147), svo ekkert tapast.
 - **Gildra (153:562–564):** virk brunakerfisáskrift trompar afskráningu úr slökkvitækjaþjónustu. Skrái maður félag sem var tekið úr þjónustu setur það það aftur á Ársskoðunarlistann — hausinn spyr (confirm) áður.
 - Prófað staðbundið (`profun-thjonn.cjs`: skrár úr greininni + `/api/*` áframsent) gegn lifandi gögnum á Downtown Reykjavík Apartments (#490) með HLERUÐUM skrifum (`AppSettings.save`, `Flokkun.vistaKerfi`, öll önnur POST á supabase blokkuð): sendar hleðslur eins og 147 býr til, haus/röð/samtala uppfærast, Taka úr snýr við, `?prof=1` óbreytt, 375 px án láréttrar skrunar. Raunskrif í framleiðslugrunn voru EKKI prófuð.
+
+**30.12.2026 (Agnar):** samningstakkarnir (550) undir nafninu eru farnir í ⋯-valmyndina („Samningur · staða · þjónusta“). Röðin haus → spjöld → húsið → samskipti → flipar er föst með `order … !important` í 500.
