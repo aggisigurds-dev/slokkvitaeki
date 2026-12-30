@@ -168,7 +168,7 @@ test('nýtt félag í opnu formi byrjar nýjan samning, og allt sem vistar, pren
   assert.deepStrictEqual((f.match(/n\.\w+ = eldra\.\w+/g) || []), ['n.date = eldra.date', 'n.verktaki = eldra.verktaki'], 'aðeins okkar hlið flyst á milli félaga');
   assert.match(f, /\.is\('deleted_at', null\)|breyttist\(nu\)/); assert.match(s602, /\.eq\('nafn', nafn\)\.is\('deleted_at', null\)/);
   assert.match(s602, /let upptekid = false;[\s\S]{0,80}async function medan\(b, fn\) \{\s*if \(upptekid\) return;/);
-  for (const x of [/pdf: async \(\) => \{ if \(!\(await samaFelag\(\)\)\) return;/, /if \(!\(await samaFelag\(\)\)\) return; const f = smida\(\); if \(!gild\(f\)\) return; if \(!f\.fid\)/, /async function vistaNu\(\) \{\s*if \(!\(await samaFelag\(\)\)\) return null;/, /medan\(g\('_th-print'\), async \(\) => \{ if \(!\(await samaFelag\(\)\)\) return;/]) assert.match(s602, x);
+  for (const x of [/pdf: async \(\) => \{ if \(!\(await samaFelag\(\)\)\) return;/, /if \(!\(await samaFelag\(\)\)\) return; const f = smida\(\); if \(!gild\(f\) \|\| !utHaeft\(f\)\) return; if \(!f\.fid\)/, /async function vistaNu\(\) \{\s*if \(!\(await samaFelag\(\)\)\) return null;/, /medan\(g\('_th-print'\), async \(\) => \{ if \(!\(await samaFelag\(\)\)\) return;/]) assert.match(s602, x);
   assert.match(les('js/patches/377-fyrirtaekjaleit.js'), /new CustomEvent\('fl:valinn'/); assert.match(s550, /addEventListener\('fl:valinn'/);
 });
 
@@ -180,4 +180,104 @@ test('samningurinn ber með sér hvaða kort hann á á prófílnum, og er ekki 
 test('skráin er hlaðin í index.html á eftir 550', () => {
   const i = les('index.html'); const a = i.indexOf('/js/patches/550-thjonustusamningar.js'), b = i.indexOf('/js/patches/602-brunavarnasamningur.js');
   assert.ok(a > 0 && b > a);
+});
+
+// ───────────── allar gerðir samninga og tilbúið efni (30.12.2026) ─────────────
+// Agnar: „hvort það sé hægt að notast við þetta við allar gerðir af samningum,, og gera eitthvað tilbúið til að bæta innaní."
+const s503 = les('js/patches/503-sprinkler-samningur.js');
+const s553 = les('js/patches/553-kerfisskodun-app.js');
+const allirLidir = () => B.flokkar.reduce((a, F) => a.concat(F.lidir, F.tilb || []), []);
+
+test('hvert hak venjulega samningsins (550) á sér lið í nýja samningnum', () => {
+  const hok = eval(s550.slice(s550.indexOf('const HOK = ') + 12, s550.indexOf('];', s550.indexOf('const HOK = ')) + 1)).map(x => x[0]);
+  assert.ok(hok.length >= 11);
+  const til = new Set(allirLidir().map(l => l[0]));
+  for (const k of hok) { assert.ok(B.venj[k] && B.venj[k].length, 'vantar vörpun: ' + k); for (const id of B.venj[k]) assert.ok(til.has(id), k + ' → ' + id + ' er ekki liður'); }
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(B.hokUr({ los: 1 }))).reyklugur, true);
+  assert.strictEqual(B.hokUr({ los: 1 }).brunavidvorun, false, 'reyklosun ein og sér er ekki brunaviðvörunarkerfi í sérverðinu');
+  assert.strictEqual(B.hokUr({ stj: 1 }).brunavidvorun, true);
+  assert.strictEqual(B.hokUr({ u_dae: 1 }).udakerfi, true, 'sundurliðaður liður telst til kerfisins');
+});
+
+test('tíðni þjónustu prentast með skoðunarmánuðinum, og aðeins þegar hún er valin', () => {
+  assert.ok(!an(B.html(form())).includes('Skoðun fer fram'));
+  assert.ok(an(B.html(form({ manudur: 3 }))).includes('Skoðun fer fram í mars'));
+  assert.ok(an(B.html(form({ tidni: 'Tvisvar á ári' }))).includes('Skoðun fer fram tvisvar á ári'));
+  assert.ok(an(B.html(form({ tidni: 'Árlega', manudur: 3 }))).includes('Skoðun fer fram árlega, í mars'));
+  assert.ok(B.tidnir.indexOf('Ársfjórðungslega') >= 0);
+  assert.ok(!/tidni_man: (?!12)/.test(s602), 'tíðnin er texti á samningnum; samningaskráin (tekjuáætlun) er óbreytt');
+});
+
+test('sundurliðun: tilbúnir liðir fyrir úðakerfi, stigleiðslu og slökkvikerfi prentast þegar þeir eru hakaðir', () => {
+  const F = id => B.flokkar.find(x => x.id === id);
+  assert.strictEqual(F('uda').tilb.length, 9); assert.ok(F('sti').tilb.length >= 3); assert.ok(F('skv').tilb.length >= 4);
+  // Úðakerfið: sömu orð og í skoðunarforminu (553), svo samningur og skýrsla tali sama mál.
+  const uda553 = s553.slice(s553.indexOf('const UDA_ATRIDI'), s553.indexOf('const STIGL_ATRIDI'));
+  for (const l of F('uda').tilb) assert.ok(uda553.includes(l[2]) || uda553.includes(l[2].charAt(0).toLowerCase() + l[2].slice(1)), 'ekki í skoðunarforminu: ' + l[2]);
+  const idar = allirLidir().map(l => l[0]); assert.strictEqual(new Set(idar).size, idar.length, 'auðkenni liða eru einkvæm');
+  const t = an(B.html(form({ lidir: { u_dae: 1, u_lok: 1 } })));
+  assert.ok(t.includes('Úðakerfi (sprinkler)') && t.includes('Dæla Ræsing, flæði og þrýstingur') && t.includes('Lokar Aðallokar opnir, læstir eða vaktaðir'));
+  assert.ok(!t.includes('Úðastútar') && !t.includes('Eftirlit og viðhald'), 'óhakað prentast ekki');
+  assert.ok(B.skraning(form({ lidir: { u_dae: 1 } })).umsjon_annad.includes('Úðakerfi'));
+});
+
+const samhengi = v => Object.assign({ customer: form().customer, lidir: {}, date: '2027-02-03', verd: () => null, visitala: null }, v || {});
+test('tilbúin ákvæði: orðalag úr eldri samningum, verð aðeins úr verðlista, annars hornklofi til að fylla út', () => {
+  const idar = B.akvaedi.map(a => a.id);
+  for (const id of ['skodanir', 'akstur', 'visitala', 'reikn', 'lagf', 'frestur']) assert.ok(idar.indexOf(id) >= 0, 'vantar ákvæði: ' + id);
+  for (const a of B.akvaedi) assert.ok(a.heiti && typeof B.akvaediTexti(a.id, samhengi()) === 'string' && B.akvaediTexti(a.id, samhengi()).trim());
+  const an_verds = B.akvaediTexti('skodanir', samhengi());
+  assert.ok(an_verds.includes('Ársfjórðungsskoðun, fjórum sinnum á ári. Þóknun [upphæð] kr. án vsk. hver skoðun.'));
+  assert.ok(an_verds.includes('Framkvæmd af húseiganda.'));
+  const med = B.akvaediTexti('skodanir', samhengi({ verd: id => ({ 'sp-q': 11111, 'sp-a': 22222 }[id] || null) }));
+  assert.ok(med.includes('Þóknun 11.111 kr. án vsk. hver skoðun.') && med.includes('Þóknun 22.222 kr. án vsk.') && !med.includes('['));
+  assert.ok(B.akvaediTexti('akstur', samhengi()).includes('[upphæð]'), 'akstur fær aldrei verð úr úðakerfislistanum nema úðakerfi sé á samningnum');
+  assert.ok(B.akvaediTexti('akstur', samhengi({ lidir: { uda: 1 }, verd: id => (id === 'sp-akstur' ? 3333 : null) })).includes('3.333 kr.'));
+  assert.strictEqual(B.akvaediTexti('visitala', samhengi({ visitala: { texti: '130,4', manudur: 'október 2026' } })),
+    'Þóknun er uppfærð miðað við byggingarvísitölu dags. 03.02.2027. Byggingarvísitala við undirskrift er 130,4 stig (október 2026, grunnur 2021 = 100).');
+  assert.ok(B.akvaediTexti('visitala', samhengi()).includes('[gildi]'), 'náist ekki í Hagstofuna er aldrei sett inn tala');
+  assert.strictEqual(B.akvaediTexti('reikn', samhengi()), 'Reikningar skulu sendir á: Dæmi ehf., Prófgata 1, 000 Prófbær.');
+  // Lagfæringar: sama setning og í sprinkler-samningnum (503); setningin um gagnagrunn slökkviliðsins fylgir aðeins úðakerfi.
+  const gr3 = /const SJ_GR3 = '([^']+)'/.exec(s503)[1];
+  assert.strictEqual(B.akvaediTexti('lagf', samhengi({ lidir: { uda: 1 } })), gr3);
+  assert.ok(gr3.startsWith(B.akvaediTexti('lagf', samhengi())) && !B.akvaediTexti('lagf', samhengi()).includes('Slökkviliðs'));
+  assert.match(s503, /visitala: saekjaVisitolu, verd: verdUrLista/, '602 les vísitölu og verðlista um sömu föll og 503');
+});
+
+test('ákvæði bætist aftast í Sérákvæði og aldrei tvisvar', () => {
+  assert.strictEqual(B.baetaVid('', 'A.'), 'A.');
+  assert.strictEqual(B.baetaVid('Fyrir.\n', 'A.'), 'Fyrir.\nA.');
+  assert.strictEqual(B.baetaVid('Fyrir.\nA.', 'A.'), 'Fyrir.\nA.');
+  const t = an(B.html(form({ serakvaedi: B.baetaVid('Eigin lína.', B.akvaediTexti('reikn', samhengi())) })));
+  assert.ok(t.includes('Eigin lína.') && t.includes('Reikningar skulu sendir á: Dæmi ehf.'));
+});
+
+test('ófylltur hornklofi stöðvar það sem fer út úr húsi (PDF, prentun, prófíl, sendingu) en aldrei Vista', () => {
+  assert.deepStrictEqual(Array.from(B.ofyllt(form())), []);
+  assert.deepStrictEqual(Array.from(B.ofyllt(form({ serakvaedi: 'Þóknun [upphæð] kr. og [upphæð] kr.\nGreiðslufrestur [fjöldi] dagar.' }))), ['[upphæð]', '[fjöldi]']);
+  assert.deepStrictEqual(Array.from(B.ofyllt(form({ auka: [{ fl: 'slk', heiti: 'Skápar', lysing: '[lýsing]' }], abyrgd_vt: ['Gerir [hvað]'] }))), ['[hvað]', '[lýsing]']);
+  const tol = s602.slice(s602.indexOf('const TOL = {'), s602.indexOf('let upptekid'));
+  assert.match(tol, /pdf: async[^\n]*!utHaeft\(f\)/); assert.match(tol, /if \(!gild\(f\) \|\| !utHaeft\(f\)\) return; if \(!f\.fid\)/);
+  assert.match(s602, /g\('_th-print'\)\.onclick[^\n]*!utHaeft\(f\)/);
+  const senda = s602.slice(s602.indexOf("g('_bv-send').onclick"), s602.indexOf('tengt við Tilboð & samningar'));
+  assert.ok(senda.indexOf('utHaeft(') > 0 && senda.indexOf('utHaeft(') < senda.indexOf('A().senda('), 'athugað áður en póstglugginn opnast');
+  const vistaNu = s602.slice(s602.indexOf('async function vistaNu('), s602.indexOf("g('_th-save').onclick"));
+  assert.ok(!/utHaeft|ofyllt/.test(vistaNu), 'Vista er aldrei stöðvuð');
+});
+
+test('hausinn situr efst í glugganum þegar skrunað er: ekkert efni sést í röndinni ofan við hann', () => {
+  // Mælt 30.12.2026 í 1440 px: yfirlagið ber 24 px fyllingu að ofan og hausinn (sticky, top:0) festist NEÐAN við hana, svo hök sáust skruna yfir hann.
+  const mork = s550.slice(s550.indexOf('function mork(ov)'), s550.indexOf('function teikna('));
+  assert.match(mork, /ov\.classList\.add\('_sm-ov'\)/);
+  assert.match(s550, /#_th-modal\._sm-ov>div>div:first-child\{top:-24px!important\}/);
+  assert.match(les('js/patches/201-tilbod-hub.js'), /overflow:auto;padding:24px 12px/, 'fyllingin sem reglan vegur upp er enn 24 px');
+});
+
+test('1. gr. skiptist milli síðna á flokkamörkum í stað þess að skilja fyrstu síðuna eftir auða eða klippast', () => {
+  // Mælt 30.12.2026 með öllu hökuðu (42 liðir): greinin færðist öll á síðu 2, síða 1 stóð nær auð og neðsti liðurinn klipptist.
+  const f = s602.slice(s602.indexOf('function snida(d)'), s602.indexOf('const hefur = '));
+  assert.match(f, /function skipta\(s, k, nm\)/); assert.match(f, /if \(skipta\(s, m\.lastElementChild, nm\)\) break;/);
+  assert.match(f, /querySelectorAll\('\.kort\.frh'\)/, 'framhaldsgreinin er sameinuð aftur áður en skjalið er sniðið á ný');
+  assert.match(f, /h\.textContent \+= ', framhald'/);
+  assert.ok(!/[^.\w](?:FLOKKAR|esc|MAN|hefur)\(/.test(f), 'snida() keyrir líka inni í skjalinu sjálfu og má ekki nota neitt utan sín');
 });

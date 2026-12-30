@@ -421,5 +421,5 @@
   }
   skra();
 
-  window.SprinklerSamningur = { opna: opna, html: html, tegund: TEG };
+  window.SprinklerSamningur = { opna: opna, html: html, tegund: TEG, visitala: saekjaVisitolu, verd: verdUrLista };   // 602 les vísitölu og verðlista héðan
 })();

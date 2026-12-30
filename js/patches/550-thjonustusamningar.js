@@ -160,7 +160,7 @@
       M + '._sm-hak input{width:17px;height:17px;margin:0;flex:none}',
       M + '._sm-hak:has(input:checked){background:#1b1d22;border-color:#000;color:#fff}',
       M + '._sm-hint{margin:8px 0 0;font-size:12px;line-height:1.45;color:#525b6b}',
-      '#_th-modal._sm-mjo ._sm-g{grid-template-columns:minmax(0,1fr)}#_th-modal._sm-mjo ._sm-2{grid-column:auto}'
+      '#_th-modal._sm-ov>div>div:first-child{top:-24px!important}#_th-modal._sm-mjo ._sm-g{grid-template-columns:minmax(0,1fr)}#_th-modal._sm-mjo ._sm-2{grid-column:auto}'
     ].join('\n');
     const st = document.createElement('style'); st.id = '_sm-stil'; st.textContent = css;
     (document.head || document.documentElement).appendChild(st);
@@ -545,6 +545,7 @@
   function mork(ov) {
     const H = document.documentElement, z = H.classList.contains('app-krom-zoomed') ? (parseFloat(getComputedStyle(H).getPropertyValue('--app-krom-zoom')) || 1) : 1;
     ov.style.zoom = z === 1 ? '' : String(z);
+    ov.classList.add('_sm-ov');   // hausinn festist efst í glugganum, ekki neðan við 24 px fyllingu yfirlagsins
     ov.classList.toggle('_sm-mjo', window.innerWidth / z < 700); ov.classList.toggle('_sm-mid', window.innerWidth / z <= 980);
     const reitur = id => { const e = document.getElementById(id), r = e && e.getBoundingClientRect(); return r && r.height ? r : null; };
     const u = reitur('_app-hdr'), n = reitur('_app-nav');
