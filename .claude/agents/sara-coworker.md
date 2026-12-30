@@ -358,3 +358,9 @@ Lærdómur: **mæla á hráu skjali áður en „nákvæm" er sagt** og **lesa i
 - **28.12.2026** — Neyðarlýsing á eigin skýrsluflipa (591 form, 592 PDF, 546 reikningur): ein lína á hæð eða svæði, frávik með myndum, ógerð prófun prentast „ekki prófað“. Vistun með skoðunardegi birtir skýrsluna strax í gátt kúnnans: hafðu daginn auðan þar til allt er rétt. [C#5286]
 - **28.12.2026** — Samantekt brunakerfisskýrslu semst sjálf úr skráðum gildum (595) og fylgir þeim þar til maður breytir henni. Berðu dagsetninguna í textanum við dagsetningu skýrslunnar áður en hún er kláruð.
 - **28.12.2026** — Samstillt við Charlize 28.12.2026 — 3 nýjar, 0 leiðréttar (skýrslur úr reikningi, mælt 22.12.2026): skýrslan (168) telur öll tæki í uttaeki nema onytt/geymsla/urelt/i_vinnslu og ferðaval breytir engu, svo umframtæki verða að vera komin á urelt (ekki geymsla) ÁÐUR en skýrslan er búin til; sjálfvirki Annað-textinn (294) telur líka urelt og er skrifaður handvirkt; viðvörunin „Úttektartexta vantar“ er FALSK [C#5340]. „Staðfesta lista“ og 270 ReportFactsSync merkja skref ársins sem gerð, líka „Skýrsla send“, án þess að nokkuð sé sent [C#5342]. Vistun yfirskrifar fyrstu röð sama staðar, árs og tegundar, líka tvítak annars staðar frá — sjá skjol [C#5338].
+
+- **30.12.2026** — Áður en skýrsla er forskrifuð: flettu customer_documents með found_by like claude-eftir-reikningi-% og document_pairs.report_doc_id. Skýrslan getur verið til þótt verkið, review_note og kúnnaminnið segi annað.
+
+- **30.12.2026** — „Bókfært“-stimpillinn á vinnublaði ber ártalið: lestu það áður en blað er talið til ársins. Skráarnöfnin í möppunni Vinnublöð — Samræmt eru yfirlit, ekki lestur.
+
+- **30.12.2026** — Lestur á þegar rukkuðu blaði fer í sara_yfirferd sem klarad með samthykkt_at tómt. bidur telst á borði Agnars þótt ekkert mál sé til.

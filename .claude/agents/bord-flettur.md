@@ -944,3 +944,9 @@ verk, með þessum mun:
 - **28.12.2026** — Takkinn „Aðgerðalisti“ á Rekstrarfélög (175, saekjaAdgerdalista) býr til CSV úr sömu gögnum og „Allar byggingar“; rekstrarfelog-uttektir.xlsx er ekki birt (SKIP_FILES í build-dist.js) en er enn í opna repóinu. [C#4917]
 
 - **30.12.2026** — Listinn í Afgreiðslu Stjórnstöðvar (553, .sj-ql) er flex-dálkur með max-height, svo línurnar (.sj-q) þjöppuðust í min-height 44 px og titlar og aldur klipptust: mælt 83 af 83 línum í 390 px og 1600 px. Lagað með flex:0 0 auto á .sj-q (553f). Regla: barn í skrunandi flex-dálki fær flex:0 0 auto. Mæling: scrollHeight > clientHeight á hverri línu. Í prófi er #view-bord sjálft skuggahýsillinn (getElementById('view-bord').shadowRoot) og tilbúin verk hlaðast fyrst þegar flipinn Afgreiðsla er opnaður. (js/patches/553-stjornstod.js)
+
+- **30.12.2026** — Bílstjóraspjaldið (219) ber data-bs-stadur = fyrirtaeki.id og 444 les það. Áður var kennitalan lesin úr hausnum og fyrsta félagið tekið, svo „Síðast farið“ og „Í vinnslu“ gátu lent á systurstað. Nýtt data-merki á hnút: gáðu fyrst hverjir lesa það; [data-co-id] er skreytt af 237 og 238.
+
+- **30.12.2026** — Opið mál án assigned_to sést á engu borði. Tvö pósterindi sem biðu svars Agnars lágu þannig í 8 og 23 daga. Við yfirferð borðs: teldu opin mál án eiganda og settu þau sem bíða svars hans á hann með merkinu skilabod (innan þaksins, 8).
+
+- **30.12.2026** — Bjallan (48) og Stjórnstöðin (61) bera sömu reglu um lágar birgðir og erLagt í 36: magn við eða undir lágmarki, ótalið og „Nýjar vörur“ teljast ekki. test/birgdir-lagmark-sia.test.cjs fellur víki þau frá henni.

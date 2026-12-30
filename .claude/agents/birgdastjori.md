@@ -119,3 +119,9 @@ SKRIF: Agnars — ekkert uppfært
 
 - **24.12.2026** — Viðbót við afhendingu á sölu sem er komin í Payday verður NÝ sala (source='sott', 121 vistaSendaSolu); selda magnið telst þar, ekki á gömlu sölunni. Týnist svarið er leitað að eins viðbót og spurt áður en önnur verður til, svo sama vara dregst ekki tvisvar af lager. Lestur sem bregst er sagður, aldrei lesinn sem 0. (js/patches/121-pickup-checkout.js, js/pos.js)
 - **28.12.2026** — Ársinnkaup eru ekki lagerstaða: grunnstaðan kemur úr talningu og einingar (t.d. fötur) þurfa stuðul.
+
+- **30.12.2026** — ALDREI-reglan um birgðir og verð gildir líka um aðallotuna. Hún skráði móttöku á 33 tækjum án leyfis og tók hana til baka sama dag með bok_afturkalla_birgdalinu. Rétta leiðin: undirbúa óbókaðar línur í bok_birgdalinur (flokkun lager, vara_id, uppfaera_kaupverd) og bera eina já/nei-spurningu undir Agnar.
+
+- **30.12.2026** — Berðu vörunúmer birgis á reikningslínunni við vöruna áður en verð er hengt á hana: 18161 (léttvatn) er ekki 18180 (vatnsúði) og kaupverð vöru 471 er af röngum reikningi. Mínus getur líka stafað af eftiráskráðri sölu með áætlaðri vöru.
+
+- **30.12.2026** — Vörurnar án birgis eru sömu vörur og bera áætlað kaupverð (66 af 68). Reikningar sanna ekki fleiri; verðlisti frá birgi leysir hvort tveggja. Saga lagerbreytinga nær aðeins aftur til 19.12.2026 (dagbok).

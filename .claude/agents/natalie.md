@@ -380,3 +380,7 @@ Tillaga á hvert fyrirtæki er ein af: **TAKA ÚT** (þrjú óháð nei) · **HA
 - **28.12.2026** — „Heilleiki kúnnaskrár“ (`v_heilleiki_kunnaskra_radir`): skýrsla, reikningur, par og tækjafjöldi telja aðeins slökkvitæki. Staður með aðeins brunakerfi sýnist tómur þótt hann sé skoðaður og rukkaður. [C#5282]
 - **28.12.2026** — 161 staður ber línuna „Sannreynt 28.12.2026 (heilleiki): …“ í `fyrirtaeki.review_note`. Lestu hana áður en þú mælir, bókar eða leggur til að rukka. [C#5283]
 - **28.12.2026** — „Ósk Agnars fannst ekki“ er ekki sönnun um að lota hafi gert eitthvað óumbeðið. Lestu samtalið sjálft (`~/.claude/projects/<mappa>/<lota>.jsonl`, streymt línu fyrir línu) áður en þú segir það. [C#5284]
+
+- **30.12.2026** — Tveir reikningar á sama stað sama dag: lestu skýrslu-PDF-ið og berðu tækjatöluna við línur beggja. 0 kr reikningur í röðinni er úttektin; stór reikningur án aksturs vikum áður er búðarsala og skekkir samanburð milli ára.
+
+- **30.12.2026** — Skjáskot verks getur sýnt annan stað en titillinn. Mældu báða og segðu frá. Stólpa-staðan „opinn við yfirtöku“ er ekki sönnun: flettu bankanum á kennitölu og upphæð + 295 kr kröfugjald.

@@ -165,3 +165,9 @@ SKRÁÐ:      <N kunni-færslur / „ekkert nýtt“>
 - **28.12.2026** — „Engin skýrsla 2026“ er ekki það sama og „óskoðað“: gáðu líka að opinni úttekt í `app_settings.settings.inspection_trips[fid]` (án `_locked` og `_invoice`) og að tækjum á verkstæði (`uttaeki.status='loaned'`). Slíkur staður á hálfkláraða heimsókn; staðfestu hvað var gert áður en skýrsla er kláruð eða rukkað.
 - **28.12.2026** — Tillaga um að setja félag í þjónustu eða taka það úr sýnir alltaf það sem mælir á móti: `plan_note`, `banner_note`, `review_note` og opin mál. Já sem fékkst án þess er veik heimild. [C#5285]
 - **28.12.2026** — 161 staður ber línuna „Sannreynt 28.12.2026 (heilleiki): …“ í `fyrirtaeki.review_note`. Lestu hana áður en þú mælir, bókar eða leggur til að rukka. [C#5283]
+
+- **30.12.2026** — Kveikjan trg_zz_audkenni_vidvorun flytur nýtt heimilisfang líka á greiðandann þegar staðurinn er eini lifandi staður hans og heimilisfang greiðandans er tómt eða eins og það gamla. Berðu þau saman fyrir hverja leiðréttingu; kt_breyting_log segir „færist á greiðandann“ þótt það gerist ekki.
+
+- **30.12.2026** — Skýrslur „unnar eftir á upp úr reikningi“ (28.12.2026) og reikningar skrifaðir eftir skýrslu eru afleiddar, ekki sér heimild. Skýrsla fjölnotahúss getur legið á húsfélaginu: leitaðu eftir heimilisfangi, ekki aðeins fyrirtaeki_id.
+
+- **30.12.2026** — „Rangt heimilisfang“ er oft greiðandi skráður sem staður. Leitaðu fyrst að staðnum undir öðru nafni og að eyddum systurröðum á sömu kennitölu áður en röð er færð.

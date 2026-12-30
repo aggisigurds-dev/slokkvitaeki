@@ -408,3 +408,7 @@ Fylltu tómt `customers_base.netfang` aðeins þegar bara einn staður er á kt.
 - **28.12.2026** — Áður en eydd röð er tekin úr þjónustu eða afskrifuð: teldu virk tæki, skýrslu og reikning ársins á henni. Sé lifandi systurröð á sömu kt eiga gögnin líklega þangað; flutningurinn er sameining sem Agnar ákveður. [C#5320]
 - **28.12.2026** — 161 staður ber línuna „Sannreynt 28.12.2026 (heilleiki): …“ í `fyrirtaeki.review_note`. Lestu hana áður en þú mælir, bókar eða leggur til að rukka. [C#5283]
 - **28.12.2026** — Tillaga um að setja félag í þjónustu eða taka það úr sýnir alltaf það sem mælir á móti: `plan_note`, `banner_note`, `review_note` og opin mál. Já sem fékkst án þess er veik heimild. [C#5285]
+
+- **30.12.2026** — tools/audit-stadur-nr.cjs án innskráningar gaf falskt rautt af tómu RLS-svari. Keyrðu gagnaverði með --require ./tools/_sb-preload.cjs og HUB_USER í sama kalli.
+
+- **30.12.2026** — Staðir án kennitölu bera stadur_nr í sameiginlegum hópi; númerið er aðeins auðkenni með 10 stafa kennitölu. Þegar kennitala er skráð á slíkan stað: stadur_nr = null í sömu uppfærslu, þá gefur kveikjan næsta númer. Kóðinn er lesinn og settur saman á einum stað, js/patches/599-stadarkodi.js.

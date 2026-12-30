@@ -1447,3 +1447,7 @@ Agnar bað 28.12.2026 um að gengið væri í gegnum allt CO₂-ferlið með pr�
 
 - **29.12.2026** — CO₂ 100 gr × N er EINN kútur; 597 (window.Kutar) á þyngd, miða og línu. Greidd eða send sala breytist aldrei við þyngdarskráningu; Sótt sækir tækin fersk
 - **29.12.2026** — Sala á 0 kr úr Sótt (121), tvær orsakir: (1) hak tekið af ÖLLUM tækjum lokaði sölunni á 0 kr, merktri greiddri, án þess að 0 kr væri nefnt (17 sölur maí–júlí, R-001256 í nóv.); (2) sala án lína sýndi verð verksins en vistaði 0 kr (R-000556). Nú verða línurnar til við opnun (`linurUrVerkum`) og forskoðun og vistun lesa þær sömu; `nullAth` spyr áður en sala lokast á 0 kr og nótan ber „0 kr staðfest í glugganum". Vörður: `tools/audit-null-solur.cjs` (grunnlína 21). „Ekki afhent: <öll tæki>" í athugasemdum = hak tekið af, ekki gleymd rukkun: lesa hana áður en 0 kr sala er kölluð tekjutap.
+
+- **30.12.2026** — Verk úr lotutiltekt getur lýst villu sem er löngu löguð. Keyrðu git log -S með kóðabrotinu og gömlu slóðina gegn lifandi PostgREST áður en nokkru er breytt.
+
+- **30.12.2026** — Gervi-PostgREST í prófi verður að skila aðeins dálkunum í select; annars sleppur regla sem les dálk sem var aldrei sóttur.
