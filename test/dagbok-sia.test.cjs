@@ -114,3 +114,7 @@ test('leit finnur líka íslenska orðið sem línan sýnir', () => {
   assert.equal(D.passar(r, Object.assign(D.sjalfgefid(), { q: 'móttekið' }), ''), true);
   assert.equal(D.passar(r, Object.assign(D.sjalfgefid(), { q: 'received' }), ''), true);
 });
+test('stytta: villulína heldur heitinu sínu', () => {
+  const D = globalThis.Dagbok;
+  assert.equal(D.stytta({ flokkur: 'villa', lysing: 'Villa í appinu (onerror): dæmi', felag_nafn: null, upphaed: null }), 'Villa í appinu (onerror): dæmi');
+});

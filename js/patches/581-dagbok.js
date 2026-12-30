@@ -68,6 +68,7 @@
     stigleidsla: 'stigleiðsla', slokkvikerfi: 'slökkvikerfi' };
   var FRA = { 'postur-sjalfvirkt': 'úr pósti', 'ai-uppfaerslur': 'sjálfvirk tillaga', 'claude': 'frá Claude', 'claude-code': 'frá Claude', 'payday-push': 'frá Payday-sendingu' };
   var OKL_STUTT = { verkstaedi: 'Á verkstæði', reikningur: 'Reikningur án kröfu', dagskra: 'Dagskrá liðin', tilbod: 'Tilboð án svars', i_vinnslu: 'Mál í vinnslu', skyrsla: 'Skýrsla án reiknings' };
+  var OKL_ORSTUTT = { verkstaedi: 'Verkstæði', reikningur: 'Án kröfu', dagskra: 'Dagskrá', tilbod: 'Tilboð', i_vinnslu: 'Mál', skyrsla: 'Skýrsla' };
   var OKL_OPNA = { reikningur: 'Opna reikning', verkstaedi: 'Opna í Afgreiðslu', tilbod: 'Opna Tilboð', i_vinnslu: 'Opna mál' };
   var DAGAR = [['idag', 'Í dag'], ['gaer', 'Í gær'], ['7', '7 dagar'], ['30', '30 dagar'], ['90', '90 dagar'], ['sia', 'Frá–til']];
   var VIKUDAGAR = ['sun', 'mán', 'þri', 'mið', 'fim', 'fös', 'lau'];
@@ -116,7 +117,7 @@
          .replace(/\((draft|sent|drog|final|void|leidretting)\)/g, function (m, k) { return '(' + stada(k) + ')'; })
          .replace(/\bReikningur (R-\d)/g, '$1')
          .replace(/(\d{4,})(?=\s?kr\b)/g, tala);
-    if (f && f.t) {
+    if (f && f.t && r.flokkur !== 'villa') {
       var lt = f.t.toLowerCase(), byrjun = t.toLowerCase();
       if (byrjun.indexOf(lt + ':') === 0 || byrjun.indexOf(lt + ' ') === 0) t = t.slice(lt.length + 1);
     }
@@ -269,7 +270,7 @@
     var rg = oklReglur(), sia = S.sia, alls = S.okl.rows.length;
     if (!rg.length) return '<div class="dg-okl dg-okl-tomt"><b class="dg-okl-t">Ókláruð</b><span>Ekkert bíður — allt afgreitt innan tímamarka.</span></div>';
     return '<div class="dg-okl" role="group" aria-label="Ókláruð verk"><b class="dg-okl-t">Ókláruð <span class="dg-n">' + alls + '</span></b><div class="dg-chips">' +
-      rg.map(function (x) { return chip('oklarad', x[0], OKL_STUTT[x[0]] || x[2], x[1], sia.oklarad.indexOf(x[0]) >= 0, '', x[2]); }).join('') + '</div></div>';
+      rg.map(function (x) { return chip('oklarad', x[0], OKL_STUTT[x[0]] || x[2], x[1], sia.oklarad.indexOf(x[0]) >= 0, '', x[2], OKL_ORSTUTT[x[0]]); }).join('') + '</div></div>';
   }
   function felagHtml(nafn, id) {
     if (!nafn) return '';
@@ -361,10 +362,10 @@
   }
 
   /* ── teikning ────────────────────────────────────────────────────────────────────────────────── */
-  function chip(lykill, gildi, texti, fjoldi, valid, emoji, fullt) {
+  function chip(lykill, gildi, texti, fjoldi, valid, emoji, fullt, stutt) {
     return '<button type="button" class="dg-chip' + (valid ? ' on' : '') + '" data-dg="tog" data-l="' + lykill + '" data-v="' + esc(gildi) + '" aria-pressed="' + (valid ? 'true' : 'false') + '"' +
       (fullt ? ' title="' + esc(fullt) + '" aria-label="' + esc(fullt) + ': ' + fjoldi + '"' : '') + '>' +
-      (emoji ? '<span class="dg-e" aria-hidden="true">' + emoji + '</span>' : '') + '<span class="dg-t">' + esc(texti) + '</span><span class="dg-n">' + fjoldi + '</span></button>';
+      (emoji ? '<span class="dg-e" aria-hidden="true">' + emoji + '</span>' : '') + '<span class="dg-t">' + (stutt ? '<span class="dg-lang">' + esc(texti) + '</span><span class="dg-stutt" aria-hidden="true">' + esc(stutt) + '</span>' : esc(texti)) + '</span><span class="dg-n">' + fjoldi + '</span></button>';
   }
   function hopur(lykill, titill, listi, textiFall, emojiFall, falinTitill) {
     if (!listi.length) return '';
@@ -402,7 +403,6 @@
     sia.flokkur.forEach(function (v) { virkir.push(['flokkur', v, leggja(v)]); });
     sia.notandi.forEach(function (v) { virkir.push(['notandi', v, nafnSyna(v)]); });
     sia.tafla.forEach(function (v) { virkir.push(['tafla', v, tofluHeiti(v)]); });
-    sia.oklarad.forEach(function (v) { var x = oklReglur().filter(function (y) { return y[0] === v; })[0]; virkir.push(['oklarad', v, 'Ókláruð: ' + (x ? x[2] : v)]); });
     if (String(sia.q || '').trim()) virkir.push(['q', '', '„' + sia.q.trim() + '“']);
     if (String(sia.upphFra) !== '' || String(sia.upphTil) !== '') virkir.push(['upph', '', 'Upphæð ' + (sia.upphFra || '0') + '–' + (sia.upphTil || '∞')]);
     if (sia.villa) virkir.push(['villa', '', 'Aðeins villur']);
@@ -591,7 +591,7 @@
       V + ' .dg-dagar .dg-chip{flex:1 1 auto;padding:0 5px;font-size:12px!important}',
       V + ' .dg-stutt{display:none}',
       P + ' .dg-chip .dg-t,' + P + ' .dg-chip .dg-lang,' + P + ' .dg-chip .dg-stutt,' + P + ' .dg-chip .dg-e{color:inherit!important}',
-      '@media(max-width:599px){' + V + ' .dg-dagar .dg-lang{display:none}' + V + ' .dg-dagar .dg-stutt{display:inline}}',
+      '@media(max-width:599px){' + V + ' .dg-dagar .dg-lang,' + V + ' .dg-okl .dg-lang{display:none}' + V + ' .dg-dagar .dg-stutt,' + V + ' .dg-okl .dg-stutt{display:inline}' + V + ' .dg-okl .dg-chips{display:contents}}',
 
       /* flísar (síur) */
       P + ' .dg-chip{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:44px;margin:0;padding:0 11px;border:1px solid ' + LINE + '!important;border-radius:999px!important;background:#fff!important;color:' + INK + '!important;font:500 13px/1 ' + SANS + '!important;text-transform:none!important;letter-spacing:0!important;box-shadow:none!important;white-space:nowrap;cursor:pointer}',
@@ -818,7 +818,7 @@
     rot.addEventListener('hashchange', function () { if ((location.hash || '').replace(/^#/, '') === NAV_KEY) opna(); });
   }
 
-  rot.Dagbok = { version: '581g', opna: opna, S: S, passar: passar, bil: bil, samtals: samtals, stytta: stytta, hopa: hopa, tofluHeiti: tofluHeiti, nafnSyna: nafnSyna,
+  rot.Dagbok = { version: '581h', opna: opna, S: S, passar: passar, bil: bil, samtals: samtals, stytta: stytta, hopa: hopa, tofluHeiti: tofluHeiti, nafnSyna: nafnSyna,
     flokkar: FLOKKAR, sjalfgefid: sjalfgefid, saekja: saekja, saekjaOkl: saekjaOkl };
   if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
