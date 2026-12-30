@@ -55,6 +55,13 @@ fjöldi tækja fara aldrei í repóið, það er opinbert.
 - **Hnit mega ekki hreyfast eftir að hakað hefur verið.** Lykill haksins er hæð|tegund|x,y. `hlada-upp` neitar ef tákn hreyfðust. Viðbót til hægri eða niður
   (`fylla`) er í lagi; stækkun til vinstri eða upp færir upphafspunktinn og öll hök með.
 - **Hækkaðu `utgafa`** í hus.json við hverja nýja upphleðslu: myndirnar eru geymdar í ár í símunum undir sama nafni.
+- **Tvær hæðir á sama aðaluppdrætti:** settu `hluti` á hæðina, annars stillist blaðið af á rangri hæð.
+- **Grár skannaður aðaluppdráttur við hliðina á hvítu brunakerfisblaði** lítur út eins og tvær teikningar: `"hvitta": true` á hæðina. Hnit haldast.
+- **Blöð með eyðu eða „ófullgert“ svæði:** `undirlag` sýnir aðaluppdráttinn þar sem ekkert blað nær yfir, `yfir` þar sem blaðið sýnir aðeins útlínur.
+- **Sama útsnið á mörgum hæðum:** stilltu eina hæð vel, settu svo `eins_og` á hin blöðin.
+- **Python 3 með `-I` finnur ekki `pymupdf`** sem er sett upp hjá notanda; `python -P` dugar.
+- **Hæðaheiti á blaði ráða ekki ein.** Eldra sett getur kallað sömu hæð „kjallara“ og yngra „1. hæð“, og sameiginlegt blað getur sýnt aðeins þak
+  hússins sem spurt er um. Berðu útlínur og kóta saman áður en hæð er sögð „ógreind“.
 - **Teikningin sýnir hönnun, ekki uppsetningu.** Beri talningunni ekki saman við skýrsluna er það spurning til tæknimannsins, ekki leiðrétting.
 
 ## `hus.json`
@@ -82,3 +89,15 @@ fjöldi tækja fara aldrei í repóið, það er opinbert.
 - `velja`: númerin eru þau sem standa á spjöldunum. Þau breytast sé `finna` keyrt aftur, svo ljúktu leitinni áður en þú velur.
 - `auka`: [teg, blað, x, y] í pixlum blaðsins; fimmta gildið `1` tekur táknið með þótt það standi utan svæðis blaðsins.
 - Tegundir (593): `ors` reykskynjari, `hb` handboði, `bj` bjalla, `rl` reykloka, `seg` hurðarsegull, `io` inn/út-eining, `stod` stöð.
+
+Valkvæðir reitir (bætt við 30.12.2026). Allir hnitakassar eru `[x0, y0, x1, y1]`; í `thekja` eru þeir hlutfall af blaðinu (0–1), annars pixlar grunnblaðsins.
+
+| Reitur | Hvar | Gerir |
+|---|---|---|
+| `hluti` | hæð | aðeins þessi kassi grunnblaðsins er hæðin; hitt er hvítþvegið |
+| `hvitta` | hæð | hvítur pappír á gráum skönnuðum grunni |
+| `undirlag` | hæð | `true`: aðaluppdrátturinn sést þar sem ekkert brunakerfisblað nær yfir |
+| `yfir` | hæð | kassar þar sem aðaluppdrátturinn á að sjást þótt blað nái yfir |
+| `thekja` | blað | sá hluti blaðsins sem er í raun teikning |
+| `eins_og` | blað | númer blaðs með sama útsnið sem situr þegar rétt |
+| `snuningar` | húsið | hvaða snúningar eru prófaðir, t.d. `[0]`, þegar þeir eru þekktir |

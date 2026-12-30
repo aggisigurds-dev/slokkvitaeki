@@ -15,10 +15,18 @@ K = C.get('staekkun', 1.4); RAMMI = C.get('rammi', [.045, .03, .835, .965]); VIN
 LITIR = {'ors': (38, 38, 220), 'hb': (216, 78, 29), 'bj': (237, 58, 124), 'rl': (178, 145, 8), 'seg': (12, 65, 194), 'io': (7, 98, 161), 'stod': (20, 20, 20)}
 les = lambda f, d=None: json.load(open(f, encoding='utf-8')) if os.path.exists(f) else d
 def skrifa(f, o): json.dump(o, open(f, 'w', encoding='utf-8'), ensure_ascii=False)
-grunnur = lambda h: cv2.imread(f'grunnur/{HH.index(h)}.jpg', 0)
+def grunnur(h):                                    # `hluti` [x0,y0,x1,y1]: tvær hæðir á sama aðaluppdrætti, aðeins þessi hluti blaðsins er hæðin
+    g = cv2.imread(f'grunnur/{HH.index(h)}.jpg', 0); r = C['haedir'][HH.index(h)].get('hluti')
+    if r: v = np.full_like(g, 255); v[r[1]:r[3], r[0]:r[2]] = g[r[1]:r[3], r[0]:r[2]]; g = v
+    return g
 smatt = lambda im, f, i=cv2.INTER_AREA: cv2.resize(im, None, fx=f, fy=f, interpolation=i)
 
 def bakgr(im): return cv2.resize(cv2.medianBlur(smatt(im, .1), 31), (im.shape[1], im.shape[0])).astype(np.float32)
+def ramma(s, n):                                   # sami hvítþvottur á púslið, annars leggst titilreitur eins blaðs yfir hitt
+    s = s.copy(); h, w = s.shape; r = BL[n].get('rammi', RAMMI)
+    s[:, :int(w * r[0])] = 255; s[:int(h * r[1])] = 255; s[:, int(w * r[2]):] = 255; s[int(h * r[3]):] = 255
+    for a in BL[n].get('hreinsa', []): s[int(h * a[1]):int(h * a[3]), int(w * a[0]):int(w * a[2])] = 255
+    return s
 def blad(n):                                       # rammi, titilreitur og `hreinsa` (t.d. lykilmynd) hvítþvegin
     s = cv2.imread(f'blod/{n:02d}.jpg', 0); h, w = s.shape; r = BL[n].get('rammi', RAMMI)
     s[:, :int(w * r[0])] = 255; s[:int(h * r[1])] = 255; s[:, int(w * r[2]):] = 255; s[int(h * r[3]):] = 255
@@ -41,7 +49,7 @@ def stilla1(n):
             m = cv2.matchTemplate(Gp, T, cv2.TM_CCOEFF_NORMED); S = I[H:, W:] - I[:-H, W:] - I[H:, :-W] + I[:-H, :-W]; m[S < .45 * T.sum()] = -1   # auð svæði gefa falska fylgni 1,00
             _, v, _, p = cv2.minMaxLoc(m); M[0, 2] += p[0] - pad; M[1, 2] += p[1] - pad; ut.append((v, M / f, h, sk))
         return sorted(ut, key=lambda t: -t[0])
-    kv = b.get('kvardar', C.get('kvardar', [.49, .5, .51])); gr = leit(1 / 14, [(bs + d, sk) for bs in (0, 90, 180, 270) for d in np.arange(-6, 6.1, 1) for sk in kv])
+    kv = b.get('kvardar', C.get('kvardar', [.49, .5, .51])); gr = leit(1 / 14, [(bs + d, sk) for bs in C.get('snuningar', (0, 90, 180, 270)) for d in np.arange(-6, 6.1, 1) for sk in kv])
     ut = leit(1 / 6, sorted({(h + d, s2) for _, _, h, s2 in gr[:6] for d in (-.5, 0, .5)}))      # gróf forleit velur, fínni leit sker úr
     if not ut: return n, None, f'{n:2d} {b["haed"]}: blaðið er stærra en grunnurinn, lækkaðu „kvardar“'
     ut.sort(key=lambda t: -t[0]); v0, M = ut[0][:2]; mid = [cx, cy, 1]; naest = next((u[0] for u in ut if np.hypot(*(u[1] @ mid - M @ mid)) > 120), 0); GG = blek(g, 1.0)
@@ -62,6 +70,8 @@ def stilla1(n):
             if M3 is None: break
             i = inl.ravel() > 0; e = np.hypot(*((np.c_[np.array(P)[i], np.ones(i.sum())] @ M3.T - np.array(Q)[i]).T)); M = M3; lok = (int(i.sum()), len(P), round(float(np.sqrt((e ** 2).mean())), 2))
         return M, lok
+    if b.get('eins_og'):                              # sama útsnið á annarri hæð situr þegar rétt: byrja þar
+        M1 = np.array(les('ut/stilling.json')[str(b['eins_og'])]['M']); ut.insert(0, (1, M1, float(np.degrees(np.arctan2(M1[1, 0], M1[0, 0]))), 0))
     best, profad = (M, None), []
     for _, M0, h, sk in ut:                          # fyrsta sæti grófu leitarinnar er ekki alltaf rétt: fleiri upphafsstöður prófaðar uns ein situr vel
         if any(np.hypot(*(M0 @ mid - z @ mid)) < 25 and abs(h - q) < 1.4 for z, q in profad): continue
@@ -140,7 +150,9 @@ def smella():
     J = les('ut/stilling.json'); S = snidmat(); ut = []; o = []
     for i, (t, hn, X, Y) in enumerate(C.get('vantar', [])):
         h = C['haedir'][HH.index(hn)]; x0, y0, _, _ = ramminn(h); bx, by = X / K + x0, Y / K + y0
-        n = next((int(k) for k, r in h['svaedi'].items() if r[0] <= bx < r[2] and r[1] <= by < r[3]), None)
+        def inni(n):                                 # svæði blaða mega skarast: smellurinn á heima á blaði sem nær yfir hann
+            r = BL[n].get('rammi', RAMMI); M = np.array(J[str(n)]['M']); q = np.linalg.solve(M[:, :2], np.array([bx, by]) - M[:, 2]); H, W = blek2(n).shape; return min(q[0] / W - r[0], r[2] - q[0] / W, q[1] / H - r[1], r[3] - q[1] / H)
+        n = max((int(k) for k, r in h['svaedi'].items() if r[0] <= bx < r[2] and r[1] <= by < r[3]), key=inni, default=None)
         if n is None: print('utan svæða:', i, t, hn, X, Y); continue
         M = np.array(J[str(n)]['M']); x, y = [int(v) for v in np.linalg.solve(M[:, :2], np.array([bx, by]) - M[:, 2])]; d = blek2(n); b = (0, x, y); L = 48
         for g, a, _ in S:
@@ -148,7 +160,8 @@ def smella():
             for k in range(4):
                 q = np.rot90(a, k).copy(); ry, rx = q.shape[0] // 2, q.shape[1] // 2; w = d[max(0, y - ry - L):y + ry + L + 1, max(0, x - rx - L):x + rx + L + 1]
                 if w.shape[0] <= q.shape[0] or w.shape[1] <= q.shape[1]: continue
-                _, v, _, p = cv2.minMaxLoc(cv2.matchTemplate(w, q, cv2.TM_CCOEFF_NORMED))
+                m = cv2.matchTemplate(w, q, cv2.TM_CCOEFF_NORMED); I = cv2.integral(w); bl = I[q.shape[0]:, q.shape[1]:] - I[:-q.shape[0], q.shape[1]:] - I[q.shape[0]:, :-q.shape[1]] + I[:-q.shape[0], :-q.shape[1]]; m[bl < .5 * q.sum()] = -1   # auður pappír gefur falska fylgni 1,00
+                _, v, _, p = cv2.minMaxLoc(m)
                 if v > b[0]: b = (v, max(0, x - rx - L) + rx + p[0], max(0, y - ry - L) + ry + p[1])
         if b[0] < .45: b = (b[0], x, y)              # ekkert líkt tákn við smellinn: hann stendur þá sjálfur
         ut.append([t, n, int(b[1]), int(b[2])]); g = cv2.copyMakeBorder(cv2.imread(f'blod/{n:02d}.jpg', 0), 80, 80, 80, 80, cv2.BORDER_CONSTANT, value=255)
@@ -167,13 +180,22 @@ def punktar():
         for k in sorted(V[g]): ny(g, *T[g][k][:3])
     for p in les('ut/smellir.json', []) + C.get('auka', []): ny(*p[:5])
     return P
+def hvitt(h):                                      # `hvitta`: grár skannaður aðaluppdráttur með hvítum pappír, svo hann stingi ekki í stúf við brunakerfisblaðið
+    g = grunnur(h['nafn']); return np.clip(255 - (bakgr(g) - g - 14) * 1.5, 0, 255).astype(np.uint8) if h.get('hvitta') else g
 def setja(h, lesa, m, hreinsa):
     x0, y0, x1, y1 = ramminn(h); J = les('ut/stilling.json'); w0, h0 = int((x1 - x0) * K), int((y1 - y0) * K); f = m / K; W, H = int(round(w0 * f)), int(round(h0 * f)); o = np.full((H, W), 255, np.uint8)
     for n, r in h['svaedi'].items():
-        s, st = lesa(int(n)); M = np.array(J[n]['M']); A = np.c_[M[:, :2] * m / st, M[:, 2] * m - np.array([x0, y0]) * m]; a = [int((r[0] - x0) * m), int((r[1] - y0) * m), min(W, int((r[2] - x0) * m)), min(H, int((r[3] - y0) * m))]
+        s, st = lesa(int(n)); s = ramma(s, int(n)); M = np.array(J[n]['M']); A = np.c_[M[:, :2] * m / st, M[:, 2] * m - np.array([x0, y0]) * m]; a = [int((r[0] - x0) * m), int((r[1] - y0) * m), min(W, int((r[2] - x0) * m)), min(H, int((r[3] - y0) * m))]
         A[0, 2] -= a[0]; A[1, 2] -= a[1]; v = cv2.warpAffine(hreinsa(s), A, (a[2] - a[0], a[3] - a[1]), flags=cv2.INTER_CUBIC if f > 1 else cv2.INTER_LINEAR, borderValue=255); q = o[a[1]:a[3], a[0]:a[2]]; np.minimum(q, v, out=q)
+    if h.get('undirlag'):                            # þar sem ekkert brunakerfisblað nær yfir (innan `thekja`, annars kassi teikningarinnar) sést aðaluppdrátturinn
+        tk = np.zeros((H, W), np.uint8)
+        for n in h['svaedi']:
+            lo = cv2.imread(f'blod/{int(n):02d}.jpg', 0).shape; e = BL[int(n)].get('thekja'); e = [e[0] * lo[1], e[1] * lo[0], e[2] * lo[1], e[3] * lo[0]] if e else J[n]['kassi']; M = np.array(J[n]['M'])
+            q = np.array([[e[0], e[1]], [e[2], e[1]], [e[2], e[3]], [e[0], e[3]]]) @ M[:, :2].T + M[:, 2]; cv2.fillPoly(tk, [np.int32((q - [x0, y0]) * m)], 1)
+        for r in h.get('yfir', []): tk[max(0, int((r[1] - y0) * m)):int((r[3] - y0) * m), max(0, int((r[0] - x0) * m)):int((r[2] - x0) * m)] = 0      # hluti sem blaðið sýnir aðeins sem útlínur
+        gg = cv2.resize(hvitt(h)[y0:y1, x0:x1], (W, H), interpolation=cv2.INTER_CUBIC if m > 1 else cv2.INTER_AREA); o = np.where(tk > 0, o, gg)
     for r in h.get('fylla', []):                     # hluti hússins sem ekkert brunakerfisblað nær yfir: aðaluppdrátturinn sjálfur, svo tækin þar sjáist
-        q = o[int((r[1] - y0) * m):min(H, int((r[3] - y0) * m)), int((r[0] - x0) * m):min(W, int((r[2] - x0) * m))]; q[:] = cv2.resize(grunnur(h['nafn'])[r[1]:r[3], r[0]:r[2]], (q.shape[1], q.shape[0]), interpolation=cv2.INTER_CUBIC)
+        q = o[int((r[1] - y0) * m):min(H, int((r[3] - y0) * m)), int((r[0] - x0) * m):min(W, int((r[2] - x0) * m))]; q[:] = cv2.resize(hvitt(h)[r[1]:r[3], r[0]:r[2]], (q.shape[1], q.shape[0]), interpolation=cv2.INTER_CUBIC)
     return o, w0, h0
 def pusla1(h):
     i = HH.index(h['nafn'])
@@ -192,8 +214,7 @@ def pusla1(h):
 def adeins_grunnur(h, i):                            # hæð án brunakerfisblaðs: aðaluppdrátturinn sjálfur (`skurdur` = [x0,y0,x1,y1]), engin tákn
     x0, y0, x1, y1 = h['skurdur']; o = grunnur(h['nafn'])[y0:y1, x0:x1]; cv2.imwrite(f'ut/haed-{i}.webp', o, [cv2.IMWRITE_WEBP_QUALITY, 72]); return dict(i=i, w=o.shape[1], h=o.shape[0], bord=[x0, y0, 1], pts=[])
 def frumrit(n):
-    import pypdfium2 as P
-    x = next(o for o in P.PdfDocument(f'frum/{n:02d}.pdf')[0].get_objects() if hasattr(o, 'get_px_size')); w, h = x.get_px_size(); a = cv2.imdecode(np.frombuffer(bytes(x.get_data(decode_simple=True)), np.uint8), 0)
+    import pymupdf; p = pymupdf.open(f'frum/{n:02d}.pdf')[0]; x = max(p.get_images(), key=lambda q: q[2] * q[3]); k = max(x[2], x[3]) / max(p.rect.width, p.rect.height); q = p.get_pixmap(matrix=pymupdf.Matrix(k, k), colorspace=pymupdf.csGRAY); a = np.frombuffer(q.samples, np.uint8).reshape(q.height, q.stride)[:, :q.width].copy(); h = q.height
     if a is None: raise SystemExit(f'blað {n}: myndin í PDF er ekki JPEG, slepptu því í „flisar“')
     a = a[:h]; lo = cv2.imread(f'blod/{n:02d}.jpg', 0); L = smatt(lo, .1).astype(np.float32); best = (-9, None)   # sum skönn segjast 65.000 raðir há: klippt í rétta hæð
     for k in range(4):                               # frumritið liggur oft á hlið: snúningurinn sem líkist JPEG-inu ræður
