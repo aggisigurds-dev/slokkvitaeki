@@ -650,3 +650,9 @@ measurement is wrong - debug `maela()`. If it is NOT in `SAETI` (like
 `._mg-fab`), that is the fix: add it to the array with a `bil` that places it
 above whatever's already stacked, rather than giving it a standalone
 `position:fixed` rule. Do not invent a second stacking system.
+
+## 14. Stærri kassar: mæla þrjár breiddir (30.12.2026)
+
+Regla sem stækkar flísar með föstum stærðum (`414-ars-efri-a.js`, hausinn á Ársskoðun) virtist í lagi á 1900 px
+en klippti flísarnar á 1366 og 1450 px. Mældu á 1366, 1450 og 1900 px (`scrollWidth > clientWidth` á hverri flís)
+og gefðu miðbilinu eigin reglu (`staerraThrongt`, 1101–1720 px) í stað þess að minnka allt.
