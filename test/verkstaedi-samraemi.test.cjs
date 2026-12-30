@@ -145,3 +145,14 @@ test('Spurning sem fær aldrei svar læsir ekki eyðingu; sama vara núllar ekki
   const k = heimur({ linur: [lina(40, 22)], taeki: [kutur(22)] }), f = k.s.samtals;
   await k.V.skiptaVoru([k.par()], VORUR[5]); assert.equal(k.T.solur[0].samtals, f);
 });
+
+test('Móttaka úr fyrirtæki (122): ein þjónusta á tæki, kennitala og afsláttur félagsins fylgja', () => {
+  const src = P('122-samningshafar-receive.js'), bt = (a, b) => src.slice(src.indexOf(a), src.indexOf(b));
+  const c = vm.createContext({});
+  vm.runInContext(bt('  function typeKeyword', '  function sizeKeyword') + bt('  function ktFelags', '  // ── Render ──') + ';this.d = defaultServiceFor; this.k = ktFelags;', c);
+  for (const next_insp of [null, '2020-01-01', '2999-01-01']) assert.equal(c.d({ type: 'Léttvatn', next_insp }), 'Hleðsla');
+  assert.equal(c.d({ type: 'Brunaslanga' }), 'Skoðun');
+  assert.equal(c.k('1111111119'), '111111-1119'); assert.equal(c.k('999999-9999'), null); assert.equal(c.k(''), null);
+  assert.match(src, /select\('id,nafn,kennitala,[^']*afslattur_pct/);
+  assert.match(bt('const draftSale = {', 'let saleRes'), /customer_kt: ktFelags\(/);
+});

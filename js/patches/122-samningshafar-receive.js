@@ -233,7 +233,7 @@
       const PAGE = 1000;
       for (let from = 0; from < 20000; from += PAGE) {
         const r = await SB.from('fyrirtaeki')
-          .select('id,nafn,kennitala,simi,heimilisfang,deleted_at')
+          .select('id,nafn,kennitala,simi,heimilisfang,afslattur_pct,deleted_at')   // 30.12.2026: án afslattur_pct var afsláttur félagsins alltaf 0 hér
           .order('nafn').range(from, from + PAGE - 1);
         if (r.error || !r.data || !r.data.length) break;
         out.push(...r.data);
@@ -275,14 +275,16 @@
         service: defaultServiceFor(u)
       }));
   }
+  // Kennitala félagsins með bandstriki, eða null (vantar, staðgengill 999999-9999 eða ekki 10 tölustafir).
+  function ktFelags(kt) {
+    const h = String(kt || '').replace(/\D/g, '');
+    return h.length === 10 && h !== '9999999999' ? h.slice(0, 6) + '-' + h.slice(6) : null;
+  }
   function defaultServiceFor(u) {
-    // If next_insp is in the past or within 30 days, default to "Hleðsla + Skoðun".
-    // Otherwise plain "Hleðsla". User can override per row.
-    if (!u.next_insp) return 'Hleðsla + Skoðun';
-    const ni = new Date(u.next_insp);
-    const today = new Date(); today.setHours(0,0,0,0);
-    const in30 = new Date(today.getTime() + 30 * 86400000);
-    return (ni <= in30) ? 'Hleðsla + Skoðun' : 'Hleðsla';
+    // 30.12.2026: EIN þjónusta á tæki, eins og á söluborðinu og í rofanum Yfirferð | Hleðsla í Sótt. Áður var „Hleðsla + Skoðun"
+    // forvalið þegar skoðun var komin á tíma (eða næsta skoðun óskráð) og bæði rukkuð þegjandi. Mælt: 0 af 584 sölum af
+    // söluborðinu báru bæði á sama tæki, en 3 af 12 héðan. Valið er áfram í listanum fyrir þann sem vill það.
+    return typeKeyword(u.type) === 'slang' ? 'Skoðun' : 'Hleðsla';   // slanga er aðeins yfirfarin
   }
 
   // ── Render ───────────────────────────────────────────────────────────────
@@ -738,6 +740,7 @@
         starfsmadur: 'Verkstæði',
         customer_nafn: _selectedCompany.nafn || '',
         customer_id: _selectedCompany.id || null,
+        customer_kt: ktFelags(_selectedCompany.kennitala),   // 30.12.2026: vantaði, svo reikningurinn stóð án kennitölu
         linur,
         upphaed_an_vsk: Math.round(draftEx),
         vsk_upphaed: Math.round(draftVsk),

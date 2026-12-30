@@ -617,6 +617,9 @@
       '</div>' +
     '</div>';
   }
+  // 30.12.2026 (Agnar): „CO₂ 100 gr." heitir „Áfylling á kút" á flísinni og í körfunni. AÐEINS birting: heitið á línunni,
+  // reikningnum og tækinu stendur, því pörun kúts, línu og byrjunargjalds hvílir á því (597, 138).
+  function erKutaafylling(nafn){ return !!(window.Kutar && Kutar.grammVara(nafn)); }
   function renderTile(item, isService){
     var priceInc = item.verd_an_vsk * (1 + (item.vsk_prosenta||24)/100);
     var verd = priceInc; // always show m/VSK price prominent  
@@ -645,7 +648,7 @@
     var cls = isService ? 'pos-svc' : 'pos-prod';
     return '<button class="'+cls+'" data-id="'+item.id+'" style="padding:10px 8px;background:#fff;border:1.5px solid #e2e8f0;border-radius:10px;cursor:pointer;text-align:center;transition:all .15s;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative">' +
       stockChip + img + iconDiv +
-      '<div class="pos-tile-name" style="font-weight:600;font-size:12px;color:#0f172a;line-height:1.2;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:29px">'+esc(item.nafn)+'</div>' +
+      '<div class="pos-tile-name" style="font-weight:600;font-size:12px;color:#0f172a;line-height:1.2;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:29px">'+(erKutaafylling(item.nafn)?'Áfylling á kút<br>':'')+esc(item.nafn)+'</div>' +
       '<div class="pos-tile-price" style="font-size:14px;color:#0f172a;font-weight:800;line-height:1.1">'+fmtKr(verd)+'</div>' +
       '<div class="pos-tile-exvat" style="font-size:11.5px;color:#94a3b8;font-weight:500;margin-top:1px">'+fmtKr(item.verd_an_vsk)+' án vsk</div>' +
     '</button>';
@@ -776,16 +779,16 @@
   function buildServicesHTML(){if(!state.services.length)return'<div style="color:#94a3b8;font-size:13px;text-align:center;padding:16px;grid-column:1/-1">Engin þjónusta skráð. Bættu við í Vörur og þjónusta tab.</div>';return tileList(state.services).map(function(s){return renderTile(s,true);}).join('');}
   function buildProductsHTML(){if(!state.products.length)return'<div style="color:#94a3b8;font-size:13px;text-align:center;padding:16px;grid-column:1/-1">Engar vörur skráðar.</div>';return tileList(state.products).map(function(p){return renderTile(p,false);}).join('');}
   // 29.12.2026 (Agnar: „kemur bara 1 miði úr 2 kútum"): magn á „CO₂ 100 gr." er ÞYNGDIN í einn kút, ekki fjöldi kúta.
-  // Línan segir það nú sjálf og síðasta kútalínan býður annan kút, sem fær sína línu, sitt verk og sinn miða.
+  // 30.12.2026 (Agnar): „+ Annar kútur" út. Hver smellur á flísina er einn kútur og eitt verk, og vigtin er skráð á verkinu.
+  // Línan segir því aðeins eitthvað þegar kútarnir eru fleiri en einn eða magnið er orðið þyngd.
   function kuturHTML(l, idx){
     var ein = window.Kutar ? Kutar.grammVara(l.desc) : 0;
     if (!ein) return '';
-    var k = [];
+    var k = [], t = [];
     state.lines.forEach(function(x, i){ if (Kutar.grammVara(x.desc)) k.push(i); });
-    var sidasta = k[k.length - 1] === idx;
-    return '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:max(12px,calc(17px - .35vw));color:#334155">' +
-      '<span><b>' + (k.length > 1 ? 'Kútur ' + (k.indexOf(idx) + 1) + ' af ' + k.length : '1 kútur') + '</b> · ' + (l.qty > 1 ? Kutar.kgTexti(l.qty * ein) : 'óvigtaður') + '</span>' +
-      (sidasta ? '<button type="button" class="pos-annar-kutur" data-idx="'+idx+'" style="min-height:max(44px,calc(64px - 1.2vw));padding:0 12px!important;border:1px dashed #64748b!important;border-radius:8px!important;background:#fff!important;color:#1f2530!important;font:inherit;font-weight:700;cursor:pointer">+ Annar kútur</button>' : '') + '</div>';
+    if (k.length > 1) t.push('<b>Kútur ' + (k.indexOf(idx) + 1) + ' af ' + k.length + '</b>');
+    if (l.qty > 1) t.push(Kutar.kgTexti(l.qty * ein) + (k.length > 1 ? '' : ' í einn kút'));
+    return t.length ? '<div style="margin-top:4px;font-size:max(12px,calc(17px - .35vw));color:#334155">' + t.join(' · ') + '</div>' : '';
   }
   function buildLinesHTML(){
     if(!state.lines.length)return'<div style="color:#94a3b8;text-align:center;padding:30px 16px;font-size:13px;border:2px dashed #e2e8f0;border-radius:12px">Karfan er tóm<br><span style="font-size:11px">Smelltu á flísar til að bæta við</span></div>';
@@ -818,7 +821,7 @@
       // title + verð/afsláttar-undirtexti, pillulaga magn-stepper og stór línutala.
       return '<div style="position:relative;display:flex;align-items:center;gap:7px;background:#f8fafc;border:1px solid #e9eef3;border-left:4px solid '+col+';border-radius:10px;padding:7px 9px;margin-bottom:6px;box-shadow:0 1px 2px rgba(16,24,40,.05)">' +
         '<div style="flex:1;min-width:0">' +
-          '<div style="font-weight:700;color:#0f172a;font-size:12.5px;line-height:1.2;overflow-wrap:break-word;word-break:break-word;padding-right:12px">'+esc(l.desc)+(l.ref?'<span style="font-weight:400;font-size:10px;color:#94a3b8"> · '+esc(l.ref)+'</span>':'')+'</div>' +
+          '<div style="font-weight:700;color:#0f172a;font-size:12.5px;line-height:1.2;overflow-wrap:break-word;word-break:break-word;padding-right:12px">'+(erKutaafylling(l.desc)?'Áfylling á kút – '+esc(l.desc)+' × '+(+l.qty||1):esc(l.desc))+(l.ref?'<span style="font-weight:400;font-size:10px;color:#94a3b8"> · '+esc(l.ref)+'</span>':'')+'</div>' +
           // Verð (m. VSK) · afsláttur % — EIN lína (nowrap). Merkin standa í
           // hausnum að ofan svo hér eru aðeins tölurnar (2026-07-31, ósk Agnars).
           '<div style="display:flex;align-items:center;gap:3px;margin-top:2px;font-size:11px;color:#64748b;font-family:\'Space Mono\',monospace;white-space:nowrap;overflow:hidden">' +
@@ -1111,7 +1114,7 @@
       }
       if (prod) addProductLine(parseInt(prod.getAttribute('data-id'), 10));
     });
-    document.getElementById('pos-lines').addEventListener('click',function(e){var ak=e.target.closest('.pos-annar-kutur');if(ak){var ai=parseInt(ak.getAttribute('data-idx'),10);if(state.lines[ai]){state.lines.splice(ai+1,0,Object.assign({},state.lines[ai],{qty:1}));rerenderDynamic();}return;}var d=e.target.closest('.pos-line-del'),u=e.target.closest('.pos-qty-up'),n=e.target.closest('.pos-qty-dn');if(d){state.lines.splice(parseInt(d.getAttribute('data-idx'),10),1);rerenderDynamic();return;}if(u){var i=parseInt(u.getAttribute('data-idx'),10);state.lines[i].qty++;rerenderDynamic();return;}if(n){var j=parseInt(n.getAttribute('data-idx'),10);state.lines[j].qty--;if(state.lines[j].qty<=0)state.lines.splice(j,1);rerenderDynamic();return;}});
+    document.getElementById('pos-lines').addEventListener('click',function(e){var d=e.target.closest('.pos-line-del'),u=e.target.closest('.pos-qty-up'),n=e.target.closest('.pos-qty-dn');if(d){state.lines.splice(parseInt(d.getAttribute('data-idx'),10),1);rerenderDynamic();return;}if(u){var i=parseInt(u.getAttribute('data-idx'),10);state.lines[i].qty++;rerenderDynamic();return;}if(n){var j=parseInt(n.getAttribute('data-idx'),10);state.lines[j].qty--;if(state.lines[j].qty<=0)state.lines.splice(j,1);rerenderDynamic();return;}});
     // Per-line price + discount editing — live, WITHOUT redrawing the inputs
     // (so the cursor never jumps). 2026-07-31: the price field is now in FULL
     // m. VSK; convert it back to the ex-VAT unit price we store internally. The

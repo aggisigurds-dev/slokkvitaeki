@@ -141,6 +141,13 @@
       // right before it means the DOM-presence check takes over as the guard,
       // and no second open can slip in during the gap.
       const verkLinur = await linurFyrirTomaSolu(sale, allUnits, pickupExtras);
+      // 30.12.2026: drög úr „Sækja inn úr fyrirtæki" (122) voru vistuð án kennitölu. Kt staðarins sem salan er tengd forfyllir reitinn;
+      // hún sést í glugganum og vistast fyrst þegar afhent er.
+      if (sale && sale.source === 'sott' && sale.customer_id && !sale.customer_kt) try {
+        const fy = await getSB().from('fyrirtaeki').select('kennitala').eq('id', sale.customer_id).maybeSingle();
+        const kt = String((fy.data && fy.data.kennitala) || '').replace(/\D/g, '');
+        if (kt.length === 10 && kt !== '9999999999') sale._ktFelags = kt.slice(0, 6) + '-' + kt.slice(6);
+      } catch (_) {}
       _pkcOpening = false;
       renderPickupModal(job, sale, allUnits, verkLinur);
     }).catch((e) => {
@@ -728,7 +735,7 @@
       const fyrri = id => { const e = body && body.querySelector('#' + id); return e ? e.value : null; };
       const fN = fyrri('_pkc-cust-nafn'), fK = fyrri('_pkc-cust-kt'), fS = fyrri('_pkc-cust-simi');
       const curNafn = fN != null ? fN : ((sale && sale.customer_nafn) || job.customer || '');
-      const curKt = fK != null ? fK : ((sale && (sale.customer_kt || (sale.linur && sale.linur[0] && sale.linur[0].customer_kt))) || '');
+      const curKt = fK != null ? fK : ((sale && (sale.customer_kt || (sale.linur && sale.linur[0] && sale.linur[0].customer_kt) || sale._ktFelags)) || '');
       // 28.12.2026: síminn var lesinn af FYRSTA verkinu einu. Vantaði hann þar en var á systkinaverki stóð reiturinn tómur.
       let simiSystkina = '';
       try { simiSystkina = (jobsForSaleNum(parentSaleNum(job.num)) || []).map(j => j && j.phone).find(p => String(p || '').replace(/\D/g, '')) || ''; } catch (_) {}
