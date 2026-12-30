@@ -1,4 +1,5 @@
 // Heildarpróf á rukkunar-eftirlits-hluta payday-sync-cron.cjs með gervi-fetch (enginn póstur sendur, ekkert net).
+// 30.12.2026 (verk 810f6484): pósturinn fer um _postur-ut.cjs → brunaholf /api/gmail-send; kall á email-send eða Resend fellir prófið.
 // Keyrt með: node tools/_test-payday-sync-cron-eftirlit.cjs
 const assert = require('assert');
 process.env.SUPABASE_URL = 'https://x.test';
@@ -13,17 +14,27 @@ const mk = (voidNum) => ({
   felog_an_afhendingar: 0, greitt_sidar_gamalt: { alls: 0, daemi: [] }, sott_ekki_final: { alls: 0, daemi: [] },
 });
 
-async function keyra({ eftirlit, state, rpcAlltOk = true, postOk = true, kvLesOk = true }) {
-  const log = { posts: [], kvWrites: [], runs: [] };
+async function keyra({ eftirlit, state, rpcAlltOk = true, postOk = true, kvLesOk = true, tviLas = false }) {
+  const log = { posts: [], hausar: [], kvWrites: [], runs: [] };
   global.fetch = async (url, init) => {
     init = init || {};
     const ok = (body, status) => ({ ok: (status || 200) < 400, status: status || 200, json: async () => body, text: async () => JSON.stringify(body) });
     if (url.includes('/api/payday-sync-paid') || url.includes('/api/payday-pull-slokk')) return ok({});
     if (url.includes('/rpc/rukkun_eftirlit_allt')) return rpcAlltOk ? ok(eftirlit) : ok({ error: 'x' }, 404);
     if (url.includes('/rpc/rukkun_eftirlit')) return ok(eftirlit);
+    if (url.includes('/rest/v1/hub_adgangar_stilling')) return ok([{ id: 1, session_secret: 'gervi-leynd' }]);   // póst-tókinn
+    if (url.includes('/rpc/dagbok_skra_fall')) return ok(null);
+    if (url.includes('/rest/v1/app_kv') && /postur_einu_sinni/.test(url + String(init.body || ''))) {   // tvísendingarvörnin
+      if (!tviLas) return ok([]);
+      // önnur keyrsla heldur lyklinum: innsetning rekst á (409), skilyrta uppfærslan hittir ekkert, lesturinn sýnir nýjan lás
+      if (init.method === 'POST') return ok({}, 409);
+      if (init.method === 'PATCH') return ok([]);
+      return ok([{ value: { stada: 'sendir' }, updated_at: new Date().toISOString() }]);
+    }
     if (url.includes('/rest/v1/app_kv?key=eq.')) return kvLesOk ? ok(state ? [{ value: state }] : []) : ok({}, 500);
     if (url.includes('/rest/v1/app_kv')) { log.kvWrites.push(JSON.parse(init.body)[0]); return ok({}); }
-    if (url.includes('/api/email-send')) { const b = JSON.parse(init.body); log.posts.push(b); return postOk ? ok({}) : ok({ error: 'hafnad' }, 500); }
+    if (url === 'https://brunaholf.netlify.app/api/gmail-send') { const b = JSON.parse(init.body); log.posts.push(b); log.hausar.push(init.headers || {}); return postOk ? ok({ ok: true, id: 'gervi' }) : ok({ error: 'hafnad' }, 500); }
+    if (url.includes('/api/email-send') || url.includes('resend')) throw new Error('Resend-leiðin má ekki vera kölluð: ' + url);
     if (url.includes('/rest/v1/automation_runs')) { log.runs.push(JSON.parse(init.body)[0]); return ok({}); }
     throw new Error('óvænt kall: ' + url);
   };
@@ -39,7 +50,14 @@ async function keyra({ eftirlit, state, rpcAlltOk = true, postOk = true, kvLesOk
     const l = await keyra({ eftirlit: mk(['R-1', 'R-2']), state: null });
     assert.strictEqual(l.posts.length, 1); assert.ok(l.posts[0].subject.includes('grunnlína'));
     assert.strictEqual(l.kvWrites.length, 1); state = l.kvWrites[0].value;
-    assert.ok(/eftirlit: grunnlina/.test(l.runs[0].detail));
+    assert.ok(/eftirlit: grunnlina$/.test(l.runs[0].detail));
+    // Beiðnin til gmail-send: pósthólfið sendir, einn viðtakandi (sá sem skráin nefnir), póst-tóki í haus, ekkert „from“ frá Resend.
+    const p = l.posts[0];
+    assert.strictEqual(p.account, 'eldklar@eldklar.is'); assert.strictEqual(p.from, 'Slökkvitæki ehf <eldklar@eldklar.is>');
+    const iSkra = (require('fs').readFileSync(require.resolve('../netlify/functions/payday-sync-cron.cjs'), 'utf8').match(/PU\.senda\(\{ to: \['([^']+)'\]/) || [])[1];
+    assert.ok(iSkra, 'viðtakandinn stendur í skránni'); assert.deepStrictEqual(p.to, [iSkra]);
+    assert.ok(/^\d+\.[0-9a-f]{64}$/.test(l.hausar[0]['x-postur-toki'] || ''), 'póst-tóki fylgir');
+    assert.ok(p.html.length > 50, 'meginmálið fylgir');
   });
   await t('sama staða aftur: enginn póstur', async () => {
     const l = await keyra({ eftirlit: mk(['R-1', 'R-2']), state });
@@ -57,6 +75,12 @@ async function keyra({ eftirlit, state, rpcAlltOk = true, postOk = true, kvLesOk
     assert.strictEqual(l.posts.length, 1); assert.strictEqual(l.kvWrites.length, 0);
     assert.strictEqual(JSON.stringify(state), fyrir);
     assert.strictEqual(l.status, 200, 'greiðslusamstillingin má ekki falla');
+    assert.ok(/eftirlit: nytt · pósturinn fór ekki$/.test(l.runs[0].detail), 'keyrsluskráin segir að pósturinn fór ekki: ' + l.runs[0].detail);
+  });
+  await t('tvíkeyrsla á sömu mínútu: sami póstur er í sendingu hjá hinni keyrslunni, fer ekki aftur og er ekki skráður sem brostinn', async () => {
+    const l = await keyra({ eftirlit: mk(['R-1', 'R-2', 'R-3', 'R-4']), state, tviLas: true });
+    assert.strictEqual(l.posts.length, 0, 'ekkert kall á gmail-send'); assert.strictEqual(l.kvWrites.length, 0, 'samanburðurinn bíður hinnar keyrslunnar');
+    assert.ok(/eftirlit: nytt$/.test(l.runs[0].detail), l.runs[0].detail);
   });
   await t('nýja fallið vantar: gamla leiðin sendir fullan póst (aldrei þögn)', async () => {
     const l = await keyra({ eftirlit: mk(['R-1']), state, rpcAlltOk: false });

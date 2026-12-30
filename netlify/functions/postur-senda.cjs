@@ -199,3 +199,5 @@ exports.handler = async (event) => {
   }
   return { statusCode: r.status, headers: P.secHeaders(), body: svar };
 };
+// Tvísendingarvörnin er líka notuð af _postur-ut.cjs (póstur sem þjónninn sendir sjálfur, 30.12.2026): ein regla, einn lykill.
+exports._tvi = { postLykill, takaFra, merkja };

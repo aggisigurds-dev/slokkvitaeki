@@ -20,12 +20,13 @@ require('./_bh-toki.cjs'); // lota 13: köll á föll Brunahólfs fá tíma-tók
 const Sync = require('./_gatt-samstilling.cjs');
 const P = require('./_portal.cjs');
 const H = require('./_starfshlid.cjs');   // starfsmannahliðið (15.11.2026)
-const HUB = require('./hub-adgangar.cjs'); // lota 13: innri tóki á email-send (x-sl-toki)
+const HUB = require('./hub-adgangar.cjs'); // póst-tókinn fyrir „svara-post“ (x-postur-toki)
+const PU = require('./_postur-ut.cjs');    // 30.12.2026 (verk 810f6484): aðgangspóstur fer um Gmail (brunaholf /api/gmail-send), ekki Resend
 const DAGBOK = require('./_dagbok.cjs');   // Dagbókin (18.12.2026): hver svaraði/sendi hvað — gleypir allar villur
 const crypto = require('crypto');
-// Póstur fer gegnum slokkvitaeki /api/email-send (Resend). „from" verður að vera
-// staðfest lén í Resend — stillanlegt með PORTAL_MAIL_FROM env.
-const MAIL_FROM = process.env.PORTAL_MAIL_FROM || 'Slökkvitæki ehf <noreply@slokkvitaeki.is>';
+// Aðgangspóstur fer um _postur-ut.cjs → brunaholf /api/gmail-send, úr pósthólfinu eldklar@eldklar.is (sama leið og „svara-post“
+// hér að neðan). Gamli Resend-sendandinn noreply@slokkvitaeki.is og env-breytan PORTAL_MAIL_FROM eru ekki lesin lengur.
+const postVilla = (s) => P.json(s.ovist ? 504 : 502, { error: s.ovist ? 'Óvíst hvort pósturinn fór. Athugaðu Sent í ' + PU.POSTHOLF + ' áður en þú sendir aftur.' : 'Póstur sendist ekki', detail: String(s.detail || '').slice(0, 300) });
 
 function slugify(s) {
   return String(s || '').toLowerCase()
@@ -348,16 +349,11 @@ exports.handler = async (event) => {
         '<p><b>Vefslóð:</b> <a href="' + esc(url) + '">' + esc(url) + '</a><br>' +
         '<b>Notandanafn:</b> ' + esc(u.email || '') + (pw ? '<br><b>Lykilorð:</b> ' + esc(pw) : '') + '</p>' +
         '<p style="color:#666;font-size:12px">Kveðja,<br>Slökkvitæki ehf.</p></div>';
-      const hdrs = Object.assign({ 'Content-Type': 'application/json' }, await HUB.innriHausar()); // lota 13: email-send krefst starfsmanns eða innri tóka
-      if (process.env.EDGE_SHARED_KEY) hdrs['x-eldklar-key'] = process.env.EDGE_SHARED_KEY;
-      hdrs['x-dagbok-nafn'] = encodeURIComponent((await nafnSt()) || '');   // Dagbókin: email-send virðir hann aðeins með innra tóka
-      let mres;
-      try {
-        mres = await fetch(origin(event) + '/api/email-send', { method: 'POST', headers: hdrs,
-          body: JSON.stringify({ from: MAIL_FROM, to: [to], subject: 'Aðgangur að þjónustuvef Slökkvitækja ehf.', html: html }) });
-      } catch (e) { return P.json(502, { error: 'Póstur sendist ekki', detail: String((e && e.message) || e) }); }
-      if (!mres.ok) { const t = await mres.text().catch(() => ''); return P.json(502, { error: 'Póstur sendist ekki', detail: t.slice(0, 300) }); }
-      return P.json(200, { ok: true, sent_to: to });
+      let s;
+      try { s = await PU.senda({ to: [to], subject: 'Aðgangur að þjónustuvef Slökkvitækja ehf.', html: html }, { notandi: await nafnSt() }); }
+      catch (e) { return P.json(502, { error: 'Póstur sendist ekki', detail: String((e && e.message) || e) }); }
+      if (!s.ok) return postVilla(s);
+      return P.json(200, s.tvisending ? { ok: true, sent_to: to, tvisending: true, message: s.detail } : { ok: true, sent_to: to });
     }
 
     // ── Notendur félags (portal_notendur) ──
@@ -413,11 +409,9 @@ exports.handler = async (event) => {
         '<p>Hér er aðgangur þinn að þjónustugátt Slökkvitækja ehf. fyrir ' + esc((u && u.display_name) || 'félagið') + '.</p>' +
         '<p><b>Vefslóð:</b> <a href="' + esc(url) + '">' + esc(url) + '</a><br><b>Notandanafn:</b> ' + esc(n.email) + (pw ? '<br><b>Lykilorð:</b> ' + esc(pw) : '') + '</p>' +
         '<p style="color:#666;font-size:12px">Kveðja,<br>Slökkvitæki ehf.</p></div>';
-      const hdrs = Object.assign({ 'Content-Type': 'application/json' }, await HUB.innriHausar()); if (process.env.EDGE_SHARED_KEY) hdrs['x-eldklar-key'] = process.env.EDGE_SHARED_KEY;
-      hdrs['x-dagbok-nafn'] = encodeURIComponent((await nafnSt()) || '');   // Dagbókin: email-send virðir hann aðeins með innra tóka
-      let mres; try { mres = await fetch(origin(event) + '/api/email-send', { method: 'POST', headers: hdrs, body: JSON.stringify({ from: MAIL_FROM, to: [n.email], subject: 'Aðgangur að þjónustugátt Slökkvitækja ehf.', html }) }); } catch (e) { return P.json(502, { error: 'Póstur sendist ekki' }); }
-      if (!mres.ok) return P.json(502, { error: 'Póstur sendist ekki', detail: (await mres.text().catch(() => '')).slice(0, 200) });
-      return P.json(200, { ok: true, sent_to: n.email });
+      let s; try { s = await PU.senda({ to: [n.email], subject: 'Aðgangur að þjónustugátt Slökkvitækja ehf.', html }, { notandi: await nafnSt() }); } catch (e) { return P.json(502, { error: 'Póstur sendist ekki' }); }
+      if (!s.ok) return postVilla(s);
+      return P.json(200, s.tvisending ? { ok: true, sent_to: n.email, tvisending: true, message: s.detail } : { ok: true, sent_to: n.email });
     }
 
     // Staða verkbeiðnar af vef (nytt → i_vinnslu). Lokun með eftirmynd fer um /api/verkbeidni-lokid.
@@ -429,7 +423,7 @@ exports.handler = async (event) => {
       const u = ur.ok ? (await ur.json())[0] : null;
       if (!u) return P.json(404, { error: 'Aðgangur fannst ekki' });
       const VP = require('./gatt-vikupostur.cjs');
-      const res = await VP.sendaFelagi(u, { origin: origin(event), thvinga: true, vidtakandi: String(body.to || '').trim().toLowerCase() || null });
+      const res = await VP.sendaFelagi(u, { origin: origin(event), thvinga: true, vidtakandi: String(body.to || '').trim().toLowerCase() || null, notandi: await nafnSt() });
       return P.json(res.ok ? 200 : 502, res);
     }
 

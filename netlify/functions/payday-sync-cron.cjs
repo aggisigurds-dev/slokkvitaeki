@@ -10,6 +10,7 @@
 
 require('./_bh-toki.cjs'); // lota 13: köll á föll Brunahólfs fá tíma-tóka (x-hub-toki)
 const HUB = require('./hub-adgangar.cjs'); // lota 13: innri tóki (x-sl-toki) á sendiföll þessa vefs
+const PU = require('./_postur-ut.cjs');    // 30.12.2026: eftirlitspósturinn fer um Gmail (brunaholf /api/gmail-send), ekki Resend
 exports.handler = async () => {
   const base = (process.env.URL || process.env.DEPLOY_PRIME_URL || 'https://slokkvitaeki.netlify.app').replace(/\/+$/, '');
   try {
@@ -43,6 +44,7 @@ exports.handler = async () => {
     // sjálfu fellir ALDREI greiðslusamstillinguna (try/catch, best-effort).
     let eftirlit = null;
     let eftirlitTegund = 'gamli';
+    let posturBrast = false;   // eftirlitspósturinn fór ekki: sést í automation_runs (detail), fellir aldrei samstillinguna
     try {
       const SB = process.env.SUPABASE_URL, SKEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
       const sbH = { apikey: SKEY, Authorization: 'Bearer ' + SKEY, 'Content-Type': 'application/json' };
@@ -56,17 +58,16 @@ exports.handler = async () => {
       const sendaPost = async (efni, html) => {
         const dagsIso = new Date().toISOString().slice(0, 10);
         try {
-          const pr = await fetch(base + '/api/email-send', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', ...(await HUB.innriHausar()) }, // lota 13: email-send krefst starfsmanns eða innri tóka
-            body: JSON.stringify({ from: 'onboarding@resend.dev', to: ['aggisigurds@gmail.com'], subject: efni, html }),
-          });
-          // 18.09.2026: fetch kastar EKKI á 4xx/5xx — staðan og svartextinn fara í loggið. Eftirlitið fellir aldrei greiðslusamstillinguna.
-          const psvar = await pr.text().catch(() => '');
-          if (!pr.ok) { console.error('[payday-sync-cron] eftirlit-póstur HAFNAÐ', pr.status, psvar.slice(0, 500)); return false; }
-          console.log('[payday-sync-cron] eftirlit-póstur sendur', pr.status, dagsIso);
+          // 30.12.2026 (verk 810f6484): var /api/email-send (Resend, sendandi onboarding@resend.dev). Nú sama leið og annar póstur
+          // kerfisins: brunaholf /api/gmail-send úr eldklar@eldklar.is (_postur-ut.cjs). Sami viðtakandi, sama efni, sami texti.
+          const s = await PU.senda({ to: ['aggisigurds@gmail.com'], subject: efni, html });
+          // Staðan og svartextinn fara í loggið. Eftirlitið fellir aldrei greiðslusamstillinguna.
+          // Tvíkeyrsla á sömu mínútu: hin keyrslan er með sama póst í sendingu og segir sjálf frá útkomunni. Samanburðurinn bíður hennar.
+          if (!s.ok && s.tvisending) { console.warn('[payday-sync-cron] eftirlit-póstur: sami póstur er þegar í sendingu hjá annarri keyrslu', dagsIso); return false; }
+          if (!s.ok) { posturBrast = true; console.error('[payday-sync-cron] eftirlit-póstur ' + (s.ovist ? 'ÓVÍST hvort fór' : 'HAFNAÐ'), s.status, String(s.detail || '').slice(0, 500)); return false; }
+          console.log('[payday-sync-cron] eftirlit-póstur sendur', s.status, dagsIso, s.tvisending ? '(sami póstur var þegar farinn)' : '');
           return true;
-        } catch (e4) { console.error('[payday-sync-cron] eftirlit-póstur brást', e4); return false; }
+        } catch (e4) { posturBrast = true; console.error('[payday-sync-cron] eftirlit-póstur brást', e4); return false; }
       };
       if (eftirlit && allt) {
         let prev = null, prevOk = false;
@@ -139,7 +140,7 @@ exports.handler = async () => {
         method: 'POST',
         headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, Authorization: 'Bearer ' + process.env.SUPABASE_SERVICE_ROLE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
         body: JSON.stringify([{ job_name: 'payday-sync-cron', status: syncOk && mirrorOk ? 'success' : 'error', source: 'netlify:slokkvitaeki',
-          detail: (syncOk ? 'greidslur OK' : 'greidslur BRUGDUST: ' + String((data && data.error) || ('HTTP ' + r.status)).slice(0, 160)) + ' | ' + (mirrorOk ? 'spegill OK' : 'spegill BRAST: ' + String((mirror && mirror.error) || 'ekkert svar').slice(0, 120)) + ' | eftirlit: ' + eftirlitTegund,
+          detail: (syncOk ? 'greidslur OK' : 'greidslur BRUGDUST: ' + String((data && data.error) || ('HTTP ' + r.status)).slice(0, 160)) + ' | ' + (mirrorOk ? 'spegill OK' : 'spegill BRAST: ' + String((mirror && mirror.error) || 'ekkert svar').slice(0, 120)) + ' | eftirlit: ' + eftirlitTegund + (posturBrast ? ' · pósturinn fór ekki' : ''),
           started_at: new Date().toISOString(), finished_at: new Date().toISOString() }]),
       });
     } catch (e5) { console.error('[payday-sync-cron] automation_runs skraning brast', e5); }
