@@ -707,6 +707,7 @@
     var husData = '';
     var husP = husMynd().then(function (d) { husData = d; });
     w.document.write('<!doctype html><meta charset="utf-8"><title>Búnaðargreining</title><p style="font:14px system-ui;padding:20px">Teikna hæðirnar…</p>');
+    leturSnemma();
     // blöð greiningarinnar sjálfrar ef til (sér teikning), annars hæðir Teikningar
     var bl = blodin(r, true);
     (bl.length && ham !== 'haedir' ? Promise.resolve({ data: [{ haedir: bl }] }) : SB().from('teikning_bord').select('haedir').eq('company_id', cid).limit(1)).then(function (q) {
@@ -722,6 +723,11 @@
         return tf.teikna(bl.length ? h : anUt(h), c, 2400).then(function () { return { nafn: h.nafn, src: c.toDataURL('image/png'), ar: c.height / (c.width || 1), bk: /brunakerfi/i.test(h.nafn || ''), fj: h.tki ? fjoldiTexti(h.tki) : '' }; }, function () { return null; });
       })).then(function (m) { return husP.then(function () { return m; }); });
     }).then(function (myndir) {
+      iGlugga(w, greiningSkjal(cid, r, myndir, husData, ham), function () { return gamlaPrentHtml(r, myndir, husData, ham); }, 'búnaðargreining ' + cid);
+    }).catch(function (e) { try { w.document.body.textContent = 'Villa: ' + ((e && e.message) || e); } catch (_) {} });
+  }
+  // Gamla útlitið, óbreytt (30.12.2026: fært orðrétt úr prenta() svo það geti tekið við þegar skjalasniðið vantar eða bregst).
+  function gamlaPrentHtml(r, myndir, husData, ham) {
       var tki = syndTki(r);
       var linur = function (L) {
         return L.map(function (t) {
@@ -754,9 +760,7 @@
         }).join('') +
         '<p style="margin-top:14px"><small>Staðsetningar lesnar af samþykktum aðaluppdráttum og eru leiðbeinandi; endanlegt samþykki brunavarna er hjá hönnuði og slökkviliði.</small></p>' +
         '</body></html>';
-      w.document.open(); w.document.write(html); w.document.close();
-      prentaThegarTilbuid(w);
-    }).catch(function (e) { try { w.document.body.textContent = 'Villa: ' + ((e && e.message) || e); } catch (_) {} });
+      return html;
   }
 
   /* ── VINNUBLAÐ: 3 HÆÐIR Á BLAÐI (Agnar 10.12.2026, Bríetartún 9–11: „3 hæðir á blaði" og „en koma bara 2 hæðir")
@@ -883,6 +887,7 @@
     var w = window.open('', '_blank');
     if (!w) { alert('Vafrinn lokaði glugganum — leyfðu sprettiglugga fyrir síðuna.'); return; }
     w.document.write('<!doctype html><meta charset="utf-8"><title>Vinnublað</title><p style="font:14px system-ui;padding:20px">Teikna hæðirnar…</p>');
+    leturSnemma();
     Promise.all([
       SB().from('teikning_bord').select('haedir').eq('company_id', cid).limit(1),
       SB().from('uttaeki').select('id,type,status').eq('fyrirtaeki_id', cid).limit(1000),
@@ -894,10 +899,363 @@
       return teiknaHaedir(bord, aBladi === 1 ? 3400 : 2200, aBladi === 1 ? 0.8 : 1.7).then(function (haedir) {
         if (!haedir.some(function (h) { return !!h.src; })) throw new Error('Engin teikning hlóðst. Reyndu aftur þegar teikningin er tiltæk.');
         var skrad = rs[1].error ? '' : skradTaeki(rs[1].data);
-        w.document.open(); w.document.write(aBladi === 1 ? vinnublad1Html(r, haedir, rs[2], skrad, units) : vinnubladHtml(r, haedir, rs[2], skrad)); w.document.close();
-        prentaThegarTilbuid(w);
+        iGlugga(w, vinnubladSkjal(cid, r, haedir, rs[2], skrad, units, aBladi), function () { return aBladi === 1 ? vinnublad1Html(r, haedir, rs[2], skrad, units) : vinnubladHtml(r, haedir, rs[2], skrad); }, 'vinnublað ' + cid);
       });
     }).catch(function (e) { try { w.document.body.textContent = 'Villa: ' + ((e && e.message) || e); } catch (_) {} });
+  }
+
+  /* ══ NÝTT ÚTLIT: SKJALASNIÐ (604) — 30.12.2026 ════════════════════════════════════════════════════════════════════════════
+   * Agnar: „fyndu kanski öll skjöl, skjalagerð í kerfinu og samræmdu útlitið á þeim öllum". Búnaðargreiningin og vinnublöðin tvö eru
+   * smíðuð í sama útliti og önnur skjöl kerfisins. EFNIÐ er það sama og gömlu smiðirnir skrifa: sömu föll telja og sömu skilyrði ráða.
+   * Gömlu smiðirnir standa óbreyttir og taka við þegar sniðið vantar, neyðarrofinn (app_settings.skjalasnid.gamalt) er á, smíðin
+   * bregst eða efnið kemst ekki á blað.
+   * Skjalið fer í SAMA glugga og áður, ekki í falinn prentramma (Skjalasnid.prenta): glugginn verður að opnast við smellinn sjálfan
+   * (sprettigluggavörn), og skýrslusmiður Turbo (.claude/skills/arnold/scripts/bunadargreining) bíður eftir glugganum, eftir töflu eða
+   * p.ath í honum, og býr til PDF-ið í Viðhengjum úr honum. Vistaða PDF-ið fær því nýja útlitið um leið og prentunin. */
+  function snid() { try { var SN = window.Skjalasnid; return SN && SN.virkt() ? SN : null; } catch (_) { return null; } }
+  function skraBrest(hvad, e) {
+    var t = hvad + ': ' + String((e && e.message) || e).slice(0, 160);
+    try { if (window.logProblem) window.logProblem('skjalasnid_smidi_brast', t); else console.warn('skjalasnid_smidi_brast: ' + t); } catch (_) {}
+  }
+  // Letrið fellt inn í skjalið (602 sækir það einu sinni og geymir): prentglugginn þarf þá ekki netið, og skýrslusmiðurinn, sem bíður
+  // aðeins 1,5 sek. eftir að myndirnar eru komnar, fær rétt letur. Sótt strax við smellinn, á meðan hæðirnar eru teiknaðar.
+  function leturSnemma() {
+    try { var B = window.BrunavarnaSamningur; return snid() && B && B.leturInnfellt ? Promise.resolve(B.leturInnfellt()).then(function (l) { return l || ''; }, function () { return ''; }) : Promise.resolve(''); }
+    catch (_) { return Promise.resolve(''); }
+  }
+
+  // Stílar sem sniðið á ekki sjálft (forskeyti bg-): litadoppa, hakreitur, myndreitir, skriflínur, þriggja dálka röð og textatöflur.
+  var BG_CSS =
+    '.kort>.tf:first-child th:first-child{border-top-left-radius:4px}.kort>.tf:first-child th:last-child{border-top-right-radius:4px}' +
+    '.kort>.tf:last-child tbody tr:last-child td:first-child{border-bottom-left-radius:7px}.kort>.tf:last-child tbody tr:last-child td:last-child{border-bottom-right-radius:7px}' +
+    '.bg-d{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}' +
+    '.tf.bg-thr th,.tf.bg-thr td{padding-left:4px;padding-right:4px}.tf.bg-thr th:first-child,.tf.bg-thr td:first-child{padding-left:16px}.tf.bg-thr th{white-space:normal;letter-spacing:.02em}' +
+    '.tf .da td{font-style:italic}' +
+    '.bg-bx{display:inline-block;width:14px;height:14px;border:1.5px solid #0b2851;border-radius:4px;background:#fff;vertical-align:-3px}' +
+    '.bg-r{display:grid;gap:12px}.bg-r>*{min-width:0}' +
+    // myndreitur: myndin fyllir reitinn án þess að skekkjast eða skerast (contain), svo merkin standa á sama stað á teikningunni
+    // heiti hæðarinnar í horni teikningarinnar á forsíðunni: annars sést ekki hvaða hæð hver mynd er
+    '.bg-midi{position:absolute;left:6px;top:6px;padding:1px 8px;border-radius:5px;background:#0b1c3d;color:#fff;font-size:10.5px;font-weight:600;line-height:1.6}' +
+    '.bg-m{position:relative;background:#fff;border:1px solid #cdd9ea;border-radius:8px;box-shadow:0 1px 3px rgba(8,30,65,.07);overflow:hidden}' +
+    '.bg-mi{position:relative;margin:10px 12px 8px;border:1px solid #d6e0ef;border-radius:7px;background:#fff;overflow:hidden}' +
+    '.bg-m>img,.bg-mi>img{position:absolute;left:6px;top:6px;width:calc(100% - 12px);height:calc(100% - 12px);object-fit:contain}' +
+    '.bg-m.bg-n{padding:6px}.bg-m.bg-n>img{position:static;display:block;width:100%;height:auto;max-height:300px}' +
+    '.bg-tom{display:flex;align-items:center;justify-content:center;border:1.5px dashed #b9c8de;background:#f6faff;box-shadow:none;color:#6b7a95;font-size:11.5px}' +
+    // reitur sem tekur það pláss sem eftir er á síðunni; hann skreppur ekki saman, svo sniðið sér ef efnið kemst ekki fyrir
+    'main>.bg-vex{flex:1 0 auto}' +
+    '.bg-r3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.bg-r3>.kort{display:flex;flex-direction:column;min-width:0}.bg-r3>.kort>*{flex:none}.bg-r3>.kort>.bg-mi{flex:1 0 auto;min-height:150px}' +
+    '.bg-u{padding:5px 16px 0;font-size:10.5px;color:#4a5b7a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.bg-st{display:flex;flex-direction:column;gap:calc(7px + 7px*var(--k));min-width:0}.bg-st>.kort:last-child{flex:1 0 auto}' +
+    '.bg-st>.kort:last-child,.bg-jafn>.kort{display:flex;flex-direction:column}.bg-st>.kort:last-child>.tf,.bg-jafn>.kort>.tf{flex:1 0 auto}.bg-jafn{align-items:stretch}' +
+    '.tf.bg-rit td{height:calc(22px + 4px*var(--k));border-right:1px solid #e3ebf6;overflow-wrap:anywhere}.tf.bg-rit td:last-child{border-right:0}.tf.bg-rit td:first-child b{white-space:nowrap}' +
+    '.bg-lin{margin:0 16px;height:calc(21px + 4px*var(--k));border-bottom:1px solid #9aa6ba;display:flex;align-items:flex-end;padding-bottom:2px;color:#4a5b7a;font-size:11.5px}' +
+    // athugasemdir og brunavarnatexti standa í töflu með einni röð á málsgrein: sniðið skiptir korti milli síðna á línumörkum töflu
+    '.tf.bg-li td{border-bottom:0;position:relative;padding:calc(1.5px + 1.5px*var(--k)) 16px calc(1.5px + 1.5px*var(--k)) 31px;overflow-wrap:anywhere}' +
+    '.tf.bg-li td::before{content:"";position:absolute;left:18px;top:calc(7px + 1.5px*var(--k));width:5px;height:5px;border-radius:50%;background:#ff6702}' +
+    '.tf.bg-li tr:first-child td{padding-top:calc(7px + 3px*var(--k))}.tf.bg-li tr:first-child td::before{top:calc(12.5px + 3px*var(--k))}.tf.bg-li tr:last-child td{padding-bottom:calc(9px + 3px*var(--k))}' +
+    '.tf.bg-tx td{border-bottom:0;padding:1.5px 16px 2.5px;line-height:1.45;overflow-wrap:anywhere}' +
+    '.tf.bg-tx .fy td{padding:calc(6px + 2px*var(--k)) 16px 0;color:#0b1c3d;font-weight:600;font-size:12px;letter-spacing:0;text-transform:none;border-bottom:0}' +
+    '.tf.bg-tx tr:first-child td{padding-top:calc(7px + 3px*var(--k))}.tf.bg-tx tr:last-child td{padding-bottom:calc(8px + 3px*var(--k))}' +
+    '.tf.bg-tx .bg-lyk td{background:#fff4ea;box-shadow:inset 3px 0 0 #ff6702}';
+  var BG_BX = '<i class="bg-bx"></i>', BG_AUTT = '<span class="autt"></span>';
+  // Breidd efnisins á síðu í dílum (96 á tommu): upprétt 794 − 2 × 40, langsnið 1123 − 2 × 40.
+  var BG_B = { u: 714, l: 1043 };
+  // Mál forsíðunnar (upprétt, k = 0,7), mæld í vafra 30.12.2026: hæð efnisflatar með einnar línu titli, aukalína í titli, og hlutar
+  // samantektarkortsins (rammi, inngangslína, töfluhaus í einni og tveimur línum, röð, samtöluröð, smáletur). Stafabreiddir eru meðaltöl.
+  // framhald: efnisflötur framhaldssíðu (enginn titill). Notað til að ÁÆTLA hvað kemst á hverja síðu; sniðið (604) mælir svo
+  // raunverulega og færir á næstu síðu ef áætlunin brást. minnst / minnstFl: minnsti kvarði teikninga á einni síðu / á fleiri síðum.
+  var NF = { efni: 955, titill: 31, kort: 5, inn: 18.2, lina: 16.2, th: 27, th2: 41.1, rod: 29.1, al: 32.7, alAuka: 12.1, sm: 18.1, smL: 15.2, bil: 11.9, lok: 43.4, hus: 180,
+    stafur: 6.9, smStafur: 5.9, thStafur: 7.4, h1Stafur: 16, h1Breidd: 393, minnst: 0.62, framhald: 1010, minnstFl: 0.8 };
+
+  // Teikningin er sama myndin (gagnaslóð) og gamla skjalið ber: merkin eru bökuð í hana. Reiturinn fær fasta hæð, reiknaða af hlutfalli
+  // myndarinnar, svo sniðið geti raðað á síður áður en myndin er afkóðuð.
+  function myndReitur(src, alt, still, kl, midi) { return '<div class="bg-m' + (kl ? ' ' + kl : '') + '"' + (still ? ' style="' + still + '"' : '') + '><img src="' + src + '" alt="' + esc(alt || '') + '">' + (midi && alt ? '<span class="bg-midi">' + esc(alt) + '</span>' : '') + '</div>'; }
+  function reitHaed(breidd, ar, hamark) { return Math.max(120, Math.min(hamark, Math.round((breidd - 14) * (ar > 0 ? ar : 0.7)) + 14)); }
+
+  // Samantektin (fjöldi á hæð og í heild) í einu korti. Sama talning og sömu línur og forsidaHtml(); allarH: hæðir vinnublaðsins, stytt heiti.
+  function nySamantekt(SN, r, allarH, breidd, mat) {
+    var e = SN.esc, ft = fjoldaTafla(r, allarH), gild = (r.heimildir || []).filter(function (h) { return h.gildir !== false; })[0];
+    var margar = ft.haedir.length > 1, slSam = ft.sl.reduce(function (a, b) { return a + b; }, 0), tafla, hausar = [], lengdir = [];
+    var n = margar ? ft.haedir.length : 0, dalkur = Math.max(38, Math.min(104, Math.floor((breidd - 238) / (n + 1))));
+    if (!ft.rod.length) tafla = '<p class="inn ath">Enginn slökkvibúnaður fannst á teikningunum.</p>';
+    else {
+      // hæðadálkarnir jafnbreiðir; margar hæðir þrengja þá svo taflan komist á blaðið
+      var breiddir = [''], j;
+      for (j = 0; j <= n; j++) breiddir.push(dalkur + 'px');
+      hausar = margar ? ft.haedir.map(function (h) { return allarH ? String(h).replace(/ hæð$/, '').replace(/^Kjallari/, 'Kj.') : String(h); }) : [];
+      var radir = ft.rod.map(function (x) {
+        return [{ h: '<i class="bg-d" style="background:' + x.litur + '"></i><b>' + e(x.nafn) + '</b>' }].concat(margar ? x.tal.map(function (t) { return t ? String(t) : '–'; }) : [], [{ h: '<b>' + x.sam + '</b>' }]);
+      });
+      if (slSam) radir.push({ kl: 'al', c: ['Slökkvibúnaður (tæki + slöngur)'].concat(margar ? ft.sl.map(function (t) { return String(t); }) : [], [{ h: '<span class="sx">' + slSam + '</span>' }]) });
+      tafla = SN.tafla(['Búnaður'].concat(hausar.map(function (h) { return [h, 'c']; }), [['Samtals', 'c']]), radir, { kl: dalkur < 84 ? 'bg-thr' : '', breiddir: breiddir });
+    }
+    var linur = [], till = (r.tki || []).filter(function (t) { return !t.upplysingar && /^Tillaga/i.test(t.heimild || ''); }).length;
+    if (till) { linur.push('<span class="ek">' + till + ' handslökkvitæki eru TILLAGA</span> — ekki teiknuð á gildandi teikningu; staðfesta á staðnum.'); lengdir.push(90); }
+    var ath = (r.athugasemdir || []).filter(function (a) { return String(a).length <= 170; }).slice(0, 2).map(function (a) { return e(a); }).join(' ');
+    if (ath) { linur.push(ath); lengdir.push(ath.length); }
+    // brunakerfið er oft af öðru blaði en aðaluppdrættinum: heimildin stendur þá á forsíðunni (sama regla og áður)
+    var bkH = (r.tki || []).filter(function (t) { return flokkur(t) === 'brunakerfi' && t.heimild && !/aðaluppdr/i.test(t.heimild); })[0];
+    if (bkH) { linur.push('Skynjarar og handboðar: ' + e(String(bkH.heimild).replace(/.$/, '')) + '.'); lengdir.push(25 + String(bkH.heimild).length); }
+    var und = 'Samantekt' + (gild && gild.dags ? ' úr gildandi teikningu (' + dagsTexti(gild.dags) + ')' : '') + ' — lesið úr skjalinu sjálfu · ' + dags(r.created_at);
+    if (mat) {   // áætluð hæð kortsins í dílum: línufjöldi texta metinn af stafafjölda
+      var tb = Math.max(120, breidd - 32), lin = function (stafir, st) { return Math.max(1, Math.ceil(stafir * st / tb)); };
+      var h = NF.kort + NF.inn + lin(und.length, NF.stafur) * NF.lina;
+      if (!ft.rod.length) h += NF.inn + NF.lina;
+      else {
+        var brotinn = hausar.some(function (t) { return t.indexOf(' ') > 0 && t.length * NF.thStafur > dalkur - (dalkur < 84 ? 8 : 32); });
+        h += (brotinn ? NF.th2 : NF.th) + ft.rod.length * NF.rod + (slSam ? NF.al + (31 * NF.stafur + 32 > breidd - (n + 1) * dalkur ? NF.alAuka : 0) : 0);
+      }
+      if (linur.length) h += NF.sm + lengdir.reduce(function (a, b) { return a + lin(b, NF.smStafur); }, 0) * NF.smL;
+      mat.h = h;
+    }
+    return SN.kort('', '<p class="inn">' + e(und) + '</p>' + tafla + (linur.length ? '<div class="sm" style="padding-top:7px">' + linur.join('<br>') + '</div>' : ''));
+  }
+
+  // Myndaraðir forsíðunnar. Grunnurinn er sömu reglur og áður: tvö há blöð (hlutfall > 0,7) hlið við hlið, breið blöð hvert undir öðru
+  // í fullri breidd, 3–4 há í einni röð. Tvennt bætist við í nýja útlitinu, svo síðan standi ekki hálfauð með smáar teikningar:
+  //  · há blöð fara tvö og tvö í stað 3–4 í röð þegar þau komast þannig á fyrstu síðuna. Séu þau oddatala (þrjú eða fleiri) tekur
+  //    húsmyndin auða sætið (húsið og fyrsta hæðin saman, eins og á prufusíðunni), og án húsmyndar stendur síðasta háa blaðið í
+  //    hálfri breidd eins og hin. Annars stendur húsmyndin við hlið samantektarinnar eins og áður.
+  //  · vanti lítið upp á að allar raðirnar komist á fyrstu síðuna (kvarði ≥ 0,62) eru þær lækkaðar jafnt svo þær geri það.
+  //  · komist þær ekki á eina síðu eru þær lækkaðar jafnt, mest um fimmtung, ef það sparar heila síðu (sex breið blöð: 2 + 4 í stað
+  //    2 + 3 + 1, þar sem síðasta blaðið stóð eitt á annars auðri síðu).
+  // laust(husVidHlid): áætluð laus hæð á fyrstu síðunni undir samantektinni.
+  function nyMyndaradir(adal, hus, laust) {
+    var ha = function (m) { return !!m && m.ar > 0.7; }, n = adal.length, fremst = 0;
+    while (ha(adal[fremst])) fremst++;
+    var ollHa = n >= 3 && n <= 4 && fremst === n, odda = fremst % 2 === 1 && fremst >= 3, oddaHus = !!hus && odda;
+    var rada = function (por) {
+      var R = [], k = 0;
+      if (por && oddaHus) { R.push([{ hus: true, src: esc(hus), nafn: 'Húsið' }, adal[0]]); k = 1; }
+      else if (!por && ollHa) { R.push(adal.slice()); k = n; }
+      while (k < n) {
+        if (ha(adal[k]) && ha(adal[k + 1])) { R.push([adal[k], adal[k + 1]]); k += 2; }
+        else if (por && odda && k === fremst - 1) { R.push([adal[k], null]); k++; }   // síðasta háa blaðið: hálf breidd, hitt sætið autt
+        else { R.push([adal[k]]); k++; }
+      }
+      return R;
+    };
+    var breidd = function (L) { return (BG_B.u - 12 * (L.length - 1)) / L.length; };
+    var haedir = function (R) { return R.map(function (L) { var b = breidd(L); return Math.max.apply(null, L.map(function (m) { return !m || m.hus ? 0 : reitHaed(b, m.ar, L.length > 1 ? 620 : 900); })); }); };
+    // kvarðinn sem kemur öllum röðunum á fyrstu síðuna (1 = þær komast fyrir í fullri stærð); 14 dílar í hverjum reit eru rammi, ekki teikning
+    var kvardi = function (H, F) {
+      var alls = H.reduce(function (a, b) { return a + b; }, 0), bilin = NF.bil * H.length;
+      return !H.length || alls + bilin <= F ? 1 : (F - bilin - 14 * H.length) / (alls - 14 * H.length);
+    };
+    var R = rada(false), H = haedir(R), F = laust(!!hus), s = kvardi(H, F), par = false;
+    if (ollHa || odda) {
+      var R2 = rada(true), H2 = haedir(R2), F2 = laust(!!hus && !oddaHus), s2 = kvardi(H2, F2);
+      if (!ollHa || s2 >= NF.minnst) { R = R2; H = H2; F = F2; s = s2; par = oddaHus; }
+    }
+    if (s < NF.minnst) {
+      // síðufjöldi raðanna með kvarðanum k: fyrsta síðan rúmar F, framhaldssíður NF.framhald
+      var sidur = function (k) {
+        var fj = 1, eftir = F + NF.bil, i, h;
+        for (i = 0; i < H.length; i++) { h = Math.round((H[i] - 14) * k) + 14 + NF.bil; if (h > eftir) { fj++; eftir = NF.framhald + NF.bil; } eftir -= h; }
+        return fj;
+      };
+      var fullt = sidur(1), k;
+      for (s = 1, k = 0.98; k > NF.minnstFl - 0.001; k -= 0.02) if (sidur(k) < fullt) { s = k; break; }
+    }
+    if (s < 1) H = H.map(function (h) { return Math.round((h - 14) * s) + 14; });
+    return { radir: R.map(function (L, i) {
+      return L.length > 1 ? '<div class="bg-r" style="grid-template-columns:repeat(' + L.length + ',minmax(0,1fr));height:' + H[i] + 'px">' + L.map(function (m) { return m ? myndReitur(m.src, m.nafn, '', '', m.nafn !== 'Húsið') : ''; }).join('') + '</div>'
+        : myndReitur(L[0].src, L[0].nafn, 'height:' + H[i] + 'px', '', L[0].nafn !== 'Húsið');
+    }), husVidHlid: !!hus && !par };
+  }
+  // Samantektin með húsmyndina við hliðina (þegar hún á ekki sæti í myndaröð). hb: breidd húsmyndarinnar í prósentum.
+  function nyEfst(SN, r, allarH, hus, breidd, hb) {
+    if (!hus) return nySamantekt(SN, r, allarH, breidd - 2);
+    return '<div class="bg-r" style="grid-template-columns:minmax(0,1fr) ' + hb + '%;align-items:start">' + nySamantekt(SN, r, allarH, Math.round(breidd * (100 - hb) / 100) - 14) + myndReitur(esc(hus), 'Húsið', '', 'bg-n') + '</div>';
+  }
+
+  // Búnaðarlistinn, brunakerfið, athugasemdir, brunakerfisblöð og brunavarnatextinn: hvert í sínu korti, í sömu röð og áður.
+  function nyListar(SN, r, myndir) {
+    var e = SN.esc, tki = syndTki(r), ut = [];
+    var H6 = ['Merki', 'Búnaður', 'Hæð', 'Staðsetning', 'Tegund', ['Uppsett', 'c']], B6 = ['72px', '', '84px', '', '170px', '84px'];
+    var lina = function (t) {
+      var c = [{ h: '<b style="color:' + litur(t) + '">' + e(t.audkenni || '') + '</b>' }, t.bunadur || '', t.haed || '', t.stadur || '', t.tegund || '', { h: t.upplysingar ? '' : BG_BX }];
+      return t.upplysingar && flokkur(t) === 'slokkvibunadur' ? { kl: 'da', c: c } : c;
+    };
+    var listi = function (L) { return SN.tafla(H6, L.map(lina), { kl: 'tt', breiddir: B6 }); };
+    var sl = tki.filter(function (t) { return flokkur(t) === 'slokkvibunadur'; });
+    if (sl.length) ut.push(SN.kort('', listi(sl)));
+    // Útgangarnir fá engan textalista (Agnar 10.12.2026): þeir sjást á teikningunum og í yfirlitstöflunni
+    var bk = tki.filter(function (t) { return flokkur(t) === 'brunakerfi'; }), SKYNJ = /^(Reykskynjari|Hitaskynjari|Brunahandboði)$/;
+    if (bk.length) {
+      // stakir hlutir (stjórnstöð, útstöð …) í línum, skynjarar og handboðar taldir eftir hæð
+      var stok = bk.filter(function (t) { return !SKYNJ.test(t.bunadur || ''); }), tal = {};
+      bk.filter(function (t) { return SKYNJ.test(t.bunadur || ''); }).forEach(function (t) { var k = t.haed + '|' + t.bunadur; tal[k] = (tal[k] || 0) + 1; });
+      var lyklar = Object.keys(tal).sort(), heim = (bk.find(function (t) { return SKYNJ.test(t.bunadur || ''); }) || {}).heimild || '';
+      var talT = lyklar.length ? SN.tafla(['Hæð', 'Búnaður', ['Fjöldi á teikningu', 'c']], lyklar.map(function (k) { return [k.split('|')[0], k.split('|')[1], String(tal[k])]; }), { kl: 'tt', breiddir: ['156px', '', '190px'] }) +
+        (heim ? '<div class="sm" style="padding-top:6px">' + e(heim) + '</div>' : '') : '';
+      // sniðið skiptir korti aðeins á SÍÐUSTU töflu þess: langur listi stakra hluta fær því eigið kort og talningin það næsta
+      if (stok.length > 12 && talT) { ut.push(SN.kort('Brunaviðvörunarkerfi', listi(stok))); ut.push(SN.kort('', talT)); }
+      else ut.push(SN.kort('Brunaviðvörunarkerfi', (stok.length ? listi(stok) : '') + talT));
+    }
+    if ((r.athugasemdir || []).length) ut.push(SN.kort('Athugasemdir', '<table class="tf bg-li"><tbody>' + r.athugasemdir.map(function (a) { return '<tr><td>' + e(a) + '</td></tr>'; }).join('') + '</tbody></table>'));
+    // Brunakerfisblöðin, hvert í sínu korti. Klasinn „mynd" stendur áfram: skriftur Arnolds telja „.mynd img" og lesa „.mynd h2" úr glugganum.
+    (myndir || []).filter(function (m) { return m && m.bk; }).forEach(function (m) {
+      ut.push('<div class="kort mynd"><div class="kh"><h2>' + e(m.nafn || '') + '</h2></div><div class="bg-mi" style="height:' + reitHaed(BG_B.u - 26, m.ar, 760) + 'px"><img src="' + m.src + '" alt="' + esc(m.nafn || '') + '"></div></div>');
+    });
+    (r.texti || []).forEach(function (t) {
+      var radir = (t.kaflar || []).map(function (k) {
+        return (k.fyrirsogn ? '<tr class="fy"><td>' + e(k.fyrirsogn) + '</td></tr>' : '') + String(k.texti || '').split('\n').filter(function (p) { return p.trim(); }).map(function (p) { return '<tr' + (k.lykill ? ' class="bg-lyk"' : '') + '><td>' + e(p) + '</td></tr>'; }).join('');
+      }).join('');
+      if (!t.titill && !radir && !t.heimild) return;
+      ut.push(SN.kort(t.titill || '', (radir ? '<table class="tf bg-tx"><tbody>' + radir + '</tbody></table>' : '') + (t.heimild ? '<div class="sm" style="padding-top:6px">' + e(t.heimild) + '</div>' : '')));
+    });
+    return ut;
+  }
+
+  /* ── BÚNAÐARGREINING í nýja útlitinu: forsíða (samantekt + teikningar), [hver hæð á sínu langsniðsblaði], listarnir ───────────── */
+  function nyPrentHtml(SN, r, myndir, hus, ham) {
+    SN.nytt();
+    var e = SN.esc, hf = r.heimilisfang || '', dagur = dags(r.created_at);
+    var haus = function (o) {
+      return Object.assign({ pilla: dagur, eb: 'Búnaðargreining', titill: hf + ' — búnaður',
+        haegri: '<b>Brunavarnir og staðsetning búnaðar</b>' + e(dagur) + ' · ' + e(hofundur(r.af)) + ' · ' + (r.stada === 'yfirfarin' ? 'Yfirfarin' : 'Tillaga') }, o);
+    };
+    var adal = (myndir || []).filter(function (m) { return m && !m.bk; });
+    var listar = nyListar(SN, r, myndir);
+    var lok = SN.athugasemd('Staðsetningar lesnar af samþykktum aðaluppdráttum og eru leiðbeinandi; endanlegt samþykki brunavarna er hjá hönnuði og slökkviliði.');
+    var hb = fjoldaTafla(r).haedir.length > 5 ? 26 : 34;   // fleiri en fimm hæðir: minni húsmynd, breiðari tafla (sama regla og áður)
+    // áætluð laus hæð undir samantektinni á fyrstu síðu (titill í tveimur línum og lokalínan taka sitt)
+    var laust = function (vidHlid) {
+      var mat = {}; nySamantekt(SN, r, null, vidHlid ? Math.round(BG_B.u * (100 - hb) / 100) - 14 : BG_B.u - 2, mat);
+      return NF.efni - (Math.max(1, Math.ceil((hf.length + 10) * NF.h1Stafur / NF.h1Breidd)) - 1) * NF.titill - Math.max(mat.h, vidHlid ? NF.hus : 0) - (listar.length ? 0 : NF.lok) - 8;
+    };
+    var M = ham === 'haedir' ? { radir: [], husVidHlid: !!hus } : nyMyndaradir(adal, hus, laust);
+    // án lista (engin tæki, engar athugasemdir, enginn texti) stendur lokalínan á forsíðunni í stað þess að fá auða síðu
+    var sidur = [SN.sida(haus({ k: 0.7, efni: nyEfst(SN, r, null, M.husVidHlid ? hus : '', BG_B.u, hb) + M.radir.join('') + (listar.length ? '' : lok) }))];
+    if (ham === 'haedir') adal.forEach(function (m) {
+      sidur.push(SN.sida({ ls: true, k: 0.3, pilla: dagur, eb: 'Búnaðargreining', titill: hf + ' — ' + (m.nafn || ''), haegri: m.fj ? '<b>' + e(m.fj) + '</b>' : '', efni: myndReitur(m.src, m.nafn, 'min-height:240px', 'bg-vex') }));
+    });
+    if (listar.length) sidur.push(SN.sida(haus({ k: 0.6, efni: listar.join('') + lok })));
+    return SN.skjal({ titill: 'Búnaðargreining — ' + hf, sidur: sidur, css: BG_CSS });
+  }
+
+  /* ── VINNUBLÖÐIN í nýja útlitinu, A4 langsnið ───────────────────────────────────────────────────────────────────────────── */
+  var VB_HAEGRI = 'Dags. skoðunar: ' + BG_AUTT + ' · Skoðað af: ' + BG_AUTT;
+  function vbTalning(SN, breiddir) {
+    return SN.tafla(['Búnaður', 'Fjöldi', ['✓', 'c'], 'Athugasemd'], VB_RADIR.map(function (n) { return [{ h: '<b>' + n + '</b>' }, '', '', '']; }), { kl: 'tt bg-rit', breiddir: breiddir });
+  }
+  function nyVinnublad3Html(SN, r, haedir, hus, skrad) {
+    SN.nytt();
+    // blaðið nær yfir allt húsið: svigi greiningarinnar á ekki heima í fyrirsögninni (sama og í vinnubladHtml)
+    r = Object.assign({}, r, { heimilisfang: String(r.heimilisfang || '').replace(/\s*\([^()]*\)\s*$/, '') });
+    var e = SN.esc, hf = r.heimilisfang || '', dags0 = dags(new Date().toISOString()), blod = Math.ceil(haedir.length / 3), eb = 'Vinnublað · 3 hæðir á blaði';
+    var tal = vbTalning(SN, ['31%', '19%', '13%', '']);
+    // yfirlitið fremst: fjöldi á hæð (allar hæðir hússins), húsmyndin og skráðu tækin. buid: false = línan stendur undir töflunni, ekki neðst á blaði
+    var sidur = [SN.sida({ ls: true, k: 0.4, buid: false, pilla: dags0, eb: eb, titill: hf + ' — búnaður',
+      efni: nyEfst(SN, r, haedir.map(function (x) { return x.nafn; }), hus, BG_B.l, 34) +
+        '<div class="at" style="text-align:left"><b style="color:#0b1c3d;font-weight:600">Skráð tæki á staðnum í kerfinu:</b> ' + (skrad ? e(skrad) : 'engin') + ' &nbsp;·&nbsp; Vinnublað prentað ' + e(dags0) +
+        '. Merkin á teikningunum eru ' + (r.stada === 'yfirfarin' ? 'yfirfarin greining' : 'tillaga úr aðaluppdráttum') + ' — staðfesta á staðnum.</div>' })];
+    for (var i = 0; i < haedir.length; i += 3) {
+      var hluti = haedir.slice(i, i + 3), medUndir = hluti.some(function (x) { return !!x.undir; });
+      sidur.push(SN.sida({ ls: true, k: 0.2, pilla: dags0, eb: eb, titill: hf, haegri: VB_HAEGRI + '<b>blað ' + (i / 3 + 1) + ' af ' + blod + '</b>',
+        efni: '<div class="bg-r3 bg-vex"' + (hluti.length < 3 ? ' style="grid-template-columns:repeat(' + hluti.length + ',minmax(0,1fr))"' : '') + '>' + hluti.map(function (x) {
+          // undirlínan (heiti blaðsins eða „ekki hluti greiningarinnar") stendur í öllum þremur kortum ef eitt ber hana, svo teikningarnar standi jafnt
+          return SN.kort(x.nafn || '', (medUndir ? '<div class="bg-u">' + (x.undir ? e(x.undir) : '&nbsp;') + '</div>' : '') +
+            (x.src ? '<div class="bg-mi"><img src="' + x.src + '" alt="' + esc(x.nafn) + '"></div>' : '<div class="bg-mi bg-tom"><span>Teikningin náðist ekki</span></div>') +
+            tal + '<div class="bg-lin">Annað:</div><div class="bg-lin"></div><div style="height:9px"></div>', { nr: false, haegri: e(x.fj || '') });
+        }).join('') + '</div>' }));
+    }
+    return SN.skjal({ titill: 'Vinnublað — ' + hf, sidur: sidur, css: BG_CSS });
+  }
+
+  // Mál langsniðssíðunnar í dílum, mæld í vafra 30.12.2026 með k = 0,3 (h: hæð efnisins undir haus; sk: línan „Skráð á staðnum" með bili;
+  // tal: talningarkortið; bil: bil milli korta; kort: rammi korts + töfluhaus; lina: auð skriflína; linaT: lína með texta; letur: hver
+  // aukalína texta; stafur: meðalbreidd stafs). Notað til að ákveða hve mörg tæki og auðar línur komast á blaðið.
+  var NB = { h: 629, sk: 25, tal: 162, bil: 9.1, kort: 34, lina: 23.2, linaT: 26.5, letur: 16.2, stafur: 6.7, tMin: 340, tMax: 520 };
+  function nyHaedarBlad(SN, x, r, nr, alls, units, skrad, dags0) {
+    var e = SN.esc, ar = x.ar || 0.7, U = uppsetning(ar), L = taekiHaedar(x, units);
+    var H = NB.h - (skrad ? NB.sk : 0);   // hæðin sem teikning og töflur skipta á milli sín
+    var haus = function (vidb) {
+      return { ls: true, k: 0.3, pilla: dags0, eb: 'Vinnublað — ' + [r.heimilisfang, vidb || x.fj].filter(Boolean).join(' · '), titill: x.nafn || '', haegri: VB_HAEGRI + '<b>blað ' + nr + ' af ' + alls + '</b>' };
+    };
+    var rod = function (t) { return [{ h: '<b' + (LITUR_K[t.k] ? ' style="color:' + LITUR_K[t.k] + '"' : '') + '>' + e(t.nr || '•') + '</b>' }, [t.nafn, t.stadur].filter(Boolean).join(' — '), '', '']; };
+    // númeradálkurinn rúmar lengsta merkið á hæðinni (BS108 brotnaði í tvær línur í 54 dílum)
+    var nrB = Math.min(120, Math.max(54, Math.round(26 + 7.6 * Math.max.apply(null, [0].concat(L.map(function (t) { return String(t.nr || '').length; }))))));
+    var taekjatafla = function (hluti, audar, ath) {
+      var radir = hluti.map(rod), j; for (j = 0; j < audar; j++) radir.push(['', '', '', '']);
+      return SN.tafla(['Nr.', 'Tæki og staður', ['✓', 'c'], U.hlid ? 'Ath.' : 'Athugasemd'], radir, { kl: 'tt bg-rit', breiddir: [nrB + 'px', '', '42px', ath] });
+    };
+    // Sama skilyrði og áður ræður uppsetningunni (uppsetning()): há hæð fær töflurnar við hliðina, breið hæð (hótelgangur) undir.
+    // Við hliðina: töfludálkurinn fær þá breidd sem teikningin nýtir ekki. Undir: teikningin fær hæðina sem hún þarf í fullri breidd, töflurnar rest.
+    var tB = U.hlid ? Math.max(NB.tMin, Math.min(NB.tMax, Math.round(BG_B.l - 12 - ((H - 14) / ar + 14)))) : Math.round((BG_B.l - 12) * 64 / 98);
+    var plass = U.hlid ? H - NB.tal - NB.bil - NB.kort : Math.max(NB.tal, H - NB.bil - (Math.round((BG_B.l - 14) * ar) + 14)) - NB.kort;
+    // langur staður brotnar í línur og þarf meira en eina: metið af stafafjölda dálksins
+    var stafir = Math.max(14, Math.floor(((tB - 2) * (U.hlid ? 0.8 : 0.7) - nrB - 42 - 16) / NB.stafur));
+    var haed = function (t) { return NB.linaT + (Math.ceil(([t.nafn, t.stadur].filter(Boolean).join(' — ').length + 1) / stafir) - 1) * NB.letur; };
+    var fyrst = [], notad = 0, i = 0;
+    for (; i < L.length && notad + haed(L[i]) <= plass; i++) { fyrst.push(L[i]); notad += haed(L[i]); }
+    var mynd = function (still, kl) {
+      return x.src ? myndReitur(x.src, x.nafn, still, kl) : '<div class="bg-m bg-tom' + (kl ? ' ' + kl : '') + '"' + (still ? ' style="' + still + '"' : '') + '><span>Teikningin náðist ekki</span></div>';
+    };
+    var toflur = SN.kort('', vbTalning(SN, ['36%', '18%', '12%', ''])) + SN.kort('', taekjatafla(fyrst, Math.max(0, Math.floor((plass - notad) / NB.lina)), U.hlid ? '20%' : '30%'));
+    var efni = U.hlid
+      ? '<div class="bg-r bg-vex" style="grid-template-columns:minmax(0,1fr) ' + tB + 'px">' + mynd('', '') + '<div class="bg-st">' + toflur + '</div></div>'
+      : mynd('min-height:140px', 'bg-vex') + '<div class="bg-r bg-jafn" style="grid-template-columns:minmax(0,34fr) minmax(0,64fr)">' + toflur + '</div>';
+    if (skrad) efni += '<div class="at" style="text-align:left">Skráð á staðnum í kerfinu, allar hæðir: ' + e(skrad) + '</div>';
+    var ut = [SN.sida(Object.assign(haus(), { efni: efni }))];
+    // fleiri tæki en komast fyrir: listinn heldur áfram á næsta blaði, engu sleppt. Þar stendur hann einn í korti og sniðið skiptir honum á fleiri síður ef þarf.
+    if (i < L.length) ut.push(SN.sida(Object.assign(haus('tækjalisti, framhald'), { efni: SN.kort('', taekjatafla(L.slice(i), 0, '30%')) })));
+    return ut;
+  }
+  function nyVinnublad1Html(SN, r, haedir, skrad, units) {
+    SN.nytt();
+    r = Object.assign({}, r, { heimilisfang: String(r.heimilisfang || '').replace(/\s*\([^()]*\)\s*$/, '') });
+    var dags0 = dags(new Date().toISOString()), sidur = [];
+    haedir.forEach(function (x, i) { sidur = sidur.concat(nyHaedarBlad(SN, x, r, i + 1, haedir.length, units, skrad, dags0)); });
+    return SN.skjal({ titill: 'Vinnublað — ' + (r.heimilisfang || ''), sidur: sidur, css: BG_CSS });
+  }
+
+  /* ── HVORT ÚTLITIÐ: nýja þegar sniðið er virkt og smíðin tekst, annars gamla skjalið óbreytt. Skila { html, nytt }. ───────────── */
+  function greiningSkjal(cid, r, myndir, hus, ham) {
+    var SN = snid();
+    if (SN) { try { return { html: nyPrentHtml(SN, r, myndir, hus, ham), nytt: true }; } catch (e) { skraBrest('búnaðargreining ' + cid, e); } }
+    return { html: gamlaPrentHtml(r, myndir, hus, ham), nytt: false };
+  }
+  function vinnubladSkjal(cid, r, haedir, hus, skrad, units, aBladi) {
+    var SN = snid();
+    if (SN) { try { return { html: aBladi === 1 ? nyVinnublad1Html(SN, r, haedir, skrad, units) : nyVinnublad3Html(SN, r, haedir, hus, skrad), nytt: true }; } catch (e) { skraBrest('vinnublað ' + cid, e); } }
+    return { html: aBladi === 1 ? vinnublad1Html(r, haedir, hus, skrad, units) : vinnubladHtml(r, haedir, hus, skrad), nytt: false };
+  }
+  // Skjalið skrifað í prentgluggann og prentað. Nýja útlitið er sniðið (raðað á síður) héðan þegar myndirnar og letrið eru komin, og
+  // komist efnið ekki á blað (eða bregðist eitthvað) fer gamla skjalið í sama glugga: prentun stöðvast aldrei á útlitinu.
+  function iGlugga(w, s, gamalt, hvad) {
+    var skrifa = function (html) { w.document.open(); w.document.write(html); w.document.close(); };
+    if (!s.nytt) { skrifa(s.html); prentaThegarTilbuid(w); return; }
+    var SN = window.Skjalasnid, fallid = false;
+    var gamla = function (e) { if (fallid) return; fallid = true; skraBrest(hvad, e); try { skrifa(gamalt()); prentaThegarTilbuid(w); } catch (_) {} };
+    var bid = function (p, ms) { return Promise.race([p, new Promise(function (res) { setTimeout(res, ms); })]); };
+    leturSnemma().then(function (letur) {
+      if (w.closed) return;
+      skrifa(letur ? s.html.replace(/<link [^>]*>/, function () { return '<style>' + letur + '</style>'; }) : s.html);
+      var d = w.document, myndir = [].slice.call(d.images);
+      var snida = function () { SN.snida(d); if (d.querySelector('.sida[data-of]')) throw new Error('Efnið kemst ekki á blaðið: eitt kort er stærra en heil síða.'); };
+      var hladid = function () { var n = 0; try { d.fonts.forEach(function (f) { if (f.status === 'loaded') n++; }); } catch (_) {} return n; };
+      // Raðað á síður í SAMA verki og síðasta myndin skilar sér (stærð mynda ræður uppsetningu, afkóðun þeirra ekki). Skýrslusmiður Turbo
+      // tekur PDF af þessum glugga 1,5 sek. eftir að hann sér töflu og allar myndir komnar: skjalið má aldrei sjást þannig óraðað.
+      return bid(Promise.all(myndir.map(function (i) { return i.complete ? null : new Promise(function (res) { i.addEventListener('load', res); i.addEventListener('error', res); }); })), 15000).then(function () {
+        if (w.closed) return;
+        var fyrir = hladid();
+        snida();
+        return bid(new Promise(function (res) { if (d.readyState === 'complete') res(); else w.addEventListener('load', res); }), 6000).then(function () {
+          var f = null; try { f = Promise.all(['400', '500', '600', '700'].map(function (v) { return d.fonts.load(v + ' 12px Poppins', 'Þjónusta'); })).catch(function () {}); } catch (_) {}
+          return bid(Promise.resolve(f), 6000);
+        }).then(function () {
+          if (w.closed) return;
+          if (hladid() !== fyrir) snida();   // letrið hlóðst eftir fyrstu röðun: raðað aftur með réttum breiddum
+          // prentskipunin bíður eftir afkóðun mynda eins og áður (annars getur prentsýnin sýnt auða reiti)
+          return bid(Promise.all(myndir.map(function (i) { return i.decode ? i.decode().catch(function () {}) : null; })), 15000);
+        }).then(function () {
+          if (w.closed) return;
+          setTimeout(function () { try { w.focus(); w.print(); } catch (_) {} }, 300);
+        });
+      });
+    }).catch(gamla);
   }
 
   /* ── GREINA: merki Teikningar → auðkenni + staður → ný vistuð röð ────────────────────────────────────────────── */
@@ -1398,7 +1756,9 @@
     prentanlegt: function (r, bord) {
       return !!r && Array.isArray(r.tki) && (r.tki.length > 0 || r.stada === 'yfirfarin') &&
         allarHaedir(r, bord).some(function (x) { return /^(https?:\/\/|\/(?!\/))/i.test(x.h.image_url || ''); });
-    }
+    },
+    // 30.12.2026: smiðir skjalanna þriggja, fyrir próf og mælingar. greining/vinnublad skila { html, nytt }; nytt = false þýðir gamla útlitið.
+    skjol: { greining: greiningSkjal, vinnublad: vinnubladSkjal, prenta: prenta, prentaVinnublad: prentaVinnublad }
   };
   function merkjaTakka(cid, r) {
     const kennt = vitad[String(cid)];

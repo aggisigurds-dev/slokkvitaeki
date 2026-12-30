@@ -28,8 +28,8 @@ const CID = process.argv[2], UT = process.argv[3], BASE = process.argv[4] || 'ht
   const [pop] = await Promise.all([ctx.waitForEvent('page', { timeout: 60000 }), p.evaluate((s) => document.querySelector(s).click(), SEL)]);   // JS-smellur: spjaldið getur verid samanbrotid (takkinn 'not visible' 27.10.2026)
   await pop.waitForFunction(() => (document.querySelector('table') || document.querySelector('p.ath')) && [...document.images].every((i) => i.complete), null, { timeout: 180000 });
   await pop.waitForTimeout(1500);
-  const uppl = await pop.evaluate(() => ({ titill: document.title, myndir: document.querySelectorAll('.mynd img').length, toflur: document.querySelectorAll('table').length, h2: [...document.querySelectorAll('h2')].map((h) => h.textContent).slice(0, 12) }));
-  await pop.pdf({ path: UT, preferCSSPageSize: true, printBackground: true, displayHeaderFooter: true, headerTemplate: '<span></span>',
+  const uppl = await pop.evaluate(() => ({ titill: document.title, myndir: document.querySelectorAll('.mynd img').length, toflur: document.querySelectorAll('table').length, snid: !!document.querySelector('.sida'), h2: [...document.querySelectorAll('h2')].map((h) => h.textContent).slice(0, 12) }));
+  await pop.pdf({ path: UT, preferCSSPageSize: true, printBackground: true, displayHeaderFooter: !uppl.snid, headerTemplate: '<span></span>',   // Skjalasniðið (604) hefur enga spássíu og ber síðutalið í hausnum: fóturinn lagðist yfir efnið (30.12.2026)
     footerTemplate: '<div style="font:7pt Segoe UI,Arial;color:#888;width:100%;padding:0 14mm;display:flex;justify-content:space-between"><span>Slökkvitæki ehf · Búnaðargreining</span><span>bls. <span class="pageNumber"></span>/<span class="totalPages"></span></span></div>' });
   console.log(JSON.stringify(uppl), require('fs').statSync(UT).size);
   await b.close();
