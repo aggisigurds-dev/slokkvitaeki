@@ -95,6 +95,8 @@ SVARAÐ aðeins ef SENT-póstur er í þræðinum EFTIR síðasta bréf kúnnans
 sönnun) · **TVÍTAK AF #N** · **ÓMÆLT** (hvað vantar til að mæla).
 
 ## Að loka máli (gildir um skref 1 og 2)
+Samþykkt mál (`svar:samthykkt`) sem bíður handavinnu Agnars er OPIÐ þar til verkið er mælt unnið: merkið
+`samthykkt-klarad` fer aldrei á það (26.11.2026 lokaði hreinsun #1244 þótt nótan segði „Verkið bíður þín enn“, C#5649).
 Aðeins LEYST, ÚRELT og TVÍTAK lokast. Lestu titilinn úr grunninum í sömu skipun og þú lokar — aldrei loka á `id` einu:
 ```sql
 update thjonustubeidni

@@ -148,7 +148,7 @@ kemur: taktu athugunina út úr verðinum um leið.
    detail is free text — **never a personal kennitala**.)
 4. **Every new invariant gets a `tools/audit-<name>.cjs`** (copy an existing one).
    `audit-all.cjs` picks it up automatically — that's how the net grows.
-   *30.12.2026:* verðirnir keyra þrír í einu (`AUDIT_SAMHLIDA=1` = í röð) og hver ný vörður má því ekki treysta á röð hinna.
+   *30.12.2026:* verðirnir keyra þrír í einu en gagnavörður aldrei nema einn (`AUDIT_SAMHLIDA=1` = allt í röð) og hver ný vörður má því ekki treysta á röð hinna.
    Grunnlína `audit-pagination` er 4 (var 20). `audit-agentar` fellir úrelta agentaskrá eftir 3 daga ósnerta; dauða vísa strax.
 5. **Guards never block a save.** OUT/review side only.
 6. **Never log or store a personal kennitala** in the registry or in Charlize —

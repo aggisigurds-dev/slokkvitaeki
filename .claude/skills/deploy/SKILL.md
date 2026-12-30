@@ -59,12 +59,15 @@ that machine holds. The script is guarded to refuse to run; keep it that way.
 ## build-dist bundling (grep gotcha)
 `build-dist.js` bundles the `js/patches/*.js` files (561, mælt 24.12.2026) into `js/_bundle-<n>.<hash>.js`; the number of
 bundles varies (7 live 24.12.2026; leiðrétt 24.12.2026: hér stóð „~280 `js/patches/*.js` into 6 minified bundles“). esbuild
-writes Icelandic broddstafir as `\uXXXX` escapes, so a raw `grep` for `„Sækja"` on
-`dist/` finds nothing. To confirm a string shipped, unicode-escape the needle:
+writes most Icelandic letters as uppercase `\xNN` escapes (`S\xE6kja`); only characters above U+00FF, such as „ “ —,
+become `\uXXXX`. A raw `grep` for `„Sækja"` therefore usually misses (leiðrétt 30.12.2026: hér stóð „`\uXXXX`“, and the
+recipe lacked `-i`, so it found nothing). To confirm a string shipped, unicode-escape the needle and grep
+case-insensitively, because Python writes lowercase hex:
 ```bash
-python3 -c "print('Sækja'.encode('unicode_escape').decode())"   # -> S\xe6kja
+n=$(python3 -c "print('Sækja'.encode('unicode_escape').decode())")   # -> S\xe6kja
+grep -ciF -- "$n" dist/js/_bundle-*.js
 ```
-then grep the bundle for that, or grep the source `js/patches/` instead.
+or grep the source `js/patches/` instead.
 
 ## Verify a deploy landed
 - **Functions/logic**: grep the built bundle (unicode-escaped) or hit the `/api/*`
