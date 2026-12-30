@@ -89,7 +89,7 @@ function grunnur(t, bilun = {}) {
     const q = {
       select() { return q; }, update(g) { k.op = 'update'; k.g = g; return q; },
       eq(a, b) { k.sia.push(x => gildi(x[a]) === String(b)); return q; }, is(a, b) { k.sia.push(x => (x[a] == null ? null : x[a]) === b); return q; },
-      in(a, b) { k.sia.push(x => b.includes(x[a])); return q; }, like(a, b) { k.sia.push(x => String(x[a]).startsWith(b.replace('%', ''))); return q; },
+      in(a, b) { k.sia.push(x => b.includes(x[a])); return q; }, like(a, b) { k.sia.push(x => String(x[a]).startsWith(b.replace('%', ''))); return q; }, or(t) { const n = /num\.eq\.([^,]+)/.exec(t)[1]; k.sia.push(x => String(x.num) === n || String(x.num).startsWith(n + '-V')); return q; },
       maybeSingle() { k.ein = true; return q; }, single() { k.ein = true; return q; }, limit() { return q; }, insert(g) { k.op = 'insert'; k.g = g; return q; },
       then(ok, nei) {
         let data = r(), error = null;

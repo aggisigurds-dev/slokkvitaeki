@@ -117,8 +117,9 @@
       const zKey = sizeKeyword(u.size);
       const services = serviceKeywords(s.service);
       for (const svcKey of services) {
-        if (tKey === 'slang' && svcKey === 'hleðsla') continue;   // slanga er aðeins yfirfarin
-        const v = (TS && TS.vara(TS.lysaTaeki(u, ''), svcKey)) || bestMatch(vorur, svcKey, tKey, zKey);
+        const slHl = tKey === 'slang' && svcKey === 'hleðsla';   // slanga er aðeins yfirfarin
+        if (slHl && services.includes('yfirferð')) continue;
+        const v = (TS && TS.vara(TS.lysaTaeki(u, ''), slHl ? 'yfirferð' : svcKey)) || bestMatch(vorur, slHl ? 'yfirferð' : svcKey, tKey, zKey);
         if (!v) { unmatched.push({ unit: u.serial, service: s.service }); continue; }
         const k = v.id;
         if (!byProduct.has(k)) {

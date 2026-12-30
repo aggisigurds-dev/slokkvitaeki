@@ -1750,7 +1750,7 @@
       // hvergi á reikningnum — afhendingin (121) rukkar aðeins sölulínurnar + verklidur.parts.
       // Nú fær það eigin verkbeiðni -V(n+1) eins og pos.js/142 búa til, TMP-raðnúmer, og verð
       // þjónustunnar sem verklidur.parts svo 121 setji það á reikninginn sem „Ný tæki / aukalega".
-      const sm = /^([RK]-\d+)-V\d+$/i.exec(String(job.num || ''));
+      const sm = /^([RK]-\d+)(?:-V\d+)?$/i.exec(String(job.num || ''));   // bert númer: tæki úr fyrirtæki (122)
       if (sm && DB.online && DB.sb) return saveNewUnitOnSale(ov, job, sm[1].toUpperCase(), svc, parsed, val('#bw-a-serial'));
       const serial = val('#bw-a-serial') ||
         ((job.num ? String(job.num).replace('#', 'SÆ-') : 'SÆ') + '-' + Date.now().toString(36).slice(-4).toUpperCase());

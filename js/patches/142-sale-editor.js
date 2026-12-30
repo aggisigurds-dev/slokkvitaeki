@@ -494,7 +494,7 @@
     if (!host || !_sale || !_sale.num) return;
     try {
       const SB = getSB(); if (!SB) return;
-      const jr = await SB.from('verkbeidnir').select('id,num').like('num', _sale.num + '-V%').order('num');
+      const jr = await SB.from('verkbeidnir').select('id,num').or('num.eq.' + _sale.num + ',num.like.' + _sale.num + '-V%').order('num');
       const jobs = (jr && jr.data) || [];
       if (!jobs.length) return;
       const ids = jobs.map(j => j.id);
@@ -1547,7 +1547,7 @@
         const nyjar = (_sale.linur || []).filter(l => l && l._ny === true);
         nyjar.forEach(l => { delete l._ny; });
         // audit-pagination:ok — verkin einnar sölu (R-NNN-V%), fáein
-        const ex = await SB.from('verkbeidnir').select('id,num,phone,pickup,verd').like('num', _sale.num + '-V%');
+        const ex = await SB.from('verkbeidnir').select('id,num,phone,pickup,verd').or('num.eq.' + _sale.num + ',num.like.' + _sale.num + '-V%');
         // 17.09.2026: `ex.data || []` faldi lestrarvillu. Misheppnaðist SELECT-ið
         // taldist salan verkbeiðnalaus og lykkjan hér að neðan bjó til -V1, -V2 …
         // OFAN Í þær sem voru þegar til → tvítekin tæki á Verkstæði.

@@ -304,7 +304,7 @@
       // mjór skjár: rifflipinn mjórri
       '@media (max-width:640px){' + V + '.bw-row.vkm-row{--vkm-stub:74px}' + V + '.vkm-num{font-size:12px}' + V + '.vkm-main{padding:7px 10px 7px 12px}' + V + '.vkm-main>.bw-prow .bw-prog,' + V + '.vkm-main>.bw-prow::after{display:none!important}' + V + '.vkm-main>.bw-prow .bw-send{flex:1 1 auto!important;min-width:0;justify-content:center;padding:0 8px!important}}',
       '@container vkm (max-width: 720px){' + V + '.vkm-main{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"info acts" "tiles tiles" "note note"}}',
-      '@container vkm (max-width: 470px){' + V + '.vkm-main{grid-template-columns:minmax(0,1fr);grid-template-areas:"info" "tiles" "acts" "note"}' + V + '.vkm-main>.bw-prow{width:auto;justify-content:flex-start}}',
+      '@container vkm (max-width: 560px){' + V + '.vkm-main{grid-template-columns:minmax(0,1fr);grid-template-areas:"info" "tiles" "acts" "note"}' + V + '.vkm-main>.bw-prow{width:auto;justify-content:flex-start}}',
     ].join('\n');
     const st = document.createElement('style');
     st.id = '_vkm-css';

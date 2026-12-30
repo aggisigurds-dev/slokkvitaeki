@@ -9,11 +9,11 @@ const samt = l => Math.round(l.reduce((a, x) => a + x.qty * x.unit_price_ex_vat 
 function heimur({ linur, taeki, sala = {}, svor = [], hafna = '' }) {
   const s = Object.assign({ id: 1, num: 'R-900001', status: 'drog', customer_nafn: 'Prófun', customer_kt: null, customer_id: null, customer_base_id: null, linur, afslattur: 0, samtals: samt(linur), paid_at: null, krafa_sent_at: null, invoiced_at: null, dk_invoice_id: null, is_credit: false }, sala);
   const jobs = taeki.map((t, i) => ({ id: 10 + i, num: t.num || 'R-900001-V' + (i + 1), status: 'inprogress', customer: 'Prófun', phone: '', verd: 100, units: (t.units || [t]).map((u, k) => Object.assign({ id: 100 + i * 10 + k, status: 'received', parts: null }, u)) }));
-  const T = { solur: [s], vorur: VORUR, verkbeidnir: jobs.map(j => ({ ...j, units: undefined })), verklidur: jobs.flatMap(j => j.units.map(u => ({ ...u }))) };
+  const T = { solur: [s], vorur: VORUR, verkbeidnir: jobs.map(j => ({ ...j, units: undefined })), verklidur: jobs.flatMap(j => j.units.map(u => ({ ...u, job_id: j.id }))) };
   const spurt = [], villur = [];
   const sb = { from(t) {
     const f = []; let upd = null, einn = false;
-    const q = { select: () => q, order: () => q, update: b => { upd = b; return q; }, eq: (k, v) => { f.push(r => String(r[k]) === String(v)); return q; }, is: (k, v) => { f.push(r => (r[k] == null ? null : r[k]) === v); return q; }, maybeSingle: () => { einn = true; return q; },
+    const q = { select: () => q, order: () => q, in: (k, v) => { f.push(r => v.includes(r[k])); return q; }, or: x => { const m = /krafa_sendir_at\.lt\.(.+)$/.exec(x); if (m) f.push(r => r.krafa_sendir_at == null || r.krafa_sendir_at < m[1]); return q; }, update: b => { upd = b; return q; }, eq: (k, v) => { f.push(r => String(r[k]) === String(v)); return q; }, is: (k, v) => { f.push(r => (r[k] == null ? null : r[k]) === v); return q; }, maybeSingle: () => { einn = true; return q; },
       then(ok, ko) {
         const r = (T[t] || []).filter(x => f.every(g => g(x)));
         if (upd && hafna === t) return Promise.resolve({ error: { message: 'hafnað' }, data: null }).then(ok, ko);
@@ -26,7 +26,12 @@ function heimur({ linur, taeki, sala = {}, svor = [], hafna = '' }) {
   const w = { console: { log() {}, warn() {} }, setTimeout: () => 0, clearTimeout() {}, CustomEvent: class {}, URL, Date, Promise,
     document: { addEventListener() {}, dispatchEvent() {}, getElementById: () => null, createElement: () => ({ style: {} }), head: { appendChild() {}, append() {} } },
     addEventListener() {}, alert: m => villur.push(m), confirm: () => true,
-    Confirm: { show: async m => { spurt.push(m); return svor.length ? svor.shift() : true; } },
+    Confirm: { show: async (m, o = {}) => {
+      spurt.push(m); const sv = svor.length ? svor.shift() : true;
+      if (sv === 'aldrei') return new Promise(() => {});
+      if (o.auka && sv) { const el = { querySelector: () => ({}) }; o.auka(el); assert.equal(o.athuga(), false, 'val um reikninginn er skylda'); el.onchange({ target: { dataset: { i: 0 }, value: sv === 'stendur' ? 'stendur' : 'taka' } }); assert.equal(o.athuga(), true); }
+      return !!sv; } },
+    CompanyPricing: { list: id => id === 7 ? [{ name: 'Duft 12 kg. ABC hleðsla', price_ex_vat: 5000, vsk_pct: 24 }] : [] },
     DB: { sb, online: true, cache: { jobs }, getJob: id => jobs.find(j => j.id === +id) || null },
     parseSvcName: n => ({ type: /duft/i.test(n) ? 'Duft ABC' : 'CO₂', size: (/\d+ (kg|gr)/.exec(n) || [''])[0], service: 'hleðsla' }) };
   w.window = w; vm.createContext(w);
@@ -69,9 +74,9 @@ test('CO₂ eftir þyngd: öll þyngdin fer með kútnum', async () => {
   assert.deepEqual(Array.from(h.T.solur[0].linur, l => l.qty), [20]); assert.equal(h.T.verklidur[0].parts[0].qty, 22);
 });
 test('Verki eytt: spurt um reikninginn, „Láta standa" breytir honum ekki', async () => {
-  const h = heimur({ linur: [lina(6, 2)], taeki: [duft, duft], svor: [true, false] }), f = h.s.samtals;
+  const h = heimur({ linur: [lina(6, 2)], taeki: [duft, duft], svor: ['stendur'] }), f = h.s.samtals;
   assert.equal(await h.V.eydaVerkum([h.jobs[0]]), true);
-  assert.equal(h.spurt.length, 2); assert.equal(h.T.verkbeidnir[0].status, 'eytt'); assert.equal(h.T.solur[0].samtals, f); assert.equal(h.T.verklidur[0].parts, null);
+  assert.equal(h.spurt.length, 1); assert.equal(h.T.verkbeidnir[0].status, 'eytt'); assert.equal(h.T.solur[0].samtals, f); assert.equal(h.T.verklidur[0].parts, null);
 });
 test('Verki eytt: „Taka af reikningnum" lækkar hann; hætt við gerir ekkert', async () => {
   const h = heimur({ linur: [lina(6, 2)], taeki: [duft, duft] });
@@ -96,4 +101,47 @@ test('Móttaka úr fyrirtæki (122): slanga fær aldrei hleðslu, óþekkt tegun
   assert.equal(f.bestMatch(VORUR, 'hleðsla', f.typeKeyword('Reykskynjari'), ''), null);
   assert.equal(f.bestMatch(VORUR, 'yfirferð', f.typeKeyword('Brunaslanga'), '').id, 32);
   assert.equal(f.bestMatch(VORUR, 'hleðsla', 'duft', '2'), null);   // „2" er ekki „12"
+});
+
+const kutur = n => ({ type: 'CO₂', size: '100 gr', service: 'CO₂ 100 gr. × ' + n + ' (samtals)' });
+test('Endurheimtur kútur og tæki með tvær þjónustur bera verðið einu sinni', async () => {
+  const h = heimur({ linur: [lina(40, 22)], taeki: [kutur(22)] });
+  await h.V.eydaTaekjum([h.par()]);
+  const u = h.T.verklidur[0]; assert.equal(u.service, 'CO₂ 100 gr.'); assert.equal(h.w.Kutar.gramm(u).n, 22); assert.equal(h.w.Kutar.gramm(u).hluti, 0);
+  const k = heimur({ linur: [lina(6, 1), lina(28, 1)], taeki: [bædi(1)] });
+  await k.V.eydaTaekjum([k.par()]); k.par().u.status = 'received';
+  await k.V.skiptaVoru([k.par()], 'yfirferð');
+  assert.deepEqual(k.T.verklidur[0].parts.map(p => p.nafn), ['Duft 6 kg. ABC yfirferð']);
+});
+test('Sala í sendingu breytist ekki', async () => {
+  const nu = new Date().toISOString();
+  const h = heimur({ linur: [lina(6, 2)], taeki: [duft, duft], sala: { krafa_sendir_at: nu } }), f = h.s.samtals;
+  await h.V.eydaVerkum([h.jobs[0]]); assert.equal(h.T.solur[0].samtals, f);
+  // Sendingin hefst á meðan spurningin er opin.
+  const k = heimur({ linur: [lina(6, 2)], taeki: [duft, duft] }), sh = k.w.Confirm.show; k.w.Confirm.show = async (m, o) => { k.T.solur[0].krafa_sendir_at = nu; return sh(m, o); };
+  assert.equal(await k.V.eydaTaekjum([k.par()]), false); assert.equal(k.T.solur[0].samtals, f); assert.equal(k.T.verklidur[0].status, 'received');
+});
+test('Skoðun, brunaslanga og stærð án einingar finna línuna sína', async () => {
+  for (const [t, id] of [[{ type: 'ABC Duft', size: '6 kg', service: 'Skoðun' }, 28], [{ type: 'Brunaslanga', size: '', service: 'Hleðsla + Skoðun' }, 32], [{ type: 'Brunaslanga', size: '', service: 'Hleðsla' }, 32], [{ type: 'Duft', size: '6', service: 'Hleðsla' }, 6]]) {
+    const h = heimur({ linur: [lina(id, 2)], taeki: [Object.assign({ num: 'R-900001' }, t)] });
+    await h.V.eydaTaekjum([h.par()]); assert.equal(h.T.solur[0].samtals, samt([lina(id, 1)]), t.service);
+  }
+});
+test('Vigtun á kúti með beru R-númeri uppfærir reikninginn', async () => {
+  const h = heimur({ linur: [lina(40, 1)], taeki: [Object.assign({ num: 'R-900001' }, kutur(1))] }), { j, u } = h.par();
+  h.w.SaleEditor = { erIPayday: () => false };
+  const r = await h.w.Kutar.vistaThyngd(j, u, 22); assert.equal(r.astaeda, ''); assert.equal(h.T.solur[0].linur[0].qty, 22);
+});
+test('Tilboðsverð félagsins ræður á nýju vörunni', async () => {
+  const h = heimur({ linur: [Object.assign(lina(6, 1), { isOverride: true })], taeki: [duft], sala: { customer_id: 7 } });
+  await h.V.skiptaVoru([h.par()], VORUR[2]); assert.equal(h.T.solur[0].linur[0].unit_price_ex_vat, 5000);
+  const k = heimur({ linur: [Object.assign(lina(6, 1), { isOverride: true })], taeki: [duft] });
+  await k.V.skiptaVoru([k.par()], VORUR[2]); assert.equal(k.T.solur[0].linur[0].isOverride, false);
+});
+test('Spurning sem fær aldrei svar læsir ekki eyðingu; sama vara núllar ekki þyngd', async () => {
+  const h = heimur({ linur: [lina(6, 2)], taeki: [duft, duft], svor: ['aldrei'] });
+  h.V.eydaTaekjum([h.par()]); await new Promise(r => setTimeout(r, 20));
+  assert.equal(await h.V.eydaTaekjum([h.par()]), true);
+  const k = heimur({ linur: [lina(40, 22)], taeki: [kutur(22)] }), f = k.s.samtals;
+  await k.V.skiptaVoru([k.par()], VORUR[5]); assert.equal(k.T.solur[0].samtals, f);
 });

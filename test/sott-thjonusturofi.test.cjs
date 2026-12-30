@@ -137,6 +137,20 @@ test('linurAnOafhentra: ónýtt tæki dregur SÍNA línu frá — ekki magnmestu
   assert.deepEqual(m(linur.map((l) => l.qty)), [3, 1, 1], 'upprunalínunum er ekki breytt');
 });
 
+// 30.12.2026: tæki úr fyrirtæki („Hleðsla + Skoðun") er á tveimur línum. Yfirferðin var áfram rukkuð á ónýtu tæki.
+test('linurAnOafhentra: ónýtt tæki með „Hleðsla + Skoðun" tekur báðar línurnar', () => {
+  const { P } = hlada(hermdurSB().SB);
+  const linur = [lina('Duft 6 kg. ABC hleðsla', 18, 8000, 1), lina('Duft 6 kg. ABC yfirferð', 18, 4000, 2)];
+  const us = [taeki(1, 'Hleðsla + Skoðun', 'Duft', '6 kg'), taeki(2, 'Hleðsla + Skoðun', 'Duft', '6 kg', false)];
+  assert.deepEqual(m(P._thj.linurAnOafhentra(linur, us, []).map((l) => l.qty)), [17, 17]);
+  assert.equal(P._thj.erThjTaekis({ nafn: 'Duft 6 kg. ABC yfirferð' }, us[0].unit), true);
+  // Ónýt brunaslanga tekur sína línu, ekki magnmestu línuna, hvort sem hún ber „Hleðsla" eða „Hleðsla + Skoðun".
+  for (const thj of ['Hleðsla', 'Hleðsla + Skoðun']) {
+    const l = [lina('Duft 6 kg. ABC hleðsla', 5, 8000, 1), lina('Yfirferð Brunaslanga', 2, 4346, 32)];
+    assert.deepEqual(m(P._thj.linurAnOafhentra(l, [taeki(1, thj, 'Brunaslanga', '', false)], []).map((x) => x.qty)), [5, 1], thj);
+  }
+});
+
 // 28.12.2026: grammalína er EINN kútur. Mælt á prófunarsölu: hak tekið af 30 × 100 gr kút lækkaði reikninginn um
 // eina einingu (186 kr) í stað allrar línunnar (5.580 kr), svo 29 × 100 gr voru rukkuð fyrir kút sem fór ekki út.
 test('linurAnOafhentra: CO₂-kútur (× N samtals) sem fer ekki út tekur ALLA línuna sína, ekki eina einingu', () => {
