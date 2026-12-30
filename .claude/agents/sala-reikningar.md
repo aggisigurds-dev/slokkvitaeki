@@ -1469,3 +1469,5 @@ Agnar bað 28.12.2026 um að gengið væri í gegnum allt CO₂-ferlið með pr�
 - **30.12.2026** — Úttektar- og POS-sala tekur kt reiknings af STAÐNUM (fyrirtaeki.kennitala), ekki af customers_base: greiði annað félag (dæmi Charlize #2887) stendur kt þess á staðarspjaldinu, sérreitur er ekki til. [C#5618]
 
 - **30.12.2026** — Vistað reikningsskjal getur borið aðra upphæð en salan (11 af 377 frá 01.09, mælt 30.12; Payday stemmdi við söluna í öllum 7 sem fundust). Treystu solur og Payday, og vistaðu PDF-ið aftur eftir breytingu á sölu. [C#5620]
+
+- **30.12.2026** — Sérverð fyrirtækja (company_pricing) parast í Sölu (113) á HEITI vöru sem undirstrengur, án normalíseringar: annað orðalag ("6kg" á vöru sem heitir 6L) eða endurnefnd vara = sérverðið virkjast aldrei og engin viðvörun kemur. Áður en vöru er breytt: leita gamla heitisins í company_pricing og tilbod_hub. Mælt 30.12.2026: 7 félög með "léttvatnstækis 6kg. hleðsla", 6 þeirra fengju listaverð. (js/patches/113-company-pricing.js)
