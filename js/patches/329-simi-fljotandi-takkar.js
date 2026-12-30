@@ -108,6 +108,15 @@ ${felur.join(',\n')} { display:none !important; }
 
 /* Botnstika á skjánum → 📷 QR-skanninn fer upp fyrir hana og yfir hana.
    html.slokk-botnstika og --slokk-botnstika eru sett í keyrslu að neðan. */
+/* 30.12.2026: „ÁFRAM" á Sölu (negld á bottom:0 í pos.js) lá ÖLL undir botnstiku app-skeljarinnar (mælt á 980 px: stikan 1849–1940,
+   botnstikan 1724–1940), svo ekki var hægt að klára sölu. --slokk-nav-lyft er hæð #_app-nav deilt með zoomi takkans; 0 án botnstiku. */
+html.slokk-nav-undir[data-viewmode="mobile"] body #view-sala #pos-checkout:not(#_p1) {
+  bottom: var(--slokk-nav-lyft, 0px) !important;
+}
+html.slokk-nav-undir[data-viewmode="mobile"] body #view-sala .pos-grid:not(#_p1) {
+  padding-bottom: calc(104px + var(--slokk-nav-lyft, 0px)) !important;
+}
+
 html.slokk-botnstika body #qr-fab:not(#_p1):not(#_p2) {
   bottom: calc(var(--slokk-botnstika, 61px) + 14px) !important;
   z-index: 2147481002 !important;
@@ -142,7 +151,28 @@ html.slokk-simahamur body #_slokk_langbtn:not(#_p1):not(#_p2):not(#_p3) {
   const rot = document.documentElement;
   let sidast = -1;
 
+  /* Lyftir #pos-checkout upp fyrir #_app-nav. Skilar hæð botnstikunnar í skjápunktum (0 sé hún ekki negld neðst). */
+  let sidastLyft = '';
+  function lyftaAfram() {
+    const nav = document.getElementById('_app-nav');
+    const takki = document.getElementById('pos-checkout');
+    let navH = 0, lyft = '';
+    if (nav && nav.isConnected) {
+      const cs = getComputedStyle(nav), r = nav.getBoundingClientRect();
+      if (cs.position === 'fixed' && cs.display !== 'none' && cs.visibility !== 'hidden' && r.height >= 8 &&
+          r.width >= window.innerWidth * 0.6 && r.bottom >= window.innerHeight - 4) navH = Math.round(r.height);
+    }
+    if (navH && takki) lyft = (Math.ceil(navH / (takki.currentCSSZoom || 1) * 10) / 10) + 'px';
+    if (lyft !== sidastLyft && (takki || !navH)) {
+      sidastLyft = lyft;
+      if (lyft) rot.style.setProperty('--slokk-nav-lyft', lyft); else rot.style.removeProperty('--slokk-nav-lyft');
+      rot.classList.toggle('slokk-nav-undir', !!lyft);
+    }
+    return navH;
+  }
+
   function maeldStika() {
+    const navH = lyftaAfram();
     let h = 0;
     for (const id of STIKUR) {
       const el = document.getElementById(id);
@@ -154,8 +184,8 @@ html.slokk-simahamur body #_slokk_langbtn:not(#_p1):not(#_p2):not(#_p3) {
       if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden') continue;
       const r = el.getBoundingClientRect();
       if (r.height < 8 || r.width < window.innerWidth * 0.6) continue;
-      if (r.bottom < window.innerHeight - 4) continue;   // verður að sitja við botninn
-      h = Math.max(h, Math.round(r.height));
+      if (r.bottom < window.innerHeight - 4 - navH) continue;   // verður að sitja við botninn (eða ofan á botnstikunni)
+      h = Math.max(h, Math.round(window.innerHeight - r.top));
     }
     if (h === sidast) return;
     sidast = h;
@@ -177,6 +207,8 @@ html.slokk-simahamur body #_slokk_langbtn:not(#_p1):not(#_p2):not(#_p3) {
     let bid = false;
     const eftirMalun = () => { if (bid) return; bid = true; setTimeout(() => requestAnimationFrame(() => setTimeout(() => { bid = false; maeldStika(); }, 0)), 120); };
     new MutationObserver(eftirMalun).observe(document.body, { childList: true, subtree: true });
+    // Síðustærð (333) og sýnarhamur breyta klösum/stíl á rótinni án þess að DOM-tréð breytist.
+    new MutationObserver(eftirMalun).observe(rot, { attributes: true, attributeFilter: ['class', 'style', 'data-viewmode'] });
   } catch (_) {}
   setInterval(maeldStika, 2000);
 

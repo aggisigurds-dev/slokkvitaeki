@@ -350,7 +350,7 @@
     var sia = S.sia, merki = function (n) { return '<span class="dg-merki">' + led(n ? 'gu' : '') + 'Ókláruð' + (n != null ? ' <b>' + n + '</b>' : '') + '</span>'; };
     var vn = villuFjoldi(), von = sia.villa && !sia.oklarad.length;
     var villur = '<button type="button" class="dg-chip dg-vchip' + (von ? ' on' : '') + '" data-dg="villur" aria-pressed="' + (von ? 'true' : 'false') + '" title="Villur á tímabilinu" aria-label="Villur á tímabilinu: ' + vn + '">' +
-      ik(IK.hak, 12, 'dg-hak') + led(vn ? 'r' : '') + '<span class="dg-t">Villur</span><span class="dg-n">' + vn + '</span></button>';
+      ik(IK.hak, 12, 'dg-hak') + led(vn ? 'r' : '') + '<span class="dg-t">Villur</span><span class="dg-n' + (vn ? ' dg-nr' : '') + '">' + vn + '</span></button>';
     if (!S.okl.hladid) return '<div class="dg-plata" aria-hidden="true">' + merki(null) + '<span class="dg-bid">Sæki…</span></div>';
     if (S.okl.villa) return '<div class="dg-plata dg-plata-villa" role="alert">' + merki(null) + '<span class="dg-bid">' + esc(S.okl.villa) + '</span><button type="button" class="dg-ob dg-ob2" data-dg="aftur">Reyna aftur</button></div>';
     var rg = oklReglur();
@@ -359,7 +359,7 @@
         var t = thr(x[0]);
         return chip('oklarad', x[0], OKL_STUTT[x[0]] || x[2], x[1], sia.oklarad.indexOf(x[0]) >= 0, { fullt: x[2] + (t ? ' — ' + t : ''), stutt: OKL_ORSTUTT[x[0]], thr: t });
       }).join('') : '<span class="dg-bid">Ekkert bíður — allt afgreitt innan tímamarka.</span>') +
-      '<span class="dg-skil" aria-hidden="true"></span>' + villur + '</div></div>';
+      '</div><span class="dg-skil" aria-hidden="true"></span>' + villur + '</div>';
   }
   function felagHtml(nafn, id) {
     if (!nafn) return '';
@@ -376,8 +376,9 @@
         (S.okl.villaAf ? '<span class="dg-ofv" role="alert">' + esc(S.okl.villaAf) + '</span>' : '') + '</span>'
       : '<span class="dg-oa">' + (ot ? '<button type="button" class="dg-ob" data-dg="oklOpna" data-k="' + esc(k) + '">' + ot + '</button>' : '') +
         '<button type="button" class="dg-ob dg-ob2" data-dg="oklAf" data-k="' + esc(k) + '">Taka af lista</button></span>';
-    var fe = felagHtml(r.felag_nafn, r.fyrirtaeki_id).replace(' tabindex="-1"', '');   // verklisti: tengillinn er eigið Tab-stopp
-    return '<li class="dg-okrad' + (form ? ' dg-okform' : '') + '"><span class="dg-od" title="Dagar síðan">' + esc(r.dagar) + ' d</span><span class="dg-ol">' + esc(oklTexti(r)) + '</span>' +
+    var texti = oklTexti(r), tvitekid = r.felag_nafn && !r.fyrirtaeki_id && texti.indexOf(r.felag_nafn) >= 0;
+    var fe = tvitekid ? '' : felagHtml(r.felag_nafn, r.fyrirtaeki_id).replace(' tabindex="-1"', '');   // verklisti: tengillinn er eigið Tab-stopp
+    return '<li class="dg-okrad' + (form ? ' dg-okform' : '') + '"><span class="dg-od" title="Dagar síðan">' + esc(r.dagar) + ' d</span><span class="dg-ol">' + esc(texti) + '</span>' +
       '<span class="dg-ofe">' + fe + '</span>' + adgerdir + '</li>';
   }
   function oklListiHtml() {
@@ -457,7 +458,7 @@
       return;
     }
     if (r.regla === 'i_vinnslu') { sv('bord'); reyna(function () { if (rot.Bord368 && rot.Bord368.opnaMal) { rot.Bord368.opnaMal(id); return true; } return false; }); return; }
-    if (r.regla === 'dagskra') { sv('field'); reyna(function () { var s = document.getElementById('field-schedule'); if (s && s.offsetParent) { s.scrollIntoView({ block: 'start' }); return true; } return false; }); return; }
+    if (r.regla === 'dagskra') { sv('field'); reyna(function () { var s = document.getElementById('field-schedule'); if (s && s.offsetParent) { s.style.scrollMarginTop = '120px'; s.scrollIntoView({ block: 'start' }); return true; } return false; }); return; }
     if (r.fyrirtaeki_id) opnaFelag(Number(r.fyrirtaeki_id));
   }
 
@@ -482,7 +483,7 @@
     var takkar = DAGAR.map(function (d) { return '<button type="button" class="dg-sg' + (sia.dagar === d[0] ? ' on' : '') + '" data-dg="dagar" data-v="' + d[0] + '" aria-pressed="' + (sia.dagar === d[0]) + '" aria-label="' + esc(d[1]) + '"><span class="dg-lang">' + d[1] + '</span><span class="dg-stutt" aria-hidden="true">' + esc(d[1].replace(' dagar', ' d')) + '</span></button>'; }).join('');
     var fraTil = sia.dagar === 'sia'
       ? '<div class="dg-fratil"><label>Frá <input type="date" data-dg="fra" value="' + esc(b[0]) + '"></label><label>Til <input type="date" data-dg="til" value="' + esc(b[1]) + '"></label></div>' : '';
-    return '<div class="dg-haus">' + hnod('abcd') + '<div class="dg-titill"><h1>Dagbók</h1><p class="dg-undir" title="Hvað er gert í kerfinu — hver, hvenær og á hvaða félag.">Hver gerði hvað og hvenær</p></div>' +
+    return '<div class="dg-haus">' + hnod('abcd') + '<div class="dg-titill"><h1>Dagbók</h1><p class="dg-undirl" title="Hvað er gert í kerfinu — hver, hvenær og á hvaða félag.">Hver gerði hvað og hvenær</p></div>' +
       '<div class="dg-timabil" role="group" aria-label="Tímabil"><div class="dg-seg">' + takkar + '</div>' + fraTil + '</div></div>';
   }
   function tofluHopur() { return hopur('tafla', 'Hvaðan', teljaSkiptingu('tafla', S.sia), tofluHeiti, null, false); }
@@ -516,7 +517,7 @@
     return '<div class="dg-yfirlit"><span class="dg-tel" role="status"><b>' + synilegt + '</b> af ' + samtalsN + ' færslum' + (n ? ' · <span>' + n + (n === 1 ? ' sía virk' : ' síur virkar') + '</span>' : '') + (S.saekir && !sia.oklarad.length ? ' · <b>Sæki…</b>' : '') + '</span>' +
       (virkir.length ? virkir.map(function (x) { return '<button type="button" class="dg-x" data-dg="afvirkja" data-l="' + x[0] + '" data-v="' + esc(x[1]) + '" aria-label="Taka af: ' + esc(x[2]) + '">' + esc(x[2]) + ik(IK.x, 11) + '</button>'; }).join('') +
         '<button type="button" class="dg-x dg-allt" data-dg="hreinsa">Hreinsa allt</button>' : '') +
-      '<button type="button" class="dg-sott" data-dg="endur"' + (S.saekir ? ' disabled' : '') + ' aria-label="Sækja aftur' + (kl ? '. Síðast sótt klukkan ' + kl : '') + '">' + (S.saekir ? 'Sæki…' : kl ? 'Sótt ' + kl : 'Sækja') + ik(IK.hring, 13) + '</button></div>';
+      '<button type="button" class="dg-sott" data-dg="endur" aria-busy="' + (S.saekir ? 'true' : 'false') + '" aria-label="Sækja aftur' + (kl ? '. Síðast sótt klukkan ' + kl : '') + '">' + (S.saekir ? 'Sæki…' : kl ? 'Sótt ' + kl : 'Sækja') + ik(IK.hring, 13) + '</button></div>';
   }
   function dagFyrirsogn(dagur) {
     var p = dagur.split('-'), d = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2])));
@@ -581,7 +582,7 @@
   function ramminn() {
     return '<div class="dg-rammi"><div id="dg-haus"></div><div id="dg-okl"></div>' +
       '<div class="dg-skel"><div class="dg-skelhaus">' + hnod('vh') +
-      '<label class="dg-reitur"><span class="dg-sr">Leita</span>' + ik(IK.leit, 15) + '<input type="search" data-dg="q" placeholder="Leita: félag, númer, lýsing…" value="' + esc(S.sia.q) + '" autocomplete="off"></label>' +
+      '<label class="dg-reitur"><span class="dg-sr">Leita</span>' + ik(IK.leit, 15) + '<input type="search" data-dg="q" placeholder="Leita…" value="' + esc(S.sia.q) + '" autocomplete="off"></label>' +
       '<div class="dg-sib" role="group" aria-label="Síur">' +
       '<button type="button" class="dg-sb" data-dg="spjald" data-v="flokkur" aria-controls="dg-sur"></button>' +
       '<button type="button" class="dg-sb" data-dg="spjald" data-v="notandi" aria-controls="dg-sur"></button>' +
@@ -620,7 +621,7 @@
     // Nýtt tímabil í sókn: gömlu raðirnar standa (ekkert hopp) en daufar, svo þær lesist ekki sem svarið.
     var bidur = S.saekir && S.hladid && !S.sia.oklarad.length;
     c.classList.toggle('dg-saekir', bidur); c.setAttribute('aria-busy', bidur ? 'true' : 'false');
-    merkjaKlippt(); rovEftirTeikningu(c);
+    merkjaKlippt(); rovEftirTeikningu(c); stillaLeit();
   }
   function uppfaeraHnappa(rotEl) {
     var sia = S.sia, tel = { flokkur: sia.flokkur.length, notandi: sia.notandi.length, meira: meiraFjoldi(sia) };
@@ -641,6 +642,12 @@
     try {
       var l = document.querySelectorAll('#' + VIEW_ID + ' [data-dg="' + dg + '"]');
       for (var i = 0; i < l.length; i++) if (l[i].getAttribute('data-k') === k) { var m = rad ? l[i].closest('.dg-rad') : l[i]; if (m) { if (rad) rov(m); m.focus(); } return; }
+    } catch (_) {}
+  }
+  function stillaLeit() {
+    try {
+      var r = document.querySelector('#' + VIEW_ID + ' #' + ROOT), q = r && r.querySelector('input[data-dg="q"]'); if (!q) return;
+      var t = r.clientWidth >= 860 ? 'Leita: félag, númer, lýsing…' : 'Leita…'; if (q.placeholder !== t) q.placeholder = t;
     } catch (_) {}
   }
   function setjaLeit() { try { var q = document.querySelector('#' + VIEW_ID + ' input[data-dg="q"]'); if (q && q.value !== S.sia.q) q.value = S.sia.q; } catch (_) {} }
@@ -677,7 +684,7 @@
     if (a === 'spjald') { var sp = el.getAttribute('data-v'); S.spjald = S.spjald === sp ? '' : sp; teikna(); return; }
     if (a === 'hop') { var hk = el.getAttribute('data-k'); if (S.opnir[hk]) delete S.opnir[hk]; else S.opnir[hk] = 1; teikna(); fokusLykill('hop', hk, true); return; }
     if (a === 'meira') { S.fleiri += SYNA; teikna(); return; }
-    if (a === 'aftur' || a === 'endur') { saekja(); saekjaOkl(); if (a === 'endur') fokus('[data-dg="endur"]'); return; }
+    if (a === 'aftur' || a === 'endur') { if (a === 'endur' && S.saekir) return; saekja(); saekjaOkl(); if (a === 'endur') fokus('[data-dg="endur"]'); return; }
     if (a === 'oklAf') { S.okl.afgr = el.getAttribute('data-k'); S.okl.astaeda = ''; S.okl.villaAf = ''; teikna(); fokus('#dg-ast'); return; }
     if (a === 'oklHaetta') { haettaVidAf(); return; }
     if (a === 'oklStadfesta') { oklTaka(el.getAttribute('data-k')); return; }
@@ -764,7 +771,7 @@
       V + ' .dg-hnod.v{top:50%;left:6px;margin-top:-3px}' + V + ' .dg-hnod.h{top:50%;right:6px;margin-top:-3px}',
       V + ' .dg-titill{flex:1 1 100%;min-width:0;display:flex;align-items:baseline;gap:10px}',
       P + ' .dg-titill h1' + B + '{flex:none;margin:0!important;padding:0!important;font:800 22px/1.1 ' + DISP + '!important;letter-spacing:-.01em!important;color:#f4f6f8!important;text-shadow:none!important;text-transform:none!important}',
-      P + ' .dg-undir' + B + '{flex:1 1 0;min-width:0;margin:0!important;font:700 10.5px/1.3 ' + MONO + '!important;letter-spacing:.14em!important;text-transform:uppercase!important;color:#aab1bb!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      P + ' .dg-undirl' + B + '{flex:1 1 0;min-width:0;margin:0!important;font:700 10.5px/1.3 ' + MONO + '!important;letter-spacing:.14em!important;text-transform:uppercase!important;color:#aab1bb!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       V + ' .dg-timabil{flex:1 1 100%;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}',
       V + ' .dg-seg{flex:1 1 auto;min-width:0;display:flex;gap:2px;padding:3px;border-radius:11px;background:#0b0c0f;box-shadow:inset 0 2px 5px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.08)}',
       P + ' .dg-sg' + B + '{' + TAKKI + 'flex:1 1 auto;height:44px!important;padding:0 4px!important;border-radius:8px!important;border:1px solid transparent!important;background:transparent!important;background-image:none!important;color:#d5dbe6!important;font:600 13px/1 ' + SANS + '!important;box-shadow:none!important;white-space:nowrap}',
@@ -787,7 +794,9 @@
       P + ' .dg-merki b{font:700 13px/1 ' + MONO + ';letter-spacing:0;color:#11141c!important}',
       V + ' .dg-renna{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;padding:2px 26px 2px 2px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}',
       V + ' .dg-renna::-webkit-scrollbar{display:none}',
-      V + ' .dg-skil{flex:none;width:1px;align-self:stretch;margin:6px 2px;background:rgba(20,24,34,.25)}',
+      V + ' .dg-skil{flex:none;width:1px;align-self:stretch;margin:6px 0;background:rgba(20,24,34,.25)}',
+      V + ' .dg-vchip .dg-led{display:none}',
+      P + ' .dg-chip .dg-n.dg-nr{background:#fde9e6;color:#b42318!important}' + P + ' .dg-chip.on .dg-n.dg-nr{background:#fde9e6;color:#b42318!important}',
       V + ' .dg-bid{flex:1 1 auto;min-width:0;color:' + SOFT + ';font-size:13px}',
       V + ' .dg-plata-villa{background-image:none;background-color:#fff1ef;border-color:#b42318}' + V + ' .dg-plata-villa .dg-bid{color:#7a1810;font-weight:600}',
       V + ' .dg-thr{display:none}',
@@ -835,7 +844,7 @@
       P + ' .dg-x' + B + '{' + TAKKI + 'display:inline-flex!important;align-items:center;gap:6px;height:44px!important;padding:0 10px!important;border-radius:8px!important;' + SILFUR + 'font:600 12px/1 ' + SANS + '!important;white-space:nowrap}',
       P + ' .dg-x.dg-allt' + B + '{' + SVART + '}',
       P + ' .dg-sott' + B + '{' + TAKKI + 'display:inline-flex!important;align-items:center;justify-content:flex-end;gap:6px;height:44px!important;min-width:96px!important;margin:-4px 0 -4px auto!important;padding:0 2px 0 10px!important;border:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;color:' + SOFT + '!important;font:600 11.5px/1 ' + MONO + '!important;white-space:nowrap}',
-      P + ' .dg-sott[disabled]' + B + '{opacity:.55;pointer-events:none}',
+      P + ' .dg-sott[aria-busy=true]' + B + '{opacity:.55}',
       V + ' .dg-aths{padding:7px 14px;background:#fbf6e9;border-bottom:1px solid #ead9a8;color:#5c4a12;font-size:12px}',
       V + ' .dg-villa{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px;background:#fff1ef;border-bottom:1px solid #f0c4be;color:#7a1810;font-weight:600}',
       V + ' .dg-tom{padding:26px 14px;text-align:center;color:' + SOFT + '}',
@@ -915,7 +924,7 @@
       V + ' .dg-ot{flex:1 1 100%;font-size:12px;color:' + SOFT + ';overflow-wrap:anywhere}',
 
       /* snertimörk: félagstengill í röð fær 44 px snertiflöt án þess að röðin hækki (padding út, neikvæð spássía inn) */
-      '@media(pointer:coarse){' + V + ' a.dg-felag{padding:13px 0;margin:-13px 0}' + V + ' .dg-rad.dg-hop{min-height:44px}}',
+      '@media(pointer:coarse){' + V + ' a.dg-felag{padding:13px 0;margin:-13px 0;min-width:44px}' + V + ' .dg-rad.dg-hop{min-height:44px}' + P + ' .dg-sg' + B + '{min-width:44px!important}}',
 
       /* mús: þétt */
       '@media(pointer:fine){' +
@@ -943,13 +952,13 @@
         V + ' .dg-hnod.a{top:9px;left:9px}' + V + ' .dg-hnod.b{top:9px;right:9px}' + V + ' .dg-hnod.c{bottom:9px;left:9px}' + V + ' .dg-hnod.d{bottom:9px;right:9px}' +
         V + ' .dg-titill{flex:1 1 300px;flex-direction:column;align-items:flex-start;gap:5px}' +
         P + ' .dg-titill h1' + B + '{font-size:30px!important}' +
-        P + ' .dg-undir' + B + '{flex:none;max-width:100%}' +
+        P + ' .dg-undirl' + B + '{flex:none;max-width:100%}' +
         V + ' .dg-timabil{flex:0 1 auto}' +
         V + ' .dg-seg{flex:0 0 auto}' +
         P + ' .dg-sg' + B + '{flex:0 0 auto;padding:0 14px!important}' +
         V + ' .dg-fratil{flex:0 0 auto}' + V + ' .dg-fratil label{flex:0 0 auto}' + V + ' .dg-fratil input{width:150px!important}' +
         V + ' .dg-plata{gap:12px;padding:8px 14px}' +
-        V + ' .dg-renna{flex-wrap:wrap;overflow:visible;padding:0;-webkit-mask-image:none;mask-image:none}' +
+        V + ' .dg-renna{flex:0 1 auto;flex-wrap:wrap;overflow:visible;padding:0;-webkit-mask-image:none;mask-image:none}' + V + ' .dg-vchip .dg-led{display:inline-block}' +
         V + ' .dg-thr{display:inline}' +
         V + ' .dg-skelhaus{gap:10px;padding:10px 24px 10px 30px}' +
         V + ' .dg-hnod.v{left:9px}' + V + ' .dg-hnod.h{right:9px}' +
@@ -983,7 +992,7 @@
         P + ' .dg-tekb' + B + '{padding:0 18px!important}' +
       '}',
       '@container dg (min-width:1150px){' +
-        V + ' .dg-dalkar,' + V + ' .dg-rad{grid-template-columns:44px 160px 170px minmax(0,1fr) 100px 220px}' +
+        V + ' .dg-dalkar,' + V + ' .dg-rad{grid-template-columns:44px 140px 164px minmax(0,1fr) 96px 200px}' +
       '}'
     ].join('\n');
   }
@@ -1005,7 +1014,7 @@
     v.addEventListener('focusin', ifokus);
     document.body.appendChild(v);
     // Breidd gámsins breytist (snúningur, hliðarstika): klipptu raðirnar eru mældar upp á nýtt.
-    try { if (rot.ResizeObserver) new rot.ResizeObserver(function () { clearTimeout(_maeliT); _maeliT = setTimeout(merkjaKlippt, 150); }).observe(v.firstChild); } catch (_) {}
+    try { if (rot.ResizeObserver) new rot.ResizeObserver(function () { clearTimeout(_maeliT); _maeliT = setTimeout(function () { merkjaKlippt(); stillaLeit(); }, 150); }).observe(v.firstChild); } catch (_) {}
     return v;
   }
   function erSlod(h) { return SLOD_RE.test(h == null ? (location.hash || '') : h); }
@@ -1058,7 +1067,7 @@
     });
   }
 
-  rot.Dagbok = { version: '581j', opna: opna, S: S, passar: passar, bil: bil, samtals: samtals, stytta: stytta, hopa: hopa, tofluHeiti: tofluHeiti, nafnSyna: nafnSyna,
+  rot.Dagbok = { version: '581k', opna: opna, S: S, passar: passar, bil: bil, samtals: samtals, stytta: stytta, hopa: hopa, tofluHeiti: tofluHeiti, nafnSyna: nafnSyna,
     slod: slod, lesaSlod: lesaSlod, throskTexti: throskTexti, flokkar: FLOKKAR, sjalfgefid: sjalfgefid, saekja: saekja, saekjaOkl: saekjaOkl };
   if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
