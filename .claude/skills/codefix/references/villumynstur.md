@@ -29,6 +29,10 @@ Lifandi listi. Hver lína er villa sem fannst og var löguð; leitaðu að systk
 | Tala frýs í 1000 | lestur án `limit`/`range` á stórri töflu | Síðuskipting með einkvæmri röðun |
 | Fyrirspurn verður hæg með tímanum | `pg_stat_statements` eftir heildartíma | Vísir sem passar við síu OG röðun; mæla fyrir og eftir |
 | Allt hægt á sama tíma | mörg tímasett verk ofan í hvert annað | `kerfisheilsa`; dreifa tímunum |
+| Opin drög hverfa 1. janúar og autt blað kemur í staðinn (553/273, 30.12.2026) | `.eq('year', …)`, `.eq('ar', …)`, `=== new Date().getFullYear()` á drög eða „í vinnslu" | Ólokið verk heldur ÁRI SÍNU: 90 daga reglan í 553 (`fyrraTimabil`, `ungDrog`), `Ar.iVinnslu`, `hafidAr` í 476/368 |
+| Opinn flipi skráir á gamla árið eftir áramót | `const curYear = new Date().getFullYear()` efst í pappa | Fall eða `get`; 293 býður endurhleðslu þegar árið breytist |
+| Tilbúin röð með gerviauðkenni þegar skráning fellur (`addUnit`, QR prentaðist samt) | `res.data \|\| {` | Skila `null` og stöðva kallarann |
+| Skjal A vistast undir auðkenni B þegar skipt er um skjal (TurboPaint, 30.12.2026) | núverandi-auðkenni fært áður en nýja efnið er komið, bið á vistun | Efnið á sér eiganda; vista aldrei nema eigandi og auðkenni passi |
 | Áramót: listi ártala endar, „síðasti mánuður" í janúar | `2026`, `getMonth()` án ársskipta | `js/is-snid.js` (`Ar.nu()`, `Ar.sidustu(n)`) |
 
 ## Sýnist villa en er það ekki

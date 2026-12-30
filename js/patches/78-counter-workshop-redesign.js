@@ -1520,8 +1520,8 @@
     // to Afgreiðslu when the user clicks "📤 Senda í afgreiðslu" (explicit),
     // which fixed the old "looks ready but isn't" confusion.
     Workshop.setUnitStatus = async function(jobId, unitId, status) {
-      try { if (DB.online && DB.sb) await DB.sb.from('verklidur').update({ status }).eq('id', unitId); }
-      catch (e) { console.warn('[setUnitStatus]', e); }
+      // 30.12.2026: hafnað skrif breytir ekki skjánum (✓ stóð þar til endurhlaðið var). DB._stadaVistud lætur vita.
+      if (DB.online && DB.sb && !(await DB._stadaVistud('verklidur', unitId, status))) { if (Workshop._unitCtx) Workshop._renderUnitModal(); Workshop.render(); return false; }
       const job = DB.getJob(jobId);
       if (job && job.units) { const u = job.units.find(u => u.id === unitId); if (u) u.status = status; }
       // Bump received → inprogress (signal that work started) but NEVER
@@ -1862,10 +1862,11 @@
           : window.confirm(msg);
         if (!ok) return;
       }
+      let fellu = 0;
       for (const id of jobIds) {
-        try { await DB.updateJobStatus(id, 'ready'); } catch (e) { console.warn('[sendGroup]', e); }
+        try { if (await DB.updateJobStatus(id, 'ready') === false) fellu++; } catch (e) { fellu++; console.warn('[sendGroup]', e); }
       }
-      if (window.Toast && Toast.show) Toast.show('📤 Sent í afgreiðslu');
+      if (window.Toast && Toast.show) Toast.show(fellu ? '⚠ ' + fellu + ' af ' + jobIds.length + ' verkum fóru EKKI í afgreiðslu — reyndu aftur' : '📤 Sent í afgreiðslu');
       Workshop.render();
     };
 

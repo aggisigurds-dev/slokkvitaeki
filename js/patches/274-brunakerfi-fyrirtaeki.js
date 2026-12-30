@@ -1286,7 +1286,7 @@
     // (385/388): brunakerfi_customers[fid].in_progress_year = árið, -1 = handvirkt slökkt. Drög ársins → logar og læst.
     // Aðeins fyrir fyrirtæki á áskriftarlistanum — vistun utan hans myndi búa til færslu og setja það þögult í þjónustu.
     const bkSt = ((window.AppSettings && AppSettings.path && AppSettings.path('brunakerfi_customers')) || {})[String(C.co.id)];
-    const vHand = !!(bkSt && typeof bkSt === 'object' && +bkSt.in_progress_year === NOW);
+    const vHand = !!(bkSt && typeof bkSt === 'object' && (window.Ar && Ar.iVinnslu ? Ar.iVinnslu(bkSt.in_progress_year, Math.max(+String(bkSt.last_inspected || '').slice(0, 4) || 0, ...C.reports.filter(r => r.status === 'final').map(r => +r.year || 0))) : +bkSt.in_progress_year === NOW));
     const vDrog = !vHand && !!(repNow && repNow.status !== 'final');
     const vinnslaVisir = () => (bkSt == null && !vDrog) ? '' :
       '<button type="button" class="b274-vinnsla' + (vHand || vDrog ? ' on' : '') + '" data-bkc-vinnsla="' + (vHand ? 'af' : 'a') + '"' + (vDrog ? ' disabled' : '') +
@@ -1694,6 +1694,13 @@
       // prófíllinn endurhlaðinn — línur reiknings (fastar línur, ＋ Vara/Þjónusta/Vinna) birtast hér; vinnuhamurinn er á „Halda áfram".
       if (B && B.stofnaDrog) {
         const b = e.currentTarget; if (b.disabled) return; b.disabled = true;
+        /* ÁRAMÓT (30.12.2026): skoðun sem hófst í desember er ólokin í janúar. Spurt er áður en önnur tóm skýrsla verður til við hlið hennar. */
+        const fyrri = eldriDrog(C.reports, NOW);
+        if (fyrri && (window.Confirm && Confirm.show ? await Confirm.show('Skoðun ' + fyrri.year + ' er hafin en ekki lokið. Halda áfram með hana?', { okText: 'Halda áfram með ' + fyrri.year, cancelText: 'Byrja nýja ' + NOW }) : confirm('Skoðun ' + fyrri.year + ' er hafin en ekki lokið. Halda áfram með hana?'))) {
+          b.disabled = false; const op = w.querySelector('[data-open="' + fyrri.id + '"]');
+          if (op) op.click(); else B.openForm(co, fyrri);
+          return;
+        }
         try {
           const r = await B.stofnaDrog(co);
           toast(r.nytt ? 'Skoðun hafin — bættu við línum reiknings hér, eða opnaðu skýrsluna með „Halda áfram"' : 'Skoðun ársins er þegar hafin — drögin eru hér fyrir neðan');
@@ -2315,6 +2322,12 @@
     render();
     if (!opts.keepScroll) ov.scrollTop = 0;
     saekjaHokin();
+  }
+  // Nýjasta skýrsla fyrra árs, ólokin og hreyfð innan 90 daga, sé engin komin á þessu ári (sama regla og 553 og 593).
+  function eldriDrog(reports, ar) {
+    if ((reports || []).some(r => +r.year === ar)) return null;
+    const r = (reports || []).filter(x => +x.year === ar - 1).sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))[0];
+    return r && r.status !== 'final' && Date.now() - (Date.parse(r.updated_at) || 0) < 90 * 864e5 ? r : null;
   }
   async function reload() { if (C && C.co) open(C.co.id, { force: true, keepScroll: true }); }
 

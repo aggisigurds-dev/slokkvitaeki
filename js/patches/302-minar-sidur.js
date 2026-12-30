@@ -489,11 +489,13 @@
       if (m === 'vidskiptavinir') return tala(await telja('vidskiptavinir'));
       if (m === 'uttaeki')        return tala(await telja('uttaeki'));
       if (m === 'vorur')          return tala(await telja('vorur', q => q.eq('virkt', true)));
-      if (m === 'solur_man')      return tala(await telja('solur', q => q.gte('created_at', manadamot())));
+      if (m === 'solur_man')      return tala(await telja('solur', q => q.eq('status', 'final').not('is_credit', 'is', true).gte('created_at', manadamot())));   // 30.12.2026: drög og bakfærðar töldust með
       if (m === 'kr_man') {
-        const r = await sb.from('solur').select('samtals').gte('created_at', manadamot());
+        const r = await sb.from('solur').select('id,samtals,status,credit_of').in('status', ['final', 'void']).gte('created_at', manadamot());
         if (r.error) return '—';
-        return tala((r.data || []).reduce((a, x) => a + (+x.samtals || 0), 0)) + ' kr';
+        // sama regla og Tekjur (js/tekjur.js): lokið og ekki bakfært, kreditnótur dragast frá
+        const v = new Set((r.data || []).filter(x => x.status === 'void').map(x => String(x.id)));
+        return tala((r.data || []).filter(x => x.status === 'final' && !(x.credit_of != null && v.has(String(x.credit_of)))).reduce((a, x) => a + (+x.samtals || 0), 0)) + ' kr';
       }
       // 29.10.2026 — nýju mælingarnar: villa gefur „—“ (kastar → catch neðar), aldrei „0“.
       if (m === 'krofur_fj') return tala((await utistandandiKrofur()).length);

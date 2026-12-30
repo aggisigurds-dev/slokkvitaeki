@@ -174,3 +174,33 @@ test('slökkvikerfi: 2. skoðun ársins opnast auð og vistast í sína eigin r�
   const l = s.db.toflur.slokkvikerfi_skodanir;
   assert.deepStrictEqual(l.map((r) => r.umferd), [1, 2]); assert.deepStrictEqual(l[0], fyrri); assert.strictEqual(l[1].status, 'draft');
 });
+
+/* ── ÁRAMÓT (30.12.2026): skoðun sem byrjar í desember og klárast í janúar er ein skoðun ── */
+const dagarSidan = (n) => new Date(Date.now() - n * 864e5).toISOString().replace('Z', '+00:00');
+test('áramót: ólokin drög fyrra árs opnast áfram og vistast á sínu ári', async () => {
+  const b = await simi('bruna', { db: grunnur({ brunakerfi_skyrslur: [Object.assign(bruna(), { year: AR - 1, updated_at: dagarSidan(5) })] }) });
+  assert.strictEqual(b.st.d.bunadur[0].iLagi, 40); b.st.d.bunadur[0].iLagi = 41; await b.vinnsla();
+  const R = b.db.toflur.brunakerfi_skyrslur; assert.strictEqual(R.length, 1); assert.strictEqual(R[0].year, AR - 1); assert.strictEqual(R[0].data.bunadur[0].iLagi, 41);
+  assert.strictEqual(b.sent[0].brunakerfi_customers[7].in_progress_year, AR - 1);
+  const s = await simi('slokk', { db: grunnur({ slokkvikerfi_skodanir: [Object.assign(skodun(), { ar: AR - 1, umferd: 2, updated_at: dagarSidan(5) })] }) });
+  await s.vista(); assert.strictEqual(s.db.toflur.slokkvikerfi_skodanir.length, 1); assert.strictEqual(s.db.toflur.slokkvikerfi_skodanir[0].ar, AR - 1);
+  for (const [kerfi, kort, lykill] of [['uda', 'vatnsudakerfi_vinnuform', (AR - 1) + '-Q4'], ['stigl', 'stigleidsla_vinnuform', String(AR - 1)]]) {
+    const v = await simi(kerfi, { thjonn: { [kort]: { 7: { tidni: 4, skodanir: { [lykill]: { atridi: { a: 'ok' }, vistad: dagarSidan(5) } } } } } });
+    assert.strictEqual(v.st.k, lykill, kerfi); await v.vinnsla();
+    assert.deepStrictEqual(Object.keys(v.thjonn[kort][7].skodanir), [lykill], kerfi); assert.strictEqual(v.thjonn[kort][7].in_progress_year, AR - 1, kerfi);
+  }
+});
+test('áramót: lokin skýrsla, gömul drög eða skoðun sem er hafin á árinu → ný skoðun á líðandi ári', async () => {
+  for (const br of [{ status: 'final', updated_at: dagarSidan(5) }, { updated_at: dagarSidan(120) }]) {
+    const b = await simi('bruna', { db: grunnur({ brunakerfi_skyrslur: [Object.assign(bruna(), { year: AR - 1 }, br)] }) }), adur = afrit(b.db.toflur.brunakerfi_skyrslur[0]);
+    assert.strictEqual(b.st.d.bunadur[0].iLagi, 0); await b.vista();
+    assert.deepStrictEqual(b.db.toflur.brunakerfi_skyrslur[0], adur); assert.strictEqual(b.db.toflur.brunakerfi_skyrslur.length, 2);
+    const s = await simi('slokk', { db: grunnur({ slokkvikerfi_skodanir: [Object.assign(skodun(), { ar: AR - 1 }, br)] }) });
+    await s.vista(); assert.deepStrictEqual(s.db.toflur.slokkvikerfi_skodanir.map((r) => r.ar), [AR - 1, AR]);
+  }
+  const lokid = (AR - 1) + '-Q4';
+  for (const skodanir of [{ [lokid]: { doc_id: 9, vistad: dagarSidan(5) } }, { [lokid]: { vistad: dagarSidan(120) } }, { [lokid]: { vistad: dagarSidan(5) }, [AR + '-Q1']: { vistad: dagarSidan(1) } }]) {
+    const v = await simi('uda', { thjonn: { vatnsudakerfi_vinnuform: { 7: { tidni: 4, skodanir } } } });
+    assert.ok(v.st.k.startsWith(String(AR)), JSON.stringify(skodanir));
+  }
+});

@@ -1853,8 +1853,15 @@
               });
             }
             if (verklidurRows.length) {
-              try { await DB.sb.from('verklidur').insert(verklidurRows); }
-              catch (e) { console.warn('[pos] verklidur insert failed:', e); }
+              // 30.12.2026: supabase-js kastar ekki, svo hafnað skrif skildi eftir verk án tækja og enginn vissi af því. Salan sjálf er óháð þessu.
+              var _vlVilla = null;
+              try { var _vl = await DB.sb.from('verklidur').insert(verklidurRows); _vlVilla = _vl && _vl.error; }
+              catch (e) { _vlVilla = e; }
+              if (_vlVilla) {
+                console.warn('[pos] verklidur insert failed:', _vlVilla);
+                try { if (window.logProblem) window.logProblem('verklidur_vistadist_ekki', 'verk ' + jobId + ': ' + String(_vlVilla.message || _vlVilla).slice(0, 140)); } catch (_) {}
+                if (window.Toast && Toast.show) Toast.show('⚠ Tækin skráðust EKKI á verkbeiðnina — bættu þeim við á Verkstæðinu');
+              }
             }
           }
         }

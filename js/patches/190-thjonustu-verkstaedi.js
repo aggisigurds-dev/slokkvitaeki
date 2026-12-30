@@ -23,8 +23,8 @@
   const VIEW_ID = 'view-thjonustu-verkstaedi';
   const NAV_KEY = 'thjonustu-verkstaedi';
   const KEY = 'arsskodun_customers';
-  const curYear = new Date().getFullYear();
-  const curMonth = new Date().getMonth() + 1;
+  let curYear = new Date().getFullYear();   // uppfært í hverri teikningu: flipi sem stendur opinn yfir áramót (30.12.2026)
+  let curMonth = new Date().getMonth() + 1;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
   function fmtKt(k) { const c = String(k || '').replace(/\D/g, ''); return c.length >= 10 ? c.slice(0,6) + '-' + c.slice(6,10) : (k || ''); }
@@ -296,7 +296,7 @@
           .eq('year', curYear)
           .in('doc_type', ['uttektarskyrsla', 'reikningur'])
           .not('fyrirtaeki_id', 'is', null)
-          .range(off, off + PAGE - 1);
+          .order('id').range(off, off + PAGE - 1);   // án fastrar röðunar getur skjal fallið á milli síðna
         const rows = r.data || [];
         rows.forEach(d => {
           if (d.doc_type === 'reikningur' && !isUttektInvoiceTeg(d.vidskiptategund)) return;
@@ -505,11 +505,11 @@
       // gagnagrunnstengingin gæti ekki verið tilbúin í fyrstu teikningu → reyna aftur (hámark 8×), ekki gefast upp þegjandi
       if (!sb) { if (++_vbTries <= 8) { _vbLoaded = false; setTimeout(() => { try { render(); } catch (_) {} }, 1500); } return; }
       const rows = await DB.fetchAll((from, to) => sb.from('vinnublad_utklippur')
-        .select('id,fyrirtaeki_id,titill,url,blad,magn,stada,created_at').eq('ar', curYear)
+        .select('id,fyrirtaeki_id,titill,url,blad,magn,stada,created_at,ar').in('ar', [curYear - 1, curYear])   // bútur fyrra árs stendur þar til hann er samþykktur
         .not('fyrirtaeki_id', 'is', null).order('id').range(from, to));
       const m = new Map();
       (rows || []).forEach(x => {
-        const k = String(x.fyrirtaeki_id); if (!x.url) return;
+        const k = String(x.fyrirtaeki_id); if (!x.url || (+x.ar !== curYear && vbBuin(x))) return;
         if (!m.has(k)) m.set(k, []);
         m.get(k).push(x);
       });
@@ -1178,7 +1178,7 @@
   // NB: AppSettings.save() DEEP-MERGES — deleting a key does NOT propagate to
   // the server (see patches 157/158). So every transition must SET the flags to
   // 0 (which all readers treat as "not set" via `|| 0`), never rely on _delete.
-  const startVinnsla = id => setFlag(id, { field_inspected_year: curYear, last_year_inspected: 0, sv_force_unstarted: false });
+  const startVinnsla = id => setFlag(id, { field_inspected_year: new Date().getFullYear(), last_year_inspected: 0, sv_force_unstarted: false });
   // Lokast á árið sem úttektin hófst (verkAr efst): heimsókn frá fyrra ári sem er rukkuð í janúar telst ekki búin á nýja árinu.
   const markBuid     = id => setFlag(id, { last_year_inspected: verkAr(id), field_inspected_year: 0 });
   const reopen       = id => setFlag(id, { field_inspected_year: 0, last_year_inspected: 0 });
@@ -1583,6 +1583,8 @@
   function render() {
     ensureView(); injectStyles();
     const v = viewEl(); if (!v) return;
+    const arid = new Date().getFullYear(); curMonth = new Date().getMonth() + 1;
+    if (arid !== curYear) { curYear = arid; _reik2026Loaded = _yearDocsLoaded = _skodLoaded = _vbLoaded = false; }   // nýtt ár: öll gögn ársins sótt upp á nýtt
     if (!_reik2026Loaded) { _reik2026Loaded = true; loadReik2026(); }   // once → re-renders with reikningur-badges
     // 16.10.2026: fyrsta opnun borðsins í þessari lotu birtir „Skýrslur í vinnslu" á Fjármála-yfirlitinu ef talan á þjóninum er eldri
     // en 25 mín (publish() sér um þröskuldinn). Ársskoðunar-mengið er þegar komið hér, svo útreikningurinn kostar ekkert aukalega.

@@ -75,7 +75,7 @@ function heimur(opt = {}) {
   const geymsla = {};
   const svar = (d, s = 200) => ({ ok: s < 400, status: s, json: async () => d, text: async () => (d == null ? '' : JSON.stringify(d)) });
   const passar = (row, q) => [...q.entries()].every(([k, v]) => {
-    if (['select', 'order', 'limit'].includes(k)) return true;
+    if (['select', 'order', 'limit', 'offset'].includes(k)) return true;
     if (v === 'not.is.null') return row[k] != null;
     if (v.startsWith('neq.')) return String(row[k]) !== v.slice(4);
     if (v.startsWith('eq.')) return String(row[k]) === decodeURIComponent(v.slice(3));
@@ -100,7 +100,7 @@ function heimur(opt = {}) {
     if (t === 'hub_adgangar') return svar([HUB.user]);
     if (t === 'rpc/markmid_maela') { const b = JSON.parse(o.body); return svar(b.p_lykill === 'drog_opin_30d' ? (opt.maeling ?? 40) : null); }
     const rows = db[t];
-    if (m === 'GET') return svar(rows.filter((r) => passar(r, u.searchParams)).map((r) => JSON.parse(JSON.stringify(r))));
+    if (m === 'GET') { const fra = +u.searchParams.get('offset') || 0; return svar(rows.filter((r) => passar(r, u.searchParams)).slice(fra, fra + 1000).map((r) => JSON.parse(JSON.stringify(r)))); }   // PostgREST: mest 1.000 í svari
     if (m === 'POST') { const r = { id: rows.length + 1, ...JSON.parse(o.body) }; rows.push(r); return svar([r]); }
     if (m === 'PATCH') {
       if (opt.annadSkrifar && t === 'markmid' && opt.annadSkrifar.n-- > 0) { const x = rows.find((r) => r.id === 1); x.updated_at = tst(); }
@@ -211,4 +211,12 @@ test('fall: ytri mælingar (J.A.R.V.I.S.) — sama tala, heimild sótt einu sinn
   const rb = await kalla('POST', { action: 'maela', id: 3 });
   assert.equal(rb.d.maelt[0].villa, 'Mælingin skilaði engu');
   assert.equal(b.db.markmid.find((m) => m.id === 3).nu, 70, 'heimild niðri → talan stendur, verður ekki 0');
+});
+
+test('fall: saga markmiðs aftan við röð 1.000 skilar sér á línuritið (30.12.2026)', async () => {
+  const h = heimur();
+  for (let i = 0; i < 1000; i++) h.db.markmid_maelingar.push({ id: 2000 - i, markmid_id: 1, gildi: 1, at: '2026-12-20T02:00:00Z' });
+  h.db.markmid_maelingar.push({ id: 1, markmid_id: 2, gildi: 9, at: '2026-11-20T02:00:00Z' });
+  const r = await kalla('GET'); assert.equal(r.status, 200);
+  assert.equal(r.d.markmid.find((m) => m.id === 2).saga.length, 1);
 });
