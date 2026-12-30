@@ -30,7 +30,11 @@
  *
  * Hreinu föllin rutnet(), passa(), teikna(), myndir(), stadfestingar() og efni() eru prófuð í test/thjonustu-fylgimyndir.test.cjs.
  * Public: window.ThjonustuFylgimyndir = { html, hydrate, myndir, stadfestingar, rutnet, snidFyrir, passa, teikna,
- * teiknaAth, velja, efni, SIDA }.
+ * teiknaAth, velja, efni, SIDA, nyttHtml, pdfSkjal, myndTeiknastISvg }.
+ *
+ * NÝTT ÚTLIT 30.12.2026: skjölin tvö fara út í skjalasniðinu (604) þegar það er virkt: nyttHtml() smíðar þau úr SAMA efni og
+ * teikna() / teiknaAth() fá. Gömlu jsPDF-föllin standa óbreytt og taka við ef sniðið vantar, neyðarrofinn er á eða teikningin
+ * bregst (pdfSkjal). Prófað í test/skjalasnid-fylgimyndir.test.cjs.
  * ================================================================================================================ */
 (() => {
   if (window.ThjonustuFylgimyndir) return;
@@ -394,6 +398,119 @@
     const k = ((window.Flokkun && Flokkun.KERFI) || []).find((x) => x.k === kodi);
     return (k && k.heiti) || kodi;
   }
+  // Nafn og heimilisfang staðarins sitt í hvoru lagi: nýja skjalið setur þau í tvær línur (felagUpplysingar skilar þeim í einni).
+  function felagHlutar(fid) {
+    const c = ((window.Companies && Companies.list) || []).find((x) => +x.id === +fid) || {};
+    return { nafn: String(c.nafn || '').trim(), heimilisfang: String(c.heimilisfang || '').trim() };
+  }
+
+  /* ── NÝTT ÚTLIT (604 Skjalasnið) — 30.12.2026 ──────────────────────────────────────────────────────────────
+   * Sama efni (e) og teikna() / teiknaAth() fá, sett í útlit skjalasniðsins. Engu er sleppt og engu bætt við: félagið, síminn og
+   * netfangið sem stóðu í borða og fæti eru í spjaldinu efst og í fæti hverrar síðu, „staður · Dags. · fjöldi“ er í spjaldinu og við
+   * titilinn, og línan sem stóð efst á seinni síðum stendur þar áfram. Blaðsíðutalið er í hausnum (604 setur „síða N af M“ þegar
+   * síðurnar eru fleiri en ein). Línan efst á seinni síðum og fóturinn eru CSS-texti (::before / ::after): snida() býr seinni síðurnar
+   * til sjálft og tekur engin stök með sér, svo þessar tvær línur eru ekki í textalagi PDF-skjalsins.
+   *
+   * MYNDIR: PDF-teiknarinn (602) sækir ekkert af netinu, svo hver mynd VERÐUR að vera data:-slóð. undirbuaMynd() skilar þeim þannig
+   * (JPEG, lengri hlið mest MAX_KANTUR). Mynd sem er það ekki stöðvar smíðina frekar en að reiturinn komi auður.
+   *
+   * SÍÐUSKIPTI: snida() í 604 skiptir á milli barna í <main>. Hver myndaröð (hver athugasemd) er eitt barn og lágmarkshæð myndreitsins
+   * er valin svo SEX myndir (þrjár athugasemdir) komist á síðu eins og í gamla skjalinu, en ekki sjö. Á fullum síðum teygjast raðirnar í
+   * blaðið; síðasta síðan (.buid) heldur eðlilegri hæð svo ein röð verði ekki að heilli síðu. Ekki :last-of-type: teiknarinn teiknar
+   * hverja síðu eina og sér, og þá væri hver síða „síðust“. */
+  const SNID_CSS = [
+    '.fm-fv{background:#fff;border:1px solid #cdd9ea;border-left:4px solid #ff6702;border-radius:7px;padding:6px 12px;color:#26385b;font-size:11.5px}',
+    // tvær línur í hverri röð (mynd, texti) sem spjöldin erfa (subgrid): myndreitir í sömu röð verða þá jafnháir þótt textinn undir sé mislangur
+    '.fm-rod{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr auto;gap:0 12px}.fm-rod.fm-3{grid-template-columns:repeat(3,minmax(0,1fr))}',
+    '.sida:not(.buid) main>.fm-rod,.sida:not(.buid) main>.fm-a{flex:1 0 auto}',
+    '.fm-m,.fm-a{background:#fff;border:1px solid #cdd9ea;border-radius:8px;padding:8px;box-shadow:0 1px 3px rgba(8,30,65,.07)}',
+    '.fm-m{display:grid;grid-row:span 2;grid-template-rows:1fr auto;grid-template-rows:subgrid;min-width:0}',
+    '.fm-mb{position:relative;min-height:212px;border-radius:5px;background:#f6faff;overflow:hidden}.fm-3 .fm-mb{min-height:300px}.fm-a .fm-mb{min-height:240px}',
+    '.fm-mb img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain}',
+    '.fm-m b{display:block;margin-top:6px;font-weight:600;font-size:12.5px;line-height:1.3;overflow-wrap:anywhere}',
+    '.fm-m span{display:block;color:#4a5b7a;font-size:11.5px;line-height:1.3;white-space:pre-line;overflow-wrap:anywhere}',
+    '.fm-a{display:grid;grid-template-columns:286px minmax(0,1fr);gap:18px}',
+    '.fm-at{display:flex;flex-direction:column;min-width:0;padding:4px 8px 2px 0}',
+    '.fm-at b{display:block;font-weight:700;font-size:15px;line-height:1.3;margin-bottom:6px;overflow-wrap:anywhere}',
+    '.fm-at p{color:#26385b;font-size:13px;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere}.fm-at p.fm-gr{color:#6b7a95}',
+    '.fm-at small{margin-top:auto;padding-top:6px;color:#6b7a95;font-size:11px}',
+    '.sida[data-frh] main::before{flex:none;padding-bottom:5px;border-bottom:1px solid #cdd9ea;color:#4a5b7a;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    // fótur á HVERRI síðu (félag · sími · netfang) eins og í gamla skjalinu. Plássið er tekið frá í <main> svo snida() telji það ekki laust.
+    '.sida main{position:relative;padding-bottom:27px}',
+    '.sida main::after{position:absolute;left:40px;right:40px;bottom:6px;color:#4a5b7a;font-size:10.5px;line-height:1.5;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  ].join('');
+  // Texti í CSS-streng (content). Hann stendur inni í stílblokk skjalsins, svo „<“ má ekki standa hrátt þar (gæti lokað blokkinni):
+  // \ " < > & eru skrifuð sem CSS-lausnarrunur (t.d. \3c ).
+  const cssStrengur = (s) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/[\\"<>&]/g, (c) => '\\' + c.charCodeAt(0).toString(16) + ' ');
+  // e: sama efni og teikna() fær, auk e.kunni = { nafn, heimilisfang } (vanti það fer e.stadur heill í spjaldið). Skilar heilu HTML-skjali.
+  function nyttHtml(e, tegund) {
+    const S = window.Skjalasnid, erAth = tegund === 'athugasemdir', l = e.myndir || [], n = l.length, heiti = HEITI[erAth ? 'athugasemdir' : 'myndstadfesting'];
+    l.forEach((m, i) => { if (!/^data:image\//.test(String((m && m.url) || ''))) throw new Error('Mynd ' + (i + 1) + ' er ekki innfelld í skjalið.'); });
+    const fjoldi = erAth ? n + (n === 1 ? ' athugasemd' : ' athugasemdir') : n + (n === 1 ? ' mynd' : ' myndir');
+    const okkar = { eb: 'Þjónustuaðili', nafn: e.felag, linur: [e.simi, e.netfang] };
+    const k = e.kunni && (e.kunni.nafn || e.kunni.heimilisfang) ? e.kunni : null;
+    const kunni = k ? { eb: 'Viðskiptavinur', nafn: k.nafn || k.heimilisfang, linur: k.nafn ? [k.heimilisfang] : [] } : e.stadur ? { eb: 'Viðskiptavinur', nafn: e.stadur, linur: [] } : null;
+    // 604 adilar() tekur alltaf tvö spjöld; án staðar stendur okkar spjald eitt (sama innra snið).
+    const eitt = (x) => '<div class="ad"><div><div class="eb">' + esc(x.eb) + '</div><b>' + esc(x.nafn) + '</b><span>' + (x.linur || []).filter(Boolean).map(esc).join('<br>') + '</span></div></div>';
+    const reitur = (m) => '<div class="fm-mb"><img src="' + esc(m.url) + '" alt=""></div>';
+    let efni = (kunni ? S.adilar(okkar, kunni) : eitt(okkar)) + (e.fyrirvari ? '<div class="fm-fv">' + esc(e.fyrirvari) + '</div>' : '');
+    if (erAth) {
+      efni += l.map((m, i) => {
+        const ath = String(m.ath || '').trim();
+        return '<div class="fm-a">' + reitur(m) + '<div class="fm-at"><b>' + esc((i + 1) + '. ' + (m.texti || 'Mynd')) + '</b>' +
+          (ath ? '<p>' + esc(ath) + '</p>' : '<p class="fm-gr">Engin skýring skráð.</p>') + (m.dags ? '<small>' + esc('Skráð ' + m.dags) + '</small>' : '') + '</div></div>';
+      }).join('');
+    } else {
+      const dalkar = snidFyrir(l).DALKAR;   // sama regla og í gamla skjalinu: háar símamyndir í meirihluta fá þrjá dálka
+      for (let i = 0; i < n; i += dalkar) {
+        efni += '<div class="fm-rod' + (dalkar === 3 ? ' fm-3' : '') + '">' + l.slice(i, i + dalkar).map((m, j) =>
+          '<div class="fm-m">' + reitur(m) + '<div><b>' + esc((i + j + 1) + '. ' + (m.texti || '')) + '</b>' + (m.undir ? '<span>' + esc(m.undir) + '</span>' : '') + '</div></div>').join('') + '</div>';
+      }
+    }
+    // Seinni síður hafa engan titil í sniðinu: sama lína og gamla skjalið bar þar (tegund · þjónusta · staður).
+    const lina = [heiti, e.titill, e.stadur].filter(Boolean).join(' · '), fotur = [e.felag, e.simi, e.netfang].filter(Boolean).join(' · ');
+    return S.skjal({ titill: [heiti, e.titill].filter(Boolean).join(' · '), css: SNID_CSS + '.sida[data-frh] main::before{content:"' + cssStrengur(lina) + '"}.sida main::after{content:"' + cssStrengur(fotur) + '"}',
+      sidur: [S.sida({ heiti: [heiti, e.titill].filter(Boolean).join(' · '), pilla: e.dags, eb: heiti, titill: e.titill, haegri: '<b>' + esc(fjoldi) + '</b>Dags. ' + esc(e.dags), efni })] });
+  }
+  // PDF-skjalið sem vistast: nýja útlitið þegar sniðið er virkt, annars gamla jsPDF-skjalið. Bregðist nýja teikningin (auð síða, of stórt
+  // efni, mynd sem hleðst ekki) er atvikið skráð og gamla skjalið fer út: vistunin stoppar aldrei á útlitinu. `audkenni`: 'fid <n> <kóði>'.
+  // Teiknar vafrinn ljósmynd INNI í SVG-síðu? (30.12.2026) PDF-teiknarinn (602) teiknar hverja síðu sem SVG-mynd á striga. Chrome, Edge og
+  // Android-Chrome teikna ljósmyndirnar með (mælt með 2, 8 og 24 myndum). WebKit (Safari, iPhone) er ÓMÆLT og þekkt fyrir að sleppa myndum inni
+  // í SVG-mynd án villu: þá færi skýrsla út með auðum myndreitum og enginn tæki eftir því. Því er fyrsta mynd skjalsins teiknuð á sama hátt og
+  // teiknarinn gerir (SVG, decode, 120 ms, strigi) ofan á skærbleikan grunn. Sjáist grunnurinn en ekki myndin, eða neiti striginn lestri, fer
+  // gamla skýrslan út. Þetta er vörn, ekki sönnun: síða með sex myndum er þyngri en þessi eina.
+  async function myndTeiknastISvg(url) {
+    try {
+      const B = 48, svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + B + '" height="' + B + '" viewBox="0 0 ' + B + ' ' + B + '"><foreignObject x="0" y="0" width="' + B + '" height="' + B + '">' +
+        '<body xmlns="http://www.w3.org/1999/xhtml" style="margin:0;background:#ff00ff"><img src="' + esc(url) + '" style="display:block;width:' + B + 'px;height:' + B + 'px;object-fit:cover"/></body></foreignObject></svg>';
+      const mynd = new Image(); mynd.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await mynd.decode();
+      await new Promise(ok => setTimeout(ok, 120));
+      const cv = document.createElement('canvas'); cv.width = cv.height = B;
+      const cx = cv.getContext('2d'); cx.drawImage(mynd, 0, 0, B, B);
+      const p = cx.getImageData(0, 0, B, B).data; let bleikt = 0, n = 0;
+      for (let i = 0; i < p.length; i += 4 * 37) { n++; if (p[i] > 235 && p[i + 1] < 20 && p[i + 2] > 235) bleikt++; }
+      return bleikt < n / 2;
+    } catch (_) { return false; }
+  }
+
+  async function pdfSkjal(e, tegund, audkenni) {
+    const S = window.Skjalasnid, erAth = tegund === 'athugasemdir';
+    if (S && S.virkt && S.virkt()) {
+      try {
+        const html = nyttHtml(e, tegund), fyrsta = (e.myndir || []).find(m => m && m.url);
+        if (fyrsta && !(await myndTeiknastISvg(fyrsta.url))) throw new Error('Vafrinn teiknar ekki ljósmyndir inni í síðumyndinni.');
+        return await S.pdfBlob(html);
+      }
+      catch (err) {
+        console.warn('[patch-590] nýtt útlit brást, gamla skjalið notað:', err);
+        try { if (window.logProblem) window.logProblem('skjalasnid_pdf_brast', (erAth ? 'athugasemdaskýrsla' : 'staðfestingarskýrsla') + ' ' + audkenni + ': ' + String((err && err.message) || err).slice(0, 160)); } catch (_) {}
+      }
+    }
+    const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4' });
+    (erAth ? teiknaAth : teikna)(doc, e);
+    return doc.output('blob');
+  }
+
   // tegund: 'myndstadfesting' | 'athugasemdir'
   async function skyrsla(fid, kodi, tegund) {
     const ca = CA(), erAth = tegund === 'athugasemdir', k = lykill(fid, kodi);
@@ -415,15 +532,15 @@
       }
       if (!tilbunar.length) throw new Error('engin mynd náðist');
       const b = branding(), nu = new Date().toISOString(), heiti = heitiThjonustu(kodi), stadur = felagUpplysingar(fid), nAth = allar.length - valdar.length;
-      const e = { felag: b.felag, simi: b.simi, netfang: b.netfang, titill: heiti, stadur, dags: dmy(nu), myndir: tilbunar,
+      const e = { felag: b.felag, simi: b.simi, netfang: b.netfang, titill: heiti, stadur, kunni: felagHlutar(fid), dags: dmy(nu), myndir: tilbunar,
         fyrirvari: !erAth && nAth ? (nAth === 1 ? '1 mynd er merkt með athugasemd og er ekki hér. Sjá athugasemdaskýrslu.' : nAth + ' myndir eru merktar með athugasemd og eru ekki hér. Sjá athugasemdaskýrslu.') : '' };
-      const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4' });
-      (erAth ? teiknaAth : teikna)(doc, e);
+      setjaStodu(fid, kodi, { busy: true, texti: 'Set skjalið upp…' });
+      const blob = await pdfSkjal(e, tegund, 'fid ' + fid + ' ' + kodi);   // nýja útlitið (604); gamla jsPDF-skjalið til vara
       const hreint = (x) => String(x || '').replace(/[^\w\u00c0-\u024f .-]+/g, ' ').replace(/\s+/g, ' ').trim();
       // ISO-dagur: skráarheiti ber aldrei birtingarsnið (audit-skraarnofn-dags)
       const nafn = [erAth ? 'Athugasemdir' : 'Staðfesting', hreint(stadur.split(',')[0]), hreint(heiti), nu.slice(0, 10)].filter(Boolean).join(' - ') + '.pdf';
       setjaStodu(fid, kodi, { busy: true, texti: 'Vista skjalið…' });
-      const meta = await ca.upload(fid, new File([doc.output('blob')], nafn, { type: 'application/pdf' }), { kind: 'annad', extra: { kerfi: kodi, fylgi: tegund, mynda_fjoldi: tilbunar.length, myndir_id: valdar.map((f) => f.id) } });
+      const meta = await ca.upload(fid, new File([blob], nafn, { type: 'application/pdf' }), { kind: 'annad', extra: { kerfi: kodi, fylgi: tegund, mynda_fjoldi: tilbunar.length, myndir_id: valdar.map((f) => f.id) } });
       if (!meta) throw new Error('vistun mistókst');
       const anTexta = erAth ? tilbunar.filter((m) => !m.ath).length : 0;
       setjaStodu(fid, kodi, vantar.length ? { texti: HEITI[tegund] + ' vistuð, en þessar myndir náðust ekki: ' + vantar.join(', '), villa: true }
@@ -506,6 +623,6 @@
   }
   settaCss();
 
-  window.ThjonustuFylgimyndir = { html, hydrate, myndir, stadfestingar, rutnet, snidFyrir, passa, teikna, teiknaAth, velja, efni: { inni, erMynd, erStadfesting }, SIDA, version: '590' };
+  window.ThjonustuFylgimyndir = { html, hydrate, myndir, stadfestingar, rutnet, snidFyrir, passa, teikna, teiknaAth, velja, efni: { inni, erMynd, erStadfesting }, SIDA, nyttHtml, pdfSkjal, myndTeiknastISvg, version: '590' };
   console.log('[patch-590] fylgimyndir á hverri þjónustu, staðfestingar- og athugasemdaskýrsla');
 })();

@@ -34,7 +34,127 @@
   }
 
   // ── Build the report HTML ────────────────────────────────────────────────
-  function buildReportHtml({ sale, lines, uttaekiById, customer, branding }) {
+  // 30.12.2026: skýrslan fer út í skjalasniðinu (604) þegar það er virkt (nyttHtml). Gamli smiðurinn stendur óbreyttur hér fyrir neðan
+  // (gamlaHtml) og tekur við ef sniðið vantar, neyðarrofinn er á (app_settings.skjalasnid.gamalt) eða nýja smíðin bregst: prentglugginn
+  // opnast alltaf. Hliðið er lesið í hverju kalli, ekki við hleðslu: 602 og 604 hlaðast á eftir þessari skrá.
+  function buildReportHtml(ctx) {
+    const S = window.Skjalasnid;
+    if (S && S.virkt && S.virkt()) {
+      try { return nyttHtml(ctx); }
+      catch (e) {
+        console.warn('[uttektarskyrsla] nýtt útlit brást, gamla skjalið notað:', e);
+        try { if (window.logProblem) window.logProblem('skjalasnid_pdf_brast', 'úttektarskýrsla úr sölu ' + ((ctx && ctx.sale && (ctx.sale.num || ctx.sale.id)) || '') + ': ' + String((e && e.message) || e).slice(0, 160)); } catch (_) {}
+      }
+    }
+    return gamlaHtml(ctx);
+  }
+
+  // Krónur með punktum sem eru settir hér: toLocaleString('is-IS') fellur í kommur þar sem vafrann vantar íslensku. Sama námundun og fmtKr.
+  function krP(n) { return String(Math.round(Math.abs(+n || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' kr'; }
+  // Aukastílar þessa skjals ofan á sniðið (forskeyti uts-): stöðumerki, afsláttarreitur og afsláttarlína.
+  const UTS_CSS = [
+    '.uts-gr{color:#6b7a95}.uts-ml{margin-left:6px}',
+    '.uts-pi{display:inline-block;margin-left:6px;border:1px solid #cdd9ea;background:#fff;border-radius:6px;padding:1px 9px;font-weight:600;font-size:11.5px;color:#0b1c3d}',
+    '.sa.uts-sa{border-top:0}.sa .r.uts-afr,.sa .r.uts-afr b{color:#c62828}',
+    '.uts-af{display:inline-flex;align-items:center;gap:6px}.uts-af input{width:58px;padding:2px 6px;border:1px solid #b9c8de;border-radius:5px;background:#fff;color:#0b1c3d;font:inherit;text-align:right}',
+    '@media print{.no-print{display:none!important}}'
+  ].join('');
+
+  // Sama efni og gamlaHtml() ber, í útliti skjalasniðsins: sömu reitir, sömu skilyrði (reitur sem er tómur prentast ekki) og sömu tölur
+  // úr sölunni. ENGINN verðdálkur, eins og áður. Afsláttarreiturinn (prentast ekki) reiknar nákvæmlega eins og í gamla skjalinu.
+  function nyttHtml({ sale, lines, uttaekiById, customer, branding }) {
+    const S = window.Skjalasnid, b = branding || {}, co = customer || {};
+    const total = +sale.samtals || 0, ex = +sale.upphaed_an_vsk || 0, vsk = +sale.vsk_upphaed || 0;
+    const dateStr = fmtDate(sale.created_at), techName = sale.starfsmadur || '—', num = sale.num || '';
+    const doneCount = lines.filter(l => l.status === 'done').length;
+    const brokenCount = lines.filter(l => l.status === 'broken').length;
+    const otherCount = lines.length - doneCount - brokenCount;
+    const coLine1 = (b.address1 || '').trim(), coLine2 = (b.address2 || '').trim(), phone = (b.phone || '').trim(), email = (b.email || '').trim();
+    const ktCo = (b.kennitala || '').trim(), vskNr = (b.vsk_nr || '').trim(), compName = (b.company_name || 'Slökkvitæki ehf').trim();
+
+    const HAK = S.hak().h.replace(' style="margin:0"', '');   // hakið með bili á eftir (604 flytur það aðeins út án bils eða með „Já“)
+    const stada = st => st === 'broken' ? { h: '<span class="ek">Ónýtt</span>' } : st === 'done' ? { h: HAK + 'Í lagi' } : { h: '<span class="uts-gr">— Beið</span>' };
+    const radir = lines.map(l => {
+      const u = l.uttaeki_id && uttaekiById ? uttaekiById[l.uttaeki_id] : null;
+      return [
+        l.serial || '—',
+        { h: '<b>' + esc(l.type || '—') + (l.size ? ' ' + esc(l.size) : '') + '</b>' + (u && u.location ? '<br><small>' + esc(u.location) + '</small>' : '') },
+        l.service || '—',
+        stada(l.status),
+        u && u.pressure ? String(u.pressure) + ' bar' : '—',
+        u && u.next_insp ? fmtDate(u.next_insp) : '—'
+      ];
+    });
+    let tafla = S.tafla(['Raðnúmer', 'Tegund / staðsetning', 'Þjónusta', 'Staða', ['Þrýstingur', 'r'], ['Næsta skoðun', 'c']], radir,
+      { kl: 'tt', breiddir: ['88px', '', '112px', '100px', '104px', '124px'] });
+    // 604 tafla() á enga línu þvert yfir alla dálka nema flokkshaus: tóma línan er sett hér.
+    if (!lines.length) tafla = tafla.replace('<tbody></tbody>', () => '<tbody><tr><td colspan="6" class="c"><span class="uts-gr">Engin tæki á þessari sölu</span></td></tr></tbody>');
+    const flogur = (doneCount ? '<span class="uts-pi">' + doneCount + ' í lagi</span>' : '') +
+      (brokenCount ? '<span class="kr uts-ml">' + brokenCount + ' ónýtt</span>' : '') +
+      (otherCount ? '<span class="uts-pi">' + otherCount + ' ófullnað</span>' : '');
+
+    const okkar = { eb: 'Þjónustuaðili', nafn: compName, linur: [
+      b.tagline,
+      coLine1 ? coLine1 + (coLine2 ? ', ' + coLine2 : '') : '',
+      [phone ? 'Sími ' + phone : '', email].filter(Boolean).join(' · '),
+      [ktCo ? 'kt. ' + ktCo : '', vskNr ? 'vsk-nr. ' + vskNr : ''].filter(Boolean).join(' · ')] };
+    const kunni = { eb: 'Viðskiptavinur', nafn: sale.customer_nafn || co.nafn || '—', linur: [
+      [co.kennitala ? 'kt. ' + co.kennitala : '', co.simi ? 'sími ' + co.simi : ''].filter(Boolean).join(' · '), co.netfang, co.heimilisfang] };
+
+    // Samtölurnar bera sömu auðkenni og áður (_ex, _vsk, _tot, _disc-row …): afsláttarskriftan skrifar í þau. 604 samtolur() gefur engin auðkenni.
+    const reikningur = '<div class="sa uts-sa"><div>' +
+      '<div class="r uts-afr" id="_disc-row" style="display:none"><span id="_disc-lbl">Afsláttur</span><b id="_disc-amt"></b></div>' +
+      '<div class="r"><span>Án VSK</span><b id="_ex">' + esc(krP(ex)) + '</b></div>' +
+      '<div class="r"><span>VSK</span><b id="_vsk">' + esc(krP(vsk)) + '</b></div>' +
+      '<div class="r alls"><span>Samtals</span><b id="_tot">' + esc(krP(total)) + '</b></div>' +
+      '</div></div>';
+    const afslattur = '<label class="uts-af no-print">Afsláttur <input id="_disc" type="number" min="0" max="100" step="1" value="0"> %</label>';
+
+    S.nytt();
+    const efni = S.adilar(okkar, kunni) +
+      S.kort('Tæki sem voru þjónustuð (' + lines.length + ')', tafla, { haegri: flogur }) +
+      S.kort('Reikningur', reikningur, { haegri: afslattur }) +
+      S.undirskrift([{ texti: 'Undirskrift starfsmanns' }, { texti: 'Undirskrift viðskiptavinar (móttekið)' }]) +
+      S.athugasemd(compName + (phone ? ' · ' + phone : '') + (email ? ' · ' + email : '') + ' · Úttektarskýrsla prentuð ' + fmtDate(new Date().toISOString()));
+
+    // Sami útreikningur og í gamla skjalinu, staf fyrir staf; aðeins talnasniðið er sett hér (sjá krP).
+    // Raunverulegt fall, fellt inn með toString(): mynstur skrifað í streng þarf tvöföld bakstrik, og vörðurinn audit-regex-bakstrik les þau sem týnd.
+    function krSkriftu(n) { return String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' kr'; }
+    const skrifta = '<script>(function(){' +
+      'var rEx=' + ex + ',rVsk=' + vsk + ',rTot=' + total + ';' +
+      'var f=' + krSkriftu.toString() + ';' +
+      'var el=document.getElementById("_disc");' +
+      'el.addEventListener("input",function(){' +
+        'var p=Math.max(0,Math.min(100,parseFloat(this.value)||0));' +
+        'var k=1-p/100;' +
+        'document.getElementById("_ex").textContent=f(rEx*k);' +
+        'document.getElementById("_vsk").textContent=f(rVsk*k);' +
+        'document.getElementById("_tot").textContent=f(rTot*k);' +
+        'var dr=document.getElementById("_disc-row");' +
+        'if(p>0){' +
+          'dr.style.display="flex";' +
+          'document.getElementById("_disc-lbl").textContent="Afsláttur ("+p+"%)";' +
+          'document.getElementById("_disc-amt").textContent="−"+f(rTot*(p/100));' +
+        '}else{dr.style.display="none";}' +
+      '});' +
+      // Afsláttarlínan hækkar kortið. Síðan er sniðin aftur þegar innslætti lýkur og rétt fyrir prentun (604 hlustar á load), ekki við
+      // hvern staf: endursnið getur fært kortið milli síðna og þá missti reiturinn bendilinn í miðjum innslætti.
+      // change biður um endursnið í NÆSTA tifi, aldrei samstundis: þegar snið færir reit sem hefur bendilinn missir hann bendilinn og sendir
+      // change í MIÐJU sniði (líka sniði sem 604 keyrir sjálft þegar letrið lendir). Snið ofan í snið felldi færsluna sem var í gangi
+      // (NotFoundError, mælt í vafra 30.12.2026). Fyrir prentun er sniðið strax: prentmyndin er tekin um leið og beforeprint lýkur.
+      'function snid(){try{dispatchEvent(new Event("load"))}catch(e){}}' +
+      'el.addEventListener("change",function(){setTimeout(snid,0)});addEventListener("beforeprint",snid);' +
+    '})();<' + '/script>';
+
+    const html = S.skjal({ titill: 'Úttektarskýrsla — ' + num, css: UTS_CSS, sidur: [S.sida({
+      heiti: 'Úttektarskýrsla · ' + num, pilla: dateStr === '—' ? '' : dateStr, eb: 'Úttektarskýrsla', titill: num,
+      haegri: techName !== '—' ? 'Starfsmaður: <b>' + esc(techName) + '</b>' : '', efni })] });
+    const i = html.lastIndexOf('</body>');
+    return i < 0 ? html + skrifta : html.slice(0, i) + skrifta + html.slice(i);
+  }
+
+  // Gamla útlitið, óbreytt (varaleið).
+  function gamlaHtml({ sale, lines, uttaekiById, customer, branding }) {
     const b = branding || {};
     const co = customer || {};
     const total = +sale.samtals || 0;
@@ -414,7 +534,8 @@
   new MutationObserver(injectIntoReikningar).observe(document.body, { childList: true, subtree: true });
 
   // Public API
-  window.UttektarSkyrsla = { print: printReport };
+  // buildReportHtml, nyttHtml og gamlaHtml eru flutt út svo prófin (test/skjalasnid-uttekt-sala.test.cjs) nái til þeirra.
+  window.UttektarSkyrsla = { print: printReport, buildReportHtml, nyttHtml, gamlaHtml };
 
   console.log('[uttektarskyrsla] installed');
 })();

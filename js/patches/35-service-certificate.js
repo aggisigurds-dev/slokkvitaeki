@@ -11,6 +11,11 @@
  *   Technician · Date · Next inspection · Signature line
  *
  * Uses window.print() with a @media print stylesheet for clean A4 output.
+ *
+ * 30.12.2026: vottorðið opnast í skjalasniðinu (604) þegar það er virkt: nyttHtml() smíðar heilt skjal úr SAMA efni og
+ * buildCert() ber, og það er sýnt og prentað í ramma inni í sama yfirlagi (eigin stílar, ekki @media print á aðalsíðunni).
+ * buildCert() og window.print()-leiðin standa óbreytt sem varaleið. Hvort og hvar takkinn birtist er ósnert.
+ * Prófað í test/skjalasnid-vottord.test.cjs.
  */
 (() => {
   if (window.__serviceCertInstalled) return;
@@ -154,6 +159,94 @@
       </div>`;
   }
 
+  // ── Nýtt útlit (604 Skjalasnið) — 30.12.2026 ──────────────────────────────
+  // Sama efni og buildCert() ber, í útliti skjalasniðsins: sömu reitir, sömu skilyrði (heimilisfang og athugasemdir prentast aðeins
+  // þegar þau eru skráð) og sama regla um rautt í niðurstöðu. buildCert() stendur óbreytt sem varaleið (sjá showCert).
+  // Aukastílar vottorðsins ofan á sniðið (forskeyti vo-): undirskriftarlína með stimpilreit við hliðina.
+  const VO_CSS = [
+    '.un.vo-us{display:flex;align-items:flex-end;justify-content:space-between;gap:36px;padding-top:calc(14px + 6px*var(--k))}.vo-us .l{flex:0 0 46%}',
+    '.vo-stp{flex:none;width:124px;height:66px;display:flex;align-items:center;justify-content:center;border:1.5px dashed #b9c8de;border-radius:7px;background:#f6faff;color:#6b7a95;font-size:11.5px}',
+    '.vo-gr{color:#6b7a95}'
+  ].join('');
+  function nyttHtml({ certNum, customer, address, units, technician, notes, serviceDate, nextInsp }) {
+    const S = window.Skjalasnid, l = units || [], nr = certNum || '—';
+    // sama skilyrði og í buildCert: niðurstaða sem ber „fail“ er rauð
+    const fall = u => String(u.result || u.nidurstada || 'ok').toLowerCase().includes('fail') || String(u.result || '').toLowerCase().includes('fail');
+    const radir = l.map(u => {
+      const nidurstada = esc(u.result || u.nidurstada || 'Í lagi');
+      return [
+        u.serial || '',
+        { h: '<b>' + esc(u.tegund || u.type || '') + '</b>' },
+        u.sterd || u.size || '',
+        u.pressure ? u.pressure + ' bar' : '—',
+        u.weight_ok === false ? { h: '<span class="ek">x</span>' } : S.hak(),
+        { h: fall(u) ? '<span class="ek">' + nidurstada + '</span>' : '<b>' + nidurstada + '</b>' },
+        u.next_insp ? fmtDate(u.next_insp) : (nextInsp ? fmtDate(nextInsp) : '')
+      ];
+    });
+    let tafla = S.tafla(['Raðnúmer', 'Tegund', 'Stærð', ['Þrýstingur', 'c'], ['Þyngd', 'c'], 'Niðurstaða', 'Næsta skoðun'], radir,
+      { kl: 'tt', breiddir: ['92px', '', '78px', '104px', '70px', '112px', '150px'] });
+    // 604 tafla() á enga línu þvert yfir alla dálka nema flokkshaus: tóma línan er sett hér.
+    if (!l.length) tafla = tafla.replace('<tbody></tbody>', () => '<tbody><tr><td colspan="7" class="c"><span class="vo-gr">Engin tæki skráð</span></td></tr></tbody>');
+    const thjonusta = '<div class="gi" style="grid-template-columns:repeat(3,1fr)">' +
+      '<div><span>Þjónustudagur</span> <b>' + esc(fmtDate(serviceDate || todayISO())) + '</b></div>' +
+      '<div><span>Tæknimaður</span> <b>' + esc(technician || '—') + '</b></div>' +
+      '<div><span>Tæki skoðuð</span> <b>' + l.length + ' stk.</b></div></div>';
+    S.nytt();
+    const efni = S.adilar({ eb: 'Þjónustuaðili', nafn: 'Slökkvitæki ehf', linur: [] }, { eb: 'Viðskiptavinur', nafn: customer || '—', linur: [address] }) +
+      S.kort('Þjónusta', thjonusta) +
+      S.kort('Tæki skoðuð', tafla) +
+      (notes ? S.kort('Athugasemdir', S.texti(notes)) : '') +
+      '<div class="un vo-us"><div class="l"><div>Undirskrift tæknimanns</div></div><div class="vo-stp">Stimpill</div></div>' +
+      S.athugasemd('Slökkvitæki ehf · Útgefið ' + fmtDate(todayISO()) + ' · Vottorð nr. ' + nr);
+    return S.skjal({ titill: 'Þjónustuvottorð ' + nr, css: VO_CSS, sidur: [S.sida({
+      // pillan í hausnum ber útgáfudaginn (sami dagur og í fótlínunni); 604 bætir „síða N af M“ við hana þegar síðurnar eru fleiri en ein
+      heiti: 'Þjónustuvottorð · ' + nr, pilla: fmtDate(todayISO()), eb: 'Brunakerfi · Skoðun og þjónusta', titill: 'Þjónustuvottorð', haegri: 'Nr. <b>' + esc(nr) + '</b>', efni })] });
+  }
+  // Prentað úr rammanum: skjalið ber sína eigin stíla og síðuskipti, svo @media print á aðalsíðunni kemur ekki við sögu.
+  // Chrome tekur skráarnafnið úr titli AÐALSKJALSINS: titillinn er lánaður á meðan prentað er og skilað strax aftur (sama og printDoc í 201).
+  function prentaRamma(ifr) {
+    const gamallTitill = document.title;
+    let titill = '';
+    try { titill = (ifr.contentDocument && ifr.contentDocument.title) || ''; } catch (_) {}
+    if (titill) document.title = titill;
+    let skilad = false;
+    const skila = () => { if (skilad) return; skilad = true; document.title = gamallTitill; };
+    try { ifr.contentWindow.addEventListener('afterprint', skila, { once: true }); } catch (_) {}
+    window.addEventListener('afterprint', skila, { once: true });
+    setTimeout(skila, 60000);   // öryggisnet: titillinn má aldrei sitja fastur
+    try { ifr.contentWindow.focus(); ifr.contentWindow.print(); } catch (e) { skila(); }
+  }
+  // Heilt skjal í ramma inni í sama yfirlagi og áður (#cert-print-frame), með sömu tveimur tökkum á sama stað.
+  function synaNytt(frame, html, yfirflaedi) {
+    frame.innerHTML = '';
+    const ifr = document.createElement('iframe');
+    ifr.setAttribute('sandbox', 'allow-same-origin allow-modals allow-scripts');
+    ifr.setAttribute('title', 'Þjónustuvottorð');
+    ifr.style.cssText = 'display:block;width:100%;height:100%;border:0;background:#e9f0fa';
+    ifr.srcdoc = html;
+    // Kort sem er stærra en heil síða (ofurlangar athugasemdir) skiptist ekki milli blaða í sniðinu: síðan er þá merkt data-of og
+    // textinn klipptist af í prentun. Þá tekur gamla vottorðið við, það flæðir sjálft á fleiri blöð. Skoðað tvisvar: þegar ramminn
+    // hefur hlaðist (sniðið í skjalinu hefur þá mælt einu sinni) og aftur skömmu eftir að letrið er komið, því þá mælir sniðið upp
+    // á nýtt og Poppins er breiðara en kerfisletrið sem stóð á meðan.
+    frame._voRammi = ifr;
+    ifr.addEventListener('load', () => {
+      const d = ifr.contentDocument; if (!d) return;
+      const gata = () => { if (frame._voRammi === ifr && frame.style.display !== 'none' && d.querySelector('.sida[data-of]') && yfirflaedi) yfirflaedi(); };
+      gata();
+      const letur = d.fonts && d.fonts.ready, seinna = () => setTimeout(gata, 50);
+      if (letur && letur.then) letur.then(seinna, seinna);
+    });
+    frame.appendChild(ifr);
+    frame.style.display = 'block';
+    const actions = document.createElement('div');
+    actions.className = 'cert-print-actions';
+    const takki = (texti, still, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = texti; b.style.cssText = still; b.onclick = fn; actions.appendChild(b); };
+    takki('🖨 Prenta / Vista PDF', 'padding:10px 18px;background:#C93C1D;color:#fff;border:none;border-radius:8px;font:inherit;font-size:13px;font-weight:600;cursor:pointer', () => prentaRamma(ifr));
+    takki('✕ Loka', 'padding:10px 18px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;font:inherit;font-size:13px;cursor:pointer', () => { frame.style.display = 'none'; });
+    frame.appendChild(actions);
+  }
+
   // ── Show / print certificate ───────────────────────────────────────────────
   function showCert(opts) {
     let frame = document.getElementById('cert-print-frame');
@@ -164,6 +257,27 @@
     }
 
     const certNum = 'V-' + new Date().getFullYear() + '-' + String(Math.floor(Math.random()*9000)+1000);
+    // 30.12.2026: vottorðið opnast í skjalasniðinu (604) þegar það er virkt. Vanti sniðið, sé neyðarrofinn á
+    // (app_settings.skjalasnid.gamalt) eða bregðist smíðin tekur gamla vottorðið við hér fyrir neðan, óbreytt. Hliðið er
+    // lesið í hverju kalli: 602 og 604 hlaðast á eftir þessari skrá.
+    const S = window.Skjalasnid;
+    if (S && S.virkt && S.virkt()) {
+      const skra = e => {
+        console.warn('[service-certificate] nýtt útlit brást, gamla vottorðið notað:', e);
+        try { if (window.logProblem) window.logProblem('skjalasnid_pdf_brast', 'þjónustuvottorð ' + certNum + ': ' + String((e && e.message) || e).slice(0, 160)); } catch (_) {}
+      };
+      try {
+        synaNytt(frame, nyttHtml({ ...opts, certNum }), () => { skra(new Error('Efnið kemst ekki á blaðið: eitt kort er stærra en heil síða.')); synaGamla(frame, opts, certNum); });
+        return;
+      } catch (e) { skra(e); }
+    }
+    synaGamla(frame, opts, certNum);
+  }
+
+  // Gamla birtingin, orðrétt eins og hún var fyrir 30.12.2026: aðeins færð í eigið fall svo nýja leiðin geti kallað á hana
+  // líka eftir á (þegar efnið kemst ekki á blaðið).
+  function synaGamla(frame, opts, certNum) {
+    frame._voRammi = null;
     frame.innerHTML = buildCert({ ...opts, certNum });
     frame.style.display = 'block';
 
@@ -231,7 +345,8 @@
   });
   obs.observe(document.body, { childList: true, subtree: true });
 
-  window.ServiceCert = { show: showCert, openForCompany, openForUnits };
+  // nyttHtml og gamlaHtml eru flutt út svo prófin (test/skjalasnid-vottord.test.cjs) nái til smiðanna; show, openForCompany og openForUnits eru óbreytt.
+  window.ServiceCert = { show: showCert, openForCompany, openForUnits, nyttHtml, gamlaHtml: buildCert };
   console.log('[service-certificate] installed');
 })();
 /* === END SERVICE CERTIFICATE === */
