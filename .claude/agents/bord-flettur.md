@@ -942,3 +942,5 @@ verk, með þessum mun:
 - **28.12.2026** — Útrunnin innskráning í opnum flipa gefur 401 sem leit út eins og tóm gögn; frá 26.12.2026 kemur rauð rönd „Skrá inn aftur“. Tómur listi er ekki sönnun um engin gögn. [C#4905]
 
 - **28.12.2026** — Takkinn „Aðgerðalisti“ á Rekstrarfélög (175, saekjaAdgerdalista) býr til CSV úr sömu gögnum og „Allar byggingar“; rekstrarfelog-uttektir.xlsx er ekki birt (SKIP_FILES í build-dist.js) en er enn í opna repóinu. [C#4917]
+
+- **30.12.2026** — Listinn í Afgreiðslu Stjórnstöðvar (553, .sj-ql) er flex-dálkur með max-height, svo línurnar (.sj-q) þjöppuðust í min-height 44 px og titlar og aldur klipptust: mælt 83 af 83 línum í 390 px og 1600 px. Lagað með flex:0 0 auto á .sj-q (553f). Regla: barn í skrunandi flex-dálki fær flex:0 0 auto. Mæling: scrollHeight > clientHeight á hverri línu. Í prófi er #view-bord sjálft skuggahýsillinn (getElementById('view-bord').shadowRoot) og tilbúin verk hlaðast fyrst þegar flipinn Afgreiðsla er opnaður. (js/patches/553-stjornstod.js)
