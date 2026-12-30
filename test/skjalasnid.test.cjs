@@ -99,9 +99,29 @@ test('heilt skjal: letur, stílar samningsins, og skrifta sem stillir þéttleik
   assert.ok(d.startsWith('<!DOCTYPE html><html lang="is"><head><meta charset="utf-8"><title>Próf — Dæmi ehf.</title><link href="https://fonts.googleapis.com/css2?family=Poppins'));
   assert.ok(d.includes('.sida{--k:0;--z:1;width:210mm;height:296.8mm'), 'stílar 602 fylgja'); assert.ok(d.includes('.tf{width:100%'), 'viðbótarstílar sniðsins fylgja');
   assert.match(d, /<script>\(function\(\)\{var s=function snida\(d\)/); assert.ok(d.endsWith('</script></body></html>'));
+  // Letrið má aldrei stöðva skriftuna. Stílblað á undan skriftu stöðvar hana þar til það er komið: svari letrið seint skiptist skjalið þá ekki
+  // á síður og langur listi klippist þegjandi við blaðbrún (sást 30.12.2026 á 43 lína verðskrá í glugga þar sem letrið kom aldrei).
+  // media="print" gerir stílblaðið óháð skriftunni og onload kveikir á því á skjá. Hlekkurinn er áfram einn og á sama stað:
+  // PDF-leiðin skiptir honum út fyrir innfellda letrið.
+  const L = 'https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap';
+  assert.ok(d.includes('</title><link href="' + L + '" rel="stylesheet" media="print" onload="this.media=\'all\'"><style>'), 'leturhlekkurinn stöðvar ekki skriftuna');
+  assert.strictEqual((d.match(/<link /g) || []).length, 1, 'einn hlekkur'); assert.strictEqual((d.match(/<\/style>/g) || []).length, 1, 'ein stílblokk');
+  assert.ok(d.includes('m=function(){s(document)},f=function(){m();try{Promise.all(') && d.includes('.then(m,m)}catch(e){}};f();addEventListener("load",f)})()'), 'mælt strax og aftur þegar letrið er komið; load endurtekur hvort tveggja');
   assert.strictEqual((d.match(/<script>/g) || []).length, 1, 'ein skrifta: PDF-teiknarinn fjarlægir hana með anSkriftu');
   assert.ok(S.skjal({ titill: 'x', sidur: [], css: '.xx-a{color:red}' }).includes('text-transform:none!important}.xx-a{color:red}</style>'), 'aukastílar skjalsins koma á eftir stílum sniðsins');
   assert.ok(!/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(S.skjal({ titill: 'x', sidur: [S.sida({ eb: 'a', titill: 'b', efni: 'lína\u0001\u000Bmeð stýritáknum' })] })), 'stýritákn felldu PDF-teikninguna');
+});
+
+test('PDF-leiðin fjarlægir hverja skriftu fyrir sig og heldur efninu á milli þeirra', () => {
+  assert.strictEqual(S.anSkrifta('<p>a</p><script>1</script><p>b</p><script type="x">2</script><p>c</p><noscript><style>@import url("x");</style></noscript>'), '<p>a</p><p>b</p><p>c</p>');
+  assert.match(s604, /fr\.srcdoc = anSkrifta\(txt\)/, 'iRamma notar eigin hreinsun: anSkriftu í 602 tekur allt frá fyrstu skriftu til þeirrar síðustu');
+  const d = S.skjal({ titill: 'x', sidur: [S.sida({ eb: 'a', titill: 'b', efni: 'c' })] }), hreint = S.anSkrifta(d).replace(/<link [^>]*>/, () => '<style>LETUR</style>');
+  assert.ok(hreint.includes('</title><style>LETUR</style><style>') && !/<link|<script|<noscript|@import/.test(hreint), 'innfellda letrið kemur í stað hlekksins og ekkert sækir af netinu');
+});
+
+test('aðilakortið má standa eitt', () => {
+  const a = S.adilar({ eb: 'Viðskiptavinur', nafn: 'Dæmi ehf.', linur: ['kt. 111111-1119'] });
+  assert.strictEqual((a.match(/class="eb"/g) || []).length, 1); assert.ok(a.includes('<b>Dæmi ehf.</b>') && a.startsWith('<div class="ad">'));
 });
 
 test('úttektarskýrslan í nýja útlitinu ber sama efni og áður', () => {

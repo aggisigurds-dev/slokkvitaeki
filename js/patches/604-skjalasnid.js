@@ -76,7 +76,8 @@
   // Tómt heiti = kort án hauss (t.d. frjáls texti sem á enga fyrirsögn í skjalinu); það fær ekkert númer.
   const kort = (heiti, inn, o) => { o = o || {}; if (!heiti) return '<div class="kort">' + inn + '</div>'; return '<div class="kort"><div class="kh">' + (o.nr === false ? '' : '<i>' + (++nr) + '</i> ') + '<h2>' + esc(heiti) + '</h2>' + (o.haegri ? '<span class="kx">' + o.haegri + '</span>' : '') + '</div>' + inn + '</div>'; };
   // Aðilakortin tvö efst: { eb, nafn, linur: [], les: [] }
-  const adilar = (a, b) => '<div class="ad">' + [a, b].map(x => '<div>' + les(x.les || '') + '<div class="eb">' + esc(x.eb) + '</div><b>' + esc(x.nafn) + '</b><span>' + (x.linur || []).filter(Boolean).map(esc).join('<br>') + '</span></div>').join('') + '</div>';
+  // b má vanta: þá stendur eitt kort (t.d. sérverð, þar sem aðeins viðskiptavinurinn er nefndur).
+  const adilar = (a, b) => '<div class="ad">' + [a, b].filter(Boolean).map(x => '<div>' + les(x.les || '') + '<div class="eb">' + esc(x.eb) + '</div><b>' + esc(x.nafn) + '</b><span>' + (x.linur || []).filter(Boolean).map(esc).join('<br>') + '</span></div>').join('') + '</div>';
   // hausar: 'Heiti' | ['Heiti', 'r'|'c'] · radir: [reitir] | { fy: 'Flokkur' } | { kl: 'da'|'al', c: [reitir] } · reitur: 'texti' | { h: '<html>' }
   function tafla(hausar, radir, o) {
     o = o || {}; const kl = hausar.map(h => Array.isArray(h) ? h[1] : ''), br = o.breiddir || [];
@@ -192,10 +193,14 @@
 
   // Heilt skjal: { titill, sidur: [sida(...), …], css: 'aukastílar þessa skjals' }. Stýritákn (t.d. línuskil úr Word) og hálf tákn eru ólögleg í SVG og felldu PDF-teikninguna.
   function skjal(o) {
-    const u = U() || { LETUR: '' };
-    const t = '<!DOCTYPE html><html lang="is"><head><meta charset="utf-8"><title>' + esc(o.titill || '') + '</title><link href="' + String(u.LETUR).replace(/&/g, '&amp;') + '" rel="stylesheet"><style>' + css() + (o.css || '') + '</style></head><body>' +
+    const u = U() || { LETUR: '' }, letur = String(u.LETUR).replace(/&/g, '&amp;');
+    // Letrið má aldrei stöðva skriftuna (30.12.2026). Venjulegt stílblað á undan skriftu stöðvar hana þar til það er komið: svari letrið seint
+    // skiptist skjalið þá ekki á síður og langur listi klippist þegjandi við blaðbrún. media="print" gerir stílblaðið óháð skriftunni, onload
+    // kveikir á því á skjá. Skriftan mælir strax og aftur þegar letrið er komið (f); load endurtekur hvort tveggja. Rammi sem leyfir ekki
+    // skriftur fær þá kerfisletur á skjá (hann skipti hvort eð er ekki á síður); allir skoðarar kerfisins leyfa skriftur.
+    const t = '<!DOCTYPE html><html lang="is"><head><meta charset="utf-8"><title>' + esc(o.titill || '') + '</title><link href="' + letur + '" rel="stylesheet" media="print" onload="this.media=\'all\'"><style>' + css() + (o.css || '') + '</style></head><body>' +
       (o.sidur || []).join('') +
-      '<script>(function(){var s=' + snida.toString() + ',f=function(){s(document)};f();try{Promise.all(["400","500","600","700"].map(function(w){return document.fonts.load(w+" 12px Poppins","Þjónusta")})).then(f,f)}catch(e){}addEventListener("load",f)})()<\/script></body></html>';
+      '<script>(function(){var s=' + snida.toString() + ',m=function(){s(document)},f=function(){m();try{Promise.all(["400","500","600","700"].map(function(w){return document.fonts.load(w+" 12px Poppins","Þjónusta")})).then(m,m)}catch(e){}};f();addEventListener("load",f)})()<\/script></body></html>';
     return t.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, ' ').replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '');
   }
 
@@ -204,12 +209,14 @@
   // 2,5 er 240 punktar á tommu: skarpt á prenti og þriðjungi léttara en samningurinn (hann heldur 3 / 0,92; skýrslur eru margfalt fleiri).
   const PDF = { skali: 2.5, gaedi: 0.88 };
   // Skjalið í földum ramma í A4-breidd, sniðið, og teiknað með teiknara 602. Skilar base64.
+  // Hver skrifta fyrir sig (og <noscript>). anSkriftu í 602 tekur allt frá fyrstu skriftu til þeirrar síðustu, og þá hyrfi efni sem stæði á milli tveggja.
+  const anSkrifta = t => String(t).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<noscript>[\s\S]*?<\/noscript>/gi, '');
   async function iRamma(txt, fn) {
     const b = B(), letur = await b.leturInnfellt();
     const fr = document.createElement('iframe');
     fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1; fr.style.cssText = 'position:fixed;left:-9000px;top:0;width:794px;height:1123px;border:0';
     try {
-      await new Promise((ok, nei) => { fr.onload = ok; setTimeout(() => nei(new Error('Skjalið hlóðst ekki.')), 15000); fr.srcdoc = b.anSkriftu(txt).replace(/<link [^>]*>/, () => '<style>' + letur + '</style>'); document.body.appendChild(fr); });
+      await new Promise((ok, nei) => { fr.onload = ok; setTimeout(() => nei(new Error('Skjalið hlóðst ekki.')), 15000); fr.srcdoc = anSkrifta(txt).replace(/<link [^>]*>/, () => '<style>' + letur + '</style>'); document.body.appendChild(fr); });
       const d = fr.contentDocument;
       try { await Promise.all(['400', '500', '600', '700'].map(w => d.fonts.load(w + ' 12px Poppins', 'Þjónusta'))); } catch (_) {}
       snida(d);
@@ -227,6 +234,6 @@
     return new Blob([u], { type: 'application/pdf' });
   }
 
-  window.Skjalasnid = { virkt, css, esc, thus, kr, les, nytt, kort, adilar, tafla, reitir, samtolur, texti, listi, hakalisti, undirskrift, myndreitur, athugasemd, ilagi, hak, strik, VID_OKKUR, sida, skjal, snida, pdf, pdfBlob };
+  window.Skjalasnid = { virkt, css, esc, thus, kr, les, nytt, kort, adilar, tafla, reitir, samtolur, texti, listi, hakalisti, undirskrift, myndreitur, athugasemd, ilagi, hak, strik, VID_OKKUR, sida, skjal, snida, anSkrifta, pdf, pdfBlob };
   console.log('[604] Skjalasnið: eitt útlit á öll skjöl');
 })();
