@@ -118,3 +118,47 @@ test('stytta: villulína heldur heitinu sínu', () => {
   const D = globalThis.Dagbok;
   assert.equal(D.stytta({ flokkur: 'villa', lysing: 'Villa í appinu (onerror): dæmi', felag_nafn: null, upphaed: null }), 'Villa í appinu (onerror): dæmi');
 });
+
+// ── 581j (30.12.2026): síur í slóð, tímamörk í orðum, engin emoji, fleiri íslensk orð. Tilbúin dæmi. ──
+test('slóð: engar síur = hrein slóð; síur fara í undirslóð án „=“ (218 og 154 lesa „=“ sem annað)', () => {
+  assert.equal(D.slod(D.sjalfgefid()), '#dagbok');
+  const sia = s({ flokkur: ['krafa', 'greidsla'], notandi: ['Starfsmaður A'], dagar: '30', villa: true });
+  const h = D.slod(sia);
+  assert.equal(h, '#dagbok/flokkur:krafa,greidsla/hver:Starfsma%C3%B0ur%20A/dagar:30/villur');
+  assert.ok(h.indexOf('=') < 0);
+});
+test('slóð: lesin til baka gefur sömu síur', () => {
+  const sia = s({ flokkur: ['krafa'], notandi: ['Starfsmaður A', 'Starfsmaður B'], tafla: ['solur'], oklarad: ['tilbod'], dagar: 'sia', fra: '2026-12-01', til: '2026-12-24',
+    q: 'prufa 1/2: a,b', upphFra: '1000', upphTil: '', felaLotu: true, felaKerfi: true });
+  const aftur = D.lesaSlod(D.slod(sia));
+  ['flokkur', 'notandi', 'tafla', 'oklarad', 'dagar', 'fra', 'til', 'q', 'upphFra', 'upphTil', 'villa', 'felaLotu', 'felaKerfi'].forEach((k) => assert.deepEqual(aftur[k], sia[k], k));
+});
+test('slóð: hrein slóð og aðrar síður gefa null (vistaða valið stendur þá)', () => {
+  assert.equal(D.lesaSlod('#dagbok'), null);
+  assert.equal(D.lesaSlod('#dagbok/'), null);
+  assert.equal(D.lesaSlod('#sala'), null);
+  assert.equal(D.lesaSlod('#dagbokin/flokkur:krafa'), null);
+});
+test('slóð: óþekktur liður og gallað gildi fella ekki lesturinn', () => {
+  const a = D.lesaSlod('#dagbok/flokkur:krafa/bull:x/dagar:999/hver:%E0%A4%A');
+  assert.deepEqual(a.flokkur, ['krafa']);
+  assert.equal(a.dagar, D.sjalfgefid().dagar);
+  assert.deepEqual(a.notandi, []);
+});
+test('tímamörk í orðum', () => {
+  assert.equal(D.throskTexti(7), 'eldra en 7 daga');
+  assert.equal(D.throskTexti(1), 'eldra en 1 dags');
+  assert.equal(D.throskTexti(0), 'dagsetning liðin');
+  assert.equal(D.throskTexti(null), '');
+});
+test('flokkar: engin emoji (Brunastál C), hver flokkur hefur heiti', () => {
+  Object.keys(D.flokkar).forEach((k) => {
+    assert.ok(D.flokkar[k].t, k);
+    assert.equal(D.flokkar[k].e, undefined, k);
+    assert.ok(['', 'g', 'gu', 'r'].indexOf(D.flokkar[k].l) >= 0, k);
+  });
+});
+test('stytta: „beidni“ og „fyrirtaeki 12“ á íslensku', () => {
+  assert.equal(D.stytta({ flokkur: 'dagskra', lysing: 'Dagskrá 2026-08-10: Prufufélag ehf. er enn „beidni“', felag_nafn: null, upphaed: null }), 'Dagskrá 2026-08-10: Prufufélag ehf. er enn „beiðni“');
+  assert.equal(D.stytta({ flokkur: 'villa', lysing: 'Villa í appinu (daemi-brast): fyrirtaeki 12: náðist ekki', felag_nafn: null, upphaed: null }), 'Villa í appinu (daemi-brast): fyrirtæki 12: náðist ekki');
+});
