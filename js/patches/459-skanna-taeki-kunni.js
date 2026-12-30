@@ -168,11 +168,8 @@
   // Borðs-kúnni á sér oft enga kennitölu (staðgreitt verk). Þá fyllum við
   // lausasölu-reitina — nafn og síma — í stað þess að þykjast hafa kt.
   function veljaLausasolu(nafn, simi) {
-    const n = document.getElementById('pos-nafn');
-    const s = document.getElementById('pos-simi');
-    let ok = false;
-    if (n) { n.value = nafn || ''; n.dispatchEvent(new Event('input', { bubbles: true })); ok = true; }
-    if (s && simi) { s.value = simi; s.dispatchEvent(new Event('input', { bubbles: true })); }
+    // 30.12.2026: um „Án kennitölu" í 114, sem hreinsar kennitölu og fyrirtæki fyrri kúnnans. Áður sat hvort tveggja eftir í sölunni.
+    const ok = !!window.PosVeljaLausasolu && window.PosVeljaLausasolu(nafn, simi);
     if (ok) toast('✓ ' + (nafn || 'Viðskiptavinur') + ' settur (án kennitölu)');
     return ok;
   }
@@ -201,8 +198,9 @@
    * sölu og síðan úttektum"): verkbeiðni ber aðeins nafn og síma, en SALAN á bak við hana (R-NNN af R-NNN-Vn) ber
    * fyrirtækið sjálft (solur.customer_id → fyrirtaeki). Skráð tæki úr úttekt ber fyrirtaeki_id.
    * Skilar listanum með `f` (félag eða null). Kastar náist ekki í grunninn: „ekkert félag" má ekki vera ágiskun. */
-  const DALKAR = 'id,nafn,kennitala,simi,heimilisfang,afslattur_pct,athugasemdir,er_i_thjonustu,stadur_nr';
+  const DALKAR = 'id,nafn,kennitala,simi,heimilisfang,afslattur_pct,athugasemdir,er_i_thjonustu,stadur_nr,deleted_at';
   const tolur = x => String(x || '').replace(/\D/g, '');
+  const gervi = kt => /^(999999|000000)/.test(kt);
   const VIRKT = ['received', 'inprogress', 'in_progress', 'ready'];
   const solunum = n => String(n || '').replace(/-V\d+$/i, '');
   async function eigendur(kodi, nidur) {
@@ -222,7 +220,7 @@
         if (!s) return;
         e.fid = s.customer_id;
         const kt = tolur(s.customer_kt);
-        if (e.fid == null && kt.length === 10 && !/^(999999|000000)/.test(kt)) { e.kt = kt; adKt.push(kt); }
+        if (kt.length === 10 && !gervi(kt)) { e.kt = kt; adKt.push(kt); }
       });
     }
     const ids = [...new Set(L.map(e => e.fid).filter(v => v != null))], F = [];
@@ -233,8 +231,11 @@
       F.push(...(r.data || []));
     }
     L.forEach(e => {
-      if (e.fid != null) e.f = F.find(v => v.id === e.fid) || null;
-      else if (e.kt) { const m = F.filter(v => tolur(v.kennitala) === e.kt); e.f = m.length === 1 ? m[0] : null; }   // margir staðir á sömu kt: ekki giskað
+      // 30.12.2026: solur.customer_id ber stundum id úr eldri kúnnaskránni (11 sölur maí–ágúst) og vísar þá á annað félag en kennitala
+      // sölunnar. Kennitalan ræður. „Staðgreitt" er ekki kúnni (þá stendur nafnið á verkinu) og fjarlægt félag er ekki valið.
+      const f = e.fid == null ? null : F.find(v => v.id === e.fid) || null;
+      if (f && !f.deleted_at && !gervi(tolur(f.kennitala)) && (!e.kt || tolur(f.kennitala) === e.kt)) e.f = f;
+      else if (e.kt) { const m = [...new Map(F.filter(v => !v.deleted_at && tolur(v.kennitala) === e.kt).map(v => [v.id, v])).values()]; e.f = m.length === 1 ? m[0] : null; }   // margir staðir á sömu kt: ekki giskað
       else e.f = null;
       e.virkt = !!(e.j && e.j.id && VIRKT.includes(String(e.j.status || '')));
     });

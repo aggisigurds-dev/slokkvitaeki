@@ -412,3 +412,5 @@ Fylltu tómt `customers_base.netfang` aðeins þegar bara einn staður er á kt.
 - **30.12.2026** — tools/audit-stadur-nr.cjs án innskráningar gaf falskt rautt af tómu RLS-svari. Keyrðu gagnaverði með --require ./tools/_sb-preload.cjs og HUB_USER í sama kalli.
 
 - **30.12.2026** — Staðir án kennitölu bera stadur_nr í sameiginlegum hópi; númerið er aðeins auðkenni með 10 stafa kennitölu. Þegar kennitala er skráð á slíkan stað: stadur_nr = null í sömu uppfærslu, þá gefur kveikjan næsta númer. Kóðinn er lesinn og settur saman á einum stað, js/patches/599-stadarkodi.js.
+
+- **30.12.2026** — `solur.customer_id` er ekki alltaf `fyrirtaeki.id` (11 sölur maí–ágúst 2026 bera id úr eldri skrá). Berðu kennitölu sölunnar saman áður en félag er valið eða tengt; „Staðgreitt" er aldrei eigandi tækis. [C#5483]
