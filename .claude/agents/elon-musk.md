@@ -505,3 +505,4 @@ Stutt útdráttur (fullt kóðalestur, beiðni #207–#211):
 - **28.12.2026** — Byggingarupplýsingar og landnúmer koma aðeins úr `fasteign_greining` (tegund=eign) þar sem adr = heimilisfang staðarins; fyllt með `tools/greina-hop.cjs --skrifa --ocr`. Lóðir án staðfangs eru settar inn eftir Landeignaskrá. [C#5134]
 - **28.12.2026** — Samstillt við Charlize 28.12.2026 (reglur frá 24.–28.12.) — 2 nýjar, 0 leiðréttar.
 - **28.12.2026** — Ferðanótan er klippt við 140 stafi (397 `MAX`, sama þak í 153); lengri texti sést aðeins á prófílnum. [lotuúttekt 28.12.]
+- **30.12.2026** — Árskassar lesa Ar.kassar() og talningar Ar.nu() (is-snid.js); í desember enda kassarnir á næsta ári. Fyrsta skoðun annarra kerfa en slökkvitækja reiknast frá thjonusta.fra. [C#5405, C#5407]
