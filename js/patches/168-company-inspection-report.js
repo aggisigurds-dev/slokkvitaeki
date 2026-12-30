@@ -599,7 +599,9 @@
           const _samaKt = a => _ktCo.length !== 10 || !_ktN(a) || _ktN(a) === _ktCo;
           // 16.12.2026: skýrsla annars kerfis eða leyst af hólmi er ekki skýrsla ársins (sama sía og 165 skyrslaArsinsTil).
           const _annad = a => a.leyst_af || /brunakerfi|brunavi[ðd]v[öo]run|sl[öo]kkvikerfi/i.test(String(a.name || ''));
-          if (have.some(a => a && a.kind === 'skyrsla' && !_annad(a) && String(a.year) === ar && _samaKt(a))) {
+          // 30.12.2026 (Kirkjulundur 12-14): dauður Drive-tengill á skýrslu ANNARS félags taldist skýrsla ársins og ný varð aldrei til.
+          // Aðeins skrá í okkar geymslu (path) telst „þegar til".
+          if (have.some(a => a && a.path && a.kind === 'skyrsla' && !_annad(a) && String(a.year) === ar && _samaKt(a))) {
             if (_cirSaveBtn) { _cirSaveBtn.textContent = '✓ Vistuð sem ' + ar; _cirSaveBtn.title = 'Skýrsla ársins er til — smelltu til að vista NÝJA (t.d. eftir breytingu)'; }
             _rfSync(); // skýrslan er þegar til — tölurnar samstillast samt (idempotent)
             return;
