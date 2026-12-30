@@ -60,7 +60,9 @@
   function jobsForSaleNum(saleNum) {
     if (!window.DB || !DB.cache || !Array.isArray(DB.cache.jobs)) return [];
     const re = new RegExp('^' + saleNum.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(-V\\d+)?$');
-    return DB.cache.jobs.filter(j => re.test(j.num || ''));
+    // 30.12.2026: eytt verk er ekki afhent. Það rukkaðist aftur hér og lifnaði við sem „sótt" þegar hin verkin voru sótt.
+    const oll = DB.cache.jobs.filter(j => re.test(j.num || '')), til = oll.filter(j => j.status !== 'eytt' && j.status !== 'cancelled');
+    return til.length ? til : oll;
   }
 
   // ── Modal ──────────────────────────────────────────────────────────────
@@ -139,6 +141,13 @@
       // right before it means the DOM-presence check takes over as the guard,
       // and no second open can slip in during the gap.
       const verkLinur = await linurFyrirTomaSolu(sale, allUnits, pickupExtras);
+      // 30.12.2026: drög úr „Sækja inn úr fyrirtæki" (122) voru vistuð án kennitölu. Kt staðarins sem salan er tengd forfyllir reitinn;
+      // hún sést í glugganum og vistast fyrst þegar afhent er.
+      if (sale && sale.source === 'sott' && sale.customer_id && !sale.customer_kt) try {
+        const fy = await getSB().from('fyrirtaeki').select('kennitala').eq('id', sale.customer_id).maybeSingle();
+        const kt = String((fy.data && fy.data.kennitala) || '').replace(/\D/g, '');
+        if (kt.length === 10 && kt !== '9999999999') sale._ktFelags = kt.slice(0, 6) + '-' + kt.slice(6);
+      } catch (_) {}
       _pkcOpening = false;
       renderPickupModal(job, sale, allUnits, verkLinur);
     }).catch((e) => {
@@ -198,11 +207,12 @@
   const nafnTaekis = s => (s && s.nafn != null) ? s.nafn : ((s && s.unit && s.unit.service) || '');
   const lysTaekis = s => { const t = TS(); return (t && s && s.unit) ? t.lysaTaeki(s.unit, s.nafn != null ? s.nafn : undefined) : null; };
   // Varahlutur á tæki sem er í raun ÞJÓNUSTA tækisins sjálfs: sama heiti, eða sama tegund + stærð + þjónusta.
+  const yfLys = unit => Object.assign({}, TS().lysaTaeki(unit), { teg: 'yfirferð' });   // seinni línan á „Hleðsla + Skoðun"
   const erThjTaekis = (p, unit) => {
     const t = TS(); if (!t || !p || !unit) return false;
     const k = t.lykill(p.nafn); if (!k) return false;
     const d = t.lysa(p.nafn);
-    return k === t.lykill(unit.service) || (!!d.teg && t.sama(d, t.lysaTaeki(unit)));
+    return k === t.lykill(unit.service) || (!!d.teg && (t.sama(d, t.lysaTaeki(unit)) || (t.tvofold(unit.service) && t.sama(d, yfLys(unit)))));
   };
   // Verð tækisins býr í viðbótinni, ekki á sölulínu.
   const iVidbot = (s, extras) => (extras || []).some(ex => ex && ex._thj && s.unit && ex._unitId === s.unit.id);
@@ -251,7 +261,11 @@
       if (s.checked || iVidbot(s, extras)) return;
       if (gramm.has(s)) { const gi = gramm.get(s); if (gi >= 0) w[gi].qty = 0; return; }
       const i = t ? t.finnaLinu(w, nafnTaekis(s), lysTaekis(s)) : -1;
-      if (i >= 0) w[i].qty -= 1; else toRemove++;
+      // „Hleðsla + Skoðun" er á tveimur línum: ónýtt tæki tekur báðar (30.12.2026, yfirferðin var áfram rukkuð).
+      const y = t && s.unit && s.nafn == null && t.tvofold(s.unit.service) ? t.finnaLinu(w, '', yfLys(s.unit)) : -1;
+      if (i >= 0) w[i].qty -= 1;
+      if (y >= 0) w[y].qty -= 1;
+      if (i < 0 && y < 0) toRemove++;
     });
     if (toRemove > 0) {
       // Gamla reglan (2026-05-15): af magnmestu línunni fyrst; gangi það ekki upp, hlutfallslega.
@@ -643,7 +657,24 @@
           const vsk = ny.vsk_prosenta == null ? 24 : +ny.vsk_prosenta;
           const tilBaka = !!(s.upph && s.upph.teg === t);   // aftur á upphaflegu þjónustuna → nákvæmlega fyrri lína/verð
           const ex = pickupExtras.find(x => x._thj && x._unitId === s.unit.id);
-          if (ex) {
+          // „Hleðsla + Skoðun" → yfirferð: yfirferðin er þegar rukkuð, svo hleðslan fer af (annars tvær yfirferðir). Og til baka.
+          const tvo = T.tvofold(s.unit.service), yd = tvo ? yfLys(s.unit) : null;
+          const exYf = tvo && t === 'yfirferð' && ex ? pickupExtras.find(x => x._thj && x._unitId === s.unit.id && x !== ex) : null;
+          if (tilBaka && s.upph.tekin) {
+            if (s.upph.tekin.ex) pickupExtras.unshift(s.upph.tekin.ex);
+            else if (s.upph.tekin.lina) {
+              const L0 = s.upph.tekin.lina, til = saleLinur.find(l => (+l.qty || 0) > 0 && l.desc === L0.desc && l.unit_price_ex_vat === L0.unit_price_ex_vat && (l.discount_pct || 0) === (L0.discount_pct || 0));
+              if (til) til.qty = +til.qty + 1; else saleLinur.push(Object.assign({}, L0, { qty: 1 }));
+            }
+            s.upph = null; s.ath = 'verðið fylgir valinu';
+          } else if (exYf) {
+            s.upph = { teg: d.teg, tekin: { ex } }; pickupExtras.splice(pickupExtras.indexOf(ex), 1); s.ath = 'verðið fylgir valinu';
+          } else if (tvo && !urVerki && !ex && t === 'yfirferð' && erSendSala(sale) !== true && T.finnaLinu(saleLinur, '', yd) >= 0) {
+            const h = T.finnaLinu(saleLinur, gamla, d);
+            s.upph = { teg: d.teg, tekin: { lina: h >= 0 ? Object.assign({}, saleLinur[h]) : null } };
+            if (h >= 0) { if ((+saleLinur[h].qty || 1) > 1) saleLinur[h].qty = +saleLinur[h].qty - 1; else saleLinur.splice(h, 1); }
+            s.ath = 'verðið fylgir valinu';
+          } else if (ex) {
             if (!s.upph) s.upph = { teg: d.teg, ex: { name: ex.name, unit_price_ex_vat: ex.unit_price_ex_vat, vsk_pct: ex.vsk_pct, _varaId: ex._varaId != null ? ex._varaId : null } };
             if (tilBaka && s.upph.ex) Object.assign(ex, s.upph.ex);
             else Object.assign(ex, { name: nyNafn, unit_price_ex_vat: +ny.verd_an_vsk || 0, vsk_pct: vsk, _varaId: ny.id });
@@ -704,7 +735,7 @@
       const fyrri = id => { const e = body && body.querySelector('#' + id); return e ? e.value : null; };
       const fN = fyrri('_pkc-cust-nafn'), fK = fyrri('_pkc-cust-kt'), fS = fyrri('_pkc-cust-simi');
       const curNafn = fN != null ? fN : ((sale && sale.customer_nafn) || job.customer || '');
-      const curKt = fK != null ? fK : ((sale && (sale.customer_kt || (sale.linur && sale.linur[0] && sale.linur[0].customer_kt))) || '');
+      const curKt = fK != null ? fK : ((sale && (sale.customer_kt || (sale.linur && sale.linur[0] && sale.linur[0].customer_kt) || sale._ktFelags)) || '');
       // 28.12.2026: síminn var lesinn af FYRSTA verkinu einu. Vantaði hann þar en var á systkinaverki stóð reiturinn tómur.
       let simiSystkina = '';
       try { simiSystkina = (jobsForSaleNum(parentSaleNum(job.num)) || []).map(j => j && j.phone).find(p => String(p || '').replace(/\D/g, '')) || ''; } catch (_) {}
@@ -1892,6 +1923,7 @@
         if (pi >= 0) {
           upd.parts = s.unit.parts.slice();
           upd.parts[pi] = { ...upd.parts[pi], nafn: ex.name, verd_an_vsk: ex.unit_price_ex_vat, vsk_prosenta: ex.vsk_pct, vara_id: ex._varaId != null ? ex._varaId : upd.parts[pi].vara_id };
+          if (TS() && TS().tvofold(s.unit.service)) upd.parts = upd.parts.filter((p, i) => i === pi || !erThjTaekis(p, s.unit));
         }
       }
       try {

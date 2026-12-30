@@ -15,20 +15,22 @@
   // "byrjun" and "gjald", so it failed to match the actual two-char "ar".
   // Result: cart had the line but the toggle never recognized it (stayed
   // unchecked, auto-add tried to add it again, etc.). Use a literal match.
-  const PRODUCT_NAME_RX = /byrjunargjald/i;
+  // 30.12.2026: leigan á sitt eigið byrjunargjald (pos.js samstillaLeigugjald). Þessi rofi er aðeins fyrir CO₂.
+  const PRODUCT_NAME_RX = /^(?!\s*leiga).*byrjunargjald/i;
   let _byrjunarProduct = null; // cached
 
   async function loadProduct() {
     if (_byrjunarProduct) return _byrjunarProduct;
     // Varan er þegar í flísunum í Sölu: engin bið eftir neti, svo gjaldið er komið áður en ýtt er á ÁFRAM.
     const st = window.POS && POS.getState && POS.getState();
-    const ur = st ? [].concat(st.services || [], st.products || []).filter(v => v && /byrjun/i.test(v.nafn || '') && +v.verd_an_vsk > 0 && v.virkt !== false) : [];
+    const ur = st ? [].concat(st.services || [], st.products || []).filter(v => v && /byrjun/i.test(v.nafn || '') && v.flokkur !== 'Leiga' && +v.verd_an_vsk > 0 && v.virkt !== false) : [];
     if (ur.length === 1) return (_byrjunarProduct = ur[0]);
     const sb = window.DB && window.DB.sb;
     if (!sb) return null;
     const { data } = await sb.from('vorur')
       .select('id,nafn,verd_an_vsk,vsk_prosenta')
       .ilike('nafn', '%byrjun%')
+      .not('nafn', 'ilike', 'leiga%')
       .eq('virkt', true)
       .order('nafn')
       .limit(1)

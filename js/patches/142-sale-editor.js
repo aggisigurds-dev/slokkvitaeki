@@ -494,7 +494,7 @@
     if (!host || !_sale || !_sale.num) return;
     try {
       const SB = getSB(); if (!SB) return;
-      const jr = await SB.from('verkbeidnir').select('id,num').like('num', _sale.num + '-V%').order('num');
+      const jr = await SB.from('verkbeidnir').select('id,num').or('num.eq.' + _sale.num + ',num.like.' + _sale.num + '-V%').order('num');
       const jobs = (jr && jr.data) || [];
       if (!jobs.length) return;
       const ids = jobs.map(j => j.id);
@@ -936,6 +936,12 @@
           const f = inp.dataset.f;
           const v = inp.type === 'number' ? (+inp.value || 0) : inp.value;
           _sale.linur[i][f] = v;
+          // Leiga: „2 tæki × 3 dagar“ í heitinu á aðeins við magnið sem það var skrifað fyrir (30.12.2026).
+          const lg = f === 'qty' && / · (\d+) tæki × (\d+) dag(?:ur|ar)(?= · −|$)/.exec(_sale.linur[i].desc || '');
+          if (lg && lg[1] * lg[2] !== v) {
+            _sale.linur[i].desc = _sale.linur[i].desc.replace(lg[0], '');
+            const h = tr.querySelector('input[data-f="desc"]'); if (h) h.value = _sale.linur[i].desc;
+          }
           renderTotals();   // uppfærir líka línuupphæðirnar (synaAfslaetti)
         });
       });
@@ -1519,7 +1525,7 @@
     // Áður: salan fékk nýja nafnið en verkbeiðnirnar sátu eftir með það gamla,
     // þögult, og Verkstæðið sýndi rangan kúnna. Nú er villan lesin og sögð.
     if (customerChanged && _sale.num) {
-      const casc = await SB.from('verkbeidnir').update({ customer: nafn }).like('num', _sale.num + '-V%');
+      const casc = await SB.from('verkbeidnir').update({ customer: nafn }).or('num.eq.' + _sale.num + ',num.like.' + _sale.num + '-V%');   // bert númer: tæki úr fyrirtæki (122)
       if (casc && casc.error) {
         console.warn('[sale-editor] verkbeidnir cascade:', casc.error);
         // alert en ekki Toast: ✓-toastið neðar skrifar yfir hann eftir 0 sek.
@@ -1547,7 +1553,7 @@
         const nyjar = (_sale.linur || []).filter(l => l && l._ny === true);
         nyjar.forEach(l => { delete l._ny; });
         // audit-pagination:ok — verkin einnar sölu (R-NNN-V%), fáein
-        const ex = await SB.from('verkbeidnir').select('id,num,phone,pickup,verd').like('num', _sale.num + '-V%');
+        const ex = await SB.from('verkbeidnir').select('id,num,phone,pickup,verd').or('num.eq.' + _sale.num + ',num.like.' + _sale.num + '-V%');
         // 17.09.2026: `ex.data || []` faldi lestrarvillu. Misheppnaðist SELECT-ið
         // taldist salan verkbeiðnalaus og lykkjan hér að neðan bjó til -V1, -V2 …
         // OFAN Í þær sem voru þegar til → tvítekin tæki á Verkstæði.

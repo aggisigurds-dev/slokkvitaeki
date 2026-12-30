@@ -83,7 +83,7 @@
   // Tæki einnar sölu, fersk af þjóninum. Villa kastast: tómt svar má ekki líta út eins og „engin tæki".
   async function taekiSolu(num) {
     // audit-pagination:ok — verkin einnar sölu (R-NNN-V%), fáein
-    const v = await DB.sb.from('verkbeidnir').select('id,num,customer,phone,verd,status').like('num', num + '-V%');
+    const v = await DB.sb.from('verkbeidnir').select('id,num,customer,phone,verd,status').or('num.eq.' + num + ',num.like.' + num + '-V%');
     if (v.error) throw v.error;
     v.data = (v.data || []).filter(x => x.status !== 'cancelled' && x.status !== 'eytt');
     if (!v.data.length) return [];
@@ -105,7 +105,7 @@
     n = Math.round(+n);
     if (!g || !(n >= 1)) throw new Error('Þyngdin er ógild.');
     const sama = n === g.n;   // kúturinn ber þyngdina þegar; línan á sölunni er samt borin saman og löguð beri hún annað magn
-    const num = ((/^([RK]-\d+)-V\d+$/i.exec(String(j.num || '')) || [])[1] || '').toUpperCase();
+    const num = ((/^([RK]-\d+)(?:-V\d+)?$/i.exec(String(j.num || '')) || [])[1] || '').toUpperCase();
     const S = window.Verkspjald && Verkspjald.sala;
     let s = null, upd = null, astaeda = '', eining = 0;
     if (num) {

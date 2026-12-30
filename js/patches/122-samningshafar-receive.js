@@ -41,6 +41,7 @@
   }
   function typeKeyword(type) {
     const t = String(type || '').toLowerCase();
+    if (t.includes('slang')) return 'slang';
     if (t.includes('duft')) return 'duft';
     if (t.includes('co')) return 'co';   // matches "CO₂", "co2"
     if (t.includes('léttvatn') || t.includes('vatn')) return 'vatn';
@@ -64,13 +65,15 @@
     }).filter(Boolean);
   }
   // Find one vorur row best matching all keyword filters. Returns null if no match.
+  // 30.12.2026: án þekktrar tegundar pössuðu ALLAR vörur og sú fyrsta var rukkuð (brunaslanga fékk „Léttvatnstæki 3L. hleðsla").
   function bestMatch(vorur, svcKey, typeKey, sizeKey) {
+    if (!typeKey) return null;
     const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ');
     const candidates = vorur.filter(v => {
       const n = norm(v.nafn);
       if (svcKey && !n.includes(svcKey)) return false;
       if (typeKey && !n.includes(typeKey)) return false;
-      if (sizeKey && !n.includes(sizeKey)) return false;
+      if (sizeKey && !new RegExp('(^|\\D)' + sizeKey + '(\\D|$)').test(n)) return false;   // „2" er ekki „12"
       return true;
     });
     return candidates[0] || null;
@@ -102,6 +105,9 @@
   // price gets that price instead of the standard catalog price).
   async function buildLinurFromPicked(picked, companyId) {
     const vorur = await loadVorur();
+    // Sama pörun tegundar, stærðar og þjónustu og verkspjaldið og Sókn nota (518); orðaleitin neðar er varaleið.
+    const TS = window.ThjSkipti;
+    if (TS) { try { await TS.saekja(); } catch (_) {} }
     const byProduct = new Map(); // key = vorur.id, value = { id, desc, qty, unit_price_ex_vat, vsk_pct, ... }
     const unmatched = [];
     let overrideCount = 0;
@@ -111,7 +117,9 @@
       const zKey = sizeKeyword(u.size);
       const services = serviceKeywords(s.service);
       for (const svcKey of services) {
-        const v = bestMatch(vorur, svcKey, tKey, zKey);
+        const slHl = tKey === 'slang' && svcKey === 'hleðsla';   // slanga er aðeins yfirfarin
+        if (slHl && services.includes('yfirferð')) continue;
+        const v = (TS && TS.vara(TS.lysaTaeki(u, ''), slHl ? 'yfirferð' : svcKey)) || bestMatch(vorur, slHl ? 'yfirferð' : svcKey, tKey, zKey);
         if (!v) { unmatched.push({ unit: u.serial, service: s.service }); continue; }
         const k = v.id;
         if (!byProduct.has(k)) {
@@ -225,7 +233,7 @@
       const PAGE = 1000;
       for (let from = 0; from < 20000; from += PAGE) {
         const r = await SB.from('fyrirtaeki')
-          .select('id,nafn,kennitala,simi,heimilisfang,deleted_at')
+          .select('id,nafn,kennitala,simi,heimilisfang,afslattur_pct,deleted_at')   // 30.12.2026: án afslattur_pct var afsláttur félagsins alltaf 0 hér
           .order('nafn').range(from, from + PAGE - 1);
         if (r.error || !r.data || !r.data.length) break;
         out.push(...r.data);
@@ -267,14 +275,16 @@
         service: defaultServiceFor(u)
       }));
   }
+  // Kennitala félagsins með bandstriki, eða null (vantar, staðgengill 999999-9999 eða ekki 10 tölustafir).
+  function ktFelags(kt) {
+    const h = String(kt || '').replace(/\D/g, '');
+    return h.length === 10 && h !== '9999999999' ? h.slice(0, 6) + '-' + h.slice(6) : null;
+  }
   function defaultServiceFor(u) {
-    // If next_insp is in the past or within 30 days, default to "Hleðsla + Skoðun".
-    // Otherwise plain "Hleðsla". User can override per row.
-    if (!u.next_insp) return 'Hleðsla + Skoðun';
-    const ni = new Date(u.next_insp);
-    const today = new Date(); today.setHours(0,0,0,0);
-    const in30 = new Date(today.getTime() + 30 * 86400000);
-    return (ni <= in30) ? 'Hleðsla + Skoðun' : 'Hleðsla';
+    // 30.12.2026: EIN þjónusta á tæki, eins og á söluborðinu og í rofanum Yfirferð | Hleðsla í Sótt. Áður var „Hleðsla + Skoðun"
+    // forvalið þegar skoðun var komin á tíma (eða næsta skoðun óskráð) og bæði rukkuð þegjandi. Mælt: 0 af 584 sölum af
+    // söluborðinu báru bæði á sama tæki, en 3 af 12 héðan. Valið er áfram í listanum fyrir þann sem vill það.
+    return typeKeyword(u.type) === 'slang' ? 'Skoðun' : 'Hleðsla';   // slanga er aðeins yfirfarin
   }
 
   // ── Render ───────────────────────────────────────────────────────────────
@@ -730,6 +740,7 @@
         starfsmadur: 'Verkstæði',
         customer_nafn: _selectedCompany.nafn || '',
         customer_id: _selectedCompany.id || null,
+        customer_kt: ktFelags(_selectedCompany.kennitala),   // 30.12.2026: vantaði, svo reikningurinn stóð án kennitölu
         linur,
         upphaed_an_vsk: Math.round(draftEx),
         vsk_upphaed: Math.round(draftVsk),

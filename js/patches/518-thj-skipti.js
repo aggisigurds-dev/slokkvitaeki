@@ -24,7 +24,7 @@
   const lykill = s => String(s || '').replace(BAKAD, '').replace(/\s+/g, ' ').trim().toLowerCase();
   const fl = s => {
     s = String(s || '').toLowerCase();
-    return /co2|co₂|kols[ýy]r/.test(s) ? 'co2' : /l[ée]ttvatn/.test(s) ? 'lett' : /fro[ðd]|abf/.test(s) ? 'froda' : /duft|abc/.test(s) ? 'duft' : '';
+    return /co2|co₂|kols[ýy]r/.test(s) ? 'co2' : /l[ée]ttvatn/.test(s) ? 'lett' : /fro[ðd]|abf/.test(s) ? 'froda' : /duft|abc/.test(s) ? 'duft' : /slang/.test(s) ? 'slanga' : '';
   };
   const st = s => {
     const m = /(\d+(?:[.,]\d+)?)\s*(kgr|kg|gr|g|ltr|l|ml)(?![a-záðéíóúýþæö])/i.exec(String(s || ''));
@@ -33,12 +33,18 @@
     return String(+m[1].replace(',', '.')) + (e === 'ml' ? 'ml' : e[0] === 'k' ? 'kg' : e[0] === 'l' ? 'l' : 'g');
   };
   const teg = s => /hle[ðd]sl|[áa]fyll/i.test(String(s || '')) ? 'hleðsla' : /yfirfer[ðd]/i.test(String(s || '')) ? 'yfirferð' : '';
-  const lysa = s => ({ fl: fl(s), st: st(s), teg: teg(s) });
+  const lysa = s => { const f = fl(s); return { fl: f, st: f === 'slanga' ? '-' : st(s), teg: teg(s) }; };   // slanga á enga stærð
+  // „Hleðsla + Skoðun" (tæki úr fyrirtæki, 122): rukkað á TVEIMUR línum, hleðslu og yfirferð.
+  const tvofold = s => /[+&]/.test(s || '') && /hle[ðd]sl/i.test(s) && /sko[ðd]un|yfirfer[ðd]/i.test(s);
   // Tæki (verkliður): þjónustuheitið ræður; vanti tegund eða stærð í það koma þær úr dálkum tækisins.
   const lysaTaeki = (u, nafn) => {
     const d = lysa(nafn != null ? nafn : (u && u.service));
     if (!d.fl) d.fl = fl(u && u.type);
+    // Slanga er aldrei hlaðin: „Hleðsla" ein og sér á henni er rukkuð sem yfirferð (122).
+    if (d.fl === 'slanga') { d.st = '-'; if (d.teg === 'hleðsla' && !tvofold(nafn != null ? nafn : u && u.service)) d.teg = 'yfirferð'; }
     if (!d.st) d.st = st(u && u.size);
+    if (!d.st && /^\d+([.,]\d+)?$/.test(String((u && u.size) || '').trim())) d.st = st(String(u.size).trim() + (d.fl === 'co2' || d.fl === 'duft' ? 'kg' : 'l'));   // „5" → 5 kg
+    if (!d.teg && /sko[ðd]un/i.test(String((nafn != null ? nafn : u && u.service) || ''))) d.teg = 'yfirferð';
     return d;
   };
   const sama = (a, b) => !!(a && b && a.fl && a.st && a.fl === b.fl && a.st === b.st && a.teg === b.teg);
@@ -86,5 +92,5 @@
     return i;
   }
 
-  window.ThjSkipti = { BAKAD, lykill, lysa, lysaTaeki, sama, mVsk, saekja, listi: () => LISTI, vara, varaNu, finnaLinu, skiptaLinu };
+  window.ThjSkipti = { BAKAD, lykill, lysa, lysaTaeki, tvofold, sama, mVsk, saekja, listi: () => LISTI, vara, varaNu, finnaLinu, skiptaLinu };
 })();
