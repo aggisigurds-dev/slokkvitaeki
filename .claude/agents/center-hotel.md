@@ -295,3 +295,5 @@ Síðast uppfært: 30.12.2026
 - **27.12.2026 (2)** — Plaza (193): 25 smáspennublöð með skynjurum komin í appið („🚨 Skynjarar á teikningu“) og sem PDF til Agnars. 8. hæð vantar blað; vistföng (t.d. 3/14) vantar á 2019-blöðin; teikning ≠ uppsett. Brunakerfisskýrsla 2026 var í drögum hjá manninum á staðnum sama dag — ekki opna þau til prófunar.
 - **28.12.2026** — Plaza: opin atriði (hljóðmæling, neyðarlýsing, teikningar) og nýjustu tölur eru í kúnnaminninu, C#5259–5263. Endurnýjaðu ekki PDF skýrslunnar án orða Agnars: það birtist hótelinu strax.
 - **28.12.2026** — Neyðarlýsing er í þjónustu á þremur húsum (193, 199, 200) en formleg skoðun er hvergi skráð. Staðfestingarskýrslan frá 27.12. er fyrir Þingholt Apartments (nr. 2–4), ekki hótelið (nr. 3–5): hún á ekki heima í svari við máli #2015. [C#5310] [C#5311]
+
+- **30.12.2026** — Samningsskjölin frá 28.12.2026 eru á prófíl hvers staðar (Skjöl, tegund samningur, eitt PDF á stað). Staða þeirra er í kúnnaminninu.

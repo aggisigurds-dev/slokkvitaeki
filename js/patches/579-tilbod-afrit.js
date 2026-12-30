@@ -59,7 +59,9 @@
       var o = g[n.id];
       if (!o) { ut.push(n); breytt.push(n); return; }
       if (strip(o) === strip(n)) { ut.push(n); return; }
-      if (annarKunni(o.customer, n.customer)) {
+      // Samningur um brunavarnaþjónustu (602) er bundinn við staðinn: sami staður með leiðréttu nafni er sami samningurinn.
+      var samiStadur = n.type === 'bvsamn' && +n.fid > 0 && +n.fid === +o.fid;
+      if (!samiStadur && annarKunni(o.customer, n.customer)) {
         var n2 = Object.assign({}, n, { id: (mkId || nyttId)(n), created_at: nu });
         ut.push(o); fremst.push(n2); breytt.push(n2); forkad.push({ fra: o, til: n2 });
         return;

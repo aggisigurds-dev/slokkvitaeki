@@ -897,14 +897,14 @@
   /* 30.12.2026 (Agnar: „óþarfi að hafa þjónustusamnings kassana út um allt"): samningstakkarnir (550) sem stóðu undir nafninu frá
      04.12.2026 eru nú atriði í ⋯-valmyndinni, einn á hverja þjónustu staðarins, með stöðunni í heitinu. Án þekktrar þjónustu
      stendur slökkvitækjasamningurinn. S.takki sækir stöðu samninganna við fyrsta kall, svo hausinn kallar á þetta og hún er
-     komin þegar valmyndin opnast. */
+     komin þegar valmyndin opnast.
+     Síðar sama dag (Agnar: „að komi gluggi með þessum og venjulegum"): EITT atriði, „Þjónustusamningur", sem opnar valgluggann (602).
+     Staðan í heitinu er sú sem lengst er komin; valglugginn telur upp hvern vistaðan samning. */
   function samningar(d) {
     var S = window.ThjSamningur, fid = window._currentCompanyId; if (!S || !S.opna || !fid) return [];
-    var brk = !!bkStada(d) || !!(d.vaent && d.vaent.bk), slk = !!(d.naest || d.sidast) || !brk;
-    try { if (window.ThjonustuTakkar && ThjonustuTakkar.erOkkar && ThjonustuTakkar.erOkkar(fid, 'slokkvitaeki') === true) slk = true; } catch (_) {}
-    return [].concat(slk ? ['slk'] : [], brk ? ['brk'] : []).map(function (k) {
-      return [k, S.takki(fid, k, true).replace(/<[^>]*>/g, '').replace(/^\+ /, '')];
-    });
+    S.takki(fid, 'slk', true);   // sækir stöðuna við fyrsta kall
+    var st = S.stada ? S.stada(fid) : '';
+    return [['val', 'Þjónustusamningur' + (st ? ' · ' + st : '')]];
   }
 
   /* 29.12.2026 (Agnar: „þjónustubók þarf ekki að sjást venjulega í bili, mátt færa bara inn í þrípunktinn til hægri"):
@@ -1745,6 +1745,7 @@
       if (a[0] === 'Viðskiptavinasíða (eldri)') { if (GAMLA_KUNNASIDA && window._currentCompanyId) html += '<button type="button" role="menuitem" data-i="' + i + '">Viðskiptavinasíða (eldri)</button>'; return; }
       if (a[0] === 'Bæta við þjónustu') { if (window.ThjonustuTakkar && window.ThjonustuTakkar.opnaGlugga && window._currentCompanyId) html += '<button type="button" role="menuitem" data-i="' + i + '">Bæta við þjónustu</button>'; return; }
       if (a[0] === 'Samningur') { samningar(lesa(m)).forEach(function (k) { html += '<button type="button" role="menuitem" data-i="' + i + '" data-samn="' + k[0] + '">' + k[1] + '</button>'; }); return; }
+      if (a[0] === 'Þjónustusamningur' && window.ThjSamningur) return;   /* eldra sniðmátið (94) er áfram í Bakenda; hér er valglugginn */
       if (a[0] === 'Þjónustubók') { bokKerfi(lesa(m)).forEach(function (k) { html += '<button type="button" role="menuitem" data-i="' + i + '" data-bok="' + k[0] + '">' + esc(k[1]) + '</button>'; }); return; }
       var el = sel(m, a[1]); if (!el) return;
       var t = txt(el).replace(/^[^\wÁ-ÿ]+/, '') || a[0];

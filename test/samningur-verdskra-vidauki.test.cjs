@@ -7,7 +7,8 @@ const path = require('path');
 
 const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'patches', '550-thjonustusamningar.js'), 'utf8');
 const m = /function lesaVerdskra\(txt\) \{[\s\S]*?\n  \}\n/.exec(src);
-const lesa = m ? new Function(m[0] + '\nreturn lesaVerdskra;')() : null;
+const mh = /const an_heimildar = txt => [^\n]*\n/.exec(src);   // lesararnir taka innri „(Heimild: …)" út áður en þeir lesa
+const lesa = m && mh ? new Function(mh[0] + m[0] + '\nreturn lesaVerdskra;')() : null;
 
 const CENTER = [
   'Verð — skv. samþykktum kjörum Center Hotels (Melissa M. Munguia, staðfest 03.–04.12.2026), af gildandi verðskrá Brunahólfs Slökkvitækis ehf.:',
@@ -66,8 +67,7 @@ test('samningurinn er tengdur: samantekt á síðu 1, Viðauki 1 á sér síðu,
 
 // ── þétta sniðið (aðeins prósentur) og innri „Heimild"-línan ──
 const mk = /function lesaKjor\(txt\) \{[\s\S]*?\n  \}\n/.exec(src);
-const mh = /const an_heimildar = txt => [^\n]*\n/.exec(src);
-const lesaKjor = mk ? new Function(mk[0] + '\nreturn lesaKjor;')() : null;
+const lesaKjor = mk && mh ? new Function(mh[0] + mk[0] + '\nreturn lesaKjor;')() : null;
 const anHeimildar = mh ? new Function(mh[0] + '\nreturn an_heimildar;')() : null;
 const THETT = [
   'Verð — skv. samþykktum kjörum Center Hotels (Melissa M. Munguia, staðfest 03.–04.12.2026), af gildandi verðskrá Brunahólfs Slökkvitækis ehf.:',
@@ -105,4 +105,10 @@ test('„(Heimild: …)" er tekin út úr texta sem prentast sem Sérákvæði',
   assert.strictEqual(anHeimildar('Línan.\n(Heimild: discount_tiers id 2.)\nÖnnur'), 'Línan.\nÖnnur');
   assert.strictEqual(lesaKjor('Verð — eitt.\nYfirferð: 20% afsláttur'), null, 'aðeins ein kjaralína er ekki kjarabox');
   assert.match(src, /esc\(an_heimildar\(o\.serakvaedi\)\)/, 'gamla leiðin síar Heimild-línuna');
+});
+
+test('innri heimild aftan við texta í sömu línu fer líka út, annað stendur óbreytt', () => {
+  assert.strictEqual(anHeimildar('Afsláttur 20% (Heimild: innri (tilvísun) hér)\n  (Heimild: annað)\nSkoðun í maí (fyrri hluta).'), 'Afsláttur 20%\nSkoðun í maí (fyrri hluta).');
+  const k = lesaKjor('Verð — eitt:\nYfirferð: 20% afsláttur (Heimild: innri)\nHleðsla: 15% afsláttur');
+  assert.deepStrictEqual(k.kort.map(x => [x.heiti, x.pct, x.extra]), [['Yfirferð', '20', ''], ['Hleðsla', '15', '']]);
 });

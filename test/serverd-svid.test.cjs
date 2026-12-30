@@ -111,7 +111,7 @@ test('stofnun er staðfest ÁÐUR en hópurinn verður til (175)', () => {
 // ── þjónustusamningurinn (550) ──────────────────────────────────────────────
 const s550 = les('js/patches/550-thjonustusamningar.js').replace(/\r\n/g, '\n');
 const sneid = (a, b) => s550.slice(s550.indexOf(a), s550.indexOf(b));
-const samn = new Function('window', "const iDag=()=>'2026-12-28';" + sneid('  function fyrstaLinaIFlokki(', '  // Skrifar samningaskrána. Skilar') + sneid('  function lesaKjor(', '  // Innri „(Heimild:') + 'return { byggja: byggjaSerakvaedi, lesa: lesaKjor };')(W);
+const samn = new Function('window', "const iDag=()=>'2026-12-28';" + /const an_heimildar = txt => [^\n]*\n/.exec(s550)[0] + sneid('  function fyrstaLinaIFlokki(', '  // Skrifar samningaskrána. Skilar') + sneid('  function lesaKjor(', '  // Innri „(Heimild:') + 'return { byggja: byggjaSerakvaedi, lesa: lesaKjor };')(W);
 const HOK = { slokkvitaeki: true, brunaslongur: true, brunavidvorun: true };
 test('samningur: félag á prósentum fær prósentur og sinn eigin greiðslufrest', () => {
   const t = samn.byggja(HOK, '', 'Félag A', reikna(PCT));

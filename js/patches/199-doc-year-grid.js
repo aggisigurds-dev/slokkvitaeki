@@ -1581,9 +1581,21 @@
     }
     // Senda-takkinn les þetta: nákvæmlega það sem kortið teiknaði, ekki endursíað.
     section._samnSend = {};
+    // Samningur úr forminu 602 veit sjálfur hvað hann nær yfir (samn_tegundir) og hvort hann er staðfestur (formið í tilbod_hub).
+    function samnForm(s){
+      if(s.src!=='att' || !s.a.samningsform) return null;
+      var l; try{ l=window.AppSettings && AppSettings.path && AppSettings.path('tilbod_hub'); }catch(_){ l=null; }
+      return (Array.isArray(l)?l:[]).filter(function(x){ return x && x.id===s.a.samningsform; })[0] || null;
+    }
+    function bidurSamn(s){ var f=samnForm(s); return !!f && !f.undirritadur; }
     function samnCard(kind){
       var bkc = kind==='brunakerfi', skc = kind==='slokkvikerfi';
       var items = samn.filter(function(s){
+        var teg = s.src==='att' && Array.isArray(s.a.samn_tegundir) ? s.a.samn_tegundir : null;
+        if(teg){
+          if(skc) return hasSlk && teg.indexOf('skv')>=0;
+          return teg.indexOf(bkc?'brk':'slk')>=0;
+        }
         var t=(samnLabel(s)+' '+String(s.src==='doc'?(s.d.notes||''):'')).toLowerCase();
         var erSk = hasSlk && /sl(ö|o)kkvikerfi/i.test(t);
         if(skc) return erSk;
@@ -1601,8 +1613,9 @@
       if(skc && !items.length && !fItems.length) return '';   // 23.09: samningslína slökkvikerfis sjálfgefið falin þegar enginn samningur er
       var pill, yrs='';
       if(!items.length) pill='<span class="sk-samn-pill vantar">VANTAR</span>';
+      else if(items.every(bidurSamn) && !fItems.length) pill='<span class="sk-samn-pill vantar">ÓSTAÐFESTUR</span>';
       else {
-        var lbl=items.map(function(s){return samnLabel(s);}).join(' ');
+        var lbl=items.filter(function(s){ return !bidurSamn(s); }).map(function(s){return samnLabel(s);}).join(' ');
         var m=lbl.match(/(20\d{2})\s*[–—-]\s*(20\d{2})/);
         var endY = m ? +m[2] : null;
         if(m) yrs='<span class="sk-samn-yrs">📄 '+m[1]+'–'+m[2]+'</span>';
