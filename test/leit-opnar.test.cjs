@@ -442,10 +442,10 @@ test('#15 ensureBtn keyrir tvisvar en býr hnappinn aðeins til einu sinni', asy
   assert.strictEqual(finna('gs-trigger').length, 1);
 });
 
-// ── Staðarkóði (598, 30.12.2026) ─────────────────────────────────────────────
+// ── Staðarkóði (599, 30.12.2026) ─────────────────────────────────────────────
 // „<kt> nr. <N>“ stendur á kröfunni í Payday. Leit að því fann ekkert: kennitalan ein nær oft yfir marga staði og
 // kóðinn í heild stendur í engum dálki. Nú er staðurinn sóttur á kennitölu OG númeri og stendur fremstur.
-const SRC598 = fs.readFileSync(path.join(__dirname, '..', 'js', 'patches', '598-stadarkodi.js'), 'utf8');
+const SRC599 = fs.readFileSync(path.join(__dirname, '..', 'js', 'patches', '599-stadarkodi.js'), 'utf8');
 function SBmedStadarkoda(saga) {
   const q = (tafla) => {
     const kall = { tafla, or: '', eq: null, lifandi: false };
@@ -469,7 +469,7 @@ function SBmedStadarkoda(saga) {
 test('#25 staðarkóði finnur nákvæmlega þann stað, með kóðann í undirlínunni', async () => {
   for (const q of ['410101-0010 nr. 3', '410101-0010-3', '4101010010-3']) {
     const { G, heimur, skra } = hlada();
-    vm.runInNewContext(SRC598, heimur);
+    vm.runInNewContext(SRC599, heimur);
     const saga = [];
     heimur.DB = { sb: SBmedStadarkoda(saga) };
     G.open();
@@ -485,7 +485,7 @@ test('#25 staðarkóði finnur nákvæmlega þann stað, með kóðann í undirl
 
 test('#26 kennitala ein er ekki kóði: engin staðarleit, venjulega leitin ein', async () => {
   const { G, heimur } = hlada();
-  vm.runInNewContext(SRC598, heimur);
+  vm.runInNewContext(SRC599, heimur);
   const saga = [];
   heimur.DB = { sb: SBmedStadarkoda(saga) };
   G.open();
@@ -494,7 +494,7 @@ test('#26 kennitala ein er ekki kóði: engin staðarleit, venjulega leitin ein'
   assert.strictEqual(saga.length, 7, 'sjö töflur, ein umferð: ' + saga.length);
 });
 
-test('#27 án 598 keyrir leitin óbreytt (engin staðarleit, engin villa)', async () => {
+test('#27 án 599 keyrir leitin óbreytt (engin staðarleit, engin villa)', async () => {
   const { G, heimur } = hlada();
   const saga = [];
   heimur.DB = { sb: SBmedStadarkoda(saga) };

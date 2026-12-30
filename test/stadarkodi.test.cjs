@@ -1,4 +1,4 @@
-// Staðarkóði (598): kennitala + staðarnúmer er auðkenni staðar, og leit eftir kóðanum finnur nákvæmlega þann stað (30.12.2026).
+// Staðarkóði (599): kennitala + staðarnúmer er auðkenni staðar, og leit eftir kóðanum finnur nákvæmlega þann stað (30.12.2026).
 // Keyrsla: node --test test/stadarkodi.test.cjs
 //
 // AF HVERJU: kennitalan ein greinir ekki staði í sundur (ein kennitala nær oft yfir marga staði). Kóðinn stendur á
@@ -16,13 +16,13 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const lesa = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8').replace(/\r\n/g, '\n');
-const SRC598 = lesa('js/patches/598-stadarkodi.js');
+const SRC599 = lesa('js/patches/599-stadarkodi.js');
 const SRC157 = lesa('js/patches/157-allir-vidskiptavinir.js');
 const INDEX = lesa('index.html');
 
 function hlada() {
   const window = {};
-  vm.runInNewContext(SRC598, { window });
+  vm.runInNewContext(SRC599, { window });
   return window.Stadarkodi;
 }
 
@@ -82,7 +82,7 @@ function leitaTexta(medStadarkoda) {
   assert.ok(a > 0 && b > a, '157 ber ekki lengur leitaTexta (merkin byrjun/endir vantar)');
   const ctx = {};
   ctx.window = ctx;   // eins og í vafranum: window ER hnattræna rýmið, svo `Stadarkodi` og `window.Stadarkodi` eru sami hluturinn
-  if (medStadarkoda) vm.runInNewContext(SRC598, ctx);
+  if (medStadarkoda) vm.runInNewContext(SRC599, ctx);
   vm.runInNewContext(SRC157.slice(a, b) + '\n;this.leitaTexta = leitaTexta;', ctx);
   return ctx.leitaTexta;
 }
@@ -113,17 +113,17 @@ test('157: kóði sem er ekki í röðunum fellur í venjulegu leitina (og finnu
   assert.deepEqual(f(LISTI, '410101-0010-9'), []);
 });
 
-test('157: án 598 hagar leitin sér nákvæmlega eins og áður', () => {
+test('157: án 599 hagar leitin sér nákvæmlega eins og áður', () => {
   const f = leitaTexta(false);
   assert.deepEqual(f(LISTI, '410101-0010').map((c) => c.id), [11, 12, 13]);
   assert.deepEqual(f(LISTI, 'hafnargata').map((c) => c.id), [12, 13]);
   assert.deepEqual(f(LISTI, '410101-0010-3'), [], 'gamla hegðunin: kóðinn finnst ekki');
 });
 
-test('157 kallar á leitaTexta og 598 er hlaðin á undan báðum notendum sínum', () => {
+test('157 kallar á leitaTexta og 599 er hlaðin á undan báðum notendum sínum', () => {
   assert.match(SRC157, /if \(search\) result = leitaTexta\(result, search\);/);
-  const i598 = INDEX.indexOf('/js/patches/598-stadarkodi.js');
-  assert.ok(i598 > 0, '598 vantar í index.html');
-  assert.ok(i598 < INDEX.indexOf('/js/patches/56-global-search.js'), '598 á að hlaðast á undan 56');
-  assert.ok(i598 < INDEX.indexOf('/js/patches/157-allir-vidskiptavinir.js'), '598 á að hlaðast á undan 157');
+  const i599 = INDEX.indexOf('/js/patches/599-stadarkodi.js');
+  assert.ok(i599 > 0, '599 vantar í index.html');
+  assert.ok(i599 < INDEX.indexOf('/js/patches/56-global-search.js'), '599 á að hlaðast á undan 56');
+  assert.ok(i599 < INDEX.indexOf('/js/patches/157-allir-vidskiptavinir.js'), '599 á að hlaðast á undan 157');
 });

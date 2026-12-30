@@ -1,4 +1,4 @@
-/* === STAÐARKÓÐI (598) — 30.12.2026 ==========================================
+/* === STAÐARKÓÐI (599) — 30.12.2026 ==========================================
  *
  * Staðurinn er einingin (docs/GAGNALIKAN.md R1): kennitala + staðarnúmer. Kennitalan ein svarar „hver borgar“,
  * ekki „hvar unnum við“ — ein kennitala nær oft yfir marga staði. Kóðinn „410101-0010-3“ er mannlesanlega hliðin

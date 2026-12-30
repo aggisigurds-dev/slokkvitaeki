@@ -384,7 +384,7 @@
     const like = q.trim().replace(/[%,()*"']/g, ' ').split(/\s+/).filter(Boolean).join('%');
     if (!like) { renderResults(''); return; }
     // 30.12.2026: staðarkóði („410101-0010-3“ eða „410101-0010 nr. 3“, eins og stendur á kröfunni í Payday) finnur
-    // nákvæmlega þann stað (598 Stadarkodi). Textaleitin hér að neðan gerir það aldrei: kennitalan ein nær oft yfir
+    // nákvæmlega þann stað (599 Stadarkodi). Textaleitin hér að neðan gerir það aldrei: kennitalan ein nær oft yfir
     // marga staði og kóðinn í heild stendur í engum dálki. Sótt samhliða hinum töflunum, sama keyrsluvörn.
     const kodi = (window.Stadarkodi && Stadarkodi.thatta) ? Stadarkodi.thatta(q) : null;
     const kodaLeit = kodi

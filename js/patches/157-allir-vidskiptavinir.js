@@ -438,7 +438,7 @@
   /* leitaTexta:byrjun */
   // Frjáls textaleit í listanum. `search` er þegar klippt og í lágstöfum.
   // 30.12.2026: staðarkóði („410101-0010-3“ eða „410101-0010 nr. 3“, eins og stendur á kröfunni í Payday) finnur
-  // nákvæmlega þann stað (598 Stadarkodi). Kennitalan ein gerði það aldrei: hún nær oft yfir marga staði, og kóðinn
+  // nákvæmlega þann stað (599 Stadarkodi). Kennitalan ein gerði það aldrei: hún nær oft yfir marga staði, og kóðinn
   // sjálfur fannst ekki því ellefu tölustafir passa við enga kennitölu. Finnist kóðinn ekki í röðunum sem sían
   // sýnir tekur venjulega leitin við.
   // NB: kennitöluleitin ber saman tölustafi beggja megin. Séu engir tölustafir í leitinni yrði strengurinn tómur
