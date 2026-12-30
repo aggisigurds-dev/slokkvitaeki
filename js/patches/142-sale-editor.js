@@ -1052,7 +1052,7 @@
   // 30.12.2026 (Agnar: „þurfti að setja eftirá Vegna einhvers"): „Vegna"-textinn er línurnar FREMST í athugasemdir, á undan fyrstu innri
   // færslu. Athugasemd úr „+ Bæta við" fær tímastimpil og payday-push klippir allt frá honum (hreinsaNotu), svo hún kemst aldrei á kröfuna.
   /* vegna:byrjun */
-  const INNRI_FAERSLA = /^\s*(?:\[|Kt[:.]|Greiðsla:|Viðbót:|Afsláttur|Ekki afhent:|Athugasemd:|Drög\s*[—–-]\s*bíður|[⚠❗\s]*ÓGREITT)/i;
+  const INNRI_FAERSLA = /^\s*(?:\[|Kt[:.]|Greiðsla:|Viðbót:|Afsláttur[^:\n]{0,24}:|Ekki afhent:|Athugasemd:|Drög\s*[—–-]\s*bíður|[⚠❗\s]*ÓGREITT)/i;
   function vegnaHlutar(a) {
     const l = String(a == null ? '' : a).replace(/\r/g, '').replace(/[ \t]*(\[(?:Sótt|20\d\d-\d\d-\d\d))/g, '\n$1').split('\n').filter(x => x.trim() !== '');
     const i = l.findIndex(x => INNRI_FAERSLA.test(x));

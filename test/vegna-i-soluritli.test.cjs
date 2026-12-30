@@ -32,6 +32,11 @@ test('orðið „Vegna" er á reikningnum fyrir og tvítekst ekki', () => {
   assert.equal(V.vegnaI('', 'vegna: tjóns í Prófgötu'), 'tjóns í Prófgötu');
   assert.equal(V.vegnaI('', 'Vegnasvið, beiðni 4'), 'Vegnasvið, beiðni 4');
 });
+test('texti sem byrjar á orðinu „Afsláttur" er „Vegna", ekki innri færsla (hún ber tvípunkt)', () => {
+  const a = V.vegnaI('Afsláttur við afhendingu: 10% (−500 kr)', 'Afsláttur samkvæmt samningi');
+  assert.equal(V.vegnaUr(a), 'Afsláttur samkvæmt samningi');
+  assert.equal(V.vegnaI(a, 'beiðni 4'), 'beiðni 4\nAfsláttur við afhendingu: 10% (−500 kr)');
+});
 test('reiturinn sýnir það sem er fyrir, og aðeins það', () => {
   assert.equal(V.vegnaUr('ársskoðunar í júlí\n[2026-12-30 11:32] innri nóta'), 'ársskoðunar í júlí');
   assert.equal(V.vegnaUr('Kt: 111111-1119\n[Sótt 2026-07-17]'), '');
