@@ -701,7 +701,7 @@
       // Afgreiðsla: biðröð vinstra megin, spjald hægra megin.
       '.sj-grid{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);align-items:start}',
       '.sj-ql{display:flex;flex-direction:column;border-right:1px solid ' + LINE + ';max-height:78vh;overflow:auto}',
-      '.sj-q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;min-height:44px;padding:10px 14px;border:0;border-bottom:1px solid #e7ecf3;background:#fff;color:' + INK + ';text-align:left;cursor:pointer;font-family:Poppins,system-ui,sans-serif}',
+      '.sj-q{display:grid;flex:0 0 auto;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;min-height:44px;padding:10px 14px;border:0;border-bottom:1px solid #e7ecf3;background:#fff;color:' + INK + ';text-align:left;cursor:pointer;font-family:Poppins,system-ui,sans-serif}',
       '.sj-q:hover{background:#f6f9fd}.sj-q[aria-current="true"]{background:#eef3fb;box-shadow:inset 3px 0 0 #ff6702}',
       '.sj-qt{grid-column:1/-1;font:600 12px/1.2 Poppins,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#c2410c}',
       '.sj-qm{min-width:0;font:13.5px/1.35 Poppins,system-ui,sans-serif;color:' + INK2 + '}.sj-qa{font-weight:600;color:' + INK + ';margin-right:6px}.sj-qx{overflow-wrap:anywhere}',
@@ -762,7 +762,7 @@
     ].join('\n');
   }
 
-  window.Stjornstod = { virkt, stilla, css, html, smellur, flipi, tilDagskrar, fleira: () => S.fleira, S, version: '553e' };
+  window.Stjornstod = { virkt, stilla, css, html, smellur, flipi, tilDagskrar, fleira: () => S.fleira, S, version: '553f' };
   // 13.12.2026 — þessi skrá hlaðst á eftir 368: standi borðið þegar opið (beint #bord) er teiknað aftur strax.
   if (window.Thjonustubord5) window.Thjonustubord5.render();
 })();

@@ -36,3 +36,12 @@ test('sjálfsókn myndar bíður eftir raunverulegum lestri stillinga svo hún y
   assert.match(f, /AppSettings\.serverRead\(\)/); assert.ok(!/AppSettings\.isLoaded/.test(f));
   assert.ok(f.indexOf('r.status >= 500') > 0 && f.indexOf('r.status >= 500') < f.indexOf('await vistaEngin('), 'hafnað kall eða þjónsvilla er ekki „engin mynd"');
 });
+// 30.12.2026
+test('samningar eru í ⋯-valmyndinni en ekki undir nafninu', () => {
+  assert.ok(!/samningsTakkar|class="p2-samn/.test(s500));
+  const v = s500.slice(s500.indexOf('function valmynd('), s500.indexOf('function smellur('));
+  assert.match(v, /data-samn=/); assert.match(v, /ThjSamningur\.opna\(/);
+});
+test('fliparnir standa alltaf neðan við spjöldin og húsið', () => {
+  for (const [id, n] of [['p2-kpi', 2], ['p2-glugg', 3], ['p2-flipar', 6]]) assert.ok(s500.includes('#' + id + '{order:' + n + '!important}'), id);
+});

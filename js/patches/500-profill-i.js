@@ -114,8 +114,9 @@
     M + '{display:flex!important;flex-direction:column}' +
     G + ' > *{flex:none!important;min-height:0}' +
     G + ' > #p2-haus,' + G + ' > #p2-msimi,' + G + ' > #p2-kpi,' + G + ' > #p2-glugg,' + G + ' > #p2-samsk,' + G + ' > #p2-teikn,' + G + ' > #p2-adrar{overflow:visible!important}' +
-    G + ' > #p2-haus,' + G + ' > #p2-msimi{order:1}' + G + ' > #p2-kpi{order:2}' + G + ' > #p2-glugg{order:3}' + G + ' > .co-banner{order:4}' +
-    G + ' > #p2-samsk,' + G + ' > ._samskipti-host{order:5}' + G + ' > #p2-flipar{order:6}' + G + ' > #p2-teikn{order:7}' + G + ' > #p2-adrar{order:8}' + G + ' > #p2-bygg{order:8}' +
+    /* 30.12.2026 (Agnar, skjámynd: fliparnir stóðu fyrir ofan spjöldin): röðin er föst — haus, spjöld, húsið, samskipti og SVO fliparnir. */
+    G + ' > #p2-haus,' + G + ' > #p2-msimi{order:1!important}' + G + ' > #p2-kpi{order:2!important}' + G + ' > #p2-glugg{order:3!important}' + G + ' > .co-banner{order:4!important}' +
+    G + ' > #p2-samsk,' + G + ' > ._samskipti-host{order:5!important}' + G + ' > #p2-flipar{order:6!important}' + G + ' > #p2-teikn{order:7!important}' + G + ' > #p2-adrar{order:8!important}' + G + ' > #p2-bygg{order:8!important}' +
     G + ' > [data-p2t]:not(#p2-teikn):not(#p2-adrar):not(#p2-bygg){order:9}' + G + ' > *:not([id^="p2-"]):not(.co-banner):not(._samskipti-host):not([data-p2t]){order:10}' +
     G + ' > div:first-child{display:none!important}' +
     G + ' > .co-banner:not(.p2-open){display:none!important}' +
@@ -171,7 +172,6 @@
     '#companies-main .p2-haus .p2-thjonustustada :is(.p2-skod,.p2-merkid){padding:7px 10px;gap:6px;min-width:0}' +
     '#companies-main .p2-haus .p2-thjonustustada :is(.p2-skod,.p2-merkid) b{font-size:15px}' +
     '#companies-main .p2-haus .p2-thjonustustada small{overflow-wrap:anywhere}' +
-    '#companies-main .p2-haus .p2-samn ._svc-sam{max-width:100%}' +
     '#companies-main .p2-til.p2-gr{color:#fff;background:' + GRAENN + ';outline:1px solid rgba(52,168,98,.55)}' +
     '#companies-main .p2-til:hover{filter:brightness(1.1)}' +
     '#companies-main .p2-mono{width:42px;height:42px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font:800 18px ' + SERIF + ';background:linear-gradient(145deg,#0d0102 0%,#380506 20%,#6c0d10 43%,#971515 53%,#420607 74%,#100102 100%)}' +
@@ -894,13 +894,17 @@
   function kv(k, v, bekkur) { return v ? '<div class="p2-kv' + (KV_BREID[k] ? ' p2-br' : '') + (v === '—' ? ' p2-tom' : '') + '"><span class="k">' + esc(k) + '</span><span class="v' + (bekkur || '') + '">' + v + '</span></div>' : ''; }
   var HAK = '<span class="p2-ck"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>';
 
-  /* 04.12.2026 (Agnar: „I went in center hotels Arnarhvoll but I see no button under the name"): sömu samningstakkar og í
-     listunum (550), undir nafninu — einn á hverja þjónustu staðarins. Án þekktrar þjónustu stendur slökkvitækjatakkinn. */
-  function samningsTakkar(d) {
-    var S = window.ThjSamningur, fid = window._currentCompanyId; if (!S || !fid) return '';
+  /* 30.12.2026 (Agnar: „óþarfi að hafa þjónustusamnings kassana út um allt"): samningstakkarnir (550) sem stóðu undir nafninu frá
+     04.12.2026 eru nú atriði í ⋯-valmyndinni, einn á hverja þjónustu staðarins, með stöðunni í heitinu. Án þekktrar þjónustu
+     stendur slökkvitækjasamningurinn. S.takki sækir stöðu samninganna við fyrsta kall, svo hausinn kallar á þetta og hún er
+     komin þegar valmyndin opnast. */
+  function samningar(d) {
+    var S = window.ThjSamningur, fid = window._currentCompanyId; if (!S || !S.opna || !fid) return [];
     var brk = !!bkStada(d) || !!(d.vaent && d.vaent.bk), slk = !!(d.naest || d.sidast) || !brk;
     try { if (window.ThjonustuTakkar && ThjonustuTakkar.erOkkar && ThjonustuTakkar.erOkkar(fid, 'slokkvitaeki') === true) slk = true; } catch (_) {}
-    return '<div class="p2-samn" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' + (slk ? S.takki(fid, 'slk', true) : '') + (brk ? S.takki(fid, 'brk', true) : '') + '</div>';
+    return [].concat(slk ? ['slk'] : [], brk ? ['brk'] : []).map(function (k) {
+      return [k, S.takki(fid, k, true).replace(/<[^>]*>/g, '').replace(/^\+ /, '')];
+    });
   }
 
   /* 29.12.2026 (Agnar: „þjónustubók þarf ekki að sjást venjulega í bili, mátt færa bara inn í þrípunktinn til hægri"):
@@ -915,6 +919,7 @@
   }
 
   function haus(d) {
+    samningar(d);   // stöðurnar sóttar fyrir ⋯
     var skS = d.naest ? (d.utrunnin ? 'rd' : 'ok') : '';
     var skTxt = d.utrunnin ? d.utrunnin + ' útrunnin' : 'Í lagi';
     var skod = (d.naest || d.sidast)
@@ -929,7 +934,7 @@
       (d.kt ? '<span>kt. ' + esc(d.kt) + (d.stadurNr ? ' ' + esc(d.stadurNr) : '') + '</span>' : '') +
       d.tenglar.map(function (a) { return '<a class="p2-merki" href="' + esc(a.href) + '" target="_blank" rel="noopener" title="' + esc(a.title) + '">' + esc(a.t) + '</a>'; }).join('') +
       (d.gatt && d.gatt.href ? '<a class="p2-merki" href="' + esc(d.gatt.href) + '" target="_blank" rel="noopener" title="Opna gáttina á þessa eign">' + esc(d.gatt.t) + '</a>' : '') +
-      (d.plata ? '<span class="p2-plata" data-st="' + esc(d.plata.st) + '">' + esc(d.plata.t) + '</span>' : '') + '</div>' + samningsTakkar(d) + '</div>' +
+      (d.plata ? '<span class="p2-plata" data-st="' + esc(d.plata.st) + '">' + esc(d.plata.t) + '</span>' : '') + '</div></div>' +
       '<div class="p2-haus-adgerdir"><button type="button" class="p2-til" data-p2="breyta">Breyta</button><button type="button" class="p2-til" data-p2="meira" aria-label="Fleiri aðgerðir" aria-haspopup="menu">⋯</button></div>' +
       (stodur ? '<div class="p2-thjonustustada">' + stodur + '</div>' : '');
     return lh;
@@ -1720,6 +1725,7 @@
       /* 30.11.2026 (Agnar: „hafa í 3 punkta glugganum líka bæta við þjónustu"): þjónusturöndin (534) er farin af
          prófílnum — virku þjónusturnar standa í kennitölulínunni og þeim er breytt hér, í glugga sem 534 á. */
       ['Bæta við þjónustu', '#companies-main'],
+      ['Samningur', '#companies-main'],
       ['Þjónustusamningur', '.b405-mi-samn .b405-orig, .b405-orig'],
       ['Nýtt', '._co-nytt-toggle'],
       ['Taka úr þjónustu / Setja í þjónustu', '._co-svc-toggle'],
@@ -1738,6 +1744,7 @@
       if (a[0] === 'Gamla útlitið') { html += '<hr><button type="button" role="menuitem" data-i="' + i + '">Skipta yfir í gamla útlitið</button>'; return; }
       if (a[0] === 'Viðskiptavinasíða (eldri)') { if (GAMLA_KUNNASIDA && window._currentCompanyId) html += '<button type="button" role="menuitem" data-i="' + i + '">Viðskiptavinasíða (eldri)</button>'; return; }
       if (a[0] === 'Bæta við þjónustu') { if (window.ThjonustuTakkar && window.ThjonustuTakkar.opnaGlugga && window._currentCompanyId) html += '<button type="button" role="menuitem" data-i="' + i + '">Bæta við þjónustu</button>'; return; }
+      if (a[0] === 'Samningur') { samningar(lesa(m)).forEach(function (k) { html += '<button type="button" role="menuitem" data-i="' + i + '" data-samn="' + k[0] + '">' + k[1] + '</button>'; }); return; }
       if (a[0] === 'Þjónustubók') { bokKerfi(lesa(m)).forEach(function (k) { html += '<button type="button" role="menuitem" data-i="' + i + '" data-bok="' + k[0] + '">' + esc(k[1]) + '</button>'; }); return; }
       var el = sel(m, a[1]); if (!el) return;
       var t = txt(el).replace(/^[^\wÁ-ÿ]+/, '') || a[0];
@@ -1766,6 +1773,7 @@
          Aðgerðir sem skrifa (Taka úr þjónustu, Eyða) spyrja sjálfar með Confirm inni í sínu falli — óbreytt.
          Póstafrit er enn bundið takkanum sjálfum í 199 (staðan býr á honum) og er því eina atriðið sem smellir á hann. */
       var fid = window._currentCompanyId, W = window;
+      if (a[0] === 'Samningur') { W.ThjSamningur.opna(+fid, b.getAttribute('data-samn')); return; }
       if (a[0] === 'Þjónustubók') { W.Thjonustubok.opna(+fid, b.getAttribute('data-bok')); return; }
       var BEINT = {
         'Þjónustusamningur': W.DocTemplates && W.DocTemplates.openForCompany && function () { W.DocTemplates.openForCompany(+fid); },

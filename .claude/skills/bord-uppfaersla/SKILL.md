@@ -122,7 +122,8 @@ reikningur eða sama spurning telst TVÍTAK. Mál sem stendur eftir hjá Agnari 
 1. Keyrðu grunnmælinguna úr skrefi 0 aftur → „EFTIR". FYRIR − lokað = EFTIR; stemmi það ekki, finndu hvers vegna.
 2. Skrif lesið til baka er ekki birting: athugaðu á borðinu (eða `node tools/combo-yfirlit.cjs`) að teljararnir hafi
    hreyfst. Geymd mál og falin mál teljast ekki opin.
-3. `node tools/audit-skorun-lista.cjs` — EXIT lesið sér.
+3. `node --require ./tools/_sb-preload.cjs tools/audit-skorun-lista.cjs` — EXIT lesið sér. Án `--require` svarar grunnurinn 401 (vörðurinn skráir sig
+   ekki inn sjálfur nema um `audit-all.cjs`; mælt 30.12.2026). Sé aðalmappan á eftir master: keyra úr fersku `git worktree`.
 
 ## Skil til Agnars (hann skimar)
 ```
