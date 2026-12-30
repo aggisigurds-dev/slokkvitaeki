@@ -129,8 +129,9 @@ const keyraVord = (a, ms) => new Promise((ja, nei) => {
   b.stdin.end();   // vörður sem læsi stdin á að fá lok, ekki bíða
 });
 /* 30.12.2026 — MEST ÞRÍR Í EINU. Áður keyrðu verðirnir (152) hver á eftir öðrum, svo einn sem rann út á tíma (60 s + 180 s í
- * endurkalli) hélt öllum hinum: audit-daudar-siur gerði það 95 sinnum fram til 24.12. Þrír, ekki fleiri: gagnaverðirnir spyrja
- * grunninn mest þriggja spurninga í einu hver (_lettsokn.cjs) og fjórar vélar geta keyrt þetta samtímis. AUDIT_SAMHLIDA=1 keyrir
+ * endurkalli) hélt öllum hinum: audit-daudar-siur gerði það 95 sinnum fram til 24.12. GAGNAVÖRÐUR ER ALDREI NEMA EINN Í EINU:
+ * fjórar CI-keyrslur lentu á sömu mínútu kl. 13:49 sama dag og grunnurinn svaraði appinu á 22–27 s með 500-villum. Kóðaverðirnir
+ * snerta ekki grunninn og fylla hinar brautirnar, svo heildartíminn er sá sami. AUDIT_SAMHLIDA=1 keyrir
  * eins og áður. Línurnar prentast áfram í stafrófsröð. */
 const SAMHLIDA = Math.max(1, +process.env.AUDIT_SAMHLIDA || Math.min(3, require('os').cpus().length - 1));
 async function einnVordur(a) {
@@ -148,7 +149,8 @@ async function einnVordur(a) {
 }
 (async () => {
 const tilbuid = new Map();
-let naest = 0, prentad = 0;
+const bidrod = audits.map((a, i) => ({ i, net: notarNet(a) }));
+let netIGangi = false, prentad = 0;
 const prenta = () => {
   for (; prentad < audits.length && tilbuid.has(prentad); prentad++) {
     const n = tilbuid.get(prentad), ok = n.stada === 'graent';
@@ -158,7 +160,17 @@ const prenta = () => {
   }
 };
 await Promise.all(Array.from({ length: Math.min(SAMHLIDA, audits.length) }, async () => {
-  while (naest < audits.length) { const i = naest++; tilbuid.set(i, await einnVordur(audits[i])); prenta(); }
+  // Braut hættir þegar aðeins gagnaverðir eru eftir og einn er í gangi: brautin sem keyrir hann klárar þá.
+  for (;;) {
+    let k = netIGangi ? -1 : bidrod.findIndex(v => v.net);
+    if (k < 0) k = bidrod.findIndex(v => !v.net);
+    if (k < 0) return;
+    const [v] = bidrod.splice(k, 1);
+    if (v.net) netIGangi = true;
+    tilbuid.set(v.i, await einnVordur(audits[v.i]));
+    if (v.net) netIGangi = false;
+    prenta();
+  }
 }));
 const haegir = nidurstodur.filter(n => n.ms > 20000).sort((a, b) => b.ms - a.ms).slice(0, 3);
 if (haegir.length) console.log('\n⏱ Hægir verðir: ' + haegir.map(n => n.audit + ' ' + Math.round(n.ms / 1000) + ' s').join(' · '));
