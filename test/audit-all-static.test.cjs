@@ -120,12 +120,14 @@ test('hægur vörður tefur ekki hina: þrír keyra í einu og línurnar koma sa
 
 test('kreditvörður: „ný útgáfa R-…" skýrir kredit meðan nýi reikningurinn stendur', () => {
   const { skyra } = require(path.join(TOOLS, 'audit-kredit-an-endurgerdar.cjs'));
-  const grunnur = { status: 'final', hidden: false, customer_id: 1, customer_kt: 'A', linur: [{ desc: 'Skoðun', qty: 59 }], created_at: '2026-12-17' };
+  const grunnur = { status: 'final', hidden: false, customer_id: 1, customer_kt: 'A', samtals: 100, linur: [{ desc: 'Skoðun', qty: 59 }], created_at: '2026-12-17' };
   const g = { ...grunnur, id: 1, num: 'R-1' };
   const n = { ...grunnur, id: 2, num: 'R-2', linur: [{ desc: 'Skoðun', qty: 49 }], created_at: '2026-12-29' };
   const k = { ...grunnur, id: 3, num: 'R-3', is_credit: true, credit_of: 1, athugasemdir: 'Kreditfærsla: Leiðrétting — ný útgáfa R-2' };
   const nyjar = [{ num: 'R-1', kredit_num: 'R-3' }];
   assert.strictEqual(skyra(nyjar, [g, n, k]).get('R-1|R-3'), 'endurgerður sem R-2');
+  assert.strictEqual(skyra(nyjar, [g, { ...n, samtals: 10 }, k]).size, 0, 'tíundi hluti upphæðarinnar er ekki endurgerð');
+  assert.strictEqual(skyra(nyjar, [{ ...g, customer_kt: null }, { ...n, customer_kt: null }, k]).size, 0, 'tóm kennitala er ekki sama kennitala');
   assert.strictEqual(skyra(nyjar, [g, { ...n, status: 'drog' }, k]).size, 0, 'drög eru ekki reikningur');
   assert.strictEqual(skyra(nyjar, [g, n, k, { ...k, id: 4, num: 'R-4', credit_of: 2 }]).size, 0, 'nýi reikningurinn var líka bakfærður');
 });

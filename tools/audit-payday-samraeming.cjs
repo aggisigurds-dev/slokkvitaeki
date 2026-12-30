@@ -29,10 +29,10 @@ const KVITTAD = {
   'T3:R-000466': 'prufa 104 kr (Agnar Sigurðsson)',
   'T3:R-000328': 'tvískráning R-000377 (sama hleðsla, greidd í Payday nr. 10)',
   // 30.12.2026: greitt með millifærslu eða á eldri kröfu, svo Payday veit ekki af greiðslunni. Hver innborgun lesin í bok_bankafaerslur.
-  'T3:R-000312': 'greitt í banka 29.09.2026, 14.280 kr með tilvísun 93',
-  'T3:R-000737': 'greitt í banka 22.10.2026 með tilvísun 276 — ATH þrjár innborganir sama dag, sjá verk 3918deb9',
-  'T3:R-000890': 'greitt í banka 21.09.2026, 45.178 + 11.261 = 56.439 kr með innheimtukostnaði',
-  'T3:R-001071': 'greitt í banka 20.11.2026, 114.050 kr með tilvísun 369',
+  'T3:R-000312': 'greitt í banka 29.09.2026 með tilvísun 93',
+  'T3:R-000737': 'greitt í banka 22.10.2026 með tilvísun 276 — líklega ofgreitt, sjá verk 3918deb9 lið 45',
+  'T3:R-000890': 'greitt í banka 21.09.2026 í tvennu lagi, með innheimtukostnaði',
+  'T3:R-001071': 'greitt í banka 20.11.2026 með tilvísun 369',
   'T4:R-000603': 'mál #891 — Agnar hafnaði endurgreiðslu 11.09',
   'T4:R-000647': 'viðbót eftir að reikningur fór — aldrei rukka mismun eftir á (Agnar 11.09)',
   'T4:R-000690': 'viðbót eftir að reikningur fór — aldrei rukka mismun eftir á (Agnar 11.09)',
@@ -49,6 +49,7 @@ const KVITTAD = {
   'T5:R-001018': 'Agnar 11.10.2026: „Þessi reikningur er bara dauður. Þau voru hætt í þjónustu" — mál #1151. Félagið er_i_thjonustu=false, borði „hættir í þjónustu"; R-001018 bakfærð með R-001092, enginn nýr reikningur á að fara.',
   'T5:R-000716': 'mál #986 — Þangbakki 8-10: ný bankakrafa (Eignaumsjón greiðir)',
   'T5:R-000310': 'mál #771 — Prinsinn Mjódd: rétt kennitala óþekkt',
+  'T5:R-001663': 'mál #1970 — rétti greiðandinn er ófundinn (félagið var flutt úr húsinu)',
   'T5:R-000866': 'í staðinn kom minni reikningur R-000873 (23.391 kr, sendur í Payday nr. 251) — „þurfti einungis að yfirfara tæki"',
 };
 

@@ -85,10 +85,11 @@ const ALLOW = [
   [/eq\(\s*['"]doc_type['"]\s*,\s*['"]samningur['"]/, 'samningar — 360 raðir ALLS í customer_documents (274); VEX — mælt í hverri keyrslu í audit-rodafjoldi'],
   // 30.12.2026 — hver MÆLD sama dag; vörðurinn stóð í 42 af því þessar 32 eru afmarkaðar á annan hátt en hann þekkti.
   [/\.eq\(\s*['"](num|invoice_number|reikningur_nr|credit_of|kredit_a)['"]/, 'einn reikningur eða kreditnótur hans'],
-  [/\.or\(\s*['"](num|kredit_a)\.eq\.['"]/,    'einn reikningur eða verkbeiðni og viðbætur hennar'],
+  [/\.or\(\s*['"]num\.eq\.['"]\s*\+\s*[\w.$]+\s*\+\s*['"],num\.like\.['"]\s*\+\s*[\w.$]+\s*\+\s*['"]-V%['"]\s*\)|\.or\(\s*['"]kredit_a\.eq\.['"]\s*\+\s*\w+\s*\+\s*\(s \? ['"],credit_of\.eq\.['"]/, 'einn reikningur eða verkbeiðni og viðbætur hennar'],
   [/\.like\(\s*['"](num|krafa_note)['"]\s*,\s*(parentNum|upphaf|['"]Leiðrétting á )/, 'framhald EINNAR sölu eða beiðni'],
-  [/\.eq\(\s*['"](customer|customer_id|company_id|co_id|job_id|dropoff)['"]/, 'einn viðskiptavinur, staður, verk eða dagur — mest 65 raðir'],
-  [/\.eq\(\s*['"]status['"]\s*,\s*['"]ready['"]/, 'verk sem bíða afhendingar = 29 raðir'],
+  [/^\.from\(\s*['"]verkbeidnir['"][\s\S]*\.eq\(\s*['"](customer|dropoff)['"]/, 'verkbeiðnir eins viðskiptavinar eða dags — mest 65 raðir'],
+  [/^\.from\(\s*['"](teikning_takn|year_factcheck|verklidur)['"][\s\S]*\.eq\(\s*['"](company_id|co_id|job_id)['"]/, 'einn staður eða eitt verk — mest 50 raðir'],
+  [/^\.from\(\s*['"]verkbeidnir['"][\s\S]*\.eq\(\s*['"]status['"]\s*,\s*['"]ready['"]/, 'verk sem bíða afhendingar = 29 raðir'],
   [/lysing\.ilike\.%brunakerf/,               'reikningslínur um brunakerfi = 49 raðir'],
   [/\.in\(\s*['"]id['"]\s*,\s*\[/,           'talin auðkenni'],
   [/\.in\(\s*['"]kennitala['"]\s*,\s*\[\.\.\.new Set/, 'kennitölur eins skannaðs miða'],
@@ -211,6 +212,7 @@ for (const f of files) {
     const ctx = pre + seg;
     if (/\.(insert|update|upsert|delete)\(/.test(seg)) continue;             // skriftir
     if (/\.range\(|\.limit\(|maybeSingle\(|\.single\(/.test(ctx)) continue;  // afmarkað — .limit(N>1000) grípur FAST-reglan neðar
+    if (/\ball\(\(\)=>sb$/.test(pre) && /async function all\(build\)\{[^\n]*build\(\)\.range\(/.test(src)) continue; // eigin síðuskiptir (thjonustusaga-profile)
     if (/fetchAll\s*\(/.test(pre)) continue;                                 // vafið í fetchAll
     // Handvirk undanþága: settu  // audit-pagination:ok — <ástæða>  beint fyrir ofan
     // fyrirspurn sem er afmörkuð í ÖÐRU skrefi (t.d. q = q.eq(...) síðar).

@@ -167,8 +167,8 @@ async function confirmedInvoicePairs(docs) {
   if (!an.length) console.log('  --  öll hótelin eiga eigin reikning 2024–2026 — engin sviðsmynd til að prófa leka milli staða (ekki villa)');
   else {
     const kveikt = await confirmedInvoicePairs(an.flatMap(c => [...years].map(y => ({ fyrirtaeki_id: c.id, year: y }))));
-    const solur = new Set((await pageAll('solur?customer_id=in.(' + an.map(c => c.id).join(',') + ')&select=customer_id&order=id')).map(s => String(s.customer_id)));
-    const lekar = [...kveikt].filter(k => !solur.has(k.split(':')[0]));
+    const solur = new Set((await pageAll('solur?customer_id=in.(' + an.map(c => c.id).join(',') + ')&status=eq.final&select=customer_id,created_at&order=id')).map(s => s.customer_id + ':' + String(s.created_at).slice(0, 4)));
+    const lekar = [...kveikt].filter(k => !solur.has(k));
     if (lekar.length) fail('v_uttekt_ar telur reikning á hóteli sem á engan: ' + lekar.join(', ') + ' — reikningur systurhótels lekur milli staða.');
     console.log('  OK  ' + an.length + ' hótel án eigin reiknings — enginn reikningur lekur frá systurhóteli');
   }

@@ -372,7 +372,7 @@
     // stað. Aðeins samanburður; yfirskrifar ALDREI TÆKI-töluna (sjá _misraemi að neðan).
     const invFactsP = DB.fetchAll((from, to) => SB.from('uttekt_reikningur_facts')   // 959 raðir 30.12.2026: þakið er 1000
       .select('fyrirtaeki_id,invoice_year,invoice_date,equipment,total_devices')
-      .order('invoice_date', { ascending: false, nullsFirst: false }).order('id').range(from, to))
+      .order('invoice_date', { ascending: false, nullsFirst: false }).order('id', { ascending: false }).range(from, to))
       .then(d => d || [])
       .catch(() => []);
     // 22.11.2026 — RAUNREIKNUNIN HANGIR Á EINUM REIT (Agnar: „raunreiknun ætti að miðast bara við þennan
