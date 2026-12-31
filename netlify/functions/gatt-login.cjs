@@ -9,6 +9,8 @@
 
 const P = require('./_portal.cjs');
 
+const Google = require('./_portal-google.cjs');
+
 const MAX_FAILS = 8;
 const LOCK_MINUTES = 15;
 // dummy-hash svo timing sé svipað þegar netfang finnst EKKI (enumeration-vörn)
@@ -42,21 +44,38 @@ exports.handler = async (event) => {
     return P.json(200, { ok: true }, { 'Set-Cookie': P.clearCookie() });
   }
 
-  const email = String(body.email || '').trim().toLowerCase();
+  if (!body || typeof body !== 'object') return P.json(400, {error:'Ógild beiðni'});
+  if (body.action === 'google-init') return Google.init(event);
+  const google = body.action === 'google' ? await Google.identify(event, body.credential) : null;
+  if (google?.error) return google.error;
+  const email = google ? google.email : String(body.email || '').trim().toLowerCase();
   const password = String(body.password || '');
-  if (!email || !password) return P.json(400, { error: 'Netfang og lykilorð vantar' });
+  if (!email || (!google && !password)) return P.json(400, { error: 'Netfang og lykilorð vantar' });
 
   try {
     // 12.10.2026 — notendur félags (portal_notendur: hlutverk + eignir) ganga fyrir; gamli félagsaðgangurinn
     // (portal_users.email) er áfram til sem stjórnandi.
     const nr = await P.sbGet(`portal_notendur?email=eq.${encodeURIComponent(email)}&select=*&limit=1`);
+    if (google && !nr.ok) return Google.unavailable();
     const notandi = nr.ok ? ((await nr.json())[0] || null) : null;
     const tafla = notandi ? 'portal_notendur' : 'portal_users';
     let user = notandi;
     if (!user) {
       const r = await P.sbGet(`portal_users?email=eq.${encodeURIComponent(email)}&select=*&limit=1`);
+      if (google && !r.ok) return Google.unavailable();
       const rows = r.ok ? await r.json() : [];
       user = rows[0] || null;
+    }
+
+    // Never accept tenant, role, email or property permissions from the Google client.
+    // Require a live company even on the generic login URL.
+    let link;
+    if (google) {
+      const denied = () => P.json(403, {error:'Notaðu Google-netfangið sem er skráð í gáttinni. Ef þig vantar aðgang geturðu valið Nýskráningu.'});
+      if (!user?.active || !user.pass_hash || user.email !== email || !user.base_id) return denied();
+      const org = await P.sbGet('portal_users?active=eq.true&base_id=eq.'+Number(user.base_id)+'&select=slug');
+      if (!org.ok) return Google.unavailable();
+      if (!(await org.json()).some(o => !body.slug || o.slug === body.slug)) return denied();
     }
 
     // Læst? (raunverulegur notandi þarf að vita það)
@@ -64,10 +83,16 @@ exports.handler = async (event) => {
       return P.json(429, { error: 'Of margar tilraunir. Reyndu aftur eftir smá stund.' });
     }
 
+    if (google) {
+      link = await Google.link(google, user, !!notandi);
+      if (!link.matches && (!password || body.link !== true))
+        return P.json(200, {needsPassword:true, email});
+    }
+
     // Staðfesta lykilorð (keyrum líka dummy þegar notandi finnst ekki → svipað timing)
-    const ok = user && user.active && user.pass_hash
+    const ok = link?.matches || (user && user.active && user.pass_hash
       ? P.verifyPassword(password, user.pass_hash)
-      : (P.verifyPassword(password, DUMMY) && false);
+      : (P.verifyPassword(password, DUMMY) && false));
 
     if (!ok) {
       if (user) {
@@ -79,11 +104,12 @@ exports.handler = async (event) => {
       return P.json(401, { error: 'Rangt netfang eða lykilorð' });
     }
 
-    if (body.slug) {
+    if (body.slug && !google) {
       const r = await P.sbGet('portal_users?active=eq.true&base_id=eq.' + Number(user.base_id) + '&select=slug');
       if (!r.ok || !(await r.json()).some(a=>a.slug===body.slug))
         return P.json(403,{error:'Þessi innskráning tilheyrir ekki valinni gátt.'});
     }
+    if (link && !link.matches) await link.save();
     // Tókst → núllstilla teljara, stimpla innskráningu, mint token
     try {
       await P.sbPatch(`${tafla}?id=eq.${user.id}`, {
@@ -105,6 +131,7 @@ exports.handler = async (event) => {
     }
     return P.json(200, { ok: true, name: nafn, theme }, { 'Set-Cookie': P.sessionCookie(token) });
   } catch (e) {
+    if (google) return Google.unavailable();
     return P.json(500, { error: String((e && e.message) || e) });
   }
 };

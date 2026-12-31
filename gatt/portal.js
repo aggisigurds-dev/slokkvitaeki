@@ -516,21 +516,121 @@
     $('#notready').classList.add('hidden');
     $('#login').classList.remove('hidden');
     if (msg) $('#lerr').textContent = msg;
+    initGoogleLogin();
+  }
+  // The password path remains usable even when GIS or its configuration is unavailable.
+  var pendingGoogle = null, googleStarted = false, googleDeadline = 0;
+  var loginBusy = false;
+  function loginRequest(body) {
+    return fetch('/api/gatt-login', {
+      method:'POST', credentials:'same-origin',
+      headers:{'Content-Type':'application/json', 'X-Gatt-Google':'1'},
+      body:JSON.stringify(body)
+    }).then(function (r) {
+      return r.json().then(function (j) { return {ok:r.ok, j:j}; });
+    });
+  }
+
+  function initGoogleLogin() {
+    if (googleStarted || window.self !== window.top) return;
+    googleStarted = true;
+    loginRequest({action:'google-init'}).then(function (res) {
+      if (!res.ok || !res.j.enabled) return;
+      googleDeadline = Date.now()+590000;
+      var sdk = document.createElement('script');
+      sdk.src = 'https://accounts.google.com/gsi/client';
+      sdk.async = true;
+      sdk.onload = function () {
+        var gis = window.google && window.google.accounts && window.google.accounts.id;
+        if (!gis || $('#login').classList.contains('hidden')) return;
+        gis.initialize({
+          client_id:res.j.clientId, nonce:res.j.nonce, auto_select:false,
+          callback:function (answer) {
+            if (!answer.credential || loginBusy || $('#loginForm').classList.contains('hidden') ||
+                $('#login').classList.contains('hidden')) return;
+            if (Date.now() > googleDeadline) return expiredGoogle();
+            sendLogin({action:'google',credential:answer.credential,slug:SLUG});
+          }
+        });
+        var box = $('#lg-google-button');
+        var width = Math.min(400,Math.max(200,$('#loginForm').clientWidth || 280));
+        gis.renderButton(box, {type:'standard',theme:'outline',size:'large',shape:'rectangular',
+          text:'signin_with',locale:'is',width:width});
+        $('#lg-google').hidden = false;
+      };
+      document.head.appendChild(sdk);
+    }).catch(function () { /* no change to password login */ });
+  }
+
+  function cancelGoogleLink() {
+    if (!pendingGoogle) return;
+    $('#email').readOnly = false;
+    $('#email').value = pendingGoogle.previous;
+    $('#password').value = '';
+    $('#lg-google-link').hidden = true;
+    $('#loginForm').classList.remove('linking');
+    $('.lp-login-submit').lastChild.textContent = 'Innskrá';
+    $('#lerr').textContent = '';
+    pendingGoogle = null;
+  }
+  $('#lg-google-cancel').addEventListener('click', cancelGoogleLink);
+
+  function expiredGoogle() {
+    cancelGoogleLink();
+    $('#lg-google').hidden = true;
+    $('#lerr').textContent = 'Endurhlaða þarf síðuna til að nota Google. Þú getur líka skráð þig inn með lykilorði.';
+    var reload = document.createElement('a');
+    reload.href = location.href;
+    reload.textContent = ' Endurhlaða';
+    reload.addEventListener('click', function(e) { e.preventDefault(); location.reload(); });
+    $('#lerr').appendChild(reload);
+  }
+
+  function sendLogin(payload) {
+    if (loginBusy) return;
+    loginBusy = true;
+    $('#loginForm').setAttribute('aria-busy','true');
+    $('#lerr').textContent = '';
+    loginRequest(payload).then(function (res) {
+      if (res.ok && res.j.ok) {
+        cancelGoogleLink();
+        $('#password').value = '';
+        notifySession();
+        $('#login').classList.add('hidden');
+        boot();
+      } else if (res.ok && res.j.needsPassword && payload.action === 'google') {
+        if ($('#loginForm').classList.contains('hidden')) return;
+        pendingGoogle = {credential:payload.credential,previous:$('#email').value};
+        $('#email').value = res.j.email;
+        $('#email').readOnly = true;
+        $('#password').value = '';
+        $('#lg-google-link').hidden = false;
+        $('#loginForm').classList.add('linking');
+        $('.lp-login-submit').lastChild.textContent = 'Tengja og skrá inn';
+        $('#password').focus();
+      } else if (res.j.restart) {
+        expiredGoogle();
+      } else {
+        if (res.j.unavailable) cancelGoogleLink();
+        $('#lerr').textContent = res.j.error || 'Rangt netfang eða lykilorð';
+      }
+    }).catch(function () {
+      $('#lerr').textContent = 'Villa við innskráningu. Reyndu aftur.';
+    }).finally(function () {
+      loginBusy = false;
+      $('#loginForm').removeAttribute('aria-busy');
+    });
   }
   $('#loginForm').addEventListener('submit', function (e) {
     e.preventDefault();
-    $('#lerr').textContent = '';
-    var email = $('#email').value, password = $('#password').value;
-    fetch('/api/gatt-login', {
-      method: 'POST', credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email, password: password, slug: SLUG }),
-    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-      .then(function (res) {
-        if (res.ok && res.j.ok) { notifySession(); $('#login').classList.add('hidden'); boot(); }
-        else $('#lerr').textContent = res.j.error || 'Rangt netfang eða lykilorð';
-      })
-      .catch(function () { $('#lerr').textContent = 'Villa við innskráningu. Reyndu aftur.'; });
+    var password = $('#password').value;
+    if (pendingGoogle) {
+      if (Date.now() > googleDeadline) return expiredGoogle();
+      if (!password) { $('#lerr').textContent = 'Sláðu inn lykilorð þjónustugáttarinnar.'; return; }
+      sendLogin({action:'google',link:true,credential:pendingGoogle.credential,password:password,slug:SLUG});
+    } else {
+      sendLogin({email:$('#email').value,password:password,slug:SLUG});
+    }
   });
 
   /* ── Nýskráning = beiðni um aðgang (08.11.2026): stofnar mál á Þjónustuborði, aldrei reikning ── */
@@ -543,6 +643,7 @@
       if (bg && BG.indexOf(bg) >= 0) login.setAttribute('data-bg', bg);
     } catch (_) {}
     function flipi(reg, ok) {
+      if (reg && pendingGoogle) cancelGoogleLink();
       $('#loginForm').classList.toggle('hidden', reg || ok);
       $('#regForm').classList.toggle('hidden', !reg || ok);
       $('#rg-ok').classList.toggle('hidden', !ok);

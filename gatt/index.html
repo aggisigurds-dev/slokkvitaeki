@@ -1543,6 +1543,19 @@
     .m-foot .gbtn{flex:1}
   }
 </style>
+<style>
+#login #lg-google[hidden], #login #lg-google-link[hidden] {display:none!important}
+#login #lg-google {margin:0 0 15px;text-align:center}
+#login #lg-google-button {min-height:40px;display:flex;justify-content:center}
+#login #lg-google p {font:500 12px/1.45 Inter,system-ui,sans-serif;margin:8px 0;color:#536985}
+#login #loginForm:has(#lg-google:not([hidden])) .lp-divider {margin:14px 0!important}
+#login #lg-google-link {font:500 14px/1.45 Inter,system-ui,sans-serif;color:#112f4c;padding:14px 16px;border-radius:12px;background:#e8f1fa;margin-bottom:16px}
+#login #lg-google-link p {margin:5px 0}
+html[data-theme] #login #loginForm #lg-google-cancel {width:auto!important;min-height:30px!important;padding:3px 0!important;border:0!important;background:none!important;box-shadow:none!important;color:#145589!important;text-decoration:underline!important;text-shadow:none!important;letter-spacing:0!important;text-transform:none!important;font:600 14px Inter,system-ui,sans-serif!important;margin:0!important}
+#login #loginForm.linking .lp-divider,#login #loginForm.linking #lg-google,#login #loginForm.linking .sub {display:none!important}
+#login #loginForm.linking #lp-register-switch {margin-top:14px!important}
+#login #loginForm[aria-busy=true] {pointer-events:none;opacity:.75}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -1596,12 +1609,21 @@
     <form id="loginForm" autocomplete="on">
       <h2 class="lp-form-title">Innskráning í þjónustugátt</h2>
       <div class="sub">Skráðu þig inn til að nálgast gögn, skýrslur og þjónustu.</div>
+      <div id="lg-google-link" hidden>
+        <strong>Tengja Google-aðgang</strong>
+        <p>Sláðu inn lykilorðið þitt í þjónustugáttinni til að staðfesta tenginguna. Næst geturðu skráð þig inn með Google.</p>
+        <button type="button" id="lg-google-cancel">Hætta við tengingu</button>
+      </div>
       <div class="fld lp-login-field"><label for="email">Netfang</label><div class="lp-fieldbox"><svg class="lp-f-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><input type="email" id="email" placeholder="Netfang" autocomplete="username"></div></div>
       <div class="fld lp-login-field"><label for="password">Lykilorð</label><div class="lp-fieldbox"><svg class="lp-f-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><input type="password" id="password" placeholder="Lykilorð" autocomplete="current-password"><button type="button" class="lp-eye" id="lp-eye" aria-label="Sýna lykilorð" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.8-6 10-6 10 6 10 6-3.8 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
       <div class="lp-login-meta"><label class="lp-remember" for="lp-remember"><input type="checkbox" id="lp-remember"><span>Muna netfang</span></label><a href="mailto:slokkvitaeki@brunaholf.is?subject=Gleymt%20lykilor%C3%B0%20%C3%AD%20Brunah%C3%B3lfi">Gleymt lykilorð?</a></div>
-      <div class="lerr" id="lerr"></div>
+      <div class="lerr" id="lerr" role="alert"></div>
       <button type="submit" class="lp-login-submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7M3 12h14m-6-6 6 6-6 6"/></svg>Innskrá</button>
       <div class="lp-divider"><span>eða</span></div>
+      <div id="lg-google" hidden>
+        <div id="lg-google-button"></div>
+        <p>Notaðu sama netfang og í þjónustugáttinni.</p>
+      </div>
       <button type="button" class="lp-register-switch" id="lp-register-switch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="7" r="3"/><path d="M4 20v-2a6 6 0 0 1 12 0v2m2-12v6m-3-3h6"/></svg>Nýskráning</button>
     </form>
     <form id="regForm" class="hidden" autocomplete="on" novalidate>
@@ -2099,7 +2121,7 @@
 <script src="/gatt/dagatal.js?v=20261228a"></script>
 <script src="/gatt/yfirsyn.js?v=20261230a"></script>
 <script src="/js/skjalasnid-hlada.js?v=20261230a"></script>
-<script src="/gatt/portal.js?v=20261231demo2"></script>
+<script src="/gatt/portal.js?v=20261231google1"></script>
 <script src="/gatt/premium-hero.js?v=20261106b" defer></script>
 <link rel="stylesheet" href="/gatt/premium-v2.css?v=20261118tigull3">
 <link rel="stylesheet" href="/gatt/login-v2.css?v=20261109breidd">
