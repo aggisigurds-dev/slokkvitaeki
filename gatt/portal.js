@@ -76,67 +76,86 @@
   var INV_TEG = { uttekt: 'Slökkvitæki', brunakerfi: 'Brunakerfi', vatnsudakerfi: 'Úðaslökkvikerfi', stigleidsla: 'Stigleiðsla', neydarlysing: 'Neyðarlýsing', bud: 'Verslun', ovisst: 'Óvíst' };   // 28.11.2026 (Agnar): nýr flokkur vatnsudakerfi = Úðaslökkvikerfi
 
   /* ── SÝNISHORN (úr v3 Steel hönnun) ── */
-  var DEMO = {
-    account: { name: 'Center Hótel', theme: 'blar' },
-    stats: [
-      { k: 'Byggingar', v: '10' }, { k: 'Slökkvitæki', v: '155' }, { k: 'Brunaslöngur', v: '77' },
-      { k: 'Brunakerfi', v: '9', s: 'hús' }, { k: 'Skoðun á tíma', v: '1', s: 'hús', dark: true },
-    ],
-    buildings: [
-      { nafn: 'Arnarhvoll', heimilisfang: 'Ingólfsstræti 1, 101 Reykjavík', sl: 13, slo: 8, br: true, y: [['no', 'no'], ['ok', 'ok'], ['ok', 'ok'], ['no', 'ok']], nt: 'Tæki: janúar 2026|Kerfi: maí 2027' },
-      { nafn: 'Grandi', heimilisfang: 'Seljavegur 2, 101 Reykjavík', sl: 14, slo: 11, br: true, y: [['ok', 'ok'], ['ok', 'ok'], ['ok', 'ok'], ['ok', 'ok']], nt: 'Tæki: janúar 2027|Kerfi: mars 2027' },
-      { nafn: 'Hlaðvarpinn', heimilisfang: 'Aðalstræti 4, 101 Reykjavík', sl: null, slo: null, br: false, y: [['no', 'no'], ['no', 'no'], ['no', 'no'], ['no', 'no']], nt: 'Tæki: —' },
-      { nafn: 'Klöpp', heimilisfang: 'Klapparstígur 26, 101 Reykjavík', sl: 18, slo: 10, br: true, y: [['no', 'ok'], ['ok', 'ok'], ['ok', 'ok'], ['ok', 'no']], nt: 'Tæki: júlí 2027|Kerfi: nóvember 2026' },
-      { nafn: 'Laugavegur', heimilisfang: 'Laugavegur 95–99, 101 Reykjavík', sl: 15, slo: null, br: true, y: [['ok', 'no'], ['ok', 'ok'], ['ok', 'ok'], ['ok', 'no']], nt: 'Tæki: ágúst 2027|Kerfi: september 2026' },
-      { nafn: 'Miðgarður', heimilisfang: 'Laugavegur 120, 101 Reykjavík', sl: 31, slo: null, br: true, y: [['ok', 'no'], ['ok', 'ok'], ['no', 'ok'], ['ok', 'no']], nt: 'Tæki: september 2027|Kerfi: september 2026' },
-      { nafn: 'Plaza', heimilisfang: 'Aðalstræti 4–6, 101 Reykjavík', sl: 44, slo: 39, br: true, y: [['ok', 'no'], ['ok', 'ok'], ['ok', 'ok'], ['no', 'no']], nt: 'Tæki: ágúst 2026|Kerfi: desember 2026' },
-      { nafn: 'Skjaldbreið', heimilisfang: 'Laugavegur 16, 101 Reykjavík', sl: 3, slo: null, br: true, y: [['no', 'ok'], ['ok', 'ok'], ['ok', 'ok'], ['ok', 'no']], nt: 'Tæki: júlí 2027|Kerfi: september 2026' },
-    ],
-    reports: [
-      { dags: '2026-08-03', bygging: 'Klöpp', heimilisfang: 'Klapparstígur 26', tegund: 'Slökkvitæki og slöngur', magn: '18 + 10', ar: 2026 },
-      { dags: '2026-08-03', bygging: 'Skjaldbreið', heimilisfang: 'Laugavegur 16', tegund: 'Slökkvitæki', magn: '3', ar: 2026 },
-      { dags: '2026-05-01', bygging: 'Arnarhvoll', heimilisfang: 'Ingólfsstræti 1', tegund: 'Brunakerfi', magn: null, ar: 2026 },
-      { dags: '2026-03-01', bygging: 'Grandi', heimilisfang: 'Seljavegur 2', tegund: 'Brunakerfi', magn: null, ar: 2026 },
-      { dags: '2026', bygging: 'Grandi', heimilisfang: 'Seljavegur 2', tegund: 'Slökkvitæki og slöngur', magn: '14 + 11', ar: 2026 },
-      { dags: '2025-12-01', bygging: 'Plaza', heimilisfang: 'Aðalstræti 4–6', tegund: 'Brunakerfi', magn: null, ar: 2025 },
-      { dags: '2025-10-01', bygging: 'Klöpp', heimilisfang: 'Klapparstígur 26', tegund: 'Brunakerfi', magn: null, ar: 2025 },
-      { dags: '2025-09-01', bygging: 'Laugavegur', heimilisfang: 'Laugavegur 95–99', tegund: 'Brunakerfi', magn: null, ar: 2025 },
-      { dags: '2025-09-01', bygging: 'Miðgarður', heimilisfang: 'Laugavegur 120', tegund: 'Brunakerfi', magn: null, ar: 2025 },
-      { dags: '2025-09-01', bygging: 'Skjaldbreið', heimilisfang: 'Laugavegur 16', tegund: 'Brunakerfi', magn: null, ar: 2025 },
-      { dags: '2025-09-01', bygging: 'Þingholt', heimilisfang: 'Þingholtsstræti 3–5', tegund: 'Brunakerfi', magn: null, ar: 2025 },
-    ],
-    invoices: [
-      { nr: 'R-001107', dags: '2026-10-08', bygging: 'Laugavegur', lysing: 'Brunakerfi', upphaed: 469010, tegund: 'Brunakerfi', stada: 'ogreitt' },
-      { nr: 'R-000668', dags: '2026-08-03', bygging: 'Klöpp', lysing: 'Úttekt — slökkvitæki og brunaslöngur', upphaed: 174747, tegund: 'Slökkvitæki', stada: 'greitt' },
-      { nr: 'R-000670', dags: '2026-08-03', bygging: 'Skjaldbreið', lysing: 'Úttekt — slökkvitæki', upphaed: 19778, tegund: 'Slökkvitæki' },
-      { nr: 'R-107802', dags: '2026', bygging: 'Plaza', lysing: 'Þjónusta', upphaed: null, tegund: 'Slökkvitæki' },
-      { nr: 'R-108001', dags: '2026', bygging: 'Grandi', lysing: 'Þjónusta', upphaed: null, tegund: 'Brunakerfi' },
-      { nr: 'R-108134', dags: '2026', bygging: 'Grandi', lysing: 'Þjónusta', upphaed: null },
-      { nr: 'R-107257', dags: '2025', bygging: 'Plaza', lysing: 'Úttekt', upphaed: null },
-      { nr: 'R-107258', dags: '2025', bygging: 'Arnarhvoll', lysing: 'Úttekt', upphaed: null },
-      { nr: 'R-107259', dags: '2025', bygging: 'Miðgarður', lysing: 'Úttekt', upphaed: null },
-      { nr: 'R-107260', dags: '2025', bygging: 'Laugavegur', lysing: 'Úttekt', upphaed: null },
-      { nr: 'R-107261', dags: '2025', bygging: 'Þingholt', lysing: 'Úttekt', upphaed: null },
-      { nr: 'R-107053', dags: '2025', bygging: 'Skjaldbreið', lysing: 'Þjónusta', upphaed: null },
-    ],
-    messages: [
-      { sender: 'starf', author_name: 'Slökkvitæki', body: 'Sæl! Úttekt á Klöpp er lokið og skýrslan komin inn.', created_at: '2026-08-03T10:12:00' },
-      { sender: 'kunni', author_name: 'Center Hótel', body: 'Takk fyrir! Getið þið sent afrit af reikningi fyrir Skjaldbreið?', created_at: '2026-08-04T09:20:00' },
-    ],
-  };
-
-
-  // Sýnishorn: tækjaskrá búin til úr fjölda tækja svo spjaldið „nánari upplýsingar“ sjáist
-  function demoEquipment(b) {
-    var LOC = ['Móttaka', '1. hæð — gangur', '2. hæð — gangur', '3. hæð — gangur', 'Eldhús', 'Kjallari', 'Stigagangur', 'Þvottahús', 'Bílakjallari', 'Tæknirými'];
-    var out = [], n = b.sl || 0, i;
-    for (i = 0; i < n; i++) {
-      var co2 = i % 6 === 5;
-      out.push({ tegund: co2 ? 'CO2' : 'Léttvatn', staerd: co2 ? '2 kg' : '6 L', stadsetning: LOC[i % LOC.length],
-        nr: 'AE2026-' + String(1000 + i * 7 + n), sidast: '2026-08-24', naest: '2027-08-24', lan: false });
+  // Aðeins í ?demo=1. Tilbúin félög, götur, skoðanir og búnaður.
+  var DEMO;
+  function demoPortfolio(today) {
+    var account = { name: 'Sólbrík fasteignir', theme: 'premium' };
+    // Hæðir eru með kjallara. Frávik í mánuðum frá yfirstandandi mánuði
+    // halda dagatalinu lifandi án þess að færa til skoðanir innskráðra.
+    var buildings = [
+      { nafn:'Hótel Vetrarglóð', heimilisfang:'Glóðarbakki 8', pic:'hotel', type:'Hótel', floors:5, m2:6850, sl:32, slo:12, bru_ein:468, ext:2, alarm:7, light:1 },
+      { nafn:'Ljósatorg', heimilisfang:'Sóllindartorg 4', pic:'verslun', type:'Verslunarmiðstöð', floors:3, m2:9440, sl:38, slo:15, bru_ein:592, ext:5, alarm:3 },
+      { nafn:'Sólhvarf', heimilisfang:'Vetrarbrík 12', pic:'husfelag', type:'Fjölbýlishús', floors:6, m2:4810, sl:21, slo:6, bru_ein:176, ext:0, alarm:8, riser:4 },
+      { nafn:'Hafnarskemman', heimilisfang:'Sæglóðarhöfn 7', pic:'verkstaedi', type:'Vöruhús', floors:2, m2:4200, sl:17, slo:8, bru_ein:145, ext:6, alarm:1 },
+      { nafn:'Norðursalur', heimilisfang:'Bríkartún 16', pic:'skrifstofur', type:'Skrifstofuhús', floors:4, m2:5100, sl:25, slo:9, bru_ein:354, ext:4, alarm:10, light:6 },
+      { nafn:'Eldeyrarkrókur', heimilisfang:'Eldeyrarsund 3', pic:'veitingar', type:'Veitingastaður', floors:2, m2:730, sl:9, slo:3, bru_ein:68, ext:9, alarm:-1 },
+      { nafn:'Sólbríkurskóli', heimilisfang:'Ljósabrekka 22', pic:'stofnanir', type:'Skóli', floors:3, m2:5920, sl:26, slo:10, bru_ein:336, ext:1, alarm:5, light:8 },
+      { nafn:'Fjallakyrrð', heimilisfang:'Mánabríkarás 2', pic:'heimili', type:'Gistihús', floors:2, m2:550, sl:6, slo:2, bru_ein:42, ext:10, alarm:2 }
+    ];
+    var reports = [], invoices = [];
+    function dateAt(offset,day) {
+      return new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth()+offset,day)).toISOString().slice(0,10);
     }
-    for (i = 0; i < (b.slo || 0); i++) {
-      out.push({ tegund: 'Brunaslanga', staerd: '25 m', stadsetning: LOC[(i + 2) % LOC.length], nr: null, sidast: '2026-08-24', naest: '2027-08-24', lan: false });
+    buildings.forEach(function(b,i){
+      b.id = 9000+i;
+      b.br = b.bru_i_thjonustu = b.i_thjonustu = true;
+      b.bru_ein_heimild = 'skyrsla';
+      b.felag = b.nafn;
+      b.eign = {mynd:'/gatt/synimyndir/'+b.pic+'.webp',tegund:b.type,staerd_m2:b.m2};
+      b.flokkun = {tegund:b.type};
+      b.hus = {haedir:b.floors,m2:b.m2};
+      b.plans = []; b.saga = [];
+      function add(key,short,offset,kind,title,qty,unit,total) {
+        var next = dateAt(offset,8+i);
+        var plan = {k:key,month:Number(next.slice(5,7)),next:next,last:dateAt(offset-12,8+i),every:12};
+        b.plans.push(plan);
+        var years = [];
+        for (var n=1;n<=2;n++) {
+          var day = dateAt(offset-12*n,8+i), yr = Number(day.slice(0,4));
+          years.push(yr);
+          b.saga.push({m:day.slice(0,7),t:short});
+          reports.push({fid:b.id,bygging:b.nafn,heimilisfang:b.heimilisfang,dags:day,skodun:day.slice(0,7),ar:yr,
+            kind:kind,tegund:title,magn:qty,eining:unit});
+          if(n===1)invoices.push({fid:b.id,nr:'SÝNI-'+(1001+invoices.length),bygging:b.nafn,dags:day,kind:kind==='uttektarskyrsla'?'uttekt':kind,
+            tegund:title,lysing:'Sýnishorn · '+title,upphaed:total,stada:offset===10?'ogreitt':'greitt'});
+        }
+        return years;
+      }
+      b.ar_slokk = add('slokkvitaeki','slokk',b.ext,'uttektarskyrsla','Slökkvitæki og slöngur',b.sl+' + '+b.slo,'tæki',b.sl*2900+b.slo*3400);
+      b.ar_bru = add('brunavidvorunarkerfi','bru',b.alarm,'brunakerfi','Brunakerfi',b.bru_ein,'einingar',27500+b.bru_ein*640);
+      b.skodun_manudur = b.plans[0].month;
+      b.bru_skodun_manudur = b.plans[1].month;
+      if(b.light!=null)add('neydarlysing','ne',b.light,'neydarlysing','Neyðarlýsing',b.floors*18,'ljós',b.floors*12400);
+      if(b.riser!=null){
+        b.stigl_i_thjonustu=true;
+        add('stigleidsla','st',b.riser,'stigleidsla','Stigleiðsla',b.floors,'úttök',38500);
+        b.stigl_manudur=b.plans[b.plans.length-1].month;
+        b.stigl_skodun=b.plans[b.plans.length-1].last.slice(0,7);
+      }
+      b.saga.sort(function(a,z){return z.m.localeCompare(a.m);});
+      if(typeof Ar!=='undefined' && Ar.kassar)b.y=yearsFromStatus(b);
+    });
+    var newest = function(a,z){return z.dags.localeCompare(a.dags);};
+    var sum = function(field){return buildings.reduce(function(s,b){return s+b[field];},0);};
+    return {account:account,buildings:buildings,reports:reports.sort(newest),invoices:invoices.sort(newest),
+      stats:[{k:'Byggingar',v:buildings.length},{k:'Slökkvitæki',v:sum('sl')},{k:'Brunaslöngur',v:sum('slo')},
+        {k:'Brunakerfi',v:buildings.length,s:'hús'},{k:'Eignir í skilum',dark:true}],
+      messages:[
+        {sender:'starf',author_name:'Brunahólf',body:'Skýrslan fyrir '+buildings[0].nafn+' er komin í gáttina.',created_at:dateAt(-1,15)+'T09:20:00'},
+        {sender:'kunni',author_name:account.name,body:'Takk fyrir. Getið þið líka sent okkur yfirlit fyrir '+buildings[1].nafn+'?',created_at:dateAt(-1,16)+'T11:05:00'}
+      ]};
+  }
+
+  // Sama tækjaskrá ræður talningu, dagsetningum og merkjum á hverri hæð.
+  function demoEquipment(b) {
+    var out = [], plan = b.plans[0];
+    for(var i=0;i<b.sl+b.slo;i++){
+      var hose=i>=b.sl, co2=!hose && i%6===5;
+      var floor=(hose?i-b.sl:i)%b.floors;
+      var room=['Gangur','Stigagangur','Aðalinngangur','Tæknirými','Geymsla'][Math.floor((hose?i-b.sl:i)/b.floors)%5];
+      out.push({tegund:hose?'Brunaslanga':co2?'CO2':'Léttvatn',staerd:hose?'25 m':co2?'2 kg':'6 L',floor:floor,
+        stadsetning:(floor?floor+'. hæð':'Kjallari')+' · '+room,nr:'SYN-'+b.id+'-'+(i+1),
+        sidast:plan.last,naest:plan.next,lan:false});
     }
     return out;
   }
@@ -167,13 +186,17 @@
   }
   function demoTeikning(b, bi) {
     var nofn = ['Kjallari', '1. hæð', '2. hæð', '3. hæð', '4. hæð', '5. hæð', '6. hæð'];
-    var fj = [3, 6, 2, 4, 3, 5, 4, 2][bi % 8];
+    var fj = b.floors;
     var L = { 'Léttvatn': '#0f9488', 'CO2': '#111827', 'Brunaslanga': '#be123c', 'Útgangsmerki': '#15803d' };
     return nofn.slice(0, fj).map(function (nafn, n) {
       var merki = [], taeki = {}, mk = {};
       function bk(x, y, l, merkiB) { merki.push([x, y, L[l]]); var box = merkiB ? mk : taeki; box[l] = box[l] || { n: 0, c: L[l] }; box[l].n++; }
-      for (var x = 160; x < 1100; x += 230) bk(x + n * 7, 450, 'Léttvatn');
-      bk(540, 450, 'CO2'); if (n % 2) bk(1060, 430, 'Brunaslanga');
+      var devices=b.equipment.filter(function(item){return item.floor===n;});
+      var cols=Math.ceil(devices.length/2);
+      devices.forEach(function(item,index){
+        var x=150+(index%cols)*900/Math.max(1,cols-1);
+        bk(x,index<cols?395:505,item.tegund);
+      });
       bk(120, 120, 'Útgangsmerki', true); bk(1080, 780, 'Útgangsmerki', true);
       return { nafn: nafn, fjoldi: merki.length, mynd: demoPlan(n + bi), frum: { b: 1200, h: 900 }, skurdur: null, merki: merki,
         threed: (n === 1 && bi < 3) ? { url: demo3d(), b: 1400, h: 1000 } : null,
@@ -225,9 +248,10 @@
   function notifySession(){ accountChannel?.postMessage('reload'); }
   window.addEventListener('pageshow',e=>{ if(e.persisted && !state.demo) location.reload(); });
   function boot() {
-    var demo = /[?&]demo=1/.test(location.search);
+    var demo = new URLSearchParams(location.search).get('demo') === '1';
     if (demo) {
       state.demo = true;
+      DEMO = demoPortfolio(new Date());
       var qt = /[?&]theme=([a-z]+)/.exec(location.search); // ?theme=cream til að forskoða þema
       if (qt) DEMO.account.theme = qt[1];
       // Sýnishornið sýnir „nánari upplýsingar“ (?details=0 slekkur)
@@ -236,6 +260,12 @@
       DEMO.account.syn = {}; Object.keys(SYN_DEF).forEach(function (k) { DEMO.account.syn[k] = SYN_DEF[k]; });
       demoEignagatt();
       if (window.GattVinnusvaedi) GattVinnusvaedi.demo(DEMO);
+      // Samræma viðhaldsáætlun vinnusvæðis við gildandi sýniskoðanir.
+      (DEMO.vidhald || []).forEach(function(v){
+        var b=DEMO.buildings.find(function(x){return x.id===v.fid;});
+        var p=b && b.plans.find(function(x){return x.k===v.kerfi;});
+        if(p){v.sidast=p.last;v.naest=p.next;if(v.gildir_til)v.gildir_til=p.next;}
+      });
       renderPortal(DEMO); showDemoRibbon(); return;
     }
     // One request, scoped to the requested company. Never render a different active account first.
@@ -463,7 +493,7 @@
   function yearsFromStatus(b) {
     // Hvert ár sýnir tvö merki: [slökkvitæki, brunakerfi].
     // AÐEINS ár þar sem raunverulegt skjal er til á ÞESSU fyrirtaeki_id.
-    // Aldrei fylla slökk áfram frá sidasta_ar (Miðgarður '25 / Plaza '26).
+    // Aldrei fylla slökk áfram frá sidasta_ar.
     var sl = {}; (b.ar_slokk || []).forEach(function (y) { sl[String(y)] = 1; });
     var bru = {}; (b.ar_bru || []).forEach(function (y) { bru[String(y)] = 1; });
     return Ar.kassar().map(function (y) {   // sami gluggi og inspectionYears les
@@ -1050,7 +1080,7 @@
     }
   });
 
-  /* ══ ERINDI 22.10.2026 (generalprufa Center Hótel) ══════════════════════════
+  /* ══ ERINDI 22.10.2026 (sýnihamur) ══════════════════════════
      Forsíðan fær „Senda erindi“ hægra megin: Verkbeiðni · Gagnabeiðni · Fyrirspurn · Annað. Hvert erindi verður mál með stöðu
      (Móttekið → Í vinnslu → Svarað → Lokið), eign, lýsingu og vísun í reikning/skýrslu. Allt birtist undir flipanum Erindi. */
   // 27.11.2026 (Agnar: „af hverju settirðu ekki allt inn"): sama úrval og í erindisglugganum — þjónusta, pöntun, reikningar og kjör
@@ -2722,19 +2752,18 @@
 
   // Sýnishorn: kerfi, erindi og eldvarnabók á sýnishornsbyggingum
   function demoEignagatt() {
-    var M = ebManudir(), MAN = [1, 1, null, 7, 8, 9, 8, 7];
+    var M = ebManudir();
     DEMO.buildings.forEach(function (b, bi) {
-      b.id = 9000 + bi; b.i_thjonustu = true; b.skodun_manudur = MAN[bi]; b.bru_skodun_manudur = b.br ? ((bi * 3) % 12) + 1 : null;
-      b.flokkun = { tegund: 'Hótel / gistiheimili / hostel', flokkur: '4' };
       b.kerfi = [
         { k: 'slokkvitaeki', skylt: 'ja', til: 'ja', adili: 'okkar' },
         { k: 'slongukefli', skylt: 'skilyrt', til: b.slo ? 'ja' : 'ovitad', adili: b.slo ? 'okkar' : null },
         { k: 'brunavidvorunarkerfi', skylt: 'skilyrt', til: b.br ? 'ja' : 'ovitad', adili: b.br ? 'okkar' : null },
-        { k: 'neydarlysing', skylt: 'ja', til: bi % 3 ? 'ja' : 'ovitad', adili: bi % 3 ? 'annar' : null },
+        { k: 'neydarlysing', skylt: 'ja', til: 'ja', adili: b.light!=null ? 'okkar' : 'annar' },
         { k: 'utljos', skylt: 'ja', til: 'ja', adili: null },
         { k: 'rymingaruppdrattur', skylt: 'ja', til: bi % 2 ? 'ja' : 'ovitad', adili: null },
         { k: 'eldvarnaeftirlit', skylt: 'ja', til: 'ovitad', adili: null }];
-      b.eldvarnabok = bi < 4 ? [{ manudur: M[10].key, stada: 'undirritad', undirritad_af: 'Guðrún Jónsdóttir', undirritad_at: M[10].key + '-28', svor: {}, erindi: null }] : [];
+      if(b.riser!=null)b.kerfi.push({k:'stigleidsla',skylt:'skilyrt',til:'ja',adili:'okkar'});
+      b.eldvarnabok = bi < 4 ? [{ manudur: M[10].key, stada: 'undirritad', undirritad_af: 'Umsjón · Sólbrík', undirritad_at: M[10].key + '-28', svor: {}, erindi: null }] : [];
     });
     DEMO.erindi = [
       { id: 1, fid: 9000, titill: 'Verkbeiðni', stada: 'i_vinnslu', tegund: 'verkbeidni', dags: new Date(Date.now() - 2 * 864e5).toISOString() },
