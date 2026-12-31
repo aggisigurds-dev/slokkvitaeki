@@ -93,6 +93,12 @@
       { nafn:'Fjallakyrrð', heimilisfang:'Mánabríkarás 2', pic:'heimili', type:'Gistihús', floors:2, m2:550, sl:6, slo:2, bru_ein:42, ext:10, alarm:2 }
     ];
     var reports = [], invoices = [];
+    var notes = {
+      slokk:['Ný merking við tæki í móttöku. Öll slöngukefli yfirfarin.','Tvö tæki endurhlaðin og þjónustumiðar endurnýjaðir.','Tæki við stigagang fært á sýnilegri stað.','Slöngukefli yfirfarin og staðsetningar uppfærðar á teikningu.'],
+      bru:['Skynjarar prófaðir og boð frá stjórnstöð staðfest.','Skipt um tvo skynjara í sameign. Kerfið prófað að lokinni vinnu.','Merking á handboða lagfærð. Prófun lokið án frekari athugasemda.'],
+      ne:['Rafhlöður í tveimur ljósum endurnýjaðar. Endurprófun lokið.','Útljós og neyðarlýsing prófuð á öllum hæðum.'],
+      st:['Inntak og úttök yfirfarin. Ný merking sett við inntak.','Lok og tengi yfirfarin á öllum hæðum.']
+    };
     function dateAt(offset,day) {
       return new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth()+offset,day)).toISOString().slice(0,10);
     }
@@ -113,11 +119,13 @@
         for (var n=1;n<=2;n++) {
           var day = dateAt(offset-12*n,8+i), yr = Number(day.slice(0,4));
           years.push(yr);
-          b.saga.push({m:day.slice(0,7),t:short});
+          var note=notes[short][(i+n-1)%notes[short].length];
+          var doc='syni-'+b.id+'-'+short+'-'+yr;
+          b.saga.push({m:day.slice(0,7),t:short,x:note,docId:doc});
           reports.push({fid:b.id,bygging:b.nafn,heimilisfang:b.heimilisfang,dags:day,skodun:day.slice(0,7),ar:yr,
-            kind:kind,tegund:title,magn:qty,eining:unit});
+            kind:kind,tegund:title,magn:qty,eining:unit,docId:doc,texti:note});
           if(n===1)invoices.push({fid:b.id,nr:'SÝNI-'+(1001+invoices.length),bygging:b.nafn,dags:day,kind:kind==='uttektarskyrsla'?'uttekt':kind,
-            tegund:title,lysing:'Sýnishorn · '+title,upphaed:total,stada:offset===10?'ogreitt':'greitt'});
+            tegund:title,docId:doc+'-r',lysing:'Yfirferð · '+(short==='slokk'?b.sl+' tæki og '+b.slo+' slöngur':qty+' '+unit),upphaed:total,stada:offset===10?'ogreitt':'greitt'});
         }
         return years;
       }
@@ -739,6 +747,7 @@
 
   /* ══ AÐGANGUR 27.10.2026 — lykilorð og netfang notandans (POST action 'adgangur') ══ */
   function openAdgangur(fyrsta) {
+    if (state.demo) return;
     var a = (state.data && state.data.account) || {};
     $('#ad-kick').textContent = fyrsta ? 'Fyrsta innskráning' : 'Aðgangur';
     $('#ad-sub').textContent = fyrsta ? 'Veldu þitt eigið lykilorð og staðfestu netfangið sem þú skráir þig inn með.' : 'Breyttu lykilorði eða netfangi aðgangsins.';
@@ -757,6 +766,7 @@
   $('#ad-modal').addEventListener('mousedown', function (e) { if (e.target === this) closeAdgangur(); });
   $('#ad-form').onsubmit = function (e) {
     e.preventDefault();
+    if (state.demo) return;
     var netfang = $('#ad-email').value.trim(), p1 = $('#ad-pw1').value, p2 = $('#ad-pw2').value, err = $('#ad-err');
     if (p1 && p1.length < 8) { err.textContent = 'Lykilorðið þarf að vera minnst 8 stafir.'; return; }
     if (p1 !== p2) { err.textContent = 'Lykilorðin eru ekki eins.'; return; }
@@ -924,7 +934,8 @@
   }
 
   function docLink(label, docId) {
-    if (state.demo || !docId) return '<a class="pdf" href="#" onclick="return false">' + svgIc('pdf', 1.8) + label + '</a>';
+    if (state.demo) return docId ? '<button type="button" class="pdf" data-syniskjal="'+esc(docId)+'" aria-haspopup="dialog">'+svgIc('pdf',1.8)+' Skoða</button>' : '<span class="dim">Sýnishorn</span>';
+    if (!docId) return '<a class="pdf" href="#" onclick="return false">' + svgIc('pdf', 1.8) + label + '</a>';
     // Opinn ham: gatt-doc opnar skjöl félagsins með ?c=<slug> (án innskráningar).
     var href = '/api/gatt-doc?doc=' + encodeURIComponent(docId) + '&' + contextQuery();
     return '<a class="pdf" href="' + href + '" target="_blank" rel="noopener">' + svgIc('pdf', 1.8) + label + '</a>';
@@ -1374,7 +1385,7 @@
       };
     });
     $('#logoutBtn').onclick = function () {
-      if (state.demo) { showLogin(); return; }
+      if (state.demo) return;
       fetch('/api/gatt-login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) })
         .then(function () { notifySession(); location.reload(); });
     };
@@ -1402,6 +1413,31 @@
   }
 
   function showDemoRibbon() {
+    var style=document.createElement('style');
+    style.textContent='#logoutBtn,#adgBtn,[data-act="adg"],.sk-bidja{display:none!important} .demo-ribbon{pointer-events:none} #syniskjal{box-sizing:border-box;width:min(470px,92vw);max-height:88dvh;overflow:auto;border:0;border-radius:18px;color:#102f49;background:#fff;padding:0;box-shadow:0 18px 55px #02172855;font:15px/1.55 system-ui} #syniskjal::backdrop{background:#021b35aa} #syniskjal header{display:flex;justify-content:space-between;align-items:center;padding:14px 22px;color:white;background:#0e3453} #syniskjal button{font:inherit;color:white;background:#ffffff1c;border:1px solid #ffffff44;border-radius:8px;padding:5px 13px;cursor:pointer} #syniskjal article{padding:22px} #syniskjal img{width:100%;height:148px;object-fit:cover;border-radius:10px} #syniskjal h2{font:bold 22px/1.2 system-ui;margin:14px 0 5px;color:#0b3150} #syniskjal p{margin:10px 0} #syniskjal small{display:block;color:#49647a} #syniskjal strong{color:#0e5274}';
+    document.head.appendChild(style);
+    var modal=document.createElement('dialog');
+    modal.id='syniskjal'; modal.setAttribute('aria-labelledby','syniheiti');
+    document.body.appendChild(modal);
+    modal.addEventListener('click',function(e){if(e.target===modal||e.target.closest('button'))modal.close();});
+    document.addEventListener('click',function(e){
+      var el=e.target.closest('[data-syniskjal]');if(!el)return;
+      e.preventDefault();
+      var id=el.dataset.syniskjal;
+      var doc=DEMO.reports.concat(DEMO.invoices).find(function(d){return d.docId===id;});
+      if(!doc)return;
+      var b=DEMO.buildings.find(function(b){return b.id===doc.fid;});
+      modal.innerHTML='<header><b>Sólbrík · Sýnishorn</b><button type="button" autofocus>Loka</button></header><article>'+
+        '<img alt="" src="'+esc(b.eign.mynd)+'"><h2 id="syniheiti">'+(doc.nr?'Reikningur '+esc(doc.nr):'Úttektarskýrsla')+'</h2>'+
+        '<small>'+esc(fmtDate(doc.dags))+' · '+esc(b.nafn)+' · '+esc(b.heimilisfang)+'</small><p><strong>'+esc(doc.tegund)+'</strong></p>'+
+        (doc.nr?'<p>'+esc(doc.lysing)+'</p><p><b>'+esc(fmtKr(doc.upphaed))+'</b> · '+(doc.stada==='greitt'?'Greitt':'Ógreitt')+'</p>':
+        '<p>'+(doc.kind==='uttektarskyrsla'?b.sl+' slökkvitæki og '+b.slo+' brunaslöngur':esc(doc.magn)+' '+esc(doc.eining))+'</p><p>'+esc(doc.texti)+'</p>')+
+        '<small>Skáldað dæmi. Skjalið hefur ekkert gildi.</small></article>';
+      modal.showModal();
+    });
+    if(window.parent!==window && new URLSearchParams(location.search).get('kynning')==='1'){
+      window.parent.postMessage('brunaholf:syni-tilbuid','*');
+    }
     var r = document.createElement('div'); r.className = 'demo-ribbon'; r.textContent = 'Sýnishorn';
     document.body.appendChild(r);
   }
@@ -2763,12 +2799,25 @@
         { k: 'rymingaruppdrattur', skylt: 'ja', til: bi % 2 ? 'ja' : 'ovitad', adili: null },
         { k: 'eldvarnaeftirlit', skylt: 'ja', til: 'ovitad', adili: null }];
       if(b.riser!=null)b.kerfi.push({k:'stigleidsla',skylt:'skilyrt',til:'ja',adili:'okkar'});
-      b.eldvarnabok = bi < 4 ? [{ manudur: M[10].key, stada: 'undirritad', undirritad_af: 'Umsjón · Sólbrík', undirritad_at: M[10].key + '-28', svor: {}, erindi: null }] : [];
+      b.eldvarnabok = M.map(function(m,j){
+        var signed=j<11 || bi%3===1;
+        var answers={};
+        EB_LIDIR.slice(0,signed?11:9-bi%3).forEach(function(row){
+          var k=row[0];
+          answers[k]={n:k===8 && bi>4?'na':'ja',a:''};
+        });
+        answers[1].a=['Gangar og stigahús yfirfarin','Útgangar greiðir','Gengið um allar hæðir'][(bi+j)%3];
+        answers[4].a=b.sl+' tæki á skrá';
+        if(!signed && bi===0)answers[2]={n:'nei',a:'Fleygur við hurð á 2. hæð. Verkefni skráð.'};
+        if(!signed && bi===3)answers[5]={n:'nei',a:'Bretti fyrir kefli í vörumóttöku.'};
+        return {manudur:m.key,stada:signed?'undirritad':'drog',undirritad_af:signed?'Umsjón · Sólbrík':null,
+          undirritad_at:signed?m.key+(j===11?'-01':'-24'):null,svor:answers,erindi:null};
+      });
     });
     DEMO.erindi = [
-      { id: 1, fid: 9000, titill: 'Verkbeiðni', stada: 'i_vinnslu', tegund: 'verkbeidni', dags: new Date(Date.now() - 2 * 864e5).toISOString() },
-      { id: 2, fid: 9003, titill: 'Beiðni um þjónustu', stada: 'mottekid', tegund: 'thjonusta', dags: new Date(Date.now() - 864e5).toISOString() },
-      { id: 3, fid: 9001, titill: 'Verkbeiðni', stada: 'lokid', tegund: 'verkbeidni', dags: new Date(Date.now() - 20 * 864e5).toISOString() }];
+      { id: 1, fid: 9000, titill: 'Endurnýja merkingar við lyftu', lysing: 'Tvær merkingar á jarðhæð eru orðnar máðar.', stada: 'i_vinnslu', tegund: 'verkbeidni', dags: new Date(Date.now() - 2 * 864e5).toISOString() },
+      { id: 2, fid: 9003, titill: 'Aðgengi að slöngukefli', lysing: 'Færa þarf bretti frá kefli í vörumóttöku.', stada: 'mottekid', tegund: 'thjonusta', dags: new Date(Date.now() - 864e5).toISOString() },
+      { id: 3, fid: 9001, titill: 'Yfirferð í verslunarrými', lokid_lysing: 'Staðsetningar tækja uppfærðar á teikningu.', stada: 'lokid', tegund: 'verkbeidni', dags: new Date(Date.now() - 20 * 864e5).toISOString() }];
   }
 
   /* ══ SKJÖL GÁTTARINNAR Í SKJALASNIÐI (30.12.2026) ═════════════════════════════════════════════════════════════════════
