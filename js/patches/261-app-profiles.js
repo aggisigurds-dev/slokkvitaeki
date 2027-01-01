@@ -94,7 +94,7 @@
     thjonustuverk: 'wrench', 'thjonustu-verkstaedi': 'wrench', 'br-verkstadir': 'wrench',
     brunayfirlit: 'flame', brunaskra: 'flame', kerfisskodun: 'flame', slokkvikerfi: 'bell',
     'br-vinnubok': 'doc', 'br-eydublod': 'doc', 'br-skyrslustod': 'doc', 'br-drogstod': 'inbox',
-    'br-maeting': 'clock', 'br-dagurinn': 'sun', 'br-nlsh': 'hospital', 'br-jarvis': 'cpu',
+    'br-maeting': 'clock', 'br-dagurinn': 'sun', 'br-nlsh': 'hospital', 'br-jarvis': 'cpu', 'br-skipanabord': 'grid',
     'br-raddminni': 'mic', 'br-kerfisheilsa': 'shield', 'br-thjonustugatt': 'users', turbopaint: 'brush', '3dwork': 'cube', brunaaaetlun: 'flame',
     'br-driveleit': 'search', 'br-postleit': 'mail', 'br-multitool': 'wrench', 'br-efnisnotkun': 'cube', 'br-fra-verkstad': 'wrench', adalmal: 'list',
     'gera-rukkun': 'receipt', 'kerfi-vatnsudakerfi': 'drop', 'kerfi-stigleidsla': 'ladder'
@@ -189,6 +189,9 @@
     // 04.11.2026 (Agnar, J.A.R.V.I.S.-appið): jarvis.html á sitt eigið símaútlit (?embed=1: @media 960/640 px) — ramminn fylgir því
     // krómzoominu (touch: true) svo hún fái 412 px viðmót í stað 1032 px skjáborðsútlits sem skrapp saman í ólæsilegt letur.
     { k: 'br-jarvis',        label: 'J.A.R.V.I.S. (Brunahólf)', short: 'Jarvis', emoji: '🧠', url: 'https://brunaholf.netlify.app/jarvis.html?embed=1', touch: true },
+    // 01.01.2027 (Agnar: „tengja kannski app version af þessu inn á Öpp Þjónustuborð app"): Skipanaborðið með ljósunum. Aðeins
+    // stjórnandi (STJORNANDA_SIDUR); ljósin sækir 514-bh-bru.js með innskráningu hans. touch: símaútlit, eins og br-jarvis.
+    { k: 'br-skipanabord',   label: 'Skipanaborð (Brunahólf)', short: 'Skipanir', emoji: '💡', url: 'https://brunaholf.netlify.app/skipanabord.html?embed=1', touch: true },
     { k: 'br-raddminni',     label: 'Raddminni (Brunahólf)',  short: 'Raddminni', emoji: '🎙️', url: 'https://brunaholf.netlify.app/radd.html' },
     { k: 'br-kerfisheilsa',  label: 'Kerfisheilsa (Brunahólf)', short: 'Kerfisheilsa', emoji: '🛡️', url: 'https://brunaholf.netlify.app/kerfisheilsa.html' },
     // 09.10.2026 (Agnar: „þjónustugátt. Stjórnborðið. Finn það ekki … setja það líka inn á Þjónustuborð öpp"):
@@ -268,7 +271,7 @@
       // (515) fremst — AÐEINS hjá stjórnanda, ákveðið við keyrslu (sjá STJORNANDA_SIDUR / skelSidur). Síðuvalið er
       // sameiginlegt öllum, svo það er ekki snert; aðrir opna á borðinu eins og áður og sjá ekki flipann.
       // 12.12.2026 (Agnar: „Vantar sem fyrsti flipi inn í þjónustuver app"): Anastasia (562) fremst, Tilbúin verk næst.
-      stjornandaFremst: 'anastasia', stjornandaLika: ['tilbuin-verk'],
+      stjornandaFremst: 'anastasia', stjornandaLika: ['tilbuin-verk', 'br-skipanabord'],
       blurb: 'Þjónustuborð — Master borð, mitt borð og eftirfylgni',
       defaults: ['bord', 'adalmal', 'samthykkja', 'tolvupostar', 'erindi', 'arsskodun', 'reikninga-postur', 'br-thjonustugatt'] },
     { key: 'brunaholf', emoji: '🔥', name: 'Brunahólf', color: '#0b0b0d', dark: '#000000',
@@ -1754,7 +1757,7 @@
   // Síðuvalið (app_profiles_json) er SAMEIGINLEGT öllum, svo ekkert er vistað: rólan ræður við keyrslu hvort síðan sést
   // og hvort hún er fremst. Rólan kemur úr innskráningarstöðunni sem 475 sækir einu sinni (window.__hubNotandiP).
   // Óþekkt róla (stöðuna vantar, net, óinnskráður) = EKKI stjórnandi: síðan sést þá ekki og enginn fær 403-skilaboð.
-  var STJORNANDA_SIDUR = { 'tilbuin-verk': 1, anastasia: 1, dagbok: 1 };
+  var STJORNANDA_SIDUR = { 'tilbuin-verk': 1, anastasia: 1, dagbok: 1, 'br-skipanabord': 1 };
   var _rola;          // undefined = ekki komin · '' = ekki stjórnandi · annars rolan
   var _rolaT0 = Date.now();
   function erStjornandi() { return _rola === 'Admin'; }

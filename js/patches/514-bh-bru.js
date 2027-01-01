@@ -105,5 +105,18 @@
     });
   });
 
+  // 01.01.2027: Skipanaborðið innfellt í Þjónustuborðs-appinu. Ljósin og pósturinn krefjast STJÓRNANDA og tókinn hér að ofan
+  // dugar ekki til þess (hann segir ekki hver er inni). Appið sækir því með innskráningu notandans sjálfs og réttir svarið:
+  // { type:'skipanabord', id, hvad:'stada'|'postur' } → { type:'skipanabord-svar', id, status, json }. Aðeins lestur.
+  window.addEventListener('message', function (e) {
+    if (e.origin !== BH || !e.source) return;
+    var d = e.data || {};
+    if (d.type !== 'skipanabord' || typeof d.id !== 'string' || d.id.length > 80 || (d.hvad !== 'stada' && d.hvad !== 'postur')) return;
+    var skila = function (status, json) { try { e.source.postMessage({ type: 'skipanabord-svar', id: d.id, status: status, json: json || null }, BH); } catch (_) {} };
+    upphaflegt('/api/skipanabord?hvad=' + d.hvad, { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { skila(r.status, r.ok ? j : null); }); })
+      .catch(function () { skila(0); });
+  });
+
   window.bhSlodMedToka = function (url) { return saekja().then(function (t) { return t ? medToka(url, t) : String(url); }); };
 })();
