@@ -25,6 +25,13 @@ const REG = { list: [
   { type: 'agent', name: 'jarvis', emoji: 'J', lysing: 'Stjórinn', kveikjuord: ['jarvis'], aldrei: [], skrar: [] },
 ], pages: [{ id: 'thjonustu-verkstaedi', titill: 'ÞjónustuVerkstæði', eigandi: 'elon-musk', kveikjuord: [] }] };
 
+// Klukkan GENGUR en er færð í miðjan desember: gögnin hér að neðan ná fram í nóvember og eru í framtíðinni í janúar, svo
+// talningin sleppti þeim réttilega og prófið féll 01.01.2027.
+const RAUN = Date, HLIDRUN = new RAUN(new RAUN().getFullYear(), 11, 15).getTime() - RAUN.now();
+global.Date = class extends RAUN {
+  constructor(...a) { if (a.length) super(...a); else super(RAUN.now() + HLIDRUN); }
+  static now() { return RAUN.now() + HLIDRUN; }
+};
 const AR = new Date().getFullYear();
 const D = (mm, dd) => AR + '-' + mm + '-' + dd;
 const FELAG = { id: 1934, nafn: 'Húsfélagið Prufugata 10', kennitala: '5601973149', heimilisfang: 'Prufugata 10', netfang: null, er_i_thjonustu: true, deleted_at: null,
