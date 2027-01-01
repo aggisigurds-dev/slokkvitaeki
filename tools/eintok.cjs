@@ -249,7 +249,7 @@ function main() {
   if (a.length && a[0] !== '--sync') { console.error('þekki ekki rofann ' + a[0]); process.exit(2); }
   const skrifa = a[0] === '--sync', r = afritin(grein, skrifa), kj = kjarnaAgentar(skrifa), pl = plugin(grein), os_ = oskrad(grein);
   for (const x of r.filter((x) => x.stada !== 'ok')) console.log(`${x.stada.padEnd(10)} ${x.a.teg}/${x.a.nafn}: ${x.a.fra} → ${x.til}${x.ath ? '  (' + x.ath + ')' : ''}`);
-  console.log(`Afrit milli repóa: ${r.filter((x) => x.stada === 'ok').length} af ${r.length} í takt`);
+  console.log(`Afrit milli repóa: ${r.filter((x) => x.stada === 'ok' || x.stada === 'SAMSTILLT').length} af ${r.length} í takt`);
   console.log(`Agentar í kjarna: ${kj.stada}${kj.ath ? '  (' + kj.ath + ')' : ''}`);
   for (const p of pl) console.log(`Plugin ${p.nafn}: ${p.stada}  (${p.ath})`);
   for (const o of os_) console.log(`ÓSKRÁÐ     ${o}: settu í AFRIT eða SER í tools/eintok.cjs`);
