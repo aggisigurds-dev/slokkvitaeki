@@ -80,6 +80,7 @@
     brush: '<path d="M19 3l-8.5 8.5M14.5 3.5l6 6M10 12c-2.5 0-4 1.5-4 4 0 1.5-1 2.5-3 3 4 1.5 9 .5 9-4z"/>',
     cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
     // 04.12.2026 (Binni Firestarter, Joker): Reikningur/Úðakerfi/Stigleiðsla fengu allar sjálfgefna skjalið
+    pera: '<path d="M8.5 15.5a6 6 0 1 1 7 0c-.6.5-1 1.2-1 2h-5c0-.8-.4-1.5-1-2z"/><path d="M10 21h4"/>',
     receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
     drop: '<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/>',
     ladder: '<path d="M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8"/>'
@@ -94,7 +95,7 @@
     thjonustuverk: 'wrench', 'thjonustu-verkstaedi': 'wrench', 'br-verkstadir': 'wrench',
     brunayfirlit: 'flame', brunaskra: 'flame', kerfisskodun: 'flame', slokkvikerfi: 'bell',
     'br-vinnubok': 'doc', 'br-eydublod': 'doc', 'br-skyrslustod': 'doc', 'br-drogstod': 'inbox',
-    'br-maeting': 'clock', 'br-dagurinn': 'sun', 'br-nlsh': 'hospital', 'br-jarvis': 'cpu',
+    'br-maeting': 'clock', 'br-dagurinn': 'sun', 'br-nlsh': 'hospital', 'br-jarvis': 'cpu', 'br-skipanabord': 'pera',
     'br-raddminni': 'mic', 'br-kerfisheilsa': 'shield', 'br-thjonustugatt': 'users', turbopaint: 'brush', '3dwork': 'cube', brunaaaetlun: 'flame',
     'br-driveleit': 'search', 'br-postleit': 'mail', 'br-multitool': 'wrench', 'br-efnisnotkun': 'cube', 'br-fra-verkstad': 'wrench', adalmal: 'list',
     'gera-rukkun': 'receipt', 'kerfi-vatnsudakerfi': 'drop', 'kerfi-stigleidsla': 'ladder'
@@ -189,6 +190,9 @@
     // 04.11.2026 (Agnar, J.A.R.V.I.S.-appið): jarvis.html á sitt eigið símaútlit (?embed=1: @media 960/640 px) — ramminn fylgir því
     // krómzoominu (touch: true) svo hún fái 412 px viðmót í stað 1032 px skjáborðsútlits sem skrapp saman í ólæsilegt letur.
     { k: 'br-jarvis',        label: 'J.A.R.V.I.S. (Brunahólf)', short: 'Jarvis', emoji: '🧠', url: 'https://brunaholf.netlify.app/jarvis.html?embed=1', touch: true },
+    // 01.01.2027 (Agnar: „tengja kannski app version af þessu inn á Öpp Þjónustuborð app"): Skipanaborðið með ljósunum. Aðeins
+    // stjórnandi (STJORNANDA_SIDUR); ljósin sækir 514-bh-bru.js með innskráningu hans. touch: símaútlit, eins og br-jarvis.
+    { k: 'br-skipanabord',   label: 'Skipanaborð (Brunahólf)', short: 'Skipanir', emoji: '💡', url: 'https://brunaholf.netlify.app/skipanabord.html?embed=1', touch: true },
     { k: 'br-raddminni',     label: 'Raddminni (Brunahólf)',  short: 'Raddminni', emoji: '🎙️', url: 'https://brunaholf.netlify.app/radd.html' },
     { k: 'br-kerfisheilsa',  label: 'Kerfisheilsa (Brunahólf)', short: 'Kerfisheilsa', emoji: '🛡️', url: 'https://brunaholf.netlify.app/kerfisheilsa.html' },
     // 09.10.2026 (Agnar: „þjónustugátt. Stjórnborðið. Finn það ekki … setja það líka inn á Þjónustuborð öpp"):
@@ -268,7 +272,7 @@
       // (515) fremst — AÐEINS hjá stjórnanda, ákveðið við keyrslu (sjá STJORNANDA_SIDUR / skelSidur). Síðuvalið er
       // sameiginlegt öllum, svo það er ekki snert; aðrir opna á borðinu eins og áður og sjá ekki flipann.
       // 12.12.2026 (Agnar: „Vantar sem fyrsti flipi inn í þjónustuver app"): Anastasia (562) fremst, Tilbúin verk næst.
-      stjornandaFremst: 'anastasia', stjornandaLika: ['tilbuin-verk'],
+      stjornandaFremst: 'anastasia', stjornandaLika: ['tilbuin-verk', 'br-skipanabord'],
       blurb: 'Þjónustuborð — Master borð, mitt borð og eftirfylgni',
       defaults: ['bord', 'adalmal', 'samthykkja', 'tolvupostar', 'erindi', 'arsskodun', 'reikninga-postur', 'br-thjonustugatt'] },
     { key: 'brunaholf', emoji: '🔥', name: 'Brunahólf', color: '#0b0b0d', dark: '#000000',
@@ -1754,7 +1758,7 @@
   // Síðuvalið (app_profiles_json) er SAMEIGINLEGT öllum, svo ekkert er vistað: rólan ræður við keyrslu hvort síðan sést
   // og hvort hún er fremst. Rólan kemur úr innskráningarstöðunni sem 475 sækir einu sinni (window.__hubNotandiP).
   // Óþekkt róla (stöðuna vantar, net, óinnskráður) = EKKI stjórnandi: síðan sést þá ekki og enginn fær 403-skilaboð.
-  var STJORNANDA_SIDUR = { 'tilbuin-verk': 1, anastasia: 1, dagbok: 1 };
+  var STJORNANDA_SIDUR = { 'tilbuin-verk': 1, anastasia: 1, dagbok: 1, 'br-skipanabord': 1 };
   var _rola;          // undefined = ekki komin · '' = ekki stjórnandi · annars rolan
   var _rolaT0 = Date.now();
   function erStjornandi() { return _rola === 'Admin'; }
