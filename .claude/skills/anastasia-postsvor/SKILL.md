@@ -100,6 +100,8 @@ liggi á (+20) + kúnninn ítrekar (+25) + fleiri ósvöruð skeyti í þræði 
      rétt fyrir sendingu að ekkert nýrra skeyti sé í þræðinum.
    - `slokkvitaeki@brunaholf.is` sendist ekki úr kerfinu: textinn fer í `anastasia_postar.drog` og opnast í póstforriti
      (leiðrétt 24.12.2026: hér stóð „Hin hólfin þrjú sendast ekki úr kerfinu“).
+   - **Skjal sem þarf að búa til** (hreyfingarlisti sem PDF): skill `svara-posti` og `tools/svara-posti.cjs`. Drögin fá PDF-ið um
+     `POST /api/anastasia {adgerd:'skjal'}`, eða svarið opnast útfyllt í Thunderbird á tölvunni.
 5. Einn lykill, ein ákvörðun: sé svar við póstinum þegar í Afgreiðslu (eða sent, eða sleppt) býrðu ekki til annað.
 
 ## 6. Þegar Agnar kennir

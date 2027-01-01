@@ -11,6 +11,8 @@
 //   POST /api/anastasia { adgerd:'stada', digest_id, stada }              → 'svarad' | 'sleppt' | 'bidur'
 //   POST /api/anastasia { adgerd:'ekki_kunni', digest_id, len? }          → sendandinn (eða lénið) er ekki viðskiptavinur
 //   POST /api/anastasia { adgerd:'semja', digest_id }                     → drög: í Afgreiðslu (eldklar-hólfin) eða texti á spjaldið
+//   POST /api/anastasia { adgerd:'skjal', digest_id, texti, skjal:{ filename, content }, vidvorun? }
+//        → drög með PDF sem lota bjó til (hreyfingarlisti o.fl., skill svara-posti). Aðeins eldklar-hólfin; ekkert er sent.
 //
 // HÉR ER EKKERT SENT. Drög eldklar@ / bokhald@eldklar verða röð í `afgreidsla` (sama vél og Tilbúin verk: Agnar sendir
 // þaðan, með athugunum þjónsins). Hin hólfin þrjú sendast ekki úr þessu kerfi: drögin standa á spjaldinu til afritunar.
@@ -295,6 +297,41 @@ async function velja(digestId, num, hver, medSkyrslu) {
   return P.json(200, { ok: true, hvar: 'afgreidsla', id: a.id });
 }
 
+// Drög með skjali sem lota teiknaði (01.01.2027, tools/svara-posti.cjs). PDF-ið fer sem base64 í röðina, aldrei í opna geymslu: yfirlit
+// viðskiptavinar má ekki eiga slóð. Opin drög við sama pósti eru uppfærð; sé svarið sent eða sleppt stendur sú ákvörðun (409).
+const SKJAL_MEST = 4 * 1024 * 1024;   // Netlify-fall tekur 6 MB í heild, base64 er 4/3
+function yfirfaraSkjal(skjal) {
+  const nafn = String((skjal && skjal.filename) || '').replace(/[\\/:*?"<>|\r\n]/g, '-').trim().slice(0, 160), content = String((skjal && skjal.content) || '');
+  if (!/\.pdf$/i.test(nafn)) return { villa: 'Skjalið þarf að vera PDF með heiti' };
+  if (!/^[A-Za-z0-9+/]+=*$/.test(content) || Buffer.from(content.slice(0, 8), 'base64').toString('latin1').slice(0, 5) !== '%PDF-') return { villa: 'Innihaldið er ekki PDF' };
+  if (content.length * 0.75 > SKJAL_MEST) return { villa: 'Skjalið er stærra en 4 MB' };
+  return { vidhengi: { filename: nafn, content } };
+}
+async function medSkjali(digestId, b, hver) {
+  const s = yfirfaraSkjal(b.skjal), texti = String(b.texti || '').replace(/\r\n/g, '\n').trim();
+  if (s.villa) return P.json(400, { error: s.villa });
+  if (texti.length < 30 || texti.length > 6000) return P.json(400, { error: 'Svartextann vantar eða hann er of langur' });
+  const e = await posturinn(digestId);
+  if (!e) return P.json(404, { error: 'Pósturinn fannst ekki í hólfum Slökkvitækis' });
+  if (!PSV.POSTHOLF.test(String(e.account || ''))) return P.json(409, { error: e.account + ' sendist ekki úr kerfinu' });
+  const vidvorun = String(b.vidvorun || '').slice(0, 400);
+  const afh = [{ texti: 'Lota undirbjó svarið og hengdi ' + s.vidhengi.filename + ' við. Opnaðu skjalið í samtalinu og lestu textann áður en þú sendir.', heimild: 'svara-posti · ' + hver }]
+    .concat(vidvorun ? [{ texti: '⚠ ' + vidvorun, heimild: 'svara-posti' }] : []);
+  const a = await drogRod(e);
+  if (a && a.stada !== 'tilbuid') return P.json(409, { error: 'Svarið er ekki lengur opið (' + a.stada + ')' });
+  if (a) {
+    const g = Object.assign({}, a.gogn, { texti, vidhengi: [s.vidhengi] });
+    const r = await P.sbPatch('afgreidsla?id=eq.' + Number(a.id) + '&stada=eq.tilbuid', { gogn: g, af_hverju: afh,
+      hvad_gerist: 'Svar fer frá ' + g.account + ' til ' + (g.to || [])[0] + ', í sama þræði („' + g.subject + '“), með viðhenginu ' + s.vidhengi.filename + '. Ekkert annað breytist.' });
+    if (!r.ok) throw new Error('afgreidsla ' + r.status);
+    return P.json(200, { ok: true, hvar: 'afgreidsla', id: a.id, uppfaert: true });
+  }
+  try {
+    const rod = await PSV.bua({ tegund: 'tolvupostur', texti, vidhengi: [s.vidhengi], post: { digest_id: e.id } }, afh, 'svara-posti');
+    return P.json(200, { ok: true, hvar: 'afgreidsla', id: rod && rod.id });
+  } catch (err) { if (err && err.kodi === 409) return P.json(409, { error: err.message }); throw err; }
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: P.secHeaders(), body: '' };
   if (!P.dbReady()) return P.json(500, { error: 'Supabase env vantar' });
@@ -348,6 +385,10 @@ exports.handler = async (event) => {
         if (!(id > 0)) return P.json(400, { error: 'Póst vantar' });
         return await semja(id, hver);
       }
+      case 'skjal': {
+        if (!(id > 0)) return P.json(400, { error: 'Póst vantar' });
+        return await medSkjali(id, b, hver);
+      }
       case 'velja': {
         if (!(id > 0)) return P.json(400, { error: 'Póst vantar' });
         return await velja(id, b.num ? String(b.num) : null, hver, b.skyrsla === true);
@@ -357,3 +398,5 @@ exports.handler = async (event) => {
   } catch (e) { return P.json(500, { error: String((e && e.message) || e).slice(0, 300) }); }
 };
 exports._yfirlit = yfirlit;
+exports._yfirfaraSkjal = yfirfaraSkjal;
+exports._medSkjali = medSkjali;
