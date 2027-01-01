@@ -1798,6 +1798,10 @@
 
   // ── app-mode shell (bottom nav + header) ─────────────────────────────────────
   var _curPage = null;
+  // 01.01.2027: nefni slóðin síðu appsins opnast hún líka hjá stjórnanda (/app/verkefni/#samthykkja opnaði Anastasiu). Sama regla og _afSlod í
+  // buildShell, sem náði ekki til hans. Slóðin er lesin strax: ræsilandarinn skrifar sjálfur í hana á meðan beðið er eftir rólunni.
+  var _slodVidOpnun = (location.hash || '').replace(/^#/, '');
+  function opnunarsida(slod, leyfdar, fremst) { var s = slod && leyfdar.indexOf(slod) !== -1 ? pageByKey(slod) : null; return s && !s.url && !s.minarId ? slod : fremst; }
   var _bootAt = Date.now();
   // 24.11.2026 (Öpp-villa 6): lásinn byrjar EINU SINNI. buildShell (vaktari, AppSettings.onChange)
   // má ekki endurstilla hann. Fyrsta snerting sleppir honum, sama mörk og 218 userTouched.
@@ -2436,7 +2440,7 @@
             // Stjórnandi opnar á sinni fremstu síðu (Tilbúin verk). Á meðan beðið var eftir rólunni gat ræsilandarinn
             // smellt á heimasíðuna (borðið) og sett _curPage — mælt 17.11: flipinn var fremstur en borðið opið.
             var _aR = effectiveApp(ACTIVE);
-            if (!_curPage && _aR && _aR.stjornandaFremst && erStjornandi() && pageByKey(_aR.stjornandaFremst)) _curPage = _aR.stjornandaFremst;
+            if (!_curPage && _aR && _aR.stjornandaFremst && erStjornandi() && pageByKey(_aR.stjornandaFremst)) _curPage = opnunarsida(_slodVidOpnun, leyfdarSidur(ACTIVE), _aR.stjornandaFremst);
           } catch (_) {}
           buildShell();
           festaYsta();

@@ -57,3 +57,13 @@ test('261: síðan er í Þjónustuborðs-appinu, innfelld, í símaútliti og a
   assert.match(S, /STJORNANDA_SIDUR = \{[^}]*'br-skipanabord': 1/);
   assert.doesNotMatch(S, /defaults: \[[^\]]*'br-skipanabord'/, 'sjálfgefni listinn er sameiginlegur öllum');
 });
+
+test('bein slóð opnar síðuna líka hjá stjórnanda; annars fremstu síðuna hans', () => {
+  const kodi = fs.readFileSync(path.join(__dirname, '../js/patches/261-app-profiles.js'), 'utf8');
+  const fall = /function opnunarsida\(.*\}\n/.exec(kodi.replace(/\r\n/g, '\n'))[0];
+  const opna = new Function('pageByKey', fall + 'return opnunarsida;')((k) => ({ samthykkja: { k }, anastasia: { k }, 'br-skipanabord': { k, url: 'x' } })[k]);
+  const leyfdar = ['anastasia', 'samthykkja', 'br-skipanabord'];
+  assert.equal(opna('samthykkja', leyfdar, 'anastasia'), 'samthykkja');
+  for (const slod of ['', 'sala', 'company/12', 'br-skipanabord']) assert.equal(opna(slod, leyfdar, 'anastasia'), 'anastasia', slod);
+  assert.match(kodi, /erStjornandi\(\) && pageByKey\(_aR\.stjornandaFremst\)\) _curPage = opnunarsida\(_slodVidOpnun, leyfdarSidur\(ACTIVE\), _aR\.stjornandaFremst\);/);
+});
