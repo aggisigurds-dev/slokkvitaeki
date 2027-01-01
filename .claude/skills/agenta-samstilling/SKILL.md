@@ -63,7 +63,7 @@ sagði öfugt við eigin leiðréttingu neðar í skránni, og 160 lína vélar-
    **Eintökin (01.01.2027):** `node tools/eintok.cjs` ber saman allt sem er til á fleiri en einum stað: afrit milli repóa,
    agenta-afritin í kjarna og plugin-in á claude.ai-aðgangi Agnars (`arnold`, `charlize`, `sara`, `skyrsluleit`).
    Tólið ber við `origin/master` (og `origin/main`), svo röðin skiptir máli:
-   - Afrit ÚRELT: (1) komdu frumritinu á aðalgrein og ýttu; (2) keyrðu `node tools/eintok.cjs --sync`; (3) lestu
+   - Afrit ÚRELT: (1) komdu frumritinu á aðalgrein, ýttu og uppfærðu aðalmöppurnar (`git pull --ff-only`); (2) keyrðu `node tools/eintok.cjs --sync`; (3) lestu
      `git diff` í brunaholf og kjarna og committaðu þar.
    - STÖÐVAÐ: tólið skrifaði ekkert og línan segir hvers vegna. „Á eftir að committa, sameina og ýta": gerðu (1) fyrst. „Óvistuð
      breyting": önnur lota er í skránni, láttu hana í friði og nefndu það. „Texti sem frumritið hefur aldrei haft": lestu muninn,

@@ -283,11 +283,19 @@ function plugin(grein) {
   return ut;
 }
 
+// sync-agents.cjs les aðalmöppurnar á diski, ekki origin. Séu agentarnir þar á eftir, óvistaðir eða óýttir færi rangur texti í kjarna.
+function adalmoppurOlikar() {
+  return [S, B].filter((r) => {
+    try { return !!git(path.join(ROT, r), 'diff', '--name-only', REPO[r].grein, '--', '.claude/agents').toString().trim(); } catch (_) { return true; }
+  });
+}
 function kjarnaAgentar(skrifa) {
   const t = path.join(REPO[K].dir, 'tools', 'sync-agents.cjs');
   if (!fs.existsSync(t)) return { stada: 'ÓMÆLT', ath: 'kjarni er ekki á vélinni' };
   if (skrifa) {
     if (git(REPO[K].dir, 'status', '--porcelain', '--', '.claude/agents').toString().trim()) return { stada: 'STÖÐVAÐ', ath: 'óvistuð breyting í kjarni/.claude/agents' };
+    const o = adalmoppurOlikar();
+    if (o.length) return { stada: 'STÖÐVAÐ', ath: `agentarnir í aðalmöppu ${o.join(' og ')} eru ekki eins og á GitHub: git pull --ff-only þar fyrst` };
     spawnSync(process.execPath, [t, '--sync'], { encoding: 'utf8' });
   }
   const r = spawnSync(process.execPath, [t, '--check'], { encoding: 'utf8' });
