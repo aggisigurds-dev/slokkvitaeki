@@ -489,6 +489,13 @@ async function dagbokaPost(row, hver, tokst, villa) {
   } catch (_) { /* Dagbókin má aldrei fella sendingu */ }
 }
 
+// PDF sem lota hengdi við sem base64 (01.01.2027) fer úr röðinni þegar svarið er sent eða sleppt: listinn les 40 nýjustu lokin verk í
+// heild við hverja opnun. Sendi pósturinn geymir skjalið sjálft; hér standa heitið og stærðin eftir.
+function anInnihalds(g) {
+  const v = [].concat((g && g.vidhengi) || []);
+  return v.some((x) => x && x.content) ? { gogn: Object.assign({}, g, { vidhengi: v.map((x) => (x && x.content ? { filename: x.filename, staerd: Math.round(x.content.length * 0.75) } : x)) }) } : {};
+}
+
 async function framkvaema(id, body, event) {
   // Lás: aðeins EIN framkvæmd — tilbuid → i_vinnslu skilyrt.
   const tekin = await breyta(`afgreidsla?id=eq.${id}&stada=eq.tilbuid`, { stada: 'i_vinnslu' });
@@ -543,7 +550,7 @@ async function framkvaema(id, body, event) {
       // Símtal: niðurstaðan er athugasemd Agnars — úr kallinu, annars sú sem hann vistaði á verkið (492e).
       nidurstada = { athugasemd: String(body.athugasemd || row.athugasemd || '').slice(0, 500) || null };
     }
-    const lokid = await skila('framkvaemt', { framkvaemt_at: new Date().toISOString(), framkvaemt_af: hver, nidurstada });
+    const lokid = await skila('framkvaemt', Object.assign({ framkvaemt_at: new Date().toISOString(), framkvaemt_af: hver, nidurstada }, anInnihalds(row.gogn)));
     return P.json(200, { ok: true, verk: await synilegtSaga(lokid[0]) });
   } catch (e) {
     const villa = String((e && e.message) || e).slice(0, 300);
@@ -969,7 +976,7 @@ exports.handler = async (event) => {
         }
         stada = 'sleppt'; astaedaRod = 'Hafnað — aftur í vinnu: ' + astaeda;
       }
-      const r = await breyta(`afgreidsla?id=eq.${id}&stada=eq.tilbuid`, { stada, astaeda: astaedaRod.slice(0, 300), framkvaemt_at: new Date().toISOString(), framkvaemt_af: hver });
+      const r = await breyta(`afgreidsla?id=eq.${id}&stada=eq.tilbuid`, Object.assign({ stada, astaeda: astaedaRod.slice(0, 300), framkvaemt_at: new Date().toISOString(), framkvaemt_af: hver }, anInnihalds(r0.gogn)));
       if (!r.length) return P.json(409, { error: 'Verkið er ekki lengur opið' });
       return P.json(200, { ok: true, verk: synilegtSaga(r[0]) });
     }
@@ -990,4 +997,5 @@ module.exports._leysaTilvisanir = leysaTilvisanir;
 module.exports._merkja = merkja;   // 17.11.2026: prófin (kreditfærður reikningur merktur)
 module.exports._vidhengiSlod = vidhengiSlod;   // 18.11.2026: viðhengi sem tengill í svarinu
 module.exports._vidhengiSyn = vidhengiSyn;
+module.exports._anInnihalds = anInnihalds;
 module.exports._radaTilbuin = radaTilbuin;   // 27.11.2026: nýr póstur efst

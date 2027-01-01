@@ -61,7 +61,7 @@ Sannleikurinn er taflan, ekki þetta skjal: `select lykill, heiti, liggur_a, ver
 | `kvortun` Kvörtun | strax | lesa þráðinn, mæla staðreyndir, drög sem Agnar les sjálfur | `fyrirtaeki` |
 | `reikningur_spurt` Fyrir hvað er reikningurinn? | í dag | finna reikninginn, athuga greiðanda, segja hvað þetta er, PDF fylgir | `sala-reikningar` |
 | `reikningur_afrit` Finna og senda reikning | í dag | finna í `solur` og `customer_documents`, hengja PDF við | `sala-reikningar` |
-| `hreyfingarlisti` Hreyfingarlisti | í dag | finna kt, Hreyfingarlisti (#hreyfingarlisti), PDF, tímabil og staða | `sala-reikningar` |
+| `hreyfingarlisti` Hreyfingarlisti | í dag | skill `svara-posti` (`yfirlit` býr til PDF-ið), tímabil og staða | `sala-reikningar` |
 | `onnur_kennitala` Á aðra kennitölu | í dag | bera kt saman, nýr greiðandi í kúnnaskrá, kredit + nýr reikningur (Agnar samþykkir) | `sala-reikningar` |
 | `greidsla_krafa` Greiðsla, eindagi, krafa | í dag | mæla stöðu kröfu og greiðslu, talan fyrst | `rukkari` |
 | `skyrsla_stadfesting` Skýrsla, staðfesting | í dag | finna skjalið eða láta útbúa það, hengja við | `sara-coworker` |

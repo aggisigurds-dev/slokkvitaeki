@@ -11,8 +11,9 @@
 //   POST /api/anastasia { adgerd:'stada', digest_id, stada }              → 'svarad' | 'sleppt' | 'bidur'
 //   POST /api/anastasia { adgerd:'ekki_kunni', digest_id, len? }          → sendandinn (eða lénið) er ekki viðskiptavinur
 //   POST /api/anastasia { adgerd:'semja', digest_id }                     → drög: í Afgreiðslu (eldklar-hólfin) eða texti á spjaldið
-//   POST /api/anastasia { adgerd:'skjal', digest_id, texti, skjal:{ filename, content }, vidvorun? }
+//   POST /api/anastasia { adgerd:'skjal', digest_id, texti, skjal:{ filename, content }, skradur?, vidvorun?, yfirskrifa? }
 //        → drög með PDF sem lota bjó til (hreyfingarlisti o.fl., skill svara-posti). Aðeins eldklar-hólfin; ekkert er sent.
+//          Án skradur:true er viðtakandinn ágiskun sem Agnar staðfestir á spjaldinu. Drög sem eru til standa nema yfirskrifa:true.
 //
 // HÉR ER EKKERT SENT. Drög eldklar@ / bokhald@eldklar verða röð í `afgreidsla` (sama vél og Tilbúin verk: Agnar sendir
 // þaðan, með athugunum þjónsins). Hin hólfin þrjú sendast ekki úr þessu kerfi: drögin standa á spjaldinu til afritunar.
@@ -109,7 +110,7 @@ async function yfirlit(nu = Date.now()) {
     const e = h.e, y = yfirKort.get(Number(e.id)) || null;
     if (y && (y.stada === 'svarad' || y.stada === 'sleppt')) { sleppt.afgreitt++; continue; }
     const nf = A.netfang(e.sender_email), l = A.len(nf);
-    const kunni = kunnar.get(nf) || kunnar.get(l) || null;
+    const aNetfangi = kunnar.get(nf) || null, kunni = aNetfangi || kunnar.get(l) || null;
     const sjalf = A.flokka(e, flokkar);
     const lyk = (y && y.flokkur && fKort.has(y.flokkur)) ? y.flokkur : sjalf.flokkur;
     const f = fKort.get(lyk) || fKort.get('annad') || { lykill: 'annad', heiti: 'Annað', verkferli: [] };
@@ -123,8 +124,8 @@ async function yfirlit(nu = Date.now()) {
       vidhengi: !!e.has_attachment, fjoldi: h.fjoldi,
       flokkur: f.lykill, flokkad_af: (y && y.flokkur) ? 'agnar' : 'regla', flokk_ord: sjalf.flokkur === f.lykill ? sjalf.ord : [],
       svara: f.svara !== false, liggur: la,
-      kunni: kunni ? { nafn: kunni.nafn, kt: kunni.kennitala, id: kunni.id } : null,
-      sendist,
+      kunni: kunni ? { nafn: kunni.nafn, kt: kunni.kennitala, id: kunni.id, via: aNetfangi ? 'netfang' : 'len' } : null,
+      ids: h.ids, sendist,
       drog: a ? { hvar: 'afgreidsla', stada: a.stada, id: a.id } : (y && y.drog ? { hvar: 'spjald', texti: y.drog } : null),
     });
   }
@@ -242,7 +243,7 @@ async function einn(digestId) {
   if (a) {
     const g = a.gogn || {};
     svar = { hvar: 'afgreidsla', id: a.id, stada: a.stada, texti: g.texti || '', vidhengi: (g.vidhengi || []).filter(Boolean).map((v) => v.filename),
-      til: g.to || [], fra: g.account || '', sidasta_tilraun: /^Tilraun kl\./.test(String(a.astaeda || '')) ? a.astaeda : null };
+      til: g.to || [], fra: g.account || '', ostadfest: A.ostadfest(g), sidasta_tilraun: /^Tilraun kl\./.test(String(a.astaeda || '')) ? a.astaeda : null };
   } else {
     const y = (await lesa('anastasia_postar?select=drog&digest_id=eq.' + Number(e.id) + '&limit=1'))[0];
     if (y && y.drog) svar = { hvar: 'spjald', texti: y.drog, vidhengi: [] };
@@ -298,7 +299,8 @@ async function velja(digestId, num, hver, medSkyrslu) {
 }
 
 // Drög með skjali sem lota teiknaði (01.01.2027, tools/svara-posti.cjs). PDF-ið fer sem base64 í röðina, aldrei í opna geymslu: yfirlit
-// viðskiptavinar má ekki eiga slóð. Opin drög við sama pósti eru uppfærð; sé svarið sent eða sleppt stendur sú ákvörðun (409).
+// viðskiptavinar má ekki eiga slóð. Opin drög við sama pósti standa nema lotan biðji um að skipta þeim út (Agnar gæti hafa breytt þeim);
+// sé svarið sent eða sleppt stendur sú ákvörðun (409).
 const SKJAL_MEST = 4 * 1024 * 1024;   // Netlify-fall tekur 6 MB í heild, base64 er 4/3
 function yfirfaraSkjal(skjal) {
   const nafn = String((skjal && skjal.filename) || '').replace(/[\\/:*?"<>|\r\n]/g, '-').trim().slice(0, 160), content = String((skjal && skjal.content) || '');
@@ -314,20 +316,30 @@ async function medSkjali(digestId, b, hver) {
   const e = await posturinn(digestId);
   if (!e) return P.json(404, { error: 'Pósturinn fannst ekki í hólfum Slökkvitækis' });
   if (!PSV.POSTHOLF.test(String(e.account || ''))) return P.json(409, { error: e.account + ' sendist ekki úr kerfinu' });
-  const vidvorun = String(b.vidvorun || '').slice(0, 400);
-  const afh = [{ texti: 'Lota undirbjó svarið og hengdi ' + s.vidhengi.filename + ' við. Opnaðu skjalið í samtalinu og lestu textann áður en þú sendir.', heimild: 'svara-posti · ' + hver }]
-    .concat(vidvorun ? [{ texti: '⚠ ' + vidvorun, heimild: 'svara-posti' }] : []);
+  // Óstaðfestur nema annað sé sagt berum orðum. Viðvörunin er FYRST: síminn sýnir aðeins fyrstu ástæðuna (515).
+  const skradur = b.skradur === true, vidvorun = skradur ? '' : (String(b.vidvorun || '').slice(0, 400) || 'Viðtakandinn er óstaðfestur.');
+  const afh = (vidvorun ? [{ texti: '⚠ ' + vidvorun, heimild: 'svara-posti' }] : [])
+    .concat([{ texti: 'Lota undirbjó svarið og hengdi ' + s.vidhengi.filename + ' við. Opnaðu skjalið í samtalinu og lestu textann áður en þú sendir.', heimild: 'svara-posti · ' + hver }]);
   const a = await drogRod(e);
   if (a && a.stada !== 'tilbuid') return P.json(409, { error: 'Svarið er ekki lengur opið (' + a.stada + ')' });
+  if (a && b.yfirskrifa !== true) {
+    const g0 = a.gogn || {}, vh = (g0.vidhengi || []).filter(Boolean).map((v) => v.filename);
+    return P.json(409, { error: 'Drög eru þegar til við þessum pósti' + (vh.length ? ' með viðhenginu ' + vh.join(', ') : ' án viðhengis') + '. Lestu þau og sendu aftur með --yfirskrifa ef á að skipta þeim út.',
+      drog: { id: a.id, texti: g0.texti || '', vidhengi: vh } });
+  }
   if (a) {
     const g = Object.assign({}, a.gogn, { texti, vidhengi: [s.vidhengi] });
+    // Ný drög, nýtt skjal: eldri staðfesting á netfangi átti við annað skjal og fellur niður.
+    delete g.agiskun_stadfest; if (skradur) delete g.agiskun; else g.agiskun = (g.to || []).slice();
     const r = await P.sbPatch('afgreidsla?id=eq.' + Number(a.id) + '&stada=eq.tilbuid', { gogn: g, af_hverju: afh,
       hvad_gerist: 'Svar fer frá ' + g.account + ' til ' + (g.to || [])[0] + ', í sama þræði („' + g.subject + '“), með viðhenginu ' + s.vidhengi.filename + '. Ekkert annað breytist.' });
     if (!r.ok) throw new Error('afgreidsla ' + r.status);
+    const radir = await r.json().catch(() => []);
+    if (!radir.length) return P.json(409, { error: 'Svarið var sent eða afgreitt rétt í þessu. Engu var breytt.' });
     return P.json(200, { ok: true, hvar: 'afgreidsla', id: a.id, uppfaert: true });
   }
   try {
-    const rod = await PSV.bua({ tegund: 'tolvupostur', texti, vidhengi: [s.vidhengi], post: { digest_id: e.id } }, afh, 'svara-posti');
+    const rod = await PSV.bua({ tegund: 'tolvupostur', texti, vidhengi: [s.vidhengi], agiskun: !skradur, post: { digest_id: e.id } }, afh, 'svara-posti');
     return P.json(200, { ok: true, hvar: 'afgreidsla', id: rod && rod.id });
   } catch (err) { if (err && err.kodi === 409) return P.json(409, { error: err.message }); throw err; }
 }

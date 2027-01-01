@@ -17,14 +17,17 @@ síðan setja inn það svar með yfirlitinu og senda þaðan“. Flokkar og tó
 Agnar og ekki gert.
 
 ## Undirbúningur
-Tólið er `tools/svara-posti.cjs` í slokkvitaeki-repóinu (Node, enginn pakki). Kakan er mynduð með `innri.lotu_koku(10, 2)` og fer aðeins í
-umhverfisbreytuna `HUB_KAKA` fyrir hverja skipun, aldrei í skrá né svar. Skjöl fara í möppu lotunnar, **aldrei í repó og aldrei í opna geymslu**.
+Tólið er `tools/svara-posti.cjs` í slokkvitaeki-repóinu (Node, enginn pakki). Kakan er myntuð með `innri.lotu_koku(10, 2)` og fer aðeins í
+umhverfisbreytuna `HUB_KAKA` fyrir hverja skipun, aldrei í skrá né svar. Skjöl og textar fara í möppu lotunnar, **aldrei í repó og aldrei í opna geymslu**; tólið stoppar sé mappan í git.
 
 ## Skref, í röð
 1. **Pósturinn.** Fylgi númer: `lesa <númer>`. Fylgi nafn: finndu póstinn í `GET /api/anastasia` (`postar[]`); passi fleiri en einn, sýndu þá.
-   Segi tólið að hann bíði ekki lengur er honum þegar svarað: hættu. Lestu `texti`, `flokkur`, `kunni`, `holf` og `svar` (drög sem eru til).
-2. **Má viðtakandinn fá skjalið?** Netfangið þarf að vera tengt kennitölunni í kúnnaskránni (`kunni.kt`). Sé það ekki, eða biðji pósturinn um
-   gögn annars félags: segðu það **efst** í svarinu og farðu ekki í skref 5 fyrr en Agnar segir já við þessum viðtakanda.
+   Sé hann ekki á listanum var honum svarað, sleppt, hann er eldri en 21 dags eða ekki frá viðskiptavini: segðu Agnari það og hættu. Komi
+   `nyrra_skeyti` er nýrri póstur frá sama sendanda um sama efni: lestu hann og notaðu hans númer. Lestu `texti`, `flokkur`, `kunni`,
+   `holf` og `svar` (drög sem eru til).
+2. **Má viðtakandinn fá skjalið?** Netfangið sjálft þarf að vera tengt kennitölunni í kúnnaskránni (`kunni.kt` með `via: netfang`; `len`
+   þýðir að aðeins lénið er þekkt). Sé það ekki, eða biðji pósturinn um gögn annars félags: segðu það **efst** í svarinu og farðu ekki í
+   skref 5 fyrr en Agnar segir já við þessum viðtakanda.
 3. **Skjalið.**
    - *Hreyfingarlisti:* `yfirlit --kt <kt> --fra <dags> --til <dags> --mappa <mappa>`. Ekkert tímabil nefnt: árið í ár, en fyrstu tvo mánuði
      árs allt árið á undan og fram á daginn í dag. Tólið ber lokastöðuna á blaðinu saman við kerfið og stoppar ef hún stemmir ekki.
@@ -33,12 +36,16 @@ umhverfisbreytuna `HUB_KAKA` fyrir hverja skipun, aldrei í skrá né svar. Skj�
    - *Reikningur eða skýrsla:* `skjal.reikningar` úr skrefi 1 segir hvaða reikningur passar og hvar hann er; sæktu hann í möppuna.
      Finnist skjalið ekki er það sagt Agnari, ekki kúnnanum.
    - Opnaðu PDF-ið og skoðaðu það áður en lengra er haldið.
-4. **Sýndu Agnari, í einu skeyti:** hver spyr og um hvað (ein lína) · svartextann orðrétt · skjalið með SendUserFile · lokastöðu ef það er yfirlit.
+4. **Lestu reglurnar sem Agnar hefur kennt** áður en þú semur: `select flokkur, regla from anastasia_kennsla where virk and (flokkur is null or
+   flokkur = '<flokkur>')`. **Sýndu honum svo, í einu skeyti:** hver spyr og um hvað (ein lína) · svartextann orðrétt · skjalið með SendUserFile · lokastöðu ef það er yfirlit.
    Svarið er í sniði Anastasiu: „Góðan daginn,“ / ein til tvær setningar / punktar „• “, mest fimm / ein lína um hvað fylgir /
    „Kveðja,“ „Slökkvitæki ehf“ „slokkvitaeki@brunaholf.is“. Enska ef pósturinn er á ensku. Engin loforð um verð, afslátt eða dagsetningu.
-5. **Settu það tilbúið.** Textinn fer í skrá (utf-8) í möppu lotunnar.
+5. **Settu það tilbúið.** Textinn fer í skrá (utf-8) í möppu lotunnar. Tólið setur fasta ávarpið og undirskriftina á íslensk svör og skilar
+   endanlega textanum í `texti`.
    - **Sjálfgefið fyrir eldklar@ og bokhald@eldklar.is:** `drog <númer> --texti <skrá> --skjal <pdf> --kt <kt>`. Svarið bíður þá í Tilbúnum
-     verkum á Þjónustuborðinu, í sama þræði, og Agnar getur sent það úr símanum.
+     verkum á Þjónustuborðinu, í sama þræði, og Agnar getur sent það úr símanum. Séu drög þegar til stoppar tólið og sýnir þau: segðu Agnari
+     hvað stóð þar og settu `--yfirskrifa` aðeins ef á að skipta þeim út. Sé viðtakandinn óstaðfestur staðfestir Agnar netfangið á
+     spjaldinu áður en hægt er að senda; það á líka við um reikninga og skýrslur, því tólið les kennitöluna aðeins úr eigin yfirlitum.
    - **slokkvitaeki@brunaholf.is, eða þegar Agnar biður um Thunderbird:** `gluggi <númer> --texti <skrá> --skjal <pdf> --kt <kt>`. Gluggi opnast á
      þessari tölvu með hólfi, viðtakanda, efni, texta og viðhengi. Staðfestu með skjámynd af glugganum að allt fimm sé rétt.
 6. **Stoppaðu.** Agnar ýtir á Senda. Aldrei smella á Senda fyrir hann, hvorki í Thunderbird né kerfinu, og merktu póstinn ekki „svarað“:
@@ -51,4 +58,5 @@ Byrji textinn á „aðeins yfirlit:“ er enginn póstur. Finndu kennitöluna, 
 - Thunderbird opnar svarið sem nýjan póst með „RE:“ og tilvitnun neðst, ekki í sama þræði (þráðarsvar hendir tilbúna textanum, prófað
   01.01.2027). Leiðin um Afgreiðslu er í þræðinum.
 - `gluggi` þarf Thunderbird og hólfið á þeirri tölvu sem lotan keyrir á; tólið stoppar ef annað vantar. Í skýjalotu virkar aðeins `drog`.
+- Kerfið tekur mest 4 MB. Sé yfirlitið stærra: styttu tímabilið eða notaðu `gluggi`.
 - PDF sem lota bjó til opnast ekki með smelli í Afgreiðslu (engin slóð, viljandi). Því fylgir það í samtalinu.

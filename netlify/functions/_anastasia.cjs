@@ -198,4 +198,10 @@ async function kennslaFyrirPost(e) {
   } catch (_) { return { flokkur: null, heiti: '', kennsla: '', svarsnid: '', verkferli: [] }; }
 }
 
-module.exports = { HOLF, UNDIRSKRIFT, SNID, svarSnid, veljaSkyrslu, stadurSolu, lag, netfang, len, lenIMengi, efniKjarni, nyrTexti, ekkiKunni, flokka, liggurA, kennslaTexti, svarad, kennslaFyrirPost, lesa, MERKI_HEITI, GRUNNSTIG };
+// Netföng á drögum sem Agnar á eftir að staðfesta (gogn.agiskun að frádregnum agiskun_stadfest). Þjónninn sendir ekki fyrr en listinn er tómur.
+function ostadfest(g) {
+  const l = (x) => String((x && x.netfang) || x || '').toLowerCase(), buid = new Set([].concat((g && g.agiskun_stadfest) || []).map(l));
+  return [].concat((g && g.agiskun) || []).map(l).filter((x) => x && !buid.has(x));
+}
+
+module.exports = { HOLF, UNDIRSKRIFT, SNID, ostadfest, svarSnid, veljaSkyrslu, stadurSolu, lag, netfang, len, lenIMengi, efniKjarni, nyrTexti, ekkiKunni, flokka, liggurA, kennslaTexti, svarad, kennslaFyrirPost, lesa, MERKI_HEITI, GRUNNSTIG };

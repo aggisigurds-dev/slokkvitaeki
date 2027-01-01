@@ -208,8 +208,12 @@
     var skb = S.skilabod ? '<p class="ana-e-note' + (S.skilabod.villa ? ' _villa' : '') + '">' + esc(S.skilabod.texti) + '</p>' : '';
     if (g && sv && sv.hvar === 'afgreidsla' && sv.stada === 'tilbuid') {
       var vopn = S.vopnad === id, upptekid = S.sendi === id;
-      fot = tilr + '<button type="button" class="ana-e-senda' + (vopn ? ' _vopn' : '') + '"' + T5 + ' data-ana="senda" data-id="' + id + '"' + (upptekid || semur ? ' disabled' : '') + '>' +
-        esc(upptekid ? 'Sendi…' : vopn ? 'Ýttu aftur til að senda til ' + ((sv.til || [])[0] || p.netfang) : (fylgir(g) ? (((sv.vidhengi || []).length > 1) ? 'Senda svar með reikningi og skýrslu' : 'Senda svar með reikningnum') : 'Senda svar')) + '</button>';
+      // 01.01.2027: skjal sem lota hengdi við (ekki reikningur úr kerfinu) og óstaðfest netfang sjást hér, annars færi svarið óséð.
+      var onnur = fylgir(g) ? [] : (sv.vidhengi || []), ost = sv.ostadfest || [];
+      if (onnur.length) tilr += '<p class="ana-e-note">Fylgir: ' + esc(onnur.join(', ')) + '</p>';
+      if (ost.length) tilr += '<p class="ana-e-note _villa">⚠ Netfangið ' + esc(ost.join(', ')) + ' er óstaðfest. Staðfestu það í Tilbúnum verkum á Þjónustuborðinu, þá er hægt að senda.</p>';
+      fot = tilr + '<button type="button" class="ana-e-senda' + (vopn ? ' _vopn' : '') + '"' + T5 + ' data-ana="senda" data-id="' + id + '"' + (upptekid || semur || ost.length ? ' disabled' : '') + '>' +
+        esc(upptekid ? 'Sendi…' : vopn ? 'Ýttu aftur til að senda til ' + ((sv.til || [])[0] || p.netfang) : (fylgir(g) ? (((sv.vidhengi || []).length > 1) ? 'Senda svar með reikningi og skýrslu' : 'Senda svar með reikningnum') : (onnur.length ? 'Senda svar með skjalinu' : 'Senda svar'))) + '</button>';
     } else if (g && sv && sv.hvar === 'afgreidsla') {
       fot = '<p class="ana-e-note">Þetta svar er ' + esc(sv.stada === 'i_vinnslu' ? 'í sendingu' : sv.stada) + '.</p>';
     } else if (g && !g.sendist) {

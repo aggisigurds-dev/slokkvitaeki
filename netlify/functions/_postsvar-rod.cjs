@@ -23,6 +23,7 @@ async function bua(t, afh, createdBy) {
   const pg = { account: String(e.account).toLowerCase(), to: [String(e.sender_email || '').toLowerCase()], subject: efni, texti: t.texti, mal_id: null,
     svar_vid: { digest_id: e.id, thread_id: e.thread_id, message_id: e.message_id, received_at: e.received_at, fra: e.sender_name || e.sender_email, efni: e.subject || '', texti: String(e.body_preview || '').slice(0, 1500) } };
   if (Array.isArray(t.vidhengi) && t.vidhengi.length) pg.vidhengi = t.vidhengi;   // reikningurinn sem spurt er um fylgir drögunum
+  if (t.agiskun === true) pg.agiskun = pg.to.slice();   // viðtakandinn óstaðfestur: Agnar staðfestir netfangið á spjaldinu áður en hægt er að senda
   const nafn = String(e.sender_name || e.sender_email || '').split(/[<·]/)[0].trim();
   const ny = await P.sbPost('afgreidsla', { lykill: 'svar:' + e.message_id, tegund: 'tolvupostur', titill: ('Svara ' + nafn + ': ' + (e.subject || '')).slice(0, 200),
     takki: ('Senda svar til ' + nafn).slice(0, 80), hvad_gerist: 'Svar fer frá ' + pg.account + ' til ' + pg.to[0] + ', í sama þræði („' + efni + '“)' + (pg.vidhengi ? ', með viðhenginu ' + pg.vidhengi.map((v) => v.filename).join(' og ') : '') + '. Ekkert annað breytist.',

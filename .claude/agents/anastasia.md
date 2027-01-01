@@ -46,7 +46,8 @@ orðinu í `anastasia_flokkar.monstur.ord`.
 - **Aldrei** segja kúnna að reikningur finnist ekki; finnist hann ekki er Agnari sagt það.
 - **Engin ágiskuð tenging:** póstur tengist félagi aðeins með sönnun (netfang eða lén með einn kúnna, kt í texta, R-númer).
 - Aðeins eldklar@ og bokhald@eldklar sendast úr kerfinu. Svar úr slokkvitaeki@ opnast útfyllt í póstforriti
-  („Opna svarið í póstforriti“, patch 562) og Agnar hengir PDF-ið sjálfur við (leiðrétt 24.12.2026: hér stóð
+  („Opna svarið í póstforriti“, patch 562) og Agnar hengir PDF-ið sjálfur við, eða lota á tölvunni opnar það útfyllt í
+  Thunderbird með PDF-inu (skill `svara-posti`, 01.01.2027; Agnar ýtir á Senda) (leiðrétt 24.12.2026: hér stóð
   „Brunahólfs-hólfin þrjú sendast ekki úr kerfinu: drögin standa á spjaldinu til afritunar“).
 
 ## Tengsl
