@@ -14,6 +14,8 @@ const kodi = fs.readFileSync(path.join(__dirname, '../tools/svara-posti.cjs'), '
 const os = require('node:os');
 const mappa = (fn) => { const m = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-prof-')); try { return fn(m); } finally { fs.rmSync(m, { recursive: true, force: true }); } };
 
+const mappa2 = async (fn) => { const m = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-prof-')); try { return await fn(m); } finally { fs.rmSync(m, { recursive: true, force: true }); } };
+
 test('viðtakandi: aðeins skráður ef kt er lesin úr skjalinu og netfangið sjálft er tengt henni', () => {
   const p = { netfang: 'jon@example.is', kunni: { nafn: 'Dæmi ehf', kt: '123456-7890', via: 'netfang' } }, len = { netfang: p.netfang, kunni: Object.assign({}, p.kunni, { via: 'len' }) };
   assert.equal(T.vidtakandi(p, undefined, '1234567890').skradur, true);
@@ -110,16 +112,36 @@ test('drög með skjali: ný röð í Afgreiðslu, tilbúin en ósend, með við
 });
 test('drög með skjali: opin drög uppfærast, sent svar stendur, slokkvitaeki@ fer ekki í kerfið', async () => {
   const gogn = { account: 'eldklar@eldklar.is', to: ['jon@example.is'], subject: 'RE: Yfirlit', texti: 'gamalt', svar_vid: { thread_id: 't' } };
-  const til = await keyra({ rod: { id: 9, stada: 'tilbuid', gogn } });
+  const til = await keyra({ rod: { id: 9, tegund: 'tolvupostur', stada: 'tilbuid', gogn } });
   assert.equal(til.kodi, 409); assert.equal(til.skrif.length, 0); assert.equal(til.j.drog.texti, 'gamalt');      // Agnar gæti hafa breytt þeim
-  const um = await keyra({ rod: { id: 9, stada: 'tilbuid', gogn }, yfirskrifa: true, patch: [] }); assert.equal(um.kodi, 409);   // sent á milli lesturs og skrifa
+  const um = await keyra({ rod: { id: 9, tegund: 'tolvupostur', stada: 'tilbuid', gogn }, yfirskrifa: true, patch: [] }); assert.equal(um.kodi, 409);   // sent á milli lesturs og skrifa
   const gst = Object.assign({}, gogn, { agiskun: ['jon@example.is'], agiskun_stadfest: [{ netfang: 'jon@example.is' }] });
-  const ny = (await keyra({ rod: { id: 9, stada: 'tilbuid', gogn: gst }, yfirskrifa: true })).skrif[0].body.gogn; assert.deepEqual(ny.agiskun, ['jon@example.is']); assert.equal(ny.agiskun_stadfest, undefined);
-  const u = await keyra({ rod: { id: 9, stada: 'tilbuid', gogn }, yfirskrifa: true, skradur: true }); assert.equal(u.skrif[0].body.gogn.agiskun, undefined);
+  const ny = (await keyra({ rod: { id: 9, tegund: 'tolvupostur', stada: 'tilbuid', gogn: gst }, yfirskrifa: true })).skrif[0].body.gogn; assert.deepEqual(ny.agiskun, ['jon@example.is']); assert.equal(ny.agiskun_stadfest, undefined);
+  const u = await keyra({ rod: { id: 9, tegund: 'tolvupostur', stada: 'tilbuid', gogn }, yfirskrifa: true, skradur: true }); assert.equal(u.skrif[0].body.gogn.agiskun, undefined);
   assert.equal(u.j.uppfaert, true); assert.equal(u.skrif[0].m, 'PATCH'); assert.match(u.skrif[0].u, /stada=eq\.tilbuid/); assert.deepEqual(u.skrif[0].body.gogn.svar_vid, { thread_id: 't' });
-  const s = await keyra({ rod: { id: 9, stada: 'framkvaemt', gogn } }); assert.equal(s.kodi, 409); assert.equal(s.skrif.length, 0);
+  assert.deepEqual([u.j.til, u.j.skradur], [['jon@example.is'], true]);
+  // Eldri drög á fleiri eða aðra: „skráður“ á aðeins við sendandann, svo ALLIR viðtakendur bíða staðfestingar.
+  for (const v of [{ to: ['annar@example.com'] }, { to: ['jon@example.is'], cc: ['annar@example.com'] }]) {
+    const x = await keyra({ rod: { id: 9, tegund: 'tolvupostur', stada: 'tilbuid', gogn: Object.assign({}, gogn, v, { agiskun: ['annar@example.com'] }) }, yfirskrifa: true, skradur: true }), b = x.skrif[0].body;
+    assert.deepEqual(b.gogn.agiskun, [...v.to, ...(v.cc || [])]); assert.match(b.af_hverju[0].texti, /^⚠ .*annar@example\.com/); assert.equal(x.j.skradur, false);
+  }
+  const simtal = await keyra({ rod: { id: 9, tegund: 'simtal', stada: 'tilbuid', gogn }, yfirskrifa: true }); assert.equal(simtal.kodi, 409); assert.equal(simtal.skrif.length, 0);
+  const s = await keyra({ rod: { id: 9, tegund: 'tolvupostur', stada: 'framkvaemt', gogn } }); assert.equal(s.kodi, 409); assert.equal(s.skrif.length, 0);
   const b = await keyra({ holf: 'slokkvitaeki@brunaholf.is' }); assert.equal(b.kodi, 409); assert.equal(b.skrif.length, 0);
 });
+test('Thunderbird-glugginn: óstaðfestur viðtakandi stöðvar hann nema já Agnars fylgi', () => {
+  assert.throws(() => T.glugginnMa({ skradur: false, texti: 'x' }, {}), /Ekkert opnað/); assert.throws(() => T.glugginnMa({ skradur: null, texti: 'x' }, { 'vidtakandi-stadfestur': 'já' }), /Ekkert opnað/);
+  T.glugginnMa({ skradur: false, texti: 'x' }, T.faerslur(['--vidtakandi-stadfestur'])); T.glugginnMa({ skradur: true, texti: 'x' }, {});
+  assert.match(kodi, /glugginnMa\(v, o\);\n  const \{ t, holf \} = thunderbird\(\);/);
+});
+test('svartextinn: fyrsta setningin tapast aldrei í ávarpinu, og eldri drög sjást í villunni', () => mappa2(async (m) => {
+  const t = path.join(m, 't.txt'), sk = path.join(m, 'a.pdf'), net = global.fetch; fs.writeFileSync(sk, '%PDF-1'); process.env.HUB_KAKA = 'profun';
+  global.fetch = async () => new Response(JSON.stringify({ postar: [{ digest_id: 7, ids: [7], netfang: 'jon@example.is' }] }), { status: 200 });
+  try {
+    fs.writeFileSync(t, 'Góðan daginn, meðfylgjandi er hreyfingarlistinn fyrir 2026.'); await assert.rejects(T.svarid(7, { texti: t, skjal: sk }), /eitt í fyrstu línu/);
+    fs.writeFileSync(t, 'Góðan daginn,\n\nMeðfylgjandi er hreyfingarlistinn fyrir 2026.'); const r = await T.svarid(7, { texti: t, skjal: sk }); assert.match(r.texti, /^Góðan daginn,\n\nMeðfylgjandi er hreyfingarlistinn fyrir 2026\./); assert.match(r.texti, /Slökkvitæki ehf/);
+  } finally { global.fetch = net; delete process.env.HUB_KAKA; }
+}));
 test('PDF-innihaldið fer úr röðinni þegar svarið er sent eða sleppt, annað stendur', () => {
   const H = require('../netlify/functions/afgreidsla.cjs')._anInnihalds;
   const g = { texti: 'x', vidhengi: [{ filename: 'a.pdf', content: 'AAAA' }, { filename: 'b.pdf', url: 'https://example.is/b.pdf' }] };

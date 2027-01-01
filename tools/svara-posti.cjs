@@ -10,7 +10,8 @@
  *   yfirlit --kt <kt> --fra <d> --til <d> --mappa <m>    hreyfingarlisti sem PDF, sama blað og 🖨 Prenta á hreyfingaryfirlit.html
  *           [--stolpi opid|fyrri_eigandi] [--an-texta]
  *   drog <digest_id> --texti <skrá> --skjal <pdf> [--kt <kt>] [--yfirskrifa]   drög í Afgreiðslu (aðeins eldklar@ og bokhald@eldklar.is)
- *   gluggi <digest_id> --texti <skrá> --skjal <pdf> [--kt <kt>]    opnar Thunderbird á þessari tölvu með svarið útfyllt
+ *   gluggi <digest_id> --texti <skrá> --skjal <pdf> [--kt <kt>] [--vidtakandi-stadfestur]   opnar Thunderbird á þessari tölvu með svarið
+ *          útfyllt. Óstaðfestur viðtakandi stöðvar það nema Agnar hafi sagt já við honum: þar er enginn þjónn sem stoppar sendinguna.
  *
  * Kakan kemur úr umhverfisbreytunni HUB_KAKA (innri.lotu_koku(10, 2)). Hún er aldrei skrifuð í skrá og aldrei prentuð.
  * Yfirlitið er teiknað í Edge eða Chrome sem keyrir ósýnilegur á tímabundnum prófíl; prófílnum er eytt í lokin. Kakan fer í lokað samhengi
@@ -36,7 +37,7 @@ function faerslur(argv) {
   for (let i = 0; i < argv.length; i++) {
     if (!argv[i].startsWith('--')) { o._.push(argv[i]); continue; }
     const k = argv[i].slice(2);
-    if (k === 'an-texta' || k === 'yfirskrifa') { o[k] = true; continue; }
+    if (['an-texta', 'yfirskrifa', 'vidtakandi-stadfestur'].includes(k)) { o[k] = true; continue; }
     if (argv[i + 1] === undefined || argv[i + 1].startsWith('--')) throw new Stopp('Gildi vantar á --' + k);
     o[k] = argv[++i];
   }
@@ -54,7 +55,7 @@ async function api(slod, body) {
   });
   const j = await r.json().catch(() => null);
   if (r.status === 401) throw new Stopp('Innskráningin er útrunnin eða röng (401). Myntaðu nýja köku.');
-  if (!r.ok || !j) throw new Stopp(slod.split('?')[0] + ' svaraði ' + r.status + (j && j.error ? ': ' + j.error : ''));
+  if (!r.ok || !j) throw new Stopp(slod.split('?')[0] + ' svaraði ' + r.status + (j && j.error ? ': ' + j.error : '') + (j && j.drog ? '\n--- drögin sem eru til ---\n' + j.drog.texti : ''));
   return j;
 }
 function skra(slod, hvad) {
@@ -202,6 +203,8 @@ async function svarid(id, o) {
   if (p.nyrra_skeyti) throw new Stopp(p.nyrra_skeyti + ' Lestu það áður en svarið er sett inn.');
   const hratt = fs.readFileSync(textaskra, 'utf8').replace(/^﻿/, '').replace(/\r\n/g, '\n').trim();
   if (!/^(Góðan dag|Hi\b|Dear\b|Hello\b|Good (morning|afternoon|evening|day)\b)/i.test(hratt) || hratt.length < 30) throw new Stopp('Svartextinn er of stuttur eða byrjar ekki á „Góðan daginn,“ (enska: Hi, Dear, Hello).');
+  // svarSnid skiptir fyrstu línunni út fyrir fasta ávarpið: standi meira í henni tapaðist fyrsta setningin.
+  if (/^Góðan dag/i.test(hratt) && !/^Góðan dag(inn)?\s*[,.!]?\s*$/i.test(hratt.split('\n')[0])) throw new Stopp('Hafðu „Góðan daginn,“ eitt í fyrstu línu og svarið fyrir neðan.');
   const texti = /^Góðan dag/i.test(hratt) ? A.svarSnid(hratt) : hratt;   // sama ávarp og undirskrift og drög Anastasiu
   return { p, texti, skjal, v: vidtakandi(p, o.kt, skjalKt(skjal)) };
 }
@@ -213,8 +216,8 @@ async function drog(id, o) {
   const r = await api('/api/anastasia', { adgerd: 'skjal', digest_id: Number(id), texti, skjal: { filename: path.basename(skjal), content: fs.readFileSync(skjal).toString('base64') },
     skradur: v.skradur === true, vidvorun: v.skradur ? '' : v.texti, yfirskrifa: o.yfirskrifa === true });
   if (!r.ok) throw new Stopp(r.astaeda || 'Drögin urðu ekki til');
-  return { hvar: 'Afgreiðsla (Tilbúin verk)', rod: r.id, fra: p.holf, til: p.netfang, vidhengi: path.basename(skjal), texti, vidtakandi: v, sent: false,
-    ath: [v.skradur ? '' : 'Agnar þarf að staðfesta netfangið á spjaldinu áður en hægt er að senda.', r.uppfaert ? 'Eldri drögum var skipt út: sé spjaldið opið á skjá þarf að endurhlaða það, annars fer gamli textinn.' : ''].filter(Boolean) };
+  return { hvar: 'Afgreiðsla (Tilbúin verk)', rod: r.id, fra: p.holf, til: r.til, cc: r.cc, vidhengi: path.basename(skjal), texti, vidtakandi: v, sent: false,
+    ath: [r.skradur ? '' : 'Agnar þarf að staðfesta netfangið á spjaldinu áður en hægt er að senda.', r.uppfaert ? 'Eldri drögum var skipt út: sé spjaldið opið á skjá þarf að endurhlaða það, annars fer gamli textinn.' : ''].filter(Boolean) };
 }
 function thunderbird() {
   const t = [process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter(Boolean).map((m) => path.join(m, 'Mozilla Thunderbird', 'thunderbird.exe')).find((x) => fs.existsSync(x));
@@ -239,8 +242,11 @@ function samsetning({ holf, til, efni, textaskra, skjal }) {
   if (!/^[^\s,;<>'"@\x00-\x1f]+@[^\s,;<>'"@\x00-\x1f]+$/.test(String(til))) throw new Stopp('Viðtakandinn er ekki eitt gilt netfang. Ekkert opnað.');
   return [['from', holf], ['to', til], ['subject', efni], ['format', 'html'], ['message', textaskra], ['attachment', pathToFileURL(skjal).href]].map(([k, g]) => k + '=' + gildi(g)).join(',');
 }
+function glugginnMa(v, o) { if (!v.skradur && o['vidtakandi-stadfestur'] !== true) throw new Stopp(v.texti + ' Segi Agnar já við þessum viðtakanda: keyrðu aftur með --vidtakandi-stadfestur. Ekkert opnað.'); }
 async function gluggi(id, o) {
-  const { p, texti, skjal, v } = await svarid(id, o), { t, holf } = thunderbird();
+  const { p, texti, skjal, v } = await svarid(id, o);
+  glugginnMa(v, o);
+  const { t, holf } = thunderbird();
   const minn = holf.find((h) => h.toLowerCase() === String(p.holf).toLowerCase());
   if (!minn) throw new Stopp('Hólfið ' + p.holf + ' er ekki í Thunderbird á þessari tölvu. Ekkert opnað.');
   const textaskra = path.join(path.dirname(skjal), 'svar-' + id + '.html');
@@ -266,4 +272,4 @@ if (require.main === module) {
   main(process.argv.slice(2)).then((r) => { console.log(JSON.stringify(r, null, 2)); process.exit(0); },
     (e) => { console.error(e instanceof Stopp ? 'STOPP: ' + e.message : 'Villa: ' + String((e && e.stack) || e).slice(0, 600)); process.exit(1); });
 }
-module.exports = { faerslur, velja, vidtakandi, skjalKt, fingrafar, utanRepo, lokaABladi, svarefni, samsetning, html, gildi, kr, anKoku, iVafra, yfirlit };
+module.exports = { faerslur, velja, vidtakandi, skjalKt, fingrafar, utanRepo, lokaABladi, svarefni, samsetning, html, gildi, kr, anKoku, iVafra, glugginnMa, svarid, yfirlit };

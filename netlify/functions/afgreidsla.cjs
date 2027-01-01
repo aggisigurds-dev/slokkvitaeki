@@ -489,7 +489,7 @@ async function dagbokaPost(row, hver, tokst, villa) {
   } catch (_) { /* Dagbókin má aldrei fella sendingu */ }
 }
 
-// PDF sem lota hengdi við sem base64 (01.01.2027) fer úr röðinni þegar svarið er sent eða sleppt: listinn les 40 nýjustu lokin verk í
+// PDF sem lota hengdi við sem base64 (01.01.2027) fer úr röðinni þegar svarið er sent, sleppt eða úrelt: listinn les 40 nýjustu lokin verk í
 // heild við hverja opnun. Sendi pósturinn geymir skjalið sjálft; hér standa heitið og stærðin eftir.
 function anInnihalds(g) {
   const v = [].concat((g && g.vidhengi) || []);
@@ -509,7 +509,7 @@ async function framkvaema(id, body, event) {
     }
     const ath = await athuga(row, { lesaNu: true });
     if (!ath.ok) {
-      if (ath.urelt) { await skila('urelt', { astaeda: ath.urelt }); return P.json(409, { error: ath.urelt, urelt: true, athuganir: ath.athuganir }); }
+      if (ath.urelt) { await skila('urelt', Object.assign({ astaeda: ath.urelt }, anInnihalds(row.gogn))); return P.json(409, { error: ath.urelt, urelt: true, athuganir: ath.athuganir }); }
       // 27.11.2026 (Agnar: „ýtti á senda en hef ekki andsk. hugmynd hvort það virkaði"): ástæðan VISTAST á verkið svo hún
       // sjáist líka eftir endurhleðslu og í öðru tæki (synilegt → sidasta_tilraun). Ekkert sent.
       const fall = ath.athuganir.filter((x) => !x.ok).map((x) => x.texti).join(' · ');
@@ -882,7 +882,7 @@ exports.handler = async (event) => {
       const syn = await iHopum(tilb, 16, (r) => synilegt(r, visir, V));   // 16 samhliða: allt að 170 liðir (50 + 60 á hvorn sérflokk)
       for (let k = 0; k < tilb.length; k++) {
         const r = tilb[k], s = syn[k];
-        if (s.urelt) { await breyta(`afgreidsla?id=eq.${r.id}&stada=eq.tilbuid`, { stada: 'urelt', astaeda: s.urelt }).catch(() => {}); continue; }
+        if (s.urelt) { await breyta(`afgreidsla?id=eq.${r.id}&stada=eq.tilbuid`, Object.assign({ stada: 'urelt', astaeda: s.urelt }, anInnihalds(r.gogn))).catch(() => {}); continue; }
         tilbuin.push(s);
       }
       const svar = { tilbuin: radaTilbuin(tilbuin), saga: saga.map(synilegtSaga), throskuldur: THROSKULDUR_KR };

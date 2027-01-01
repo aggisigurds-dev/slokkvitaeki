@@ -54,7 +54,7 @@
       .then(function () { S.busy = false; tilkynna(); });
     return S._p;
   }
-  function tryggja() { if (!S.gogn && !S.busy) saekja(); else if (S.gogn && Date.now() - S.kl > 120000 && !S.busy && !ritad()) saekja(); }
+  function tryggja() { if (S.opid != null && bidurStadfestingar(einnRec(S.opid))) saekjaEinn(S.opid); if (!S.gogn && !S.busy) saekja(); else if (S.gogn && Date.now() - S.kl > 120000 && !S.busy && !ritad()) saekja(); }
   function senda(body) {
     return fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error((j && j.error) || ('HTTP ' + r.status)); return j; }); });
@@ -99,9 +99,11 @@
   var krona = function (n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
   var dagsStutt = function (d) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(d || '')); return m ? m[3] + '.' + m[2] + '.' + m[1] : ''; };
   function einnRec(id) { return S.einn[id] || null; }
+  // Netfangið er staðfest á öðrum skjá (Tilbúin verk): slíkt svar er því alltaf sótt aftur, aldrei úr minni.
+  function bidurStadfestingar(rec) { var sv = rec && rec.gogn && rec.gogn.svar; return !!(sv && sv.ostadfest && sv.ostadfest.length); }
   function saekjaEinn(id, afl) {
     var fyrir = S.einn[id];
-    if (fyrir && (fyrir.stada === 'saeki' || (!afl && fyrir.gogn && Date.now() - fyrir.kl < 120000))) return;
+    if (fyrir && (fyrir.stada === 'saeki' || (!afl && fyrir.gogn && !bidurStadfestingar(fyrir) && Date.now() - fyrir.kl < 120000))) return;
     var rec = S.einn[id] = { stada: 'saeki', gogn: fyrir && fyrir.gogn, kl: Date.now() };
     fetch(API + '?digest_id=' + encodeURIComponent(id), { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error((j && j.error) || ('HTTP ' + r.status)); rec.gogn = j; rec.stada = 'klar'; }); })

@@ -41,13 +41,16 @@ umhverfisbreytuna `HUB_KAKA` fyrir hverja skipun, aldrei í skrá né svar. Skj�
    Svarið er í sniði Anastasiu: „Góðan daginn,“ / ein til tvær setningar / punktar „• “, mest fimm / ein lína um hvað fylgir /
    „Kveðja,“ „Slökkvitæki ehf“ „slokkvitaeki@brunaholf.is“. Enska ef pósturinn er á ensku. Engin loforð um verð, afslátt eða dagsetningu.
 5. **Settu það tilbúið.** Textinn fer í skrá (utf-8) í möppu lotunnar. Tólið setur fasta ávarpið og undirskriftina á íslensk svör og skilar
-   endanlega textanum í `texti`.
+   endanlega textanum í `texti`. „Góðan daginn,“ stendur eitt í fyrstu línu.
    - **Sjálfgefið fyrir eldklar@ og bokhald@eldklar.is:** `drog <númer> --texti <skrá> --skjal <pdf> --kt <kt>`. Svarið bíður þá í Tilbúnum
      verkum á Þjónustuborðinu, í sama þræði, og Agnar getur sent það úr símanum. Séu drög þegar til stoppar tólið og sýnir þau: segðu Agnari
      hvað stóð þar og settu `--yfirskrifa` aðeins ef á að skipta þeim út. Sé viðtakandinn óstaðfestur staðfestir Agnar netfangið á
      spjaldinu áður en hægt er að senda; það á líka við um reikninga og skýrslur, því tólið les kennitöluna aðeins úr eigin yfirlitum.
+     Hafi drögum verið skipt út: segðu Agnari að endurhlaða spjaldið sé það opið á skjá, annars fer gamli textinn með nýja skjalinu. Lestu `til`
+     og `cc` í svari tólsins: eldri drög geta farið á fleiri en sendandann.
    - **slokkvitaeki@brunaholf.is, eða þegar Agnar biður um Thunderbird:** `gluggi <númer> --texti <skrá> --skjal <pdf> --kt <kt>`. Gluggi opnast á
-     þessari tölvu með hólfi, viðtakanda, efni, texta og viðhengi. Staðfestu með skjámynd af glugganum að allt fimm sé rétt.
+     þessari tölvu með hólfi, viðtakanda, efni, texta og viðhengi. Sé viðtakandinn óstaðfestur opnast ekkert fyrr en
+     Agnar segir já við þessu netfangi; þá bætist `--vidtakandi-stadfestur` við. Staðfestu með skjámynd af glugganum að allt fimm sé rétt.
 6. **Stoppaðu.** Agnar ýtir á Senda. Aldrei smella á Senda fyrir hann, hvorki í Thunderbird né kerfinu, og merktu póstinn ekki „svarað“:
    kerfið sér það sjálft þegar svarið er farið.
 
