@@ -60,6 +60,13 @@ sagði öfugt við eigin leiðréttingu neðar í skránni, og 160 lína vélar-
    (02.12.2026; án rofa sýnir það stöðuna, `--yfirtaka` tekur yfir handgert afrit og geymir það í
    `~/.claude/agenta-bendlar-afrit/`). Skillin `rannsoknarhamur` og `samthykki-a-bord` eiga heimaskrá í
    `brunaholf/claude-global/skills/` og eru samstillt þar eins og agent í skrefi 4 (leiðrétt 24.12.2026: hér stóð „án heimaskrár“).
+   **Eintökin (01.01.2027):** `node tools/eintok.cjs` ber saman allt sem er til á fleiri en einum stað: afrit milli repóa,
+   agenta-afritin í kjarna og plugin-in á claude.ai-aðgangi Agnars (`arnold`, `charlize`, `sara`, `skyrsluleit`).
+   - Afrit ÚRELT: committaðu frumritið, keyrðu `node tools/eintok.cjs --sync` og committaðu í brunaholf og kjarna.
+   - Plugin ÚRELT: `node tools/eintok.cjs --plugin <tóm mappa> <nafn>` og svo SavePlugin-tólið á hverja möppu. Agnar fær eina
+     spurningu á hvert plugin, svo sendu aðeins þau sem eru úrelt, og eftir að frumritið er komið á master. Forritið sækir nýja
+     eintakið sjálft; aldrei breyta skyndigeymslunni.
+   - ÓSKRÁÐ: sama nafn í tveimur repóum án þess að vera í töflunum. Lestu bæði og settu það í AFRIT eða SER í tólinu.
 6. **Athugasemdir Agnars:** skill `agent-athugasemdir` (taflan `agent_notes`) — unnar inn í sömu lotu.
 7. **Endurbyggja skrána:** `node tools/build-agents-registry.cjs` í `brunaholf` (skrifar `js/agents-registry.js`
    fyrir Jarvis → Sérfræðingar, `data/agents-registry.json` fyrir leiðarvísinn, `data/sidukort.json`,
@@ -82,6 +89,7 @@ Skilaðu þessum lista í lokasvarinu með ✔ eða ✘ við hvern lið og einni
 - [ ] Hver agent á listanum er annaðhvort samstilltur eða talinn upp með ástæðu
 - [ ] Engri reglu var eytt; leiðréttingar eru Á STAÐNUM með dagsetningu
 - [ ] Vélar-speglar í `~/.claude/agents` og `~/.claude/skills` bornir saman við heimaskrár
+- [ ] `node tools/eintok.cjs`: EXIT=0, eða úreltu plugin-in nefnd
 - [ ] `build-agents-registry.cjs` keyrt, EXIT=0
 - [ ] `router.cjs --dry` prófað á þremur kveikjuorðum per breyttan agent (heilar setningar, 3+ orð)
 - [ ] `audit-agentar.cjs` keyrt eftir á og EXIT lesið sér

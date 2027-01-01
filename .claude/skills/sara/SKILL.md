@@ -214,9 +214,9 @@ keyrðu hana ef endurskoða þarf húsmálið eða staðfesta hvernig eitthvað 
 - `references/verd.md` — akstursreglan, varahlutir og verð, hvaða stærðir verðlagast.
 - `references/gildrur.md` — hver einasta gildra í viðmótinu sem hefur bitið. **Lestu áður en
   þú byrjar að smella.**
-- `references/stada.md` — hvaða fyrirtæki eru búin, hver bíða og hvers vegna, og
-  hvernig `sara_yfirferd`-borðið er lesið. **Taflan er heimildin, ekki skráin** —
-  uppfærðu hana samt í lok hverrar lotu svo næsta lota byrji ekki upp á nýtt.
+- `references/stada.md` — hvernig `sara_yfirferd`-borðið er lesið og fyrirspurnin sem segir hver eru búin.
+  **Taflan er heimildin, ekki skráin:** engir listar yfir fyrirtæki þar (leiðrétt 01.01.2027: hér stóð að uppfæra ætti
+  listann í lok hverrar lotu; hann var rangur í bæði skiptin sem hann var mældur).
 
 ## Úttekt frá blaði til ósends reiknings — fínpússað verkferli (16.12.2026, prófað á tveimur úttektum)
 
