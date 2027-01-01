@@ -39,6 +39,77 @@ test('lýsing lengri en 1024 stafir er stytt við kommu og restin af skránni er
   assert.equal(E.styttaLysingu(stutt), stutt);
 });
 
+test('arnold: appsorðin víkja fyrst, svo orðin sem spurt er um úti í bæ haldast í lýsingunni', () => {
+  const d = JSON.parse(/^description: (".*")$/m.exec(E.pluginKort('arnold', 'HEAD').get('SKILL.md').toString('utf8'))[1]);
+  assert.ok(d.length <= E.LYSING_MEST, 'lengd ' + d.length);
+  for (const o of ['milliloft', 'EI90', 'lofthæð', 'brunahólf', 'innkeyrsluhurð', 'breyta húsinu', 'neyðarlýsing']) assert.ok(d.includes(o), o);
+  assert.ok(!E.lysing(E.pluginKort('charlize', 'HEAD').get('SKILL.md').toString('utf8')).includes('\\'), 'skástrik í lýsingu');
+});
+
+// Allt hér á eftir keyrir tólið á gervirepóum í tímabundinni möppu.
+const { execFileSync, spawnSync } = require('node:child_process');
+function gervirepo(t) {
+  const m = fs.mkdtempSync(path.join(os.tmpdir(), 'eintok-repo-'));
+  t.after(() => fs.rmSync(m, { recursive: true, force: true }));
+  const g = (r, ...a) => execFileSync('git', ['-C', path.join(m, r), '-c', 'user.name=p', '-c', 'user.email=p@p.test', '-c', 'core.autocrlf=false', ...a], { stdio: ['ignore', 'pipe', 'ignore'] });
+  const skra = (r, n = 'SKILL.md') => path.join(m, r, '.claude', 'skills', 'verkefnalisti', n);
+  const skrifa = (r, texti, n) => { fs.mkdirSync(path.dirname(skra(r, n)), { recursive: true }); fs.writeFileSync(skra(r, n), texti); };
+  const vista = (r) => { g(r, 'add', '-A'); g(r, 'commit', '-qm', 'x'); };
+  for (const r of ['sl', 'bh']) { fs.mkdirSync(path.join(m, r)); g(r, 'init', '-q'); }
+  const allt = (...a) => {
+    const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'eintok.cjs'), ...a, '--grein', 'HEAD'], { encoding: 'utf8',
+      env: { ...process.env, SL_REPO: path.join(m, 'sl'), BH_REPO: path.join(m, 'bh'), KJ_REPO: path.join(m, 'ekki-til'), CLAUDE_RPM: path.join(m, 'ekki-til') } });
+    return { kodi: r.status, lina: (r.stdout.split('\n').find((l) => l.includes('skills/verkefnalisti: slokkvitaeki → brunaholf')) || 'ok').trim(), allt: r.stdout + r.stderr };
+  };
+  return { m, skra, skrifa, vista, allt, keyra: (...a) => allt(...a, '--adeins', 'verkefnalisti') };
+}
+const T = (s) => `---\nname: verkefnalisti\ndescription: x\n---\n\n# X\n${s}\n`;
+
+test('gamalt afrit er samstillt, líka með CRLF, og stendur þá í takt', (t) => {
+  const G = gervirepo(t);
+  G.skrifa('sl', T('eitt')); G.vista('sl');
+  G.skrifa('bh', E.medMerki(T('eitt'), '> ⚠️ **Afrit** — z').replace(/\n/g, '\r\n')); G.vista('bh');
+  assert.equal(G.keyra().lina, 'ok');
+  G.skrifa('sl', T('tvö')); G.vista('sl');
+  assert.match(G.keyra().lina, /^ÚRELT/);
+  assert.match(G.keyra('--sync').lina, /^SAMSTILLT/);
+  assert.match(fs.readFileSync(G.skra('bh'), 'utf8'), /\*\*Afrit\*\*[\s\S]*tvö/);
+  assert.equal(G.keyra().lina, 'ok');
+});
+
+test('--sync skrifar ALDREI yfir texta sem er aðeins í afritinu, né óvistaða breytingu, né úr óýttu frumriti', (t) => {
+  const G = gervirepo(t), efni = () => fs.readFileSync(G.skra('bh'), 'utf8');
+  G.skrifa('sl', T('eitt')); G.vista('sl'); G.skrifa('sl', T('tvö')); G.vista('sl');
+  G.skrifa('bh', T('eitt\nregla sem er hvergi annars staðar')); G.vista('bh');
+  let r = G.keyra('--sync');
+  assert.match(r.lina, /^STÖÐVAÐ.*aldrei haft/); assert.equal(r.kodi, 1); assert.match(efni(), /hvergi annars staðar/);
+  assert.equal(G.allt('--sync', '--yfir').kodi, 2); assert.match(efni(), /hvergi annars staðar/);   // --yfir aðeins á eitt í einu
+  assert.match(G.keyra('--sync', '--yfir').lina, /^SAMSTILLT/);            // eftir lestur
+  G.vista('bh'); G.skrifa('sl', T('þrjú')); G.vista('sl');
+  G.skrifa('bh', T('tvö\nóvistað'));
+  r = G.keyra('--sync', '--yfir');
+  assert.match(r.lina, /^STÖÐVAÐ.*óvistuð/); assert.match(efni(), /óvistað/);
+  G.skrifa('bh', T('tvö')); G.vista('bh'); G.skrifa('sl', T('fjögur, ekki vistað'));
+  r = G.keyra('--sync');
+  assert.match(r.lina, /^STÖÐVAÐ.*á eftir að committa/); assert.match(efni(), /tvö/);
+});
+
+test('umfram skrá í afriti er hvorki eytt né talin í takt', (t) => {
+  const G = gervirepo(t);
+  G.skrifa('sl', T('eitt')); G.vista('sl');
+  G.skrifa('bh', T('eitt')); G.skrifa('bh', 'gamalt\n', 'gamalt.md'); G.vista('bh');
+  for (const a of [[], ['--sync'], []]) { const r = G.keyra(...a); assert.match(r.lina, /^UMFRAM.*gamalt\.md/); assert.equal(r.kodi, 1); }
+  assert.ok(fs.existsSync(G.skra('bh', 'gamalt.md')));
+});
+
+test('vanti repó, grein eða Claude-forritið er það ÓMÆLT, hvorki hrun né grænt', (t) => {
+  const G = gervirepo(t);
+  G.skrifa('sl', T('eitt')); G.vista('sl'); fs.rmSync(path.join(G.m, 'bh'), { recursive: true, force: true });
+  const r = G.allt();
+  assert.match(r.lina, /^ÓMÆLT/); assert.match(r.allt, /Plugin sara: ÓMÆLT/); assert.match(r.allt, /ÓMÆLT +kjarni/);
+  assert.notEqual(r.kodi, 0); assert.doesNotMatch(r.allt, /at .*eintok\.cjs:\d+/);
+});
+
 test('hvert plugin er smíðað heilt úr frumritinu: skrár, útgáfa og merki', (t) => {
   const m = fs.mkdtempSync(path.join(os.tmpdir(), 'eintok-'));
   t.after(() => fs.rmSync(m, { recursive: true, force: true }));

@@ -47,6 +47,11 @@ joinar á `customer_id` eignar hann röngum kúnna** — og fyrirtæki lítur ú
 select * from solur where customer_id = <fid> or customer_base_id = <bid>;
 ```
 
+## Tvö félög á sama stað
+
+**Grasnytjar ehf Hjarðarbóli (697) og Hjarðarból ehf (578) eru sitt hvort félagið**, hvort með sína kennitölu. Agnar staðfesti
+09.09.2026 að úttektin á Hjarðarbóli er hjá Grasnytjum (697). Ekki sameina þau og ekki skrá úttekt á 578.
+
 ## Fyrirspurnin sem segir sannleikann
 
 Árið er 2026 á fimm stöðum hér að neðan. Settu árið sem spurt er um (`last_year_inspected`, `field_inspected_year`,
@@ -74,7 +79,8 @@ from fyrirtaeki f left join ars a on a.id = f.id
 where f.id in (…) and f.deleted_at is null;
 ```
 
-**Merkið um falskt grænt:** `stada = BUID` en `skyrsla = 0` eða `solur = 0`.
+**Merkið um falskt grænt:** `stada = BUID` en `skyrsla = 0` eða `solur = 0`. Undantekning: skoðun í desember er oft rukkuð í
+janúar, svo gáðu að sölu fyrstu vikur næsta árs áður en `solur = 0` er sagt vanta.
 
 ## Í kerfinu
 

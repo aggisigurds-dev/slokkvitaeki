@@ -62,7 +62,15 @@ sagði öfugt við eigin leiðréttingu neðar í skránni, og 160 lína vélar-
    `brunaholf/claude-global/skills/` og eru samstillt þar eins og agent í skrefi 4 (leiðrétt 24.12.2026: hér stóð „án heimaskrár“).
    **Eintökin (01.01.2027):** `node tools/eintok.cjs` ber saman allt sem er til á fleiri en einum stað: afrit milli repóa,
    agenta-afritin í kjarna og plugin-in á claude.ai-aðgangi Agnars (`arnold`, `charlize`, `sara`, `skyrsluleit`).
-   - Afrit ÚRELT: committaðu frumritið, keyrðu `node tools/eintok.cjs --sync` og committaðu í brunaholf og kjarna.
+   Tólið ber við `origin/master` (og `origin/main`), svo röðin skiptir máli:
+   - Afrit ÚRELT: (1) komdu frumritinu á aðalgrein og ýttu; (2) keyrðu `node tools/eintok.cjs --sync`; (3) lestu
+     `git diff` í brunaholf og kjarna og committaðu þar.
+   - STÖÐVAÐ: tólið skrifaði ekkert og línan segir hvers vegna. „Á eftir að committa, sameina og ýta": gerðu (1) fyrst. „Óvistuð
+     breyting": önnur lota er í skránni, láttu hana í friði og nefndu það. „Texti sem frumritið hefur aldrei haft": lestu muninn,
+     færðu það sem gildir í frumritið, farðu aftur í (1) og keyrðu svo `--sync --yfir --adeins <nafn>`. Aldrei `--yfir` ólesið.
+   - UMFRAM: skrá sem er aðeins í afritinu. Tólið eyðir henni aldrei. Lestu hana; gildi hún enn fer hún í frumritið, annars
+     `git rm` í repói afritsins. Hún hverfur ekki af listanum við aðra keyrslu á `--sync`.
+   - ÓMÆLT (EXIT=3): repóið eða Claude-forritið er ekki á þessari vél. Það er ekki „í lagi": nefndu hvað var ekki mælt.
    - Plugin ÚRELT: `node tools/eintok.cjs --plugin <tóm mappa> <nafn>` og svo SavePlugin-tólið á hverja möppu. Agnar fær eina
      spurningu á hvert plugin, svo sendu aðeins þau sem eru úrelt, og eftir að frumritið er komið á master. Forritið sækir nýja
      eintakið sjálft; aldrei breyta skyndigeymslunni.
@@ -89,7 +97,7 @@ Skilaðu þessum lista í lokasvarinu með ✔ eða ✘ við hvern lið og einni
 - [ ] Hver agent á listanum er annaðhvort samstilltur eða talinn upp með ástæðu
 - [ ] Engri reglu var eytt; leiðréttingar eru Á STAÐNUM með dagsetningu
 - [ ] Vélar-speglar í `~/.claude/agents` og `~/.claude/skills` bornir saman við heimaskrár
-- [ ] `node tools/eintok.cjs`: EXIT=0, eða úreltu plugin-in nefnd
+- [ ] `node tools/eintok.cjs`: EXIT=0; annars hver lína sem er ÚRELT, STÖÐVAÐ, UMFRAM eða ÓMÆLT nefnd með ástæðu
 - [ ] `build-agents-registry.cjs` keyrt, EXIT=0
 - [ ] `router.cjs --dry` prófað á þremur kveikjuorðum per breyttan agent (heilar setningar, 3+ orð)
 - [ ] `audit-agentar.cjs` keyrt eftir á og EXIT lesið sér
