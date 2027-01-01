@@ -54,7 +54,8 @@
       .then(function () { S.busy = false; tilkynna(); });
     return S._p;
   }
-  function tryggja() { if (S.opid != null && bidurStadfestingar(einnRec(S.opid))) saekjaEinn(S.opid); if (!S.gogn && !S.busy) saekja(); else if (S.gogn && Date.now() - S.kl > 120000 && !S.busy && !ritad()) saekja(); }
+  // Stjórnstöð (553) kallar hingað við HVERJA teikningu og hver sókn teiknar aftur: 5 s bilið slítur þá lykkju.
+  function tryggja() { if (S.opid != null && bidurStadfestingar(einnRec(S.opid)) && Date.now() - einnRec(S.opid).kl > 5000) saekjaEinn(S.opid); if (!S.gogn && !S.busy) saekja(); else if (S.gogn && Date.now() - S.kl > 120000 && !S.busy && !ritad()) saekja(); }
   function senda(body) {
     return fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error((j && j.error) || ('HTTP ' + r.status)); return j; }); });
@@ -387,7 +388,8 @@
       var t = e.target, k = t && t.getAttribute && t.getAttribute('data-ana-texti'), m = k && /^s(\d+)$/.exec(k);
       if (m) {
         var rc = einnRec(Number(m[1])), sv = rc && rc.gogn && rc.gogn.svar;
-        if (sv && sv.hvar === 'afgreidsla' && sv.stada === 'tilbuid' && String(t.value) !== String(sv.texti || '')) {
+        // Aðeins það sem var slegið inn: annars skrifaðist gamli textinn yfir svar sem kom nýrra frá þjóninum meðan bendillinn stóð í reitnum.
+        if (S.texti[k] != null && sv && sv.hvar === 'afgreidsla' && sv.stada === 'tilbuid' && String(t.value) !== String(sv.texti || '')) {
           var nyr = String(t.value);
           fetch('/api/afgreidsla', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: sv.id, adgerd: 'vista', texti: nyr }) })
             .then(function (r) { if (r.ok) sv.texti = nyr; }).catch(function () {});

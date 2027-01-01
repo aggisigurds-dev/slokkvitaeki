@@ -336,7 +336,7 @@ async function medSkjali(digestId, b, hver) {
   if (a) {
     const g = Object.assign({}, a.gogn, { texti, vidhengi: [s.vidhengi] });
     // Ný drög, nýtt skjal: eldri staðfesting á netfangi átti við annað skjal og fellur niður.
-    delete g.agiskun_stadfest; if (skradur) delete g.agiskun; else g.agiskun = fa.slice();
+    delete g.agiskun_stadfest; if (skradur) delete g.agiskun; else g.agiskun = [].concat(g.to || [], g.cc || []);   // orðrétt: „+merki“ í netfangi má ekki falla út, þá passar lásinn ekki
     const r = await P.sbPatch('afgreidsla?id=eq.' + Number(a.id) + '&stada=eq.tilbuid', { gogn: g, af_hverju: afh,
       hvad_gerist: 'Svar fer frá ' + g.account + ' til ' + (g.to || [])[0] + ', í sama þræði („' + g.subject + '“), með viðhenginu ' + s.vidhengi.filename + '. Ekkert annað breytist.' });
     if (!r.ok) throw new Error('afgreidsla ' + r.status);

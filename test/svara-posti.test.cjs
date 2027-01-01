@@ -125,6 +125,8 @@ test('drög með skjali: opin drög uppfærast, sent svar stendur, slokkvitaeki@
     const x = await keyra({ rod: { id: 9, tegund: 'tolvupostur', stada: 'tilbuid', gogn: Object.assign({}, gogn, v, { agiskun: ['annar@example.com'] }) }, yfirskrifa: true, skradur: true }), b = x.skrif[0].body;
     assert.deepEqual(b.gogn.agiskun, [...v.to, ...(v.cc || [])]); assert.match(b.af_hverju[0].texti, /^⚠ .*annar@example\.com/); assert.equal(x.j.skradur, false);
   }
+  const merki = await keyra({ rod: { id: 9, tegund: 'tolvupostur', stada: 'tilbuid', gogn: Object.assign({}, gogn, { to: ['jon+a@example.is'] }) }, yfirskrifa: true, skradur: false });
+  assert.deepEqual(merki.skrif[0].body.gogn.agiskun, ['jon+a@example.is']);
   const simtal = await keyra({ rod: { id: 9, tegund: 'simtal', stada: 'tilbuid', gogn }, yfirskrifa: true }); assert.equal(simtal.kodi, 409); assert.equal(simtal.skrif.length, 0);
   const s = await keyra({ rod: { id: 9, tegund: 'tolvupostur', stada: 'framkvaemt', gogn } }); assert.equal(s.kodi, 409); assert.equal(s.skrif.length, 0);
   const b = await keyra({ holf: 'slokkvitaeki@brunaholf.is' }); assert.equal(b.kodi, 409); assert.equal(b.skrif.length, 0);
@@ -142,6 +144,14 @@ test('svartextinn: fyrsta setningin tapast aldrei í ávarpinu, og eldri drög s
     fs.writeFileSync(t, 'Góðan daginn,\n\nMeðfylgjandi er hreyfingarlistinn fyrir 2026.'); const r = await T.svarid(7, { texti: t, skjal: sk }); assert.match(r.texti, /^Góðan daginn,\n\nMeðfylgjandi er hreyfingarlistinn fyrir 2026\./); assert.match(r.texti, /Slökkvitæki ehf/);
   } finally { global.fetch = net; delete process.env.HUB_KAKA; }
 }));
+test('562: óstaðfest netfang er sótt aftur, en aldrei í lykkju þótt hver sókn teikni skjáinn (Stjórnstöð)', () => {
+  const s = fs.readFileSync(path.join(__dirname, '../js/patches/562-anastasia.js'), 'utf8'), fall = (n) => s.match(new RegExp('  function ' + n + '\\(.*\\}\\n'))[0];
+  let nu = 1e6, sott = 0; const S = { opid: 1, gogn: {}, kl: nu, einn: { 1: { kl: nu, gogn: { svar: { ostadfest: ['a@b.is'] } } } } };
+  const t = new Function('S', 'Date', 'saekja', 'ritad', 'saekjaEinn', fall('einnRec') + fall('bidurStadfestingar') + fall('tryggja') + 'return tryggja;');
+  const tryggja = t(S, { now: () => nu }, () => {}, () => false, (id) => { if (++sott > 50) throw new Error('lykkja'); S.einn[id].kl = nu; tryggja(); });
+  tryggja(); assert.equal(sott, 0); nu += 6000; S.kl = nu; tryggja(); assert.equal(sott, 1); tryggja(); assert.equal(sott, 1);
+  assert.match(s, /if \(S\.texti\[k\] != null && sv && sv\.hvar === 'afgreidsla'/);
+});
 test('PDF-innihaldið fer úr röðinni þegar svarið er sent eða sleppt, annað stendur', () => {
   const H = require('../netlify/functions/afgreidsla.cjs')._anInnihalds;
   const g = { texti: 'x', vidhengi: [{ filename: 'a.pdf', content: 'AAAA' }, { filename: 'b.pdf', url: 'https://example.is/b.pdf' }] };

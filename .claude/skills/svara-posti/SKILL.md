@@ -18,7 +18,7 @@ Agnar og ekki gert.
 
 ## Undirbúningur
 Tólið er `tools/svara-posti.cjs` í slokkvitaeki-repóinu (Node, enginn pakki). Vanti það á diskinn er mappan eldri en aðalgreinin:
-`git -C C:/projects/slokkvitaeki fetch origin`, svo `git -C C:/projects/slokkvitaeki merge --ff-only origin/master` (það hættir sjálft ef það myndi snerta
+`git -C C:/projects/slokkvitaeki fetch origin`, svo `git -C C:/projects/slokkvitaeki merge --ff-only origin/master`, aðeins ef mappan er á `master` (það hættir sjálft ef það myndi snerta
 óvistaða vinnu annarrar lotu; þá má keyra tólið úr eigin worktree af origin/master). Kakan er myntuð með `innri.lotu_koku(10, 2)` og fer aðeins í
 umhverfisbreytuna `HUB_KAKA` fyrir hverja skipun, aldrei í skrá né svar. Skjöl og textar fara í möppu lotunnar, **aldrei í repó og aldrei í opna geymslu**; tólið stoppar sé mappan í git.
 
