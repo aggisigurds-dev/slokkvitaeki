@@ -257,3 +257,25 @@ test('Yfirsýnarröndin (523): flísin notar EKKI <small> (appið á altæka reg
     assert.ok(flis.length > 200, 'flísin fannst'); assert.doesNotMatch(flis, /<small/);
   }
 });
+
+test('Yfirsýnarröndin (523): köllin tvö fara af stað samhliða og hvort stendur sér', async () => {
+  const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'patches', '523-yfirsyn-rond.js'), 'utf8');
+  const kyrr = () => new Promise((r) => setImmediate(r));
+  const ny = () => {
+    const koll = [], svara = {};
+    const ctx = { console, setTimeout: () => 0, fetch: (u) => { koll.push(u); return new Promise((r) => { svara[u] = r; }); } };
+    ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src, ctx);
+    return { Y: ctx.window.YfirsynRond, koll, svara };
+  };
+  const ok = (j) => ({ ok: true, status: 200, json: async () => j });
+  const a = ny(); const p = a.Y.load(true);
+  assert.deepEqual(a.koll.slice().sort(), ['/api/rekstur-yfirlit', '/api/yfirsyn'], 'bæði farin áður en nokkuð svarar');
+  a.Y.load(true); assert.equal(a.koll.length, 2, 'engin tvöföldun meðan sótt er');
+  a.svara['/api/rekstur-yfirlit'](ok({ slokkvitaeki: {}, brunaholf: {} })); await kyrr(); await kyrr();
+  assert.ok(a.Y.S.r, 'reksturinn lendir þótt yfirsýnin sé á leiðinni'); assert.equal(a.Y.S.d, null);
+  a.svara['/api/yfirsyn'](ok({ maelt_at: '2027-01-02T10:00:00Z' })); await p; assert.ok(a.Y.S.d);
+  const b = ny(); const q = b.Y.load(true);
+  b.svara['/api/rekstur-yfirlit']({ ok: false, status: 403 }); b.svara['/api/yfirsyn']({ ok: false, status: 403 }); await q; await kyrr();
+  assert.equal(b.Y.html('Agnar', {}), '', '403: röndin hverfur eins og áður');
+});

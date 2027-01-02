@@ -64,6 +64,9 @@
     if (S.loading) return;
     if (!force && S.at && Date.now() - S.at < NYTT) return;
     S.loading = true;
+    // „Unnið“ í mánuðinum er sér kall (þungt: Payday, Tímavera, Ajour). Það fer af stað SAMHLIÐA, ekki á eftir (02.01.2027: biðin var summa beggja,
+    // 7–12 s). Hvort svar teiknar sinn hluta þegar það berst, svo hvorugt tefur hitt.
+    if (!S.bannad) ladaRekstur(force);
     try {
       const r = await fetch('/api/yfirsyn', { credentials: 'same-origin', cache: 'no-store' });
       if (r.status === 401) S.villa = 'Innskráning vantar — skráðu þig inn til að sjá tölurnar';
@@ -74,7 +77,6 @@
     } catch (_) { S.villa = 'Yfirsýnin náðist ekki — netið?'; }
     S.loading = false; S.at = Date.now();
     notify();
-    if (!S.bannad && S.d) ladaRekstur(force);        // „Unnið“ í mánuðinum kemur sér (þungt: Payday, Tímavera, Ajour) og seinkar ekki röndinni
   }
 
   // 22.11.2026 (Agnar: „skipta út t.d. vikutekjum fyrir þína samantekt“): flísin „tekjur vikunnar“ víkur fyrir „unnið í mánuðinum“ hjá hvoru félagi
