@@ -23,7 +23,7 @@ html=f'''<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Húsið í þrívídd, breytingar</title>
-<meta name="claude:search" content="Gagnvirkt hús í þrívídd sem sýnir brunavarnir í fjögurra hæða húsi með kjallara. Húsinu er snúið með því að draga, valin er hæð eða númer á búnaði, nærmynd opnuð og rafmagnið tekið af svo neyðarlýsingin sjáist. Dökkblár bakgrunnur, ljósmyndaleg sneiðmynd.">
+<meta name="claude:search" content="Gagnvirkt hús í þrívídd sem sýnir brunavarnir í húsi með kjallara og þremur hæðum. Húsinu er snúið með því að draga, valin er hæð eða númer á búnaði, nærmynd opnuð og rafmagnið tekið af svo neyðarlýsingin sjáist. Dökkblár bakgrunnur, ljósmyndaleg sneiðmynd.">
 {stillblokk}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Questrial&display=swap">
 {chr(10).join(f'<link rel="stylesheet" href="{s}">' for s in still)}
