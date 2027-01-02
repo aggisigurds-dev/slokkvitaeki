@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Teiknar röð sjónarhorna í einni Blender-lotu; sleppir þeim sem eru til. Skilar líka myrkvaðri útgáfu (rafmagnið fer af).
-blender -b --factory-startup --disable-autoexec -P rodun.py -- x --runa --verk allt:19,0-25;h1:0-10 [--b 1500] [--s 24] [--mappa r]   |   --nal = aðeins merkin"""
+blender -b --factory-startup --disable-autoexec -P rodun.py -- x --runa --verk "allt:16,0-20;h1:0-7" [--b 1500] [--s 24] [--mappa r]   |   --nal = aðeins merkin"""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from teikna import *
 YAW=dict(allt=[-.42+.05*i for i in range(21)]); [YAW.__setitem__(h,[-.42+.14*i for i in range(8)]) for h in ('h0','h1','h2','h3')]
