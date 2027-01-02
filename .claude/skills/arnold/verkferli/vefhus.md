@@ -10,7 +10,7 @@ Vafrinn teiknar ekkert í þrívídd. Blender teiknar húsið frá 21 sjónarhor
 
 | Hluti | Hvar |
 |---|---|
-| Skriftur | `scripts/vefhus/` hjá Arnold. Þær keyra **ekki** þaðan: afritaðu þær í `C:/projects/3d-safn/verk/<verk>/`, því þær sækja hluti og himin tveimur möppum ofar (`hagaeda/`, `horrd/`, `polyhaven/`). Breytingar fara til baka í skillinn á eftir |
+| Skriftur | `scripts/vefhus/` hjá Arnold. Þær keyra **ekki** þaðan: afritaðu þær í `C:/projects/3d-safn/verk/<verk>/`, því þær sækja hluti og áferðir tveimur möppum ofar (`hagaeda/`, `horrd/`, `polyhaven/`). Breytingar fara til baka í skillinn á eftir |
 | Vinnumappa með myndum og römmum | `C:/projects/3d-safn/verk/brunaholf-vefhus/` á heimatölvunni (ekki repó) |
 | Vefhlutinn | `brunaholf/vefur/v3-skrar/hus/raun.js`, `raun.css`, `raun/`. Lýsing í `brunaholf/vefur/README.md`, „Húsið í þrívídd“. Húsið er sjálfgefið á forsíðunni síðan 2.1.2027. `?hus=gamla` sýnir eldra húsið (`hus.js`), sem er líka varaleiðin ef hitt næst ekki, svo því má ekki eyða |
 
