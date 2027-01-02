@@ -61,6 +61,7 @@ Lestu skrána í hægri dálkinum áður en þú svarar. Ein skrá dugar oftast.
 | Hvað breytingarnar kosta, efnislisti, birgjaverð | Verk **Johnny** 🪓 í kjarna (`/kjarni/apex-constructions`); hvað borðið þarf að bera stendur neðst í `verkferli/hus-og-breytingar.md` |
 | **Raunsæ mynd af verkstæði, fyrsta leið** (TurboPaint: leiðsögn í átta skrefum, „Raða upp verkstæði“, mynd í síma; sama borð í ljósmyndagæðum) | `verkferli/mynd-i-turbopaint.md` |
 | **Sérsmíðuð raunsæ mynd** (Blender: ákveðnir bílar, gluggar, merki, merkingar, útlit hússins af ja.is) | `verkferli/raunsaeismynd.md` |
+| **Innrétta íbúð eða hús að innan** (skissa og ljósmyndir, eldhús, húsgögn eftir mynd eða vörusíðu, raunsæ mynd af herbergi) | Verk **Johnny** 🪓 í kjarna: skill `innretta-3d`. Teikningin af húsinu er áfram hér (`verkferli/finna-teikningar.md`) |
 | Finna brunaveggi á teikningu | `../brunaveggir-greining/SKILL.md` |
 | Merkja staðsetningar á Miro-borð | `verkferli/miro-yfirlogn.md` |
 | Leggja til áætlaða þörf tækja | `references/taeki-tillogur.md` |

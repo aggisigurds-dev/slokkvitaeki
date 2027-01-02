@@ -6,6 +6,8 @@ Notaðu þetta þegar hús hefur þegar verið greint í „Hús og breytingar�
 
 **Byrjaðu á `mynd-i-turbopaint.md`.** Síðan 26.12.2026 raðar TurboPaint sjálft upp verkstæði og sýnir raunsæja mynd, og `sena.mjs` + `sena.py` teikna sama borð í ljósmyndagæðum án handavinnu. Þetta skjal á við þegar þarf meira: ákveðna bíla, glugga á réttum stað, merki fyrirtækis, merkingar á myndina eða nákvæma eftirmynd hússins.
 
+**Íbúð eða herbergi að innan:** skill `innretta-3d` í kjarna. Þar er líka taflan yfir þau forrit sem voru skoðuð 02.01.2027 (`references/forrit-skodud.md`).
+
 ## Af hverju Blender
 
 Mælt 25.12.2026 á heimatölvunni (Intel HD 630, ekkert sérstakt skjákort, 16 GB):
