@@ -53,4 +53,7 @@ Hvert ljós er í hópi: `ljos` (rafmagnið), `neyd` (útljós og neyðarljós),
 - **Hvítt og skært ljós étur litinn.** Merki með appelsínugulum loga þarf styrk 1,2–1,5, ekki 3.
 - **Skilti og skjáir bera aðeins tilbúin gögn.** Aldrei nafn viðskiptavinar eða raunverulegar tölur.
 - **Aðeins eigin smíði og CC0** á opinberum vef. Bílarnir úr `hagaeda/` eru eigin smíði. Objaverse-bílar eru CC BY og fara ekki hingað.
+- **Merki í síma eru of lítil fyrir fingur** (30 px). `raun.js` velur næsta merki innan 22 px frá snertingunni. Haltu því þegar merkjum er bætt við.
+- **Prófaðu á hægu neti, ekki bara á eigin vél.** Merki nýrrar hæðar eiga að bíða eftir myndinni af henni, og hæð eða rafmagn sem næst ekki að fara til baka.
+- **Tengdu hnappa fyrst þegar fyrsta myndin er komin.** Annars svara nýja húsið og varahúsið sama smelli.
 - Keyrðu eina Blender-teikningu í einu.
